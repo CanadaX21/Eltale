@@ -53,14 +53,20 @@ typedef struct {
 typedef struct {
     u8* tex[5];
 } BoxTextureImages;                 /* D_800616D0, copied to the stack */
+typedef struct {
+    s8 slot[4];
+} WindowOrder;                      /* the draw order: a window index per place, -1 = none (DrawDialogueBox) */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern WindowPlacement D_80061668[];   /* window placement by type */
+/* The data src/game/message.c defines (.data), in its storage order. */
+extern s8 D_80061660[8];   /* the character delay for each speed code, by its low three bits */
+extern WindowPlacement D_80061668[8];   /* window placement by type */
 extern WindowPlacement gChoiceBoxSize;   /* the message window being sized */
-extern QuillOffsets gQuillLift;   /* link name: _62250_bin + 0x68 */
-extern QuillOffsets gQuillWidth;   /* link name: _62250_bin + 0x70 */
-extern QuillOffsets gQuillShift;   /* link name: _62250_bin + 0x78 */
-extern BoxTextureImages D_800616D0;   /* assembly */
-extern BoxTextures D_800616E4;   /* assembly */
+extern s8 gMessageSpeed;   /* the message speed (the page shows 4 - it) */
+extern WindowOrder D_800616B4;   /* all -1: DrawDialogueBox's starting draw order */
+extern QuillOffsets gQuillLift;   /* the more-text quill's lift per frame */
+extern QuillOffsets gQuillWidth;   /* its width per frame */
+extern QuillOffsets gQuillShift;   /* its shift per frame */
+extern BoxTextureImages D_800616D0;   /* the window frame's five images, copied to the stack */
+extern BoxTextures D_800616E4;   /* their sizes and wrap modes, copied to the stack */
 
 #endif

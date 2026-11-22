@@ -83,7 +83,7 @@ void DrawDust(mkst* dyn) {
             }
             ScaleMatrix(&mtx, d->scaleX, d->scaleY, 1.0f);
         }
-        if (gMatrixHead < 486) {
+        if (gMatrixHead < EFFECT_MATRIX_LIMIT) {
             guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
             gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gMatrixHead++;

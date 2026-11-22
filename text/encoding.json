@@ -114,6 +114,14 @@
    "references": "NpcRecord.name, a pointer (u8*) into the pool of the file its area loads (gNpcBlobs) or of Shannon's block",
    "layout": "each string on a 4-byte step from the pool's start, zero fill between, the pool padded to 16 with zeros: the original's layout (the code copies a name byte by byte and needs neither)"
   },
+  "interface": {
+   "align": 4,
+   "fill": "0x00",
+   "about": "Texts the interface draws from the game's data with DrawString (the save and title pages' messages and choices, the save list's place names): the textrecords type writes them (tools/splat_ext/textrecords.py), each a C array of its own.",
+   "limits": "DrawString draws a text until its end mark: a text has no length the code checks; a longer one may run past its box (the boxes are MenuBox records beside the texts).",
+   "references": "Pointer tables in the same C file (gSaveMessageTexts, gSaveModePromptTexts, gTitleModePromptTexts, gSavePlaceNames), each entry the name of a text's array.",
+   "layout": "each text an array on a 4-byte boundary with zero fill, laid out by the compiler in the file's order: the original's layout."
+  },
   "dialogue": {
    "rom": "0xD2E2F0-0xD384B0",
    "align": 8,

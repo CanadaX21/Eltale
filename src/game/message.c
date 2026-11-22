@@ -7,6 +7,35 @@ BSS_ORDER_PAD(0)
 #include "game/enemy.h"
 #include "game/main.h"
 #include "game/save_menu.h"
+#include "interface_data.h"
+
+/* The data this file defines (.data), in its storage order. */
+s8 D_80061660[8] = { -1, 0, 1, 2, 4, 8, 16, 30 };
+WindowPlacement D_80061668[8] = {   /* by window type: 0 the lower place, 1 the upper (the dialogue and the ending's
+                                     * pages); no caller passes 2 or 3; 4 to 7 are zero (inferred length) */
+    { 34, 148, 252, 68 },
+    { 34, 20, 252, 68 },
+    { 40, 30, 240, 52 },
+    { 40, 150, 240, 52 },
+    { 0, 0, 0, 0 },
+    { 0, 0, 0, 0 },
+    { 0, 0, 0, 0 },
+    { 0, 0, 0, 0 },
+};
+WindowPlacement gChoiceBoxSize = { 180, 110, 30, 40 };
+s8 gMessageSpeed = 2;
+WindowOrder D_800616B4 = { { -1, -1, -1, -1 } };
+QuillOffsets gQuillLift = { { 5, 3, 1, 0, 1, 2, 3, 4 } };
+QuillOffsets gQuillWidth = { { 7, 5, 3, 0, 1, 3, 5, 7 } };
+QuillOffsets gQuillShift = { { 3, 1, 0, 0, 0, 1, 2, 3 } };
+BoxTextureImages D_800616D0 = { { D_80061A50, D_80061B50, D_80061D58, D_80061DE8, D_80061DF8 } };
+BoxTextures D_800616E4 = { {
+    { 16, 16, 0, 0, 4, 4 },
+    { 40, 13, 0, 0, 0, 0 },
+    { 12, 12, 0, 0, 0, 0 },
+    { 1, 1, 2, 2, 0, 0 },
+    { 12, 12, 0, 0, 0, 0 },
+} };
 /* ---- message.c's .bss (0x80090450-0x80092C70): the message windows. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8 bytes or more. ---- */
 s32 gMessageWindowsOpen;                 /* windows opened */
@@ -131,10 +160,6 @@ s32 OpenMessageWindow(s32 type) {
 }
 
 void DrawDialogueBox(void) {
-    typedef struct {
-        s8 slot[4];
-    } WindowOrder;     /* the draw order: a window index per place, -1 = none */
-    extern WindowOrder D_800616B4;  /* all -1; a local declaration: its type, WindowOrder, is DrawDialogueBox's own */
     s32 i;                  /* the page-full routine's index; then the skipping run's line limit (RULE-EXCEPTION R30: one local, as the compiled code requires; a local per job makes the frame a word too big) */
     s32 place;
     u8 c;                   /* a window's kind; then the page-full routine's character; then the typed character (RULE-EXCEPTION R30: one local, as the compiled code requires; a local per job takes other registers) */
@@ -230,7 +255,7 @@ void DrawDialogueBox(void) {
                 }
                 if (win->flags & 0x80000000) {
                     if (gButtonsPressed & 0xA000) {
-                        PlaySound(0, 1, 0xFF);
+                        PlaySound(0, SFX_DECIDE, 0xFF);
                         if (win->flags & 0x80000) {
                             gSavePromptHand = win->choice;
                         } else {
@@ -243,13 +268,13 @@ void DrawDialogueBox(void) {
                             if (win->stickHeld == 0) {
                                 win->choice--;
                                 win->stickHeld = 1;
-                                PlaySound(0, 0, 0xFF);
+                                PlaySound(0, SFX_CURSOR, 0xFF);
                             }
                         } else if (gStickY < -20) {
                             if (win->stickHeld == 0) {
                                 win->choice++;
                                 win->stickHeld = 1;
-                                PlaySound(0, 0, 0xFF);
+                                PlaySound(0, SFX_CURSOR, 0xFF);
                             }
                         } else {
                             win->stickHeld = 0;
@@ -355,7 +380,7 @@ void DrawDialogueBox(void) {
                                         gMessageWindows[slot].charTimer = D_80061660[c & 7] * out;
                                     default:
                                         pauses++;
-                                        PlaySound(0, 3, 0xFF);
+                                        PlaySound(0, SFX_TYPING, 0xFF);
                                         if (c >= 0x80) {
                                             do {
                                                 n = gMessageWindows[slot].textPos++;

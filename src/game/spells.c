@@ -555,7 +555,7 @@ void SpellMovement0(SpellSlot* spell) {
                             spell->fx->timer = 0xF;
                             spell->fx->flags &= ~1;
                         }
-                        StartCameraShake(1);
+                        StartCameraShake(CAMERA_SHAKE_IMPACT);
                         if (spell->anim->land_model >= 0) {
                             StartSpellLandVisual(spell, spell->target);
                         }
@@ -599,7 +599,7 @@ void SpellMovement1(SpellSlot* spell) {
                     fx->flags &= ~1;
                 }
 
-                StartCameraShake(1);
+                StartCameraShake(CAMERA_SHAKE_IMPACT);
                 StartSpellLandVisual(spell, spell->target);
             }
         }
@@ -1302,7 +1302,7 @@ void StartSpellHitVisual(SpellSlot* spell, MonsterBattleData* hit) {
     if (anim->hit_sound >= 0) {
         PlaySound(anim->hit_delay, anim->hit_sound, 0xFF);
     } else if (spell->caster != spell->target) {
-        PlaySound(0, 0x18, 0xFF);
+        PlaySound(0, SFX_HIT, 0xFF);
     }
 }
 void StartSpellLandVisual(SpellSlot* spell, MonsterBattleData* target) {

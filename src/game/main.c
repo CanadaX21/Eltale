@@ -257,7 +257,7 @@ void BuildFrame(GfxFrame* frame) {
     if (gGameMode == MODE_GAMEPLAY || gGameMode == MODE_ENDING || gGameMode == MODE_STAFF_CREDITS) {
         UpdateCamera(dyn);
         UpdateFrameLights();
-        if (gLightRecordFlags & 4) {
+        if (gLightRecordFlags & LIGHT_SKY) {
             StepLightAnim(gMapLightAnim);
             DrawSky(dyn->mtx.list);
         }
@@ -441,7 +441,7 @@ void FieldLoop(void) {
             } else if (!(gGameState & GAME_STATE_UNSET_1000) && !(gPlayerState.brian.transform.stateFlags & ACTOR_BUSY) && (gButtonsPressed & START_BUTTON) &&
                        !(gBattleState & BATTLE_ACTIVE) && !(gButtonsHeld & Z_TRIG) && !(gGameState & GAME_STATE_ITEM_MENU)) {
                 gGameMode = MODE_MENU;
-                PlaySound(0, 1, 0xFF);
+                PlaySound(0, SFX_DECIDE, 0xFF);
             }
         } else if ((gGameState & GAME_STATE_MAP_CHANGE) && !(gGameState & GAME_STATE_MESSAGE)) {
             if (--gModeCountdown == 0) {
@@ -670,7 +670,7 @@ void MenuLoop(void) {
     gFrameCount = 0;
     gRespawnOnExit = 0;
     if (gGameState & GAME_STATE_SAVE_MENU) {
-        RequestMusic(0x13);
+        RequestMusic(SONG_SAVE_PAGES);
     }
     while (gGameMode == MODE_MENU) {
         ReadController(gControllerChannel);
@@ -688,7 +688,7 @@ void MenuLoop(void) {
         gCurrentFrame ^= 1;
     }
     if (gGameState & GAME_STATE_SAVE_MENU) {
-        RequestMusic(-1);
+        RequestMusic(SONG_NONE);
         while (gMusicPlaying != -1) {
             UpdateSound();
         }
@@ -745,7 +745,7 @@ void IntroLoop(void) {
         osSendMesg(gGfxTaskQueue, frame, OS_MESG_BLOCK);
         gCurrentFrame ^= 1;
     }
-    RequestMusic(-1);
+    RequestMusic(SONG_NONE);
     UpdateSound();
     WaitForScheduler(2);
 }
@@ -757,7 +757,7 @@ void EpilogueLoop(void) {
     func_8020C0D0();
     BuildColourRamp();
     gScreenFadeFlags |= FADE_SETUP;
-    UpdateBGMDelay(0x14, 0x3C);
+    UpdateBGMDelay(SONG_EPILOGUE, 0x3C);
     while (gGameMode == MODE_EPILOGUE) {
         ReadController(gControllerChannel);
         gMatrixHead = 0;

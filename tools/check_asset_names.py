@@ -45,7 +45,7 @@ SYMBOLS = 'symbol_addrs.txt'
 LINKER_NAMES = 'undefined_syms.jp.txt'
 CONFIG = 'eltail.jp.yaml'
 ASSET_C = ('.gfx.inc.c', '.vtx.inc.c', '.anim.inc.c', '.records.inc.c', '.maprecords.inc.c', '.spellrecords.inc.c', '.npcrecords.inc.c',
-           '.gfxrecords.inc.c')
+           '.gfxrecords.inc.c', '.textrecords.inc.c')
 _SYM = re.compile(r'\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;(.*)')
 _SEGMENT = re.compile(r'\bsegment:(\w+)')
 _DEF = re.compile(r'\s*([A-Za-z_]\w*)\s*=\s*([^;]*);')

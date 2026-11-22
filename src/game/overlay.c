@@ -3,6 +3,9 @@
 #include "game/dma.h"
 #include "segment_symbols.h"
 
+/* The data this file defines (.data). */
+s8 D_8006CC80 = 0;                  /* set as the splash and intro end (BuildFrame); the title screen clears it */
+
 /* the title overlay's image: its code, .data, art and .rodata (its .bss is not cleared) */
 void LoadOvl_TitleScreen(void) {
     dma_write(title_overlay_ROM_START, gOverlaySlot, title_overlay_ROM_END - title_overlay_ROM_START);

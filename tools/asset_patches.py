@@ -81,11 +81,12 @@ ASSETS, PATCHES = 'assets', 'asset_patches'
 PRISTINE = '.pristine'
 # the files this step keeps pristine copies of and puts kept changes back into (splat's own gfx, vtx and image types)
 TEXT_KINDS = ('.gfx.inc.c', '.vtx.inc.c', '.dialogue.txt',     # the dialogue bank's source text too
-              '.npcnames.txt')                                # and the NPC files' name pools
+              '.npcnames.txt',                                # and the NPC files' name pools
+              '.strings.txt')                                 # and the textrecords type's texts
 IMAGE_KIND = '.png'
 # the record files, whose pristine copies and patches splat's anim, records and maprecords types handle
 RECORD_KINDS = ('.anim.inc.c', '.records.inc.c', '.maprecords.inc.c', '.spellrecords.inc.c', '.npcrecords.inc.c',
-                '.gfxrecords.inc.c')
+                '.gfxrecords.inc.c', '.textrecords.inc.c', '.audiobank.inc.c', '.seqbank.s')
 BASE = '.base'
 STATE = '.asset_state.tsv'      # under assets/: each generated file's SHA-1 and its pristine copy's, as last left
 MARKER = '.split_running'       # under assets/: written before the split, removed by `extracted` or `resync`

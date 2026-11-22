@@ -118,7 +118,7 @@ void RollRandomEncounter(void) {
                         gBattleIntroTimer = 1;
                         index = getRandomNumber(gEnemyCount);
                         gBattleIntroEnemy = index;
-                        RequestMusic(13);
+                        RequestMusic(SONG_BATTLE);
                     }
                 }
             }
@@ -159,9 +159,9 @@ void StartScriptedBattle(void) {
     gTurnIndex = gTurnCount - 1;
 
     if (gBattleBoss != LAST_BOSS + 1) {   /* gBattleBoss is the placement row + 1 */
-        music = 0;
+        music = SONG_BOSS_BATTLE;
     } else {
-        music = 0x29;
+        music = SONG_LAST_BOSS_BATTLE;
     }
 
     RequestMusic(music);
@@ -214,7 +214,7 @@ void BattleStartCamera(void) {
                 gCamera.cam_y = gPlayerState.brian.transform.pos.y;
             }
             gCamera.cam_speed_x = gCamera.cam_speed_y = gCamera.cam_speed_z = 0.0f;
-            gCamera.mode = 0;
+            gCamera.mode = CAMERA_FOLLOW;
             gCamera.orbit_speed = 0.0f;
             gCamera.local_camera_height = 15.0f;
             gCamera.target_transform = &enemy->transform;
@@ -240,8 +240,8 @@ void BattleStartCamera(void) {
                 rotateCoordinatesByAngle(angle, &gBattleCameraOffset);
                 gCamera.cam_x = gPlayerState.brian.transform.pos.x + gBattleCameraOffset.x;
                 gCamera.cam_y = gPlayerState.brian.transform.pos.y + 30.0;
-                gCamera.mode = 4;
-                gCamera.flags |= 0x10;
+                gCamera.mode = CAMERA_BATTLE;
+                gCamera.flags |= CAMERA_TURN_KEEP;
                 gCamera.cam_z = gPlayerState.brian.transform.pos.z + gBattleCameraOffset.y;
                 gCamera.cam_speed_x = gCamera.cam_speed_y = gCamera.cam_speed_z = 0.0f;
                 gCamera.orbit_speed = 0.0f;
@@ -306,7 +306,7 @@ void StepBattleRound(void) {
         if (gBattleState & BATTLE_ESCAPED) {
             FindMapBGM(gCurrentMap, gCurrentSubmap, 0);
         } else {
-            UpdateBGMDelay(0x2B, 8);
+            UpdateBGMDelay(SONG_VICTORY, 8);
         }
         return;
     }

@@ -1,6 +1,6 @@
 #ifndef MAPS_H
 #define MAPS_H
-#include "game/map.h"   /* the map records name gSkyFadedPalette, the map module's faded sky palette */
+#include "game/map.h"   /* the map records name gMapPalette, the palette the maps' CI8 textures load */
 #include "raw_data.h"
 #include "map_format.h"
 

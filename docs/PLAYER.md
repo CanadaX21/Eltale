@@ -180,6 +180,15 @@ frame.
   `SpawnBrian` (which sets an animation) before Brian is first drawn, so the load with ID -1 (it would read the row
   before `gBrianAnimRom`) is not reached; a port that draws him earlier must not rely on it.
 - Part 22's list index names the table's empty entry; `DrawModelPart` tests it and draws nothing.
+- `DrawModelPart` stores the position of each part whose flags have bit 1 in `gPartPositions`, with no bound on the
+  index. The array holds four, and `DrawModel` and `DrawProjectileModel` reset the count. `DrawBrian` polls the floor
+  under the first position.
+  - Only Brian's animations record positions, at most 3. No monster, boss, NPC, spell or map-object animation records
+    one: this covers every part array the ROM map's readers walk, and the map objects' table.
+  - A model given a fifth such part writes its position over `gPartPositionCount`, and the next ones through a wild
+    index. Keep a model to four, and bound the index in a port.
+  - This is a lead from Acranon/eltale-decomp's list of retail overruns, which reports this array overrunning in battles
+    in their native build. It does not overrun with this game's code and data.
 
 ## Not typed, and known limits
 

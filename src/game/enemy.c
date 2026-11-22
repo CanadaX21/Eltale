@@ -739,7 +739,7 @@ void EnemyKnockback(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* ani
             gEnemyCount--;
             gBattleExp += actor->transform.base.monster->expValue;
             gBattleStone += actor->transform.base.monster->stone;
-            PlaySound(0, 0xA, 0xFF);
+            PlaySound(0, SFX_ENEMY_KNOCKED_OUT, 0xFF);
             return;
         }
         enemy->actionID = ENEMY_ACTION_IDLE;
@@ -1286,14 +1286,14 @@ u16 DamageEnemy(s32 index, u16 damage, u16 element, u16 flags, MonsterBattleData
         }
     }
     if (flags & HIT_PHYSICAL) {
-        PlaySound(0, 0x18, 0xFF);
+        PlaySound(0, SFX_HIT, 0xFF);
     }
     return damage;
 }
 
 void ShowEnemyMiss(MonsterBattleData* actor) {
     Setup_MISS_Icon(actor);
-    PlaySound(0, 0x17, 0xFF);
+    PlaySound(0, SFX_SWISH, 0xFF);
 }
 s32 GetEnemyIndex(MonsterBattleData* battleData) {
     s32 i;
@@ -1394,7 +1394,7 @@ void UpdateBossEffectScript(void) {
                               &actor->transform);
             }
             if (fx->flags & 4) {
-                StartCameraShake(1);
+                StartCameraShake(CAMERA_SHAKE_IMPACT);
             }
             if (fx->flags & 1) {
                 script->entry = NULL;

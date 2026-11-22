@@ -17,6 +17,11 @@ type, tools/splat_ext/records.py, is this writer under another name, for records
     text/hud_font.json) is written as bytes, 16 a line; a field the
     code reads as a bit mask or a packed value (HEX) in hex.
   - Fields named unk... keep the placeholder name the type gives them: no code establishes their meaning.
+  - A record declared as one value (`extern u8 D_8006CC74;`, not an array) is written as one: TYPE NAME = value;.
+  - In a type that sets TEXT (tools/splat_ext/textrecords.py), every u8 array is a text in the dialogue's encoding
+    (text/encoding.json, tools/text_codec.py): its bytes must decode to one string that encodes back to them. The text
+    goes to assets/<dir>/<name>.strings.txt (@NAME, then the text) and the array is written NAME_TEXT, its
+    initializer, which tools/text_build.py defines from that file at build time (build/include/strings/<name>.h).
   - A record declared RawWord or RawByte (RAW_TYPES) is raw data: bytes nothing the game's C code is known to do
     reads, so no type is claimed for them. Its words are written in hex, except a word that is the address of a named
     record of the same file, which is written as that name so it follows a layout change; a word that lies in the file
@@ -61,9 +66,9 @@ asset_patches = _load("asset_patches")
 
 # the headers whose typedefs give the records' layouts, and the headers that declare each record with its type
 TYPE_HEADERS = ('include/structs.h', 'include/quest_types.h', 'include/map_format.h', 'include/spell_burst.h',
-                'include/proj_material.h')
+                'include/proj_material.h', 'include/game/save_menu.h')
 DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
-                'include/npcs.h', 'include/brian.h')
+                'include/npcs.h', 'include/brian.h', 'include/interface_data.h')
 # count fields the game's code reads as the length of a sibling pointer's array: DrawModel loops over anim->count
 # parts; SampleSpline reads keyCount keys (1: a still pose); DrawModelPart indexes dlistFrames by frame;
 # PickEnemyAIOption picks among aiScriptNumber options
@@ -106,6 +111,17 @@ RAM_LO, RAM_HI = 0x80000400, 0x80800000
 # extern TYPE NAME[]; or a 2-D byte array, extern u8 NAME[][N]; (the spell bank's colours: "u8[N]")
 _DECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*(?:\s*\*)*)\s*([A-Za-z_]\w*)\s*\[\s*(?:\d+\s*)?\]\s*(\[\s*\d+\s*\])?\s*;', re.M)
 _SYM = re.compile(r'^\s*([A-Za-z_]\w*)\s*=\s*0x[0-9A-Fa-f]+\s*;\s*//(.*)$')
+# extern TYPE NAME; a one-value record
+_SDECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;', re.M)
+
+
+def _text_codec():
+    """tools/text_codec.py, loaded by its path (as tools/splat_ext/npcnames.py loads it)"""
+    path = Path(__file__).resolve().parent.parent / "text_codec.py"
+    spec = importlib.util.spec_from_file_location("eltale_text_codec_records", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class Raw(object):
@@ -145,17 +161,24 @@ class N64SegAnim(CommonSegCodeSubsegment):
     WHAT = "animation records"
     WRITER = "tools/splat_ext/anim.py"
     TYPES = "AnimEntry, ModelPart, ModelKeyFrame"
+    TYPES_HEADER = "include/quest_types.h"   # where TYPES are defined (the file's comment names it)
     EXTRA_INCLUDES = ""             # headers a type's files need besides the preamble (the spell bank's types)
+    TEXT = False                    # u8 arrays are texts in the dialogue's encoding (textrecords.py)
 
     def __init__(self, rom_start, rom_end, type, name, vram_start, args, yaml):
         super().__init__(rom_start, rom_end, type, name, vram_start, args=args, yaml=yaml)
         self.file_text: Optional[str] = None
+        self.strings_text: Optional[str] = None
+        self.scalars = set()
 
     def get_linker_section(self) -> str:
         return ".data"
 
     def out_path(self) -> Path:
         return options.opts.asset_path / self.dir / f"{self.name}.{self.SUFFIX}.inc.c"
+
+    def strings_path(self) -> Path:
+        return options.opts.asset_path / self.dir / f"{self.name}.strings.txt"
 
     def patch_path(self) -> Path:
         rel = self.out_path().relative_to(options.opts.asset_path)
@@ -164,6 +187,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
     def cache(self):
         """splat's --use-cache key: everything the written file depends on besides the ROM"""
         files = [self.patch_path()] + [options.opts.base_path / h for h in TYPE_HEADERS + DECL_HEADERS]
+        if self.TEXT:
+            files += [options.opts.base_path / "text" / "encoding.json"]
         files += list(options.opts.symbol_addrs_paths)
         # the writer itself: its text decides the written file as much as the definitions do
         here = Path(__file__).resolve().parent
@@ -201,6 +226,12 @@ class N64SegAnim(CommonSegCodeSubsegment):
         for h in DECL_HEADERS:
             for m in _DECL.finditer(self._read(h)):
                 decls[m.group(2)] = re.sub(r'\s+', '', m.group(1)) + re.sub(r'\s+', '', m.group(3) or '')
+        self.scalars = set()
+        for h in DECL_HEADERS:
+            for m in _SDECL.finditer(self._read(h)):
+                if m.group(2) not in decls:
+                    decls[m.group(2)] = m.group(1)
+                    self.scalars.add(m.group(2))
         notes = {}
         for p in options.opts.symbol_addrs_paths:
             if p.is_file():
@@ -263,6 +294,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
             if s.name not in decls:
                 _fail(f"{s.name}: not declared in {', '.join(DECL_HEADERS)}", self)
             et = elem_type(decls[s.name], s.name)
+            if s.name in self.scalars and s.given_size != et.size:
+                _fail(f"{s.name}: declared one {decls[s.name]} (0x{et.size:X} bytes), but its size is 0x{s.given_size:X}", self)
             if s.given_size % et.size:
                 _fail(f"{s.name}: size 0x{s.given_size:X} is not a whole number of {decls[s.name]} (0x{et.size:X})", self)
             end = s.vram_start + s.given_size
@@ -504,34 +537,65 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 _fail(f"{name}: {len(rows)} macros covering {packets[0]} commands written for {n} commands", self)
             return rows
 
+        # the aggregate types the file's records have (a type's comment names them)
+        self.types_seen = sorted(set(re.sub(r'\[.*$', '', c).rstrip('*') for _, c, et, _ in records
+                                     if isinstance(et, c_layout.Aggregate) or isinstance(getattr(et, 'elem', None), c_layout.Aggregate)))
         any_raw = any(isinstance(et, Raw) for _, _, et, _ in records)
         all_raw = all(isinstance(et, Raw) for _, _, et, _ in records)
         lines = [options.opts.generated_c_preamble + ("\n" + self.EXTRA_INCLUDES if self.EXTRA_INCLUDES else ""), "",
-                 f"/* {self.dir}'s {self.WHAT}, ROM 0x{self.rom_start:X}-0x{self.rom_end:X} (RAM 0x{lo:08X}),"]
+                 f"/* {self.dir if str(self.dir) not in ('', '.') else seg.name}'s {self.WHAT}, "
+                 f"ROM 0x{self.rom_start:X}-0x{self.rom_end:X} (RAM 0x{lo:08X}),"]
         if all_raw:
             lines += [f" * written from the ROM at extraction by {self.WRITER}. Every record here is",
                       " * declared raw (include/raw_data.h): no C type's layout is claimed for it."]
         else:
             lines += [f" * written from the ROM at extraction by {self.WRITER}. Layouts and field names: the",
-                      f" * project's C types (include/quest_types.h: {self.TYPES}). A field named",
+                      f" * project's C types ({self.TYPES_HEADER}: {self.TYPES}). A field named",
                       " * unk... is laid out by its type, but no code establishes what it means."]
         if any_raw:
             lines += [" * A record declared RawWord, RawByte, RawGfx or RawVtx is raw data: nothing the game's C code",
                       " * is known to do reads it, so no type is claimed for it. A word of it that is the address of a",
                       " * named record (in a RawGfx record, the address word of a command that takes one) is written",
                       " * as that name, so it follows a change of layout; a RawVtx row is a vertex and holds none."]
+        if self.TEXT:
+            lines += [" * Each byte array is a text in the dialogue's encoding (text/encoding.json): the text is in",
+                      f" * {self.name}.strings.txt beside this file, which tools/text_build.py encodes at build time",
+                      f" * into strings/{self.name}.h: NAME_TEXT, the array's initializer. A text may change length:",
+                      " * the arrays after it move, and every pointer to one follows. Keep a text's change as below."]
         lines += [" * To change a record, edit this file, then keep the change with",
                   " * python3 tools/asset_patches.py save <this file> (it goes to asset_patches/): ./configure",
                   " * rewrites this file from the ROM and applies the saved change.",
                   " * The textures (.png), vertex files and display lists in this folder are kept the same way",
                   " * (an image whole). Before the split, ./configure stops when a file here changed since the",
                   " * last ./configure and the change is not kept. */"]
+        texts = []              # (name, text, note): the strings file, in record order
+        enc = None
         for s, cdecl, et, n in records:
             note = notes.get(s.name)
             lines.append("")
             if note:
                 lines.append(f"/* {note} */")
             base = rom(s.vram_start)
+            if s.name in self.scalars:
+                lines.append(f"{cdecl} {s.name} = {value_text(et, base, s.name)};")
+                counts[s.name] = 1
+                s.defined = True
+                continue
+            if self.TEXT and isinstance(et, c_layout.Scalar) and et.name == 'u8':
+                if enc is None:
+                    codec = _text_codec()
+                    enc = codec.Encoding(str(options.opts.base_path / "text" / "encoding.json"))
+                try:
+                    text, after = enc.decode(rom_bytes, base)
+                except Exception as ex:
+                    _fail(f"{s.name}: no text in the dialogue's encoding: {ex}", self)
+                if after != base + n or enc.encode(text) != rom_bytes[base:base + n]:
+                    _fail(f"{s.name}: its 0x{n:X} bytes are not one text the codec gives back byte for byte", self)
+                texts.append((s.name, text, note))
+                lines.append(f"{cdecl} {s.name}[] = {s.name}_TEXT;")
+                counts[s.name] = n
+                s.defined = True
+                continue
             if isinstance(et, Raw):
                 lines.append(f"{cdecl} {s.name}[] = {{")
                 lines += raw_rows(et, base, n, s.name, s.vram_start)
@@ -565,7 +629,28 @@ class N64SegAnim(CommonSegCodeSubsegment):
             counts[s.name] = n
             s.defined = True
         lines.append("")
+        if self.TEXT:
+            self.strings_text = self._strings_file(texts, lo)
         return "\n".join(lines)
+
+    def _strings_file(self, texts, lo):
+        codec = _text_codec()
+        lines = [f"# The texts of {self.name}.textrecords.inc.c: ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original "
+                 f"(RAM 0x{lo:08X}), written",
+                 f"# by {self.WRITER}; tools/text_build.py encodes this file at build time into",
+                 f"# strings/{self.name}.h, each text the initializer of the array of its name (NAME_TEXT).",
+                 "# Each text: @NAME, then the text; a '#' line above it says what it is. NAME is the array's C symbol.",
+                 "# The text (text/encoding.json, tools/text_codec.py): the glyph table's characters; {pal N} {font N} the",
+                 "# codes a text starts with; {R,C} the cell in row R; \\n a new line; a line break in this file is only layout.",
+                 "# A text may change length: the arrays after it move, and every pointer to one follows. To keep a change:",
+                 "# python3 tools/asset_patches.py save <this file> (./configure rewrites the file from the ROM)."]
+        for name, text, note in texts:
+            lines.append("")
+            if note:
+                lines.append(f"# {note}")
+            lines.append(f"@{name}")
+            lines.extend(codec.body_lines(text))
+        return "\n".join(lines) + "\n"
 
     def split(self, rom_bytes: bytes):
         if self.file_text is None:
@@ -578,6 +663,10 @@ class N64SegAnim(CommonSegCodeSubsegment):
     def _write(self):
         out = self.out_path()
         out.parent.mkdir(parents=True, exist_ok=True)
+        if self.strings_text is not None:
+            # a text file like the dialogue's: tools/asset_patches.py keeps its pristine copy and puts a kept change back
+            with open(self.strings_path(), "w", encoding="utf-8", newline="\n") as f:
+                f.write(self.strings_text)
         with open(str(out) + ".pristine", "w", encoding="utf-8", newline="\n") as f:
             f.write(self.file_text)
         text, applied, notes = self.file_text, None, []

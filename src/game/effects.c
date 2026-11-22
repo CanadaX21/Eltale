@@ -593,7 +593,7 @@ void DrawStaffHitEffects(mkst* dyn) {
             slot->x += slot->vx;
             slot->y += slot->vy;
             slot->z += slot->vz;
-            if (gMatrixHead < 0x1E6) {
+            if (gMatrixHead < EFFECT_MATRIX_LIMIT) {
                 if (drawn == 0) {
                     gSPDisplayList(gDisplayListHead++, gStaffHitSetupGfx);
                     drawn++;
@@ -966,7 +966,7 @@ void DrawProjectileModel(ProjSlot* slot, Mtx* mtxBuf) {
     scale.z = slot->scaleZ * 0.01;
     parts = slot->anim.parts;
     frame = slot->frame;
-    if (gMatrixHead < 486) {
+    if (gMatrixHead < EFFECT_MATRIX_LIMIT) {
         for (i = 0; i < slot->anim.count; i++) {
             if (parts[i].parent == 0) {
                 DrawModelPart(&mtx, scale, 0, i, frame, 0, &slot->anim, parts, mtxBuf);
@@ -1091,7 +1091,7 @@ void DrawGlows(mkst* dyn) {
     started = 0;
     for (glow = gGlowSlots, i = 0; i != 4; i++, glow++) {
         if (glow->timer != 0) {
-            if (gMatrixHead < 486) {
+            if (gMatrixHead < EFFECT_MATRIX_LIMIT) {
                 if (started == 0) {
                     gSPDisplayList(gDisplayListHead++, gGlowRenderSetup);
                     started++;

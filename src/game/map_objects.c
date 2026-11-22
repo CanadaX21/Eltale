@@ -9,6 +9,7 @@ BSS_ORDER_PAD(0)
 #include "game/enemy.h"
 #include "game/map.h"
 #include "maps.h"
+#include "interface_data.h"
 /* ---- map_objects.c's .bss (0x80085290-0x800859B0): the map objects. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8 bytes or more. The D_ name
    marked unreferenced is space no code addresses (an unknown variable). ---- */
@@ -186,7 +187,7 @@ void OpenMapObject(ActorTransform* obj) {
     SetMapObjectOpened(obj->floorFlags);
     obj->stateFlags = MAPOBJ_OPENING | 91;
     SetAnimation(obj, 1, 1, 2, 1, 1);
-    PlaySound(0x1A, 8, 0xFF);
+    PlaySound(0x1A, SFX_DOOR_OPEN, 0xFF);
 }
 void BuildPickupMessage(s32 itemID) {
     u8* src;

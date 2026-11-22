@@ -40,7 +40,7 @@ The row holds the ROM range, the load address and the pointers below (as names);
 | geometry | ModelGeometry[] (0x20): display list, collision faces (GeometryFace, 0x14), collision vertices (GeometryVertex, 8) | the largest a drawn model names + 1 (inferred) |
 | lights | MapLight[] (0x20) and LightKey[] (0x3C) | the largest a submap names + 1 |
 | propGfx | MapPropGfx[] (8: setup and model display lists, by prop type) | see Props |
-| cameras | MapCameras[] per submap, CameraSetup[] (0x38) | one per submap; count |
+| cameras | MapCameras[] per submap, CameraSetup[] (0x38; [VIEW.md](VIEW.md)) | one per submap; count |
 | cameraNavmesh, actorNavmesh | NavMeshData per submap: wall vertices, indices, groups | one per submap |
 | encounters, encounterSets | EncounterZoneList[], EncounterSet[] per submap | up to the last submap whose flags have SUBMAP_ENCOUNTERS |
 | npcList | sMapList: count and NpcRecord[] (0x2C) | count |
@@ -101,8 +101,8 @@ tables and that palette, and otherwise text bytes, the shared blocks' own pointe
 ### Textures
 
 RGBA16, CI4 and CI8 images, as the lists load them (a tile's own size, or a block load's render tile). A CI texture's
-palette is a record the lists load (G_LOADTLUT), gameplay_common's, or main's gSkyFadedPalette (the sky's, faded at
-run time; its ROM source 0xD86170 gives the viewing palette). A texture loaded in several shapes is one image record
+palette is a record the lists load (G_LOADTLUT), gameplay_common's, or main's gMapPalette (the maps' palette, faded by
+the time of day; its ROM source 0xD86170 gives the viewing palette). A texture loaded in several shapes is one image record
 in the shape most of its loads use; a run of rows several loads window (map 21: two images back to back, a third load
 across both) is one record in the rows' common width; each other load start is a name at its offset.
 

@@ -23,7 +23,7 @@ for root, dirs, files in os.walk(dir_path):
 # and data records) are C units of their own. They hold data only and are compiled without debug information
 # (-g0): with -g3 every object repeated every record the asset headers declare (270 KB an object).
 ASSET_C = ('.gfx.inc.c', '.vtx.inc.c', '.anim.inc.c', '.records.inc.c', '.maprecords.inc.c', '.spellrecords.inc.c', '.npcrecords.inc.c',
-           '.gfxrecords.inc.c')
+           '.gfxrecords.inc.c', '.textrecords.inc.c', '.audiobank.inc.c')
 for root, dirs, files in os.walk(assets_path):
     for file in files:
         if file.endswith(ASSET_C):
@@ -33,6 +33,11 @@ s_files = []
 for root, dirs, files in os.walk(asm_path):
     for file in files:
         if file.endswith('.s'):
+            s_files.append(os.path.join(root, file))
+# the sequence bank (tools/splat_ext/seqbank.py): assembler data whose songs the s_file rule's depfile lists
+for root, dirs, files in os.walk(assets_path):
+    for file in files:
+        if file.endswith('.seqbank.s'):
             s_files.append(os.path.join(root, file))
 
 bin_files = []
@@ -102,6 +107,17 @@ for root, dirs, files in os.walk(assets_path):
     for file in files:
         if file.endswith('.npcnames.txt'):
             npcnames_files.append(os.path.join(root, file))
+
+# the textrecords type's texts (tools/splat_ext/textrecords.py): each <name>.strings.txt is encoded at build time
+# (tools/text_build.py) into build/include/strings/<name>.h, the initializers of the text arrays the type's C file
+# defines; every C compile waits for these headers too (order-only), as for the dialogue's
+strings_files = []
+for root, dirs, files in os.walk(assets_path):
+    for file in files:
+        if file.endswith('.strings.txt'):
+            strings_files.append(os.path.join(root, file))
+strings_headers = ['build/include/strings/' + os.path.basename(f)[:-len('.strings.txt')] + '.h' for f in strings_files]
+generated_headers = dialogue_headers + strings_headers
 
 j_files = []
 j_files.extend([f.replace('.png', '.j') for f in rgba16_files + i8_files + i4_files + ci8_files + ci4_files + ia4_files])
@@ -250,6 +266,11 @@ ninja_file.rule('dialogue_build',
                  restat = True,
                  description = 'Encoding dialogue text')
 
+ninja_file.rule('strings_build',
+                 command = '$PYTHON tools/text_build.py $in $out',
+                 restat = True,
+                 description = 'Encoding texts')
+
 ninja_file.rule('npcnames_build',
                  command = '$PYTHON tools/text_build.py $in $out.s && $AS $ASFLAGS -o $out $out.s',
                  description = 'Encoding NPC names')
@@ -261,13 +282,13 @@ print (c_files)
 
 for c_file in c_files:
     if os.path.basename(c_file) in optO2_files:
-        ninja_file.build("build/" + append_extension(c_file), "O2_cc", c_file, order_only=dialogue_headers)
+        ninja_file.build("build/" + append_extension(c_file), "O2_cc", c_file, order_only=generated_headers)
     elif os.path.basename(c_file) in optO1_files:
-        ninja_file.build("build/" + append_extension(c_file), "O1_cc", c_file, order_only=dialogue_headers)
+        ninja_file.build("build/" + append_extension(c_file), "O1_cc", c_file, order_only=generated_headers)
     elif os.path.basename(c_file) in optg0_files or c_file.endswith(ASSET_C):
-        ninja_file.build("build/" + append_extension(c_file), "O2g0_cc", c_file, order_only=dialogue_headers)
+        ninja_file.build("build/" + append_extension(c_file), "O2g0_cc", c_file, order_only=generated_headers)
     else:
-        ninja_file.build("build/" + append_extension(c_file), "main_cc", c_file, order_only=dialogue_headers)
+        ninja_file.build("build/" + append_extension(c_file), "main_cc", c_file, order_only=generated_headers)
 for s_file in s_files:
     if "asm/nonmatchings" in s_file:
         continue
@@ -277,6 +298,9 @@ for f, h in zip(dialogue_files, dialogue_headers):
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
                                'include/quest_types.h'],      # MESSAGE_TEXT_SIZE: text_build.py checks it
                      implicit_outputs=[h], variables={'hdr': h})
+for f, h in zip(strings_files, strings_headers):
+    ninja_file.build(h, "strings_build", f,
+                     implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py'])
 for f in npcnames_files:
     ninja_file.build("build/" + append_extension(f), "npcnames_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py'])
@@ -315,8 +339,8 @@ for f in sorted(os.listdir("asm/data")):
         storage_inputs.append(os.path.join("asm/data", f))
 ninja_file.build("build/check_storage.ok", "check_storage", [], implicit=storage_inputs)
 save_format_inputs = ["tools/save_format.py", "tools/c_layout.py", "tools/save_format.json",
-                      "include/game/save_format.h", "include/quest_types.h", "undefined_syms.jp.txt",
-                      "assets/622F0.bin"] + c_files
+                      "include/game/save_format.h", "include/quest_types.h", "undefined_syms.jp.txt"] + c_files
+# (the note's name and extension templates are src/game/controller.c's .data, among c_files)
 ninja_file.build("build/check_save_format.ok", "check_save_format", [], implicit=save_format_inputs)
 ninja_file.build("build/eltail.jp.elf", "make_elf ", o_files,
                  implicit=["eltail.ld", "undefined_syms_auto.txt", "undefined_funcs_auto.txt", "undefined_syms.jp.txt",

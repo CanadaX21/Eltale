@@ -48,6 +48,27 @@ s32 CheckIfItemUsable(u8 itemIndex);
 void UseItem(u8 itemID, MonsterBattleData* brian);
 s32 RemoveKeyItem(u16 id);
 void ItemMenu(void);
+
+/* by ItemData.type: can the item be used now, and its use (hud.c's gItemCheckHandlers, gItemUseHandlers) */
+typedef s32 (*ItemCheckHandler)(ActorTransform*, ItemData*);
+typedef void (*ItemUseHandler)(s32, ItemData*, u8, s32);
+
+/* The data src/game/hud.c defines (.data, 0x8004F2C0-0x8004F4D0) */
+extern s32 D_8004F2C0;   /* unreferenced */
+extern u8 gUnlearnedSpellName[];   /* the placeholder for a spell not learned yet ("つかえません", HUD font) */
+extern u8 gElementColours[];   /* per element: red, green, blue, 0 */
+extern u16 gStatusIconBits[];   /* the status icons' bits */
+extern u16 gStatusFxBits[];   /* the status effects' bits */
+extern s32 gSpiritGlowBits[4];   /* per element: the spirit counters' glow bit */
+extern f32 gSpellCrossFlashPos[];   /* per element: an x, y pair, read flat */
+extern f32 gSpiritGainFlashPos[];   /* per element: an x, y pair, read flat */
+extern s32 gSpiritMaxBits[];   /* per element: a flag for the player flags (SpiritGainWindow) */
+extern s32 D_8004F354[77];   /* unreferenced */
+extern u8 D_8004F488[];   /* unreferenced */
+extern u8 gSpellLabelColours[];   /* label colour by availability */
+extern ItemCheckHandler gItemCheckHandlers[];   /* by ItemData.type (Quest D_8004D480) */
+extern ItemUseHandler gItemUseHandlers[];   /* by ItemData.type */
+extern u16 D_8004F4C0;   /* ItemMenu's */
 s32 NoEffectItem(ActorTransform* pos, ItemData* item);
 s32 CheckIfHealingNeeded(ActorTransform* brian, ItemData* item);
 s32 CheckIfTeleportPossible(ActorTransform* brian, ItemData* item);

@@ -4,6 +4,7 @@
 /* The functions of src/game/audio.c, declared once for every file that calls them. */
 
 #include "common.h"
+#include "game/sound_ids.h"
 
 /* The audio DMA buffers, as in the N64 SDK's audiomgr.c (AMDMABuffer / AMDMAState). */
 typedef struct {

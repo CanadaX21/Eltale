@@ -8,11 +8,14 @@ A map of the source for a developer who has not worked on it before. It covers:
 
 [GAME_FLOW.md](GAME_FLOW.md) follows the game from mode to mode. The system pages go deeper:
 - [BATTLE.md](BATTLE.md): battles;
+- [INTERFACE.md](INTERFACE.md): the interface: menus, items, the HUD and message windows;
 - [MAPS.md](MAPS.md): maps;
 - [NPCS.md](NPCS.md): NPCs and their talk;
 - [PLAYER.md](PLAYER.md): Brian's model and animations;
 - [SAVE.md](SAVE.md): saving;
-- [TEXT.md](TEXT.md): the game's two text encodings, the glyph tables and the names as the game spells them.
+- [TEXT.md](TEXT.md): the game's two text encodings, the glyph tables and the names as the game spells them;
+- [VIEW.md](VIEW.md): the frame, the camera, the projection and its culls, lights and the time of day, and the
+  graphics commands the game uses.
 
 [ASSETS.md](ASSETS.md) says what `./configure` writes from the ROM and how to change it and keep the change.
 [DECLARATIONS.md](DECLARATIONS.md) says where every declaration lives. [METHODOLOGY.md](METHODOLOGY.md) says what
@@ -104,6 +107,23 @@ it declares the unit's functions, types and state ([DECLARATIONS.md](DECLARATION
 The epilogue overlay (segment `credits_overlay`) is assembly, disassembled at build time. The SDK library code is assembly too; the platform report (`PLATFORM.md`) says
 what the game takes from it.
 
+**Cuts the code does not settle.** IDO pads each object's code to 16 bytes, so zero words after a function's return
+mark the end of a unit, unless its last function happens to end on a 16-byte boundary. Six cuts fall where no such
+words are. Another public decompilation of this ROM (Acranon/eltale-decomp) places them differently, and both build the
+ROM byte for byte:
+
+| ROM offset | There | Here |
+|---|---|---|
+| 0xAEA0 | a new unit (the enemies apart from the NPCs) | inside `src/game/enemy.c` |
+| 0x12610 | the lighting unit starts here (`SetDoorWarp` and the next function in it) | `src/game/lighting.c` starts at 0x12660 |
+| 0x13DF0 | a new unit (`shadow.c`'s first, 16-byte function on its own) | inside `src/game/shadow.c` |
+| 0x14760 | a new unit (`SetMapObjectOpened` on its own) | inside `src/game/map_objects.c` |
+| 0x14CF0 | the signs' unit starts here (with `SetSpiritFound`) | `src/game/signs.c` starts at 0x14D30 |
+| 0x25B20 | a new unit (the items apart from the HUD) | inside `src/game/hud.c` |
+
+At each of these offsets the function before ends exactly on a 16-byte boundary, so the code alone cannot decide. The
+files keep their cuts until the evidence of the data, .rodata or .bss settles one.
+
 ## Where a system lives
 
 | System | Code | Data | Reference |
@@ -112,12 +132,13 @@ what the game takes from it.
 | Brian | `src/game/player.c`, `src/game/model.c` | `brian_model`, `brian_anim_NN`, `gBrianStats` | [PLAYER.md](PLAYER.md), [BATTLE.md](BATTLE.md) |
 | NPCs and talk | `src/game/enemy.c` (first half), `src/game/message.c`, `src/game/text.c` | the NPC files, the maps' NPC lists, the dialogue bank | [NPCS.md](NPCS.md) |
 | Battles | `src/game/encounter.c`, `src/game/enemy.c` (second half), `src/game/spells.c`, `src/game/player.c`, `src/game/boss.c`, `src/game/hud.c`, `src/game/effects.c` | the monster sets, the boss files, the spell bank | [BATTLE.md](BATTLE.md) |
-| Items | `src/game/hud.c` | the item records, names and descriptions (binary, in the cutscene bank: `gItemData`); the check and use handler tables (main's data still in assembly: the build writes `asm/data/500A0.data.s`, which names each handler) | `ITEM_TYPE_` and `ITEM_USE_` (`include/quest_types.h`), [BATTLE.md](BATTLE.md) |
+| Items | `src/game/hud.c` | the item records, names and descriptions (the cutscene bank's item tail, typed: `assets/items.textrecords.inc.c`, `assets/items.strings.txt`); the check and use handler tables (`src/game/hud.c`'s .data); the icons (`assets/item_icons/`) | `ITEM_TYPE_` and `ITEM_USE_` (`include/quest_types.h`), [INTERFACE.md](INTERFACE.md), [BATTLE.md](BATTLE.md) |
 | Maps and places | `src/game/map.c`, `src/game/collision.c`, `src/game/map_objects.c`, `src/game/spirits.c`, `src/game/signs.c`, `src/game/lighting.c`, `src/game/camera.c` | the 36 maps, the shared blocks, `gMapTable` (`src/game/sound.c`) | [MAPS.md](MAPS.md) |
 | Progress | `src/game/boss.c` (the bosses beaten), `src/game/map_objects.c` (objects opened), `src/game/spirits.c` (spirits found) | | [SAVE.md](SAVE.md) |
 | Saving | `src/game/save_menu.c`, `src/game/controller.c`, the Pak manager | | [SAVE.md](SAVE.md) |
-| Menus and the HUD | `src/game/start_menu.c`, `src/game/save_menu.c`, `src/game/message.c`, `src/game/hud.c` | the menu sheet, the HUD art (cutscene bank) | |
-| Audio | `src/game/audio.c`, `src/game/sound.c` (the requests) | the sequence and sound banks | |
+| Menus and the HUD | `src/game/start_menu.c`, `src/game/save_menu.c`, `src/game/message.c`, `src/game/hud.c` | main's interface block (the window art, the menu sheet, the background, the gauges; the save pages' texts and tables), the HUD art (cutscene bank) | [INTERFACE.md](INTERFACE.md) |
+| Audio | `src/game/audio.c`, `src/game/sound.c` (the requests) | the two sound banks and the sequence bank (`assets/audio/`), the sound scripts (`src/game/audio.c`), `gMapBgmTable`; the names in `include/game/sound_ids.h` | [AUDIO.md](AUDIO.md) |
+| The view: the frame, the camera, lights and the time of day | `src/game/main.c` (`BuildFrame`), `src/game/camera.c`, `src/game/lighting.c`, `src/game/map.c` (the map's drawing, its palette), `src/game/math.c` (`WorldToScreen`), `src/game/shadow.c` | the maps' camera setups and light records, segment 1's display lists, the frame blocks (`gFrames`); the names in `include/game/camera.h`, `include/game/lighting.h` | [VIEW.md](VIEW.md) |
 | The ending's scenes, the epilogue, the staff credits | `src/game/ending_text.c`, the epilogue overlay, `src/game/staff_credits.c` | `gEventBlob` (two pieces), `gEndingScenes`, `gSceneSequence` | [GAME_FLOW.md](GAME_FLOW.md) |
 
 ## Words the source uses
@@ -149,8 +170,10 @@ what the game takes from it.
   `LoadMap`), and where Brian comes back after a defeat or a load (`gSavedMap`).
 - **the cutscene bank.** A block loaded once at boot and kept resident at 0x8039ADB0 (`cutscene_bank` in the splat
   config). Despite the name, most of what the code reads from it is HUD and menu art, the item records, names and
-  descriptions, and the bosses' data and scene texts. Most of it is still binary, named by address in
-  `include/variables.h`.
+  descriptions, and the bosses' data and scene texts. Most of it is typed: the HUD's art as images, the item records
+  and their texts as text records, the boss tables as C data. 16,504 of its 71,344 bytes are still binary (the HUD's
+  records and lists, two pieces beside the boss tables, and four short runs nothing refers to), named by address in
+  `include/variables.h` where the code reads them.
 - **the overlay slot.** RAM at 0x8020C0D0 that the title, splash and intro, and epilogue overlays share with the NPCs'
   held objects.
 - **event blobs.** The two pieces of the ending's data (`event_blob_a` for the ending's scenes, `event_blob_b` for the

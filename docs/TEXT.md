@@ -71,6 +71,9 @@ and a lead disagreed, the strings that use the cell decided.
 Each cell's `source` and, where they differ, its `lead` stay in the file, so the provenance of every character can be
 traced.
 
+The interface's texts in the dialogue's encoding (the save pages', the item names and descriptions) are kept as
+source text too: `assets/save_menu.strings.txt` and `assets/items.strings.txt` ([INTERFACE.md](INTERFACE.md)).
+
 ## The HUD font
 
 **The sheet.** `gHudFontImage`, a `HudImage` in the cutscene bank (resident from boot): a CI4 image 144 texels wide

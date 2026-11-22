@@ -7,8 +7,8 @@ The strings are read where the build reads them, so the test covers exactly what
     assets/monsters_*/ and assets/spell_bank/;
   - the bosses' names: gBossNames' eight pointers, read from baserom.jp.z64 through the cutscene bank's place in
     eltail.jp.yaml (its ROM start and its RAM address) and gBossNames' address in symbol_addrs.txt;
-  - the placeholder for a spell not yet learned: gUnlearnedSpellName, in main's binary piece that
-    undefined_syms.jp.txt names.
+  - the placeholder for a spell not yet learned: gUnlearnedSpellName, its initializer in the C (the HUD unit's
+    .data), or the binary piece undefined_syms.jp.txt names if it is one.
 Each string must decode with no cell the table leaves unnamed and no unused code, and encode back to the same bytes.
 --list prints each string's symbol and text (the names in the game's own Japanese). Exit status 1 on any failure.
 Python 3 standard library only."""
@@ -63,11 +63,19 @@ def strings():
         a = bank_rom + p - bank_ram
         out.append(('gBossNames[%d]' % k, rom[a:rom.index(END, a)]))
     m = re.search(r'^gUnlearnedSpellName\s*=\s*_([0-9A-Fa-f]+)_bin\s*\+\s*(0x[0-9A-Fa-f]+);', read('undefined_syms.jp.txt'), re.M)
-    if not m:
-        fail('undefined_syms.jp.txt: no gUnlearnedSpellName in a binary piece')
-    a = int(m.group(1), 16) + int(m.group(2), 16)
-    out.append(('gUnlearnedSpellName', rom[a:rom.index(END, a)]))
-    return out
+    if m:
+        a = int(m.group(1), 16) + int(m.group(2), 16)
+        out.append(('gUnlearnedSpellName', rom[a:rom.index(END, a)]))
+        return out
+    for f in sorted(glob.glob(os.path.join(ROOT, 'src', '**', '*.c'), recursive=True)):   # either source layout
+        d = [x for x in NAME_ARRAY.finditer(read(os.path.relpath(f, ROOT))) if x.group(1) == 'gUnlearnedSpellName']
+        if d:
+            b = bytes(int(x, 16) for x in re.findall(r'0x[0-9A-Fa-f]{2}', d[0].group(2)))
+            if not b or b[-1] != END:
+                fail('gUnlearnedSpellName in %s does not end with 0xFF' % os.path.relpath(f, ROOT))
+            out.append(('gUnlearnedSpellName', b[:-1]))
+            return out
+    fail('no gUnlearnedSpellName: no C initializer under src/ and no binary piece in undefined_syms.jp.txt')
 
 
 def main():

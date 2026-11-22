@@ -24,7 +24,7 @@ void ResetSpinningProps(void);
 void AddSpinningProp(f32 x, f32 y, f32 z, f32 angle, ModelTransform* prop);   /* record a spinning prop */
 void DrawSpinningProps(mkst* dyn);
 void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list);
-void FadeSkyPalette(void);
+void FadeMapPalette(void);
 void RotatePalette(void);
 
 /* The state src/game/map.c defines (.bss), in its storage order: the order of these declarations is the
@@ -47,8 +47,8 @@ extern u8 gSkyTexture[0x4000];   /* the sky's texture data: LoadMap reads 0x4000
                                            after its 0x800 of palettes (gSkyPalettes); the sky's display lists use it */
 extern u16 gFadingPalette[256];   /* the palette being faded (lighting.c) */
 extern u16 gSkyPalettes[1024];   /* the sky palettes, 256 colours each */
-extern u16 gSkyFadedPalette[512];   /* the faded sky palette (FadeSkyPalette output) */
-extern u16 gSkyFadePalettes[768];
+extern u16 gMapPalette[512];   /* the palette the maps' CI8 textures load (map 29's load gLavaPalette), faded by the time of day (FadeMapPalette's output) */
+extern u16 gMapDayPalettes[768];   /* the three palettes FadeMapPalette fades between (LoadMap reads them from sky_palettes) */
 extern u16 gRotatingPalette[256];   /* a palette; RotatePalette rotates its first 202 colours by one per step */
 extern s32 gDrawListCounts;   /* models in each draw list */
 extern s32 gLateDrawCount;
@@ -72,7 +72,7 @@ extern ModelKey gDoorKeySample;   /* the sampled door key, 0x28 (LoadMap's loop 
 extern u16 gFloatingSwayPhases[4][2];
 extern ModelTransform* gDrawList[256];   /* this frame's animated models (the first draw list) */
 extern ModelTransform* gLateDrawList[256];   /* the second draw list */
-/* gBillboardProps to gSpinningProps1 stay consecutive: FadeSkyPalette's statics (src/game/map.c) sit among them in
+/* gBillboardProps to gSpinningProps1 stay consecutive: FadeMapPalette's statics (src/game/map.c) sit among them in
  * the .bss and tie with their block numbers (docs/DECLARATIONS.md, "Units with .bss statics"). */
 extern ModelTransform* gBillboardProps[44];   /* this frame's plain billboard props (gBillboardCount of them) */
 extern u8 D_80082910[0x350];   /* unreferenced */
@@ -109,7 +109,7 @@ extern ModelTransform gZeroModelTransform;   /* the empty entry gFloatingRests[]
 extern f32 gFloatingSwayDivX[4];   /* the floating models' sway sizes (x, y, z) */
 extern f32 gFloatingSwayDivY[4];
 extern f32 gFloatingSwayDivZ[4];
-extern Dust gMapDustTemplate;   /* the map dust template (map.c's .data, defined after SkyPaletteKey) */
+extern Dust gMapDustTemplate;   /* the map dust template (map.c's .data, defined after MapPaletteKey) */
 extern Dust gDustEmitterTemplate;   /* the second dust template */
 extern u16 gFlameTexWidths[2];   /* the flame kinds' texture widths (DrawFlames) */
 extern u8 gFlameAlphas[4];

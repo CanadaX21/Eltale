@@ -80,6 +80,23 @@ talks no NPC of the submap sets off again until the next field start.
 The records in the generated files print `talkType` as a number; the names are in `include/quest_types.h`, and the
 generator reads `NPC_TALK_ITEM` and `NPC_TALK_BOSS_FLAG` from there to know which records' `altMessage` is a string.
 
+**A message is always copied whole: 0x4B0 bytes** (`MESSAGE_TEXT_SIZE`), whatever its text's length.
+- `StartNPCText` reads them from the ROM by DMA, from the string's start in the dialogue bank.
+- `StartNPCTextFromRAM`, the ending's scenes (`CopyEndingSpeakerName`, `src/game/ending_text.c`) and the boss scenes
+  (`src/game/boss.c`: `gBossSceneTexts`, and `gLastBossDefeatText` in `OnBossDefeated`) copy them into `gTextBuffer` by loop.
+- Two sources are shorter than the copy:
+  - the opening speech, `gOpeningSpeechText` (0x2F8 bytes in main's data; `SetupNPCs` hands it to
+    `StartNPCTextFromRAM`): the copy also reads the 0x1B8 bytes of the maps' tables after it;
+  - the last boss's defeat text, `gLastBossDefeatText` (0xD0 bytes before `gBossNames` in the cutscene bank): the copy
+    reads on through the bank's boss tables and 0x378 bytes past the bank's end, into the `gInventoryPalette` buffer.
+
+  The boss scenes' and the ending's other texts were not sized here.
+- The message system stops at a text's end mark, so the original never draws the extra bytes. A port that gives each
+  text exactly its size must allow the read, or copy only up to the end mark.
+
+This is a lead from Acranon/eltale-decomp's list of retail overruns (their M1, the opening speech), verified in this
+source.
+
 ## A model
 
 A model is the monster sets' and the bosses' format (`AnimEntry`, `ModelPart`, `ModelKeyFrame` in

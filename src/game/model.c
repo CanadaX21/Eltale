@@ -10,6 +10,9 @@ BSS_ORDER_PAD(0)
    billboard matrix. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of
    8 bytes or more. ---- */
+/* DrawModelPart stores the position of each part with flag bit 1 here, with no bound; DrawModel and
+   DrawProjectileModel reset the count. The game's models record at most 3 (Brian's animations; DrawBrian polls the
+   floor under the first): a model with a fifth such part would write over gPartPositionCount. */
 Vec3f gPartPositions[4];                 /* recorded part positions: 4 fill the space to gPartPositionCount */
 s32 gPartPositionCount;
 MtxF gBillboardMtx;

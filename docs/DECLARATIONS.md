@@ -128,14 +128,14 @@ The symbol-table reading and the layout rule follow zeldaret/oot's `tools/ido_bl
 ## Units with .bss statics
 
 In three units, function statics sit among the file-scope `.bss` in the original layout: `src/game/map.c`
-(`FadeSkyPalette`'s four), `src/game/start_menu.c` (`DrawEnvironmentPage`'s knob) and `src/game/audio.c` (`QueueSound`'s and
+(`FadeMapPalette`'s four), `src/game/start_menu.c` (`DrawEnvironmentPage`'s knob) and `src/game/audio.c` (`QueueSound`'s and
 `PushSoundQueue`'s counters). A static between two file-scope variables whose declarations are consecutive in the
 header must tie with one of them modulo 256, so the spacing of those declarations and the spacing of the statics'
 declarations must agree. The second slot shifts the statics as a group; it cannot change their spacing.
 
 - `src/game/map.c`: in `game/map.h`, `gBillboardProps`, `D_80082910`, `gFlameProps`, `gScrollingProps` and
-  `gSpinningProps1` stay consecutive, and in `FadeSkyPalette` the static declarations from `gSkyFadeTotal` to
-  `gSkyFadeOut` keep their order and spacing. A declaration inserted or removed there is refused: `fix` writes
+  `gSpinningProps1` stay consecutive, and in `FadeMapPalette` the static declarations from `gMapPaletteFadeTotal` to
+  `gMapPaletteFadeOut` keep their order and spacing. A declaration inserted or removed there is refused: `fix` writes
   nothing and names the statics, their neighbours and the stretch. Comments at both places say so.
 - Elsewhere, `fix` places the layout: one declaration added at any other place in these units' state blocks, or in
   the functions that hold their statics, was placed at every place it was tried.

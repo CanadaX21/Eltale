@@ -48,8 +48,8 @@ DayPeriod gDayPalettePeriods[4] = { { 5625, 0, 128 }, { 9000, 1, 128 }, { 19125,
 void ResetTimeOfDay(void) {
     s32 i;
 
-    gTimeOfDay = 0x1EC3;
-    gDayLength = 0x6978;
+    gTimeOfDay = TIME_OF_DAY_NEW_GAME;
+    gDayLength = DAY_LENGTH;
     gDayCount = 1;
     D_8008C164 = 7;
     for (i = 0; i < 4; i++) {          /* the four colours, three words each */
@@ -100,7 +100,7 @@ void InitDayPalette(void) {
     if (++gNextDayPeriod >= 4) {
         gNextDayPeriod = 0;
     }
-    if (gLightRecordFlags & 2) {
+    if (gLightRecordFlags & LIGHT_WORLD_CLOCK) {
         gLightTime = gTimeOfDay;
         gFramesPerDay = gDayLength;
     } else {
@@ -137,22 +137,22 @@ void UpdateTimeOfDay(void) {
             gTimeOfDay++;
             if (gTimeOfDay >= gDayLength) {
                 gTimeOfDay -= gDayLength;
-                if (gDayCount < 999) {
+                if (gDayCount < DAY_COUNT_MAX) {
                     gDayCount++;
                 }
             }
             gLightTime = gTimeOfDay;
         }
-    } else if ((gLightRecordFlags & 1) && gFieldFreeze == 0) {
+    } else if ((gLightRecordFlags & LIGHT_CYCLE) && gFieldFreeze == 0) {
         gLightTime++;
         if (gLightTime >= gFramesPerDay) {
             gLightTime -= gFramesPerDay;
         }
     }
     gPlayTimeTicks++;
-    if (gPlayTimeTicks >= 1501) {
+    if (gPlayTimeTicks >= PLAY_MINUTE_TICKS) {
         gPlayTimeTicks = 0;
-        if (gPlayTime < 59939) {
+        if (gPlayTime < PLAY_TIME_MAX) {
             gPlayTime++;
         }
     }
@@ -235,7 +235,7 @@ void UpdateLightDirections(void) {
     f32 oy;
     f32 oz;
 
-    if (gLightRecordFlags & 1) {
+    if (gLightRecordFlags & LIGHT_CYCLE) {
         angle = (f32)gLightTime * 3.141592653589793 * (1.0 + 1.0) / (f32)gFramesPerDay - 3.141592653589793;
         BuildRotationMatrix(&gLightMtx, 0.0f, 0.0f, angle);
         guMtxXFMF(gLightMtx.mf, 0.0f, 90.0f, 50.0f, &ox, &oy, &oz);

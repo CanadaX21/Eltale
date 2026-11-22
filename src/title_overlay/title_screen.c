@@ -3,6 +3,7 @@
 #include "game/audio.h"
 #include "game/controller.h"
 #include "game/main.h"
+#include "game/overlay.h"
 
 /*
  * The title screen (game mode 3): its logic. The overlay was built from three source files, this one (the entry, the
@@ -281,21 +282,21 @@ void TitleScreen_UpdateMenu(void) {
     gTitleBlinkAlpha = gTitlePulseAlpha;
     if (gTitleFadeKind == 0) {
         if (gTitleMenuState == 0 && (gButtonsPressed & START_BUTTON)) {
-            PushSoundQueue(1, 255, 64);
+            PushSoundQueue(SFX_DECIDE, 255, 64);
             gTitlePulseAlpha = 0;
             gTitlePulseStep = 128;
             gTitleMenuState = 1;
             gTitleTimer = 60;
         } else if (gTitleMenuState == 2) {
             if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
-                PushSoundQueue(1, 255, 64);
+                PushSoundQueue(SFX_DECIDE, 255, 64);
                 gTitlePulseAlpha = 0;
                 gTitlePulseStep = 128;
                 gTitleMenuState = 3;
                 gTitleTimer = 60;
                 gTitleTransition = 1;
             } else if (gButtonsPressed & B_BUTTON) {
-                PushSoundQueue(2, 255, 64);
+                PushSoundQueue(SFX_CANCEL, 255, 64);
                 gTitlePulseAlpha = 255;
                 gTitlePulseStep = 128;
                 gTitleMenuState = 4;
@@ -304,7 +305,7 @@ void TitleScreen_UpdateMenu(void) {
             }
         } else if (gTitleMenuState == 8 || gTitleMenuState == 7) {
             if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
-                PushSoundQueue(1, 255, 64);
+                PushSoundQueue(SFX_DECIDE, 255, 64);
                 gTitlePulseAlpha = 0;
                 gTitlePulseStep = 128;
                 gTitleTransition = 1;
@@ -321,7 +322,7 @@ void TitleScreen_UpdateMenu(void) {
                     gTitleMenuState = 14;
                 }
             } else if (gButtonsPressed & B_BUTTON) {
-                PushSoundQueue(2, 255, 64);
+                PushSoundQueue(SFX_CANCEL, 255, 64);
                 gTitlePulseAlpha = 255;
                 gTitlePulseStep = 128;
                 gTitleMenuState = 2;
@@ -330,7 +331,7 @@ void TitleScreen_UpdateMenu(void) {
             }
         } else if (gTitleMenuState == 6) {
             if (gButtonsPressed & (A_BUTTON | B_BUTTON | Z_TRIG | START_BUTTON)) {
-                PushSoundQueue(2, 255, 64);
+                PushSoundQueue(SFX_CANCEL, 255, 64);
                 gTitlePulseAlpha = 255;
                 gTitlePulseStep = 128;
                 gTitleMenuState = 2;
@@ -338,11 +339,11 @@ void TitleScreen_UpdateMenu(void) {
             }
         } else if (gTitleMenuState == 9) {
             if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
-                PushSoundQueue(1, 255, 64);
+                PushSoundQueue(SFX_DECIDE, 255, 64);
                 gTitleTransition = 1;
             }
         } else if (gTitleMenuState == 10 && (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON))) {
-            PushSoundQueue(1, 255, 64);
+            PushSoundQueue(SFX_DECIDE, 255, 64);
             gTitleTransition = 1;
         }
     }

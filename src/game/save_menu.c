@@ -5,6 +5,8 @@ BSS_ORDER_PAD(0)
 #include "game/sound.h"
 #include "game/start_menu.h"
 #include "game/text.h"
+#include "game/message.h"
+#include "interface_data.h"
 #include "game/save_format.h"
 #include "game/boss.h"
 #include "game/hud.h"
@@ -14,6 +16,11 @@ BSS_ORDER_PAD(0)
 #include "game/map_objects.h"
 #include "game/player.h"
 #include "game/spirits.h"
+
+/* The data this file defines (.data). */
+SaveListText D_80061650 = { { 0xA0, 0xC0, 0x91, 0x0A, 0x83, 0x0B, 0x01, 0x88, 0x08, 0x80, 0x1B, 0x85, 0x0F, 0xFF } };
+                                    /* "{pal 0}{font 0}新しいデータ" (new data): the empty slot's label, copied by
+                                     * DrawSaveList */
 /* ---- save_menu.c's .bss (0x8008FB70-0x80090450): the save menu. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8 bytes or more. The D_ name
    marked unreferenced is space no code addresses (an unknown variable). ---- */
@@ -225,7 +232,7 @@ void SaveMenuPrompt(void) {
     s32 y;
     s32 w;
     s32 h;
-    char* text;
+    u8* text;
 
     if (gSavePrompt == 4 || gSavePrompt == 5 || gSavePrompt == 0x16 || gSavePrompt == 0x17) {
         DrawSaveList(1);
@@ -266,7 +273,7 @@ void SaveMenuPrompt(void) {
                 case 16:
                 case 20:
                     gSaveMenuState |= 0x8000;
-                    PlaySound(0, 1, 0xFF);
+                    PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
                 case 24:
                     gSaveMenuState = 0x1000;
@@ -282,14 +289,14 @@ void SaveMenuPrompt(void) {
                     gSaveMenuState &= ~0x20;
                     gSaveSlotCursor = 0;
                     gSaveMenuState |= 0x1000;
-                    PlaySound(0, 1, 0xFF);
+                    PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
                 case 17:
                     gSaveMenuState |= 0x10;
                     gSaveMenuState |= 0x800;
                     gSavePromptHand = 0;
                     gSaveInputDelay = 10;
-                    PlaySound(0, 1, 0xFF);
+                    PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
                 case 4:
                 case 5:
@@ -309,7 +316,7 @@ void SaveMenuPrompt(void) {
                         gSavePromptHand = 1;
                     }
                     gSaveInputDelay = 10;
-                    PlaySound(0, 1, 0xFF);
+                    PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
             }
         } else {
@@ -383,7 +390,7 @@ void SaveMenuPrompt(void) {
                 if (!(gSaveMenuState & 8)) {
                     gSavePromptHand ^= 1;
                     gSaveMenuState |= 8;
-                    PlaySound(0, 0, 0xFF);
+                    PlaySound(0, SFX_CURSOR, 0xFF);
                 }
             } else {
                 gSaveMenuState &= ~8;
@@ -396,7 +403,7 @@ void SaveMenuPrompt(void) {
             }
             if (gButtonsPressed & A_BUTTON) {
                 if (gSavePromptHand == 0) {
-                    PlaySound(0, 1, 0xFF);
+                    PlaySound(0, SFX_DECIDE, 0xFF);
                     switch (gSavePrompt) {
                         case 17:
                             gSavePrompt = 0x12;
@@ -439,7 +446,7 @@ void SaveMenuPrompt(void) {
                             break;
                     }
                 } else {
-                    PlaySound(0, 2, 0xFF);
+                    PlaySound(0, SFX_CANCEL, 0xFF);
                     switch (gSavePrompt) {
                         case 17:
                             gSavePrompt = 6;
@@ -604,7 +611,7 @@ void DrawSaveList(s32 arg0) {
                     k = 15;
                     break;
             }
-            DrawString(0x51, 0x48, D_8006CC28[k]);
+            DrawString(0x51, 0x48, gSavePlaceNames[k]);
             EndMenuDraw();
             minutes = gSaveList[slot].playTime;
             k = 0;
@@ -706,7 +713,7 @@ void DrawSaveList(s32 arg0) {
                         k = 15;
                         break;
                 }
-                DrawString(0x51, 0x96, D_8006CC28[k]);
+                DrawString(0x51, 0x96, gSavePlaceNames[k]);
                 EndMenuDraw();
                 minutes = gSaveList[slot].playTime;
                 k = 0;
@@ -749,7 +756,7 @@ void DrawSaveList(s32 arg0) {
         stop = 0;
         if (gStickY < -20) {
             if (gSaveListRepeat == 0) {
-                PlaySound(0, 0, 0xFF);
+                PlaySound(0, SFX_CURSOR, 0xFF);
                 gSaveSlotCursor++;
                 if (gSaveSlots[gSaveSlotCursor * 2] == -1) {
                     gSaveSlotCursor--;
@@ -766,7 +773,7 @@ void DrawSaveList(s32 arg0) {
             gSaveListRepeat &= 0xF;
         } else if (gStickY > 20) {
             if (gSaveListRepeat == 0) {
-                PlaySound(0, 0, 0xFF);
+                PlaySound(0, SFX_CURSOR, 0xFF);
                 gSaveSlotCursor--;
                 if (gSaveSlotCursor < 0) {
                     gSaveSlotCursor = 0;
@@ -786,7 +793,7 @@ void DrawSaveList(s32 arg0) {
         }
         if (gButtonsPressed & 0x8000) {
             slot = gMenuState & SAVE_MODE_MASK;
-            PlaySound(0, 1, 0xFF);
+            PlaySound(0, SFX_DECIDE, 0xFF);
             switch (slot) {
                 case SAVE_MODE_LOAD:
                     gSaveMenuState |= 0x2000;
@@ -814,7 +821,7 @@ void DrawSaveList(s32 arg0) {
             gSavePrompt = 7;
             gSaveInputDelay = 10;
             SET_SAVE_STATE(5);
-            PlaySound(0, 2, 0xFF);
+            PlaySound(0, SFX_CANCEL, 0xFF);
         }
     }
 }
@@ -1058,7 +1065,7 @@ void ScanSaveList(void) {
 void EndMenuDraw(void) {
     gSPDisplayList(gDisplayListHead++, gMenuRenderDL);
     gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
-    gMenuState &= ~0x10;
+    gMenuState &= ~MENU_SHEET_TLUT;
 }
 void DrawSaveListFrame(void) {
     DrawMenuSprite(0, 0x3C, 0x22, 0xC8, 0xAB);

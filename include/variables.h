@@ -96,16 +96,6 @@ extern Gfx gDustDefaultGfx[];   /* link name: _4FC60_bin + 0x0 */
 extern u8 gTexMaskSides[7];   /* texture side lengths 2, 4 .. 128: a side of up to gTexMaskSides[i] texels gets mask i + 1 */
 extern Vec3f gBattleCameraMapAdjust[];   /* per map: battle camera height / distance adjustments */
 extern f32 gBossBattleRadii[];   /* link name: _4FC60_bin + 0x23c */
-extern u8 gUnlearnedSpellName[];   /* the placeholder for a spell not learned yet */
-extern u8 gElementColours[];   /* link name: _4FC60_bin + 0x26c */
-extern u16 gStatusIconBits[];   /* link name: _4FC60_bin + 0x27c */
-extern u16 gStatusFxBits[];   /* link name: _4FC60_bin + 0x28c */
-extern s32 gSpiritGlowBits[4];   /* link name: _4FC60_bin + 0x294 */
-extern f32 gSpellCrossFlashPos[];   /* per element: an x, y pair, read flat */
-extern f32 gSpiritGainFlashPos[];   /* per element: an x, y pair, read flat */
-extern s32 gSpiritMaxBits[];   /* per element: a flag for the player flags (SpiritGainWindow) */
-extern u8 gSpellLabelColours[];   /* label colour by availability */
-extern u16 D_8004F4C0;   /* link name: _500C0_bin + 0x0 */
 extern Gfx gScreenFadeGfx[];   /* link name: _500C0_bin + 0x50 */
 extern Gfx gScreenFadeSetupGfx[];   /* link name: _50140_bin + 0x10 */
 extern u8 gFadeRampBlack16[16][4];   /* screen fade settings (StartScreenFade) */
@@ -114,33 +104,6 @@ extern u8 gFadeRampWhite16[16][4];   /* link name: _50140_bin + 0xa0 */
 extern u8 gFadeRampBlack32[32][4];   /* link name: _50140_bin + 0xe0 */
 extern u8 gFadeRampWhite32[32][4];   /* link name: _50140_bin + 0x180 */
 extern u8 gCritFade[];   /* the critical hit cue */
-extern s8 D_80061660[8];   /* the character delay for each speed code, by its low three bits */
-extern s8 gMessageSpeed;   /* the message speed (the page shows 4 - it) */
-extern Gfx gMenuRenderDL[];   /* link name: _622F0_bin + 0x80 */
-extern u8 gSaveNoteName[];   /* the save note's name */
-extern u16 gQuillPalette[];   /* link name: _622F0_bin + 0x160 */
-extern u16 gMenuSheetPalette[];   /* the menu sheet's palette (256 RGBA16) */
-extern u8 gMenuSheetPixels[];   /* the menu sprite sheet's pixels (CI8), in main's data after this file's */
-extern u16 gBackgroundPalette[];   /* the background's palette */
-extern u8 D_80067090[];   /* link name: _622F0_bin + 0x59a0 */
-extern u8 D_80067898[];   /* link name: _622F0_bin + 0x61a8 */
-extern u8 D_800680A0[];   /* link name: _622F0_bin + 0x69b0 */
-extern u8 D_800688A8[];   /* link name: _622F0_bin + 0x71b8 */
-extern u16 D_80068EB0[];   /* link name: _622F0_bin + 0x77c0 */
-extern u8 D_800690B8[];   /* link name: _622F0_bin + 0x79c8 */
-extern u8 D_800695A8[];   /* link name: _622F0_bin + 0x7eb8 */
-extern u16 D_80069A98[];   /* link name: _622F0_bin + 0x83a8 */
-extern u8 D_80069CA0[];   /* link name: _622F0_bin + 0x85b0 */
-extern u8 D_8006A2C8[];   /* link name: _622F0_bin + 0x8bd8 */
-extern u16 D_8006A8F0[];   /* link name: _622F0_bin + 0x9200 */
-extern u8 D_8006AAF8[];   /* link name: _622F0_bin + 0x9408 */
-extern u8 D_8006AFE8[];   /* link name: _622F0_bin + 0x98f8 */
-extern u16 D_8006B4D8[];   /* link name: _622F0_bin + 0x9de8 */
-extern u8 D_8006B6E0[];   /* link name: _622F0_bin + 0x9ff0 */
-extern u8 D_8006BBD0[];   /* link name: _622F0_bin + 0xa4e0 */
-extern s16 gYesNoHandPositions[][2];   /* the Yes / No hand positions: [0..1] one box, [2..3] the other */
-extern s8 D_8006CC80;   /* main's: set as the splash and intro end; the screen clears it on its first frame */
-extern Gfx gCreditImageGfx[];   /* render state for the images */
 extern u64 gspF3DEXTextStart[];   /* the graphics microcode (its data says F3DEX 1.23): text at the address where the boot code ends */
 
 /* The cutscene bank (resident from boot, 0x8039ADB0): its records the C uses, still binary, named by address. */
@@ -170,18 +133,14 @@ extern Gfx gItemBoxGfx[];   /* 0x803AA8A8 */
 extern Gfx D_803AA940[];   /* 0x803AA940 */
 extern Gfx D_803AA998[];   /* 0x803AA998 */
 extern Gfx D_803AA9F0[];   /* 0x803AA9F0 */
-extern WingDest gWingData[];   /* 0x803AAA40: the Wings' destinations, by the item's itemArg1 (UseWings) */
-extern ItemData gItemData[];   /* 0x803AAAA0 */
-extern u8* gItemNamePtrs[];   /* 0x803AB288 */
-extern u8* gItemDescriptionPtrs[];   /* 0x803AB2F0 */
-extern EffectSpawnDef gItemEffectModels[];   /* 0x803AB358 */
-extern BaseItemLightRingData gBaseItemLightRingData;   /* 0x803AB36C */
 extern f32 gBossTalkRadii[];   /* per boss placement, how near Brian must be for its scene; gBossLoaded is the placement + 1 */
 extern CameraValues gBossCameraSetups[][2];   /* per boss: two camera setups */
 extern MonsterBaseData gBossBaseData[];   /* the bosses' base data */
 extern MonsterBaseData D_803AB9A8;   /* Mammon's base data (boss 7) */
 extern MonsterBaseData gMammonBaseData;   /* Mammon's base data again (= D_803AB9A8): the second test names it so */
-extern u8 gLastBossDefeatText[];   /* 0x803AC328 */
+extern u8 gLastBossDefeatText[];   /* 0x803AC328: 0xD0 bytes to gBossNames, but OnBossDefeated copies MESSAGE_TEXT_SIZE
+                                      (0x4B0) bytes from it, through the bank's boss tables and 0x378 bytes past
+                                      the bank's end into gInventoryPalette */
 extern u8* gBossNames[];   /* the bosses' names, by monsterID */
 extern u8* gBossSceneNames[];   /* boss scene names (0x20 bytes each) */
 extern u8* gBossSceneTexts[];   /* boss scene texts (MESSAGE_TEXT_SIZE bytes each) */
@@ -198,12 +157,6 @@ extern void (*gEnemyActionHandlers[])(MonsterBattleData*, EnemyAction*, AnimEntr
 extern s32 gElementMasks[];   /* element bits per element */
 extern void (*gApplyStatusHandlers[])(u8, MonsterBattleData*);   /* assembly: asm/data/4F890.data.s */
 extern u16 gHitMaskBits[];   /* assembly: asm/data/4F890.data.s */
-extern s32 (*gItemCheckHandlers[])(ActorTransform*, ItemData*);   /* item use handlers (Quest D_8004D480) */
-extern void (*gItemUseHandlers[])(s32, ItemData*, u8, s32);   /* assembly: asm/data/500A0.data.s */
-extern char* gSaveMessageTexts[];   /* their texts */
-extern char* gSaveModePromptTexts[];   /* the prompts of the save mode (after the inn's rest); [0..3], the Repair, Reconnect, Yes and No labels, are drawn from it in every mode */
-extern char* gTitleModePromptTexts[];   /* the prompts of the load and delete modes (the title's Continue and Delete) */
-extern u8* D_8006CC28[];   /* assembly: asm/data/6D820.data.s */
 extern f64 D_8006F570;   /* assembly: asm/data/70170.rodata.s */
 extern f64 D_8006F578;   /* assembly: asm/data/70170.rodata.s */
 extern f64 D_8006F580;   /* assembly: asm/data/70170.rodata.s */

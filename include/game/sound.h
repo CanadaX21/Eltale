@@ -4,6 +4,7 @@
 /* The functions of src/game/sound.c, declared once for every file that calls them. */
 
 #include "common.h"
+#include "game/sound_ids.h"
 
 void InitializeSoundData(void);
 void UpdateSound(void);   /* sound update (sound.c) */

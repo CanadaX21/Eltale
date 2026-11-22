@@ -6,12 +6,14 @@ BSS_ORDER_PAD(0)
 #include "game/save_format.h"
 #include "game/sound.h"
 #include "game/text.h"
+#include "game/message.h"
 #include "game/controller.h"
 #include "game/main.h"
 #include "game/map.h"
 #include "game/player.h"
 #include "segment_symbols.h"
-BSS_ORDER_PAD(114)
+BSS_ORDER_PAD(101)
+#include "interface_data.h"
 /* The Start menu (InitStartMenu to MapCursorToWorld): its own file after the music functions of sound.c. Its .data
    (0x80060CB0-0x80061650) opens with the menu's tables, defined before DrawMapPage, whose static follows them. */
 u64 __ull_div(u64 a, u64 b);      /* libultra __ull_div */
@@ -37,7 +39,7 @@ void InitStartMenu(void) {
     gMapFreeCursor = 0;
 }
 void CloseStartMenu(void) {
-    gMenuState = (gMenuState & 3) | MENU_OPEN;
+    gMenuState = (gMenuState & MENU_PAGE) | MENU_OPEN;
     gSaveMenuState = 0;
     gMapFreeCursor = 0;
 }
@@ -51,7 +53,7 @@ void StartMenu(mkst* dyn) {
     } else if (gMenuState & MENU_TURNING_PAGE) {
         TurnMenuPage();
     } else {
-        switch ((u16)(gMenuState & 3)) {
+        switch ((u16)(gMenuState & MENU_PAGE)) {
             case 0:
                 DrawStatusPage(0);
                 break;
@@ -66,12 +68,12 @@ void StartMenu(mkst* dyn) {
                 break;
         }
     }
-    gMenuState &= ~0x10;
+    gMenuState &= ~MENU_SHEET_TLUT;
     gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
     gDPSetBlendColor(gDisplayListHead++, 0, 0, 0, 1);
-    if ((gButtonsPressed & (B_BUTTON | START_BUTTON)) && !(gMenuState & 0x6020)) {
+    if ((gButtonsPressed & (B_BUTTON | START_BUTTON)) && !(gMenuState & (MENU_SAVE | MENU_TURNING_PAGE | MENU_PAGE_MODE))) {
         gMenuState &= ~MENU_OPEN;
-        PlaySound(0, 1, 0xFF);
+        PlaySound(0, SFX_DECIDE, 0xFF);
     }
     if (!(gMenuState & MENU_OPEN)) {
         if (gMenuState & MENU_SAVE) {
@@ -107,7 +109,7 @@ void TurnMenuPage(void) {
 
     dir = 0;
     off = gPageTurnFrames * gPageTurnFrames * 0.3125;
-    if (gMenuState & 0x1000) {
+    if (gMenuState & MENU_TURN_BACK) {
         gPageTurnLeftX = 320 - off;
         gPageTurnRightX = -off;
         cur = gPageTurnLeftX;
@@ -124,12 +126,12 @@ void TurnMenuPage(void) {
             dir = 1;
         }
     }
-    page = gMenuState & 3;
+    page = gMenuState & MENU_PAGE;
     gPageTurnFrames--;
     switch (page) {
         case 0:
             DrawStatusPage(cur);
-            if (gMenuState & 0x1000) {
+            if (gMenuState & MENU_TURN_BACK) {
                 DrawEnvironmentPage(next);
             } else {
                 DrawMapPage(next);
@@ -137,7 +139,7 @@ void TurnMenuPage(void) {
             break;
         case 1:
             DrawMapPage(cur);
-            if (gMenuState & 0x1000) {
+            if (gMenuState & MENU_TURN_BACK) {
                 DrawStatusPage(next);
             } else {
                 DrawElementsPage(next);
@@ -145,7 +147,7 @@ void TurnMenuPage(void) {
             break;
         case 2:
             DrawElementsPage(cur);
-            if (gMenuState & 0x1000) {
+            if (gMenuState & MENU_TURN_BACK) {
                 DrawMapPage(next);
             } else {
                 DrawEnvironmentPage(next);
@@ -153,7 +155,7 @@ void TurnMenuPage(void) {
             break;
         case 3:
             DrawEnvironmentPage(cur);
-            if (gMenuState & 0x1000) {
+            if (gMenuState & MENU_TURN_BACK) {
                 DrawElementsPage(next);
             } else {
                 DrawStatusPage(next);
@@ -162,10 +164,10 @@ void TurnMenuPage(void) {
     }
     if (dir != 0) {
         gMenuState &= ~MENU_TURNING_PAGE;
-        gMenuState &= ~0x1000;
+        gMenuState &= ~MENU_TURN_BACK;
         page += dir;
-        gMenuState &= ~3;
-        gMenuState |= page & 3;
+        gMenuState &= ~MENU_PAGE;
+        gMenuState |= page & MENU_PAGE;
     }
 }
 void DrawStatusPage(s32 arg0) {
@@ -274,11 +276,11 @@ void DrawStatusPage(s32 arg0) {
         if ((gStickX > 20) || (gButtonsHeld & R_TRIG)) {
             gMenuState |= MENU_TURNING_PAGE;
             gPageTurnFrames = 0x1F;
-            PlaySound(0, 0, 0xFF);
+            PlaySound(0, SFX_CURSOR, 0xFF);
         } else if ((gStickX < -20) || (gButtonsHeld & Z_TRIG)) {
-            gMenuState |= 0x3000;
+            gMenuState |= (MENU_TURNING_PAGE | MENU_TURN_BACK);
             gPageTurnFrames = 0x1F;
-            PlaySound(0, 0, 0xFF);
+            PlaySound(0, SFX_CURSOR, 0xFF);
         }
     }
 }
@@ -326,8 +328,8 @@ void DrawEnvironmentPage(s32 arg0) {
     DrawMenuSprite(0x25, arg0 + 0x8E, 0x6D, 0x50, 3);
     DrawMenuSprite(0x27, arg0 + 0xB3, 0x39, 8, 0xB);
     DrawMenuSprite(0x27, arg0 + 0xB3, 0x67, 8, 0xB);
-    if (gMenuState & 0x200) {
-        switch (gMenuState & 0x100) {
+    if (gMenuState & MENU_KNOB_MOVING) {
+        switch (gMenuState & MENU_ROW_VOLUME) {
             case 0:
                 DrawMenuSprite(kinds.k[gMusicVolumeStops[gMusicVolumeSetting].kind], gMusicVolumeStops[gMusicVolumeSetting].x + arg0, 0x67, 8, 0xB);
                 break;
@@ -343,38 +345,38 @@ void DrawEnvironmentPage(s32 arg0) {
         gMessageSpeed = 4 - gMessageSpeed;
         return;
     }
-    if (!(gMenuState & 0x800)) {
+    if (!(gMenuState & MENU_SLIDERS)) {
         if ((gStickX > 20) || (gButtonsHeld & 0x10)) {
             gMenuState |= MENU_TURNING_PAGE;
             gPageTurnFrames = 0x1F;
-            PlaySound(0, 0, 0xFF);
+            PlaySound(0, SFX_CURSOR, 0xFF);
         } else if ((gStickX < -20) || (gButtonsHeld & 0x2000)) {
-            gMenuState |= 0x3000;
+            gMenuState |= (MENU_TURNING_PAGE | MENU_TURN_BACK);
             gPageTurnFrames = 0x1F;
-            PlaySound(0, 0, 0xFF);
+            PlaySound(0, SFX_CURSOR, 0xFF);
         }
         if (gButtonsPressed & 0x8000) {
-            gMenuState |= 0x820;
-            PlaySound(0, 1, 0xFF);
+            gMenuState |= (MENU_SLIDERS | MENU_PAGE_MODE);
+            PlaySound(0, SFX_DECIDE, 0xFF);
         }
     } else {
-        if ((gButtonsPressed & 0x8000) && !(gMenuState & 0x200)) {
-            gMenuState &= ~0x920;
-            PlaySound(0, 2, 0xFF);
+        if ((gButtonsPressed & 0x8000) && !(gMenuState & MENU_KNOB_MOVING)) {
+            gMenuState &= ~(MENU_SLIDERS | MENU_ROW_VOLUME | MENU_PAGE_MODE);
+            PlaySound(0, SFX_CANCEL, 0xFF);
             gMessageSpeed = 4 - gMessageSpeed;
             return;
         }
-        sel = gMenuState & 0x100;
+        sel = gMenuState & MENU_ROW_VOLUME;
         bob = gMenuFrame;
         bob >>= 1;
         bob &= 0xF;
         bob = gArrowBobOffsets[bob];
-        if (gMenuState & 0x200) {
+        if (gMenuState & MENU_KNOB_MOVING) {
             switch (sel) {
                 case 0:
                     if (gEnvKnobX >= gMessageSpeedStops[gMessageSpeed].x && gEnvKnobX <= gMessageSpeedStops[gMessageSpeed].x) {
-                        gMenuState &= ~0x200;
-                        gMenuState &= ~0x400;
+                        gMenuState &= ~MENU_KNOB_MOVING;
+                        gMenuState &= ~MENU_STICK_HANDLED;
                         sel = kinds.k[gMessageSpeedStops[gMessageSpeed].kind];
                         if (gStickX < 20 && gStickX > -20) {
                             DrawMenuSprite(sel, gEnvKnobX + arg0, 0x39, 8, 0xB);
@@ -385,8 +387,8 @@ void DrawEnvironmentPage(s32 arg0) {
                     break;
                 case 0x100:
                     if (gEnvKnobX >= gMusicVolumeStops[gMusicVolumeSetting].x && gEnvKnobX <= gMusicVolumeStops[gMusicVolumeSetting].x) {
-                        gMenuState &= ~0x200;
-                        gMenuState &= ~0x400;
+                        gMenuState &= ~MENU_KNOB_MOVING;
+                        gMenuState &= ~MENU_STICK_HANDLED;
                         sel = kinds.k[gMusicVolumeStops[gMusicVolumeSetting].kind];
                         if (gStickX < 20 && gStickX > -20) {
                             DrawMenuSprite(sel, gEnvKnobX + arg0, 0x67, 8, 0xB);
@@ -397,71 +399,71 @@ void DrawEnvironmentPage(s32 arg0) {
                     break;
             }
         }
-        if (!(gMenuState & 0x200)) {
+        if (!(gMenuState & MENU_KNOB_MOVING)) {
             switch (sel) {
                 case 0:
                     y = 0x3A;
                     if (gStickY < -30 || gStickY > 30) {
-                        if (!(gMenuState & 0x400)) {
-                            gMenuState &= ~0x100;
-                            gMenuState |= 0x100;
-                            gMenuState |= 0x400;
-                            PlaySound(0, 0, 0xFF);
+                        if (!(gMenuState & MENU_STICK_HANDLED)) {
+                            gMenuState &= ~MENU_ROW_VOLUME;
+                            gMenuState |= MENU_ROW_VOLUME;
+                            gMenuState |= MENU_STICK_HANDLED;
+                            PlaySound(0, SFX_CURSOR, 0xFF);
                         }
                     } else if (gStickX < -20) {
-                        if (!(gMenuState & 0x400)) {
+                        if (!(gMenuState & MENU_STICK_HANDLED)) {
                             gEnvKnobX = gMessageSpeedStops[gMessageSpeed--].x;
                             if (gMessageSpeed < 0) {
                                 gMessageSpeed = 0;
                             }
-                            gMenuState |= 0x600;
+                            gMenuState |= (MENU_STICK_HANDLED | MENU_KNOB_MOVING);
                         }
                     } else if (gStickX > 20) {
-                        if (!(gMenuState & 0x400)) {
+                        if (!(gMenuState & MENU_STICK_HANDLED)) {
                             gEnvKnobX = gMessageSpeedStops[gMessageSpeed++].x;
                             if (gMessageSpeed > 4) {
                                 gMessageSpeed = 4;
                             }
-                            gMenuState |= 0x600;
+                            gMenuState |= (MENU_STICK_HANDLED | MENU_KNOB_MOVING);
                         }
                     } else {
-                        gMenuState &= ~0x400;
+                        gMenuState &= ~MENU_STICK_HANDLED;
                     }
                     break;
                 case 0x100:
                     y = 0x65;
                     if (gStickY < -30 || gStickY > 30) {
-                        if (!(gMenuState & 0x400)) {
-                            gMenuState &= ~0x100;
+                        if (!(gMenuState & MENU_STICK_HANDLED)) {
+                            gMenuState &= ~MENU_ROW_VOLUME;
                             gMenuState |= 0;    /* the row field set to the speed row (0), as the other case sets 0x100: the target stores twice */
-                            gMenuState |= 0x400;
-                            PlaySound(0, 0, 0xFF);
+                            gMenuState |= MENU_STICK_HANDLED;
+                            PlaySound(0, SFX_CURSOR, 0xFF);
                         }
                     } else if (gStickX < -20) {
-                        if (!(gMenuState & 0x400)) {
+                        if (!(gMenuState & MENU_STICK_HANDLED)) {
                             gEnvKnobX = gMusicVolumeStops[gMusicVolumeSetting--].x;
                             if (gMusicVolumeSetting < 0) {
                                 gMusicVolumeSetting = 0;
                             }
-                            gMenuState |= 0x400;
-                            gMenuState |= 0x200;
+                            gMenuState |= MENU_STICK_HANDLED;
+                            gMenuState |= MENU_KNOB_MOVING;
                         }
                     } else if (gStickX > 20) {
-                        if (!(gMenuState & 0x400)) {
+                        if (!(gMenuState & MENU_STICK_HANDLED)) {
                             gEnvKnobX = gMusicVolumeStops[gMusicVolumeSetting++].x;
                             if (gMusicVolumeSetting > 4) {
                                 gMusicVolumeSetting = 4;
                             }
-                            gMenuState |= 0x400;
-                            gMenuState |= 0x200;
+                            gMenuState |= MENU_STICK_HANDLED;
+                            gMenuState |= MENU_KNOB_MOVING;
                         }
                     } else {
-                        gMenuState &= ~0x400;
+                        gMenuState &= ~MENU_STICK_HANDLED;
                     }
                     break;
             }
         }
-        if (gMenuState & 0x200) {
+        if (gMenuState & MENU_KNOB_MOVING) {
             switch (sel) {
                 case 0:
                 if (gEnvKnobX < gMessageSpeedStops[gMessageSpeed].x) {
@@ -471,7 +473,7 @@ void DrawEnvironmentPage(s32 arg0) {
                     gEnvKnobX--;
                     sel = kinds.k[gMessageSpeedStops[gMessageSpeed + 1].kind];
                 } else {
-                    gMenuState &= ~0x400;
+                    gMenuState &= ~MENU_STICK_HANDLED;
                     sel = kinds.k[gMessageSpeedStops[gMessageSpeed].kind];
                 }
                 y = 0x3A;
@@ -485,7 +487,7 @@ void DrawEnvironmentPage(s32 arg0) {
                     gEnvKnobX--;
                     sel = kinds.k[gMusicVolumeStops[gMusicVolumeSetting + 1].kind];
                 } else {
-                    gMenuState &= ~0x400;
+                    gMenuState &= ~MENU_STICK_HANDLED;
                     sel = kinds.k[gMusicVolumeStops[gMusicVolumeSetting].kind];
                 }
                 y = 0x65;
@@ -519,28 +521,28 @@ SpriteSize gMenuSpriteSizes[88] = {  /* the menu sprite sheet: width, height per
 };
 s8 gArrowBobOffsets[16] = { -1, -2, -2, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -1, 0, 0 };   /* the arrows' bob, by (gMenuFrame >> 2) & 0xF */
 u8* gMenuDigitTextures[89] = {        /* each sprite kind's pixels in the sheet; NULL ends the table */
-    gMenuSheetPixels + 0x0, gMenuSheetPixels + 0x108, gMenuSheetPixels + 0x1E0, gMenuSheetPixels + 0x1F0,
-    gMenuSheetPixels + 0x200, gMenuSheetPixels + 0x298, gMenuSheetPixels + 0x2E0, gMenuSheetPixels + 0x398,
-    gMenuSheetPixels + 0x450, gMenuSheetPixels + 0x460, gMenuSheetPixels + 0x470, gMenuSheetPixels + 0x4C8,
-    gMenuSheetPixels + 0x520, gMenuSheetPixels + 0x578, gMenuSheetPixels + 0x5D0, gMenuSheetPixels + 0x628,
-    gMenuSheetPixels + 0x680, gMenuSheetPixels + 0x6D8, gMenuSheetPixels + 0x730, gMenuSheetPixels + 0x788,
-    gMenuSheetPixels + 0x7E0, gMenuSheetPixels + 0x838, gMenuSheetPixels + 0x890, gMenuSheetPixels + 0x8E8,
-    gMenuSheetPixels + 0x940, gMenuSheetPixels + 0x998, gMenuSheetPixels + 0x9F0, gMenuSheetPixels + 0xE28,
-    gMenuSheetPixels + 0xF98, gMenuSheetPixels + 0x1110, gMenuSheetPixels + 0x1338, gMenuSheetPixels + 0x14E8,
-    gMenuSheetPixels + 0x14F8, gMenuSheetPixels + 0x15E0, gMenuSheetPixels + 0x1AA0, gMenuSheetPixels + 0x1D30,
-    gMenuSheetPixels + 0x1F30, gMenuSheetPixels + 0x2188, gMenuSheetPixels + 0x2280, gMenuSheetPixels + 0x22E0,
-    gMenuSheetPixels + 0x2340, gMenuSheetPixels + 0x23A0, gMenuSheetPixels + 0x2498, gMenuSheetPixels + 0x2590,
-    gMenuSheetPixels + 0x2938, gMenuSheetPixels + 0x2A00, gMenuSheetPixels + 0x2E68, gMenuSheetPixels + 0x2F00,
-    gMenuSheetPixels + 0x2F98, gMenuSheetPixels + 0x3030, gMenuSheetPixels + 0x30C8, gMenuSheetPixels + 0x32B0,
-    gMenuSheetPixels + 0x3358, gMenuSheetPixels + 0x3368, gMenuSheetPixels + 0x3378, gMenuSheetPixels + 0x34F0,
-    gMenuSheetPixels + 0x3508, gMenuSheetPixels + 0x3520, gMenuSheetPixels + 0x3538, gMenuSheetPixels + 0x3550,
-    gMenuSheetPixels + 0x3568, gMenuSheetPixels + 0x3580, gMenuSheetPixels + 0x3598, gMenuSheetPixels + 0x35A8,
-    gMenuSheetPixels + 0x36E0, gMenuSheetPixels + 0x36F0, gMenuSheetPixels + 0x3700, gMenuSheetPixels + 0x3CD8,
-    gMenuSheetPixels + 0x3E68, gMenuSheetPixels + 0x3FF8, gMenuSheetPixels + 0x4170, gMenuSheetPixels + 0x4290,
-    gMenuSheetPixels + 0x43E8, gMenuSheetPixels + 0x4440, gMenuSheetPixels + 0x4498, gMenuSheetPixels + 0x44F0,
-    gMenuSheetPixels + 0x4548, gMenuSheetPixels + 0x45A0, gMenuSheetPixels + 0x45F8, gMenuSheetPixels + 0x4650,
-    gMenuSheetPixels + 0x46A8, gMenuSheetPixels + 0x4700, gMenuSheetPixels + 0x4758, gMenuSheetPixels + 0x47B0,
-    gMenuSheetPixels + 0x4878, gMenuSheetPixels + 0x4940, gMenuSheetPixels + 0x4950, gMenuSheetPixels + 0x4A48,
+    gMenuSprite00, gMenuSprite01, gMenuSprite02, gMenuSprite03,
+    gMenuSprite04, gMenuSprite05, gMenuSprite06, gMenuSprite07,
+    gMenuSprite08, gMenuSprite09, gMenuSprite10, gMenuSprite11,
+    gMenuSprite12, gMenuSprite13, gMenuSprite14, gMenuSprite15,
+    gMenuSprite16, gMenuSprite17, gMenuSprite18, gMenuSprite19,
+    gMenuSprite20, gMenuSprite21, gMenuSprite22, gMenuSprite23,
+    gMenuSprite24, gMenuSprite25, gMenuSprite26, gMenuSprite27,
+    gMenuSprite28, gMenuSprite29, gMenuSprite30, gMenuSprite31,
+    gMenuSprite32, gMenuSprite33, gMenuSprite34, gMenuSprite35,
+    gMenuSprite36, gMenuSprite37, gMenuSprite38, gMenuSprite39,
+    gMenuSprite40, gMenuSprite41, gMenuSprite42, gMenuSprite43,
+    gMenuSprite44, gMenuSprite45, gMenuSprite46, gMenuSprite47,
+    gMenuSprite48, gMenuSprite49, gMenuSprite50, gMenuSprite51,
+    gMenuSprite52, gMenuSprite53, gMenuSprite54, gMenuSprite55,
+    gMenuSprite56, gMenuSprite57, gMenuSprite58, gMenuSprite59,
+    gMenuSprite60, gMenuSprite61, gMenuSprite62, gMenuSprite63,
+    gMenuSprite64, gMenuSprite65, gMenuSprite66, gMenuSprite67,
+    gMenuSprite68, gMenuSprite69, gMenuSprite70, gMenuSprite71,
+    gMenuSprite72, gMenuSprite73, gMenuSprite74, gMenuSprite75,
+    gMenuSprite76, gMenuSprite77, gMenuSprite78, gMenuSprite79,
+    gMenuSprite80, gMenuSprite81, gMenuSprite82, gMenuSprite83,
+    gMenuSprite84, gMenuSprite85, gMenuSprite86, gMenuSprite87,
     NULL,
 };
 Gfx gMenuSpriteSetup[3] = {   /* the menu sprite render setup */
@@ -773,7 +775,7 @@ void DrawMapPage(s32 arg0) {
         }
         if (rows) {
             gDPLoadTLUT_pal256(gDisplayListHead++, gMapCardPalettes[n]);
-            gMenuState &= ~0x10;
+            gMenuState &= ~MENU_SHEET_TLUT;
             gDPLoadTextureTile(gDisplayListHead++, gMapCardImages[n][0], G_IM_FMT_CI, G_IM_SIZ_8b, gMapCardSizes[n][0],
                                gMapCardSizes[n][1], 0, 0, gMapCardSizes[n][0] - 1, gMapCardSizes[n][1] - 1, 0, G_TX_WRAP,
                                G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
@@ -878,11 +880,11 @@ void DrawMapPage(s32 arg0) {
             if ((gStickX > 20) || (gButtonsHeld & R_TRIG)) {
                 gMenuState |= MENU_TURNING_PAGE;
                 gPageTurnFrames = 0x1F;
-                PlaySound(0, 0, 0xFF);
+                PlaySound(0, SFX_CURSOR, 0xFF);
             } else if ((gStickX < -20) || (gButtonsHeld & Z_TRIG)) {
-                gMenuState |= 0x3000;
+                gMenuState |= (MENU_TURNING_PAGE | MENU_TURN_BACK);
                 gPageTurnFrames = 0x1F;
-                PlaySound(0, 0, 0xFF);
+                PlaySound(0, SFX_CURSOR, 0xFF);
             }
         }
         if ((gMapPageImageId < 6) && (gMapPageMarker < 0)) {
@@ -892,12 +894,12 @@ void DrawMapPage(s32 arg0) {
             }
             if (gButtonsPressed & A_BUTTON) {
                 gMapFreeCursor ^= 1;
-                gMenuState ^= 0x20;
-                PlaySound(0, 0x17, 0xFF);
+                gMenuState ^= MENU_PAGE_MODE;
+                PlaySound(0, SFX_SWISH, 0xFF);
             } else if ((gButtonsPressed & B_BUTTON) && gMapFreeCursor) {
                 gMapCursorX = gMapCursorSavedX;
                 gMapCursorY = gMapCursorSavedY;
-                PlaySound(0, 0x13, 0xFF);
+                PlaySound(0, SFX_SPELL_UNDO, 0xFF);
             }
         }
     }
@@ -995,11 +997,11 @@ void DrawElementsPage(s32 x) {
         if ((stick > 20) || (gButtonsHeld & R_TRIG)) {
             gMenuState |= MENU_TURNING_PAGE;
             gPageTurnFrames = 0x1F;
-            PlaySound(0, 0, 0xFF);
+            PlaySound(0, SFX_CURSOR, 0xFF);
         } else if ((stick < -20) || (gButtonsHeld & Z_TRIG)) {
-            gMenuState |= 0x3000;
+            gMenuState |= (MENU_TURNING_PAGE | MENU_TURN_BACK);
             gPageTurnFrames = 0x1F;
-            PlaySound(0, 0, 0xFF);
+            PlaySound(0, SFX_CURSOR, 0xFF);
         }
     }
 }
@@ -1100,10 +1102,10 @@ void DrawMenuSprite(s32 sprite, s32 x, s32 y, s32 w, s32 h) {
             gDPPipeSync(gDisplayListHead++);
             gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, alpha);
         }
-        if (!(gMenuState & 0x10)) {
+        if (!(gMenuState & MENU_SHEET_TLUT)) {
             gDPPipeSync(gDisplayListHead++);
             gDPLoadTLUT_pal256(gDisplayListHead++, gMenuSheetPalette);
-            gMenuState |= 0x10;
+            gMenuState |= MENU_SHEET_TLUT;
         }
         gDPLoadTextureTile(gDisplayListHead++, image, G_IM_FMT_CI, G_IM_SIZ_8b, width, 0, uls, 0, lrs, lrt, pal,
                            cms, cmt, masks, maskt, shifts, shiftt);
@@ -1209,7 +1211,7 @@ void DrawElementGauge(s32 percent, s32 x) {
             }
         }
     }
-    gMenuState &= ~0x10;
+    gMenuState &= ~MENU_SHEET_TLUT;
 }
 
 void DrawMenuBackground(void) {
@@ -1224,7 +1226,7 @@ void DrawMenuBackground(void) {
     tex = gMenuBgTextures;
     gDPPipeSync(gDisplayListHead++);
     gDPLoadTLUT_pal256(gDisplayListHead++, gBackgroundPalette);
-    gMenuState &= ~0x10;
+    gMenuState &= ~MENU_SHEET_TLUT;
     y = 22;
     for (i = 0; i < 4; i++) {
         gDPLoadTextureTile(gDisplayListHead++, tex.p[i], G_IM_FMT_CI, G_IM_SIZ_8b, 64, rows.v[i], 0, 0, 63, rows.v[i] - 1,
@@ -1278,10 +1280,10 @@ void DrawMenuNumber(s32 digits, s32 x, s32 y, u32 value, s32 font) {
     }
     buf[0] = v;
     i = 0;
-    if (!(gMenuState & 0x10)) {
+    if (!(gMenuState & MENU_SHEET_TLUT)) {
         gDPPipeSync(gDisplayListHead++);
         gDPLoadTLUT_pal256(gDisplayListHead++, gMenuSheetPalette);
-        gMenuState |= 0x10;
+        gMenuState |= MENU_SHEET_TLUT;
     }
     for (n = digits - 1; n >= 0; n--) {
         i += buf[n];
@@ -1326,10 +1328,10 @@ void DrawMenuNumberZeros(s32 digits, s32 x, s32 y, u32 value, s32 font) {
         div = __ull_div(div, 10);
     }
     buf[0] = v;
-    if (!(gMenuState & 0x10)) {
+    if (!(gMenuState & MENU_SHEET_TLUT)) {
         gDPPipeSync(gDisplayListHead++);
         gDPLoadTLUT_pal256(gDisplayListHead++, gMenuSheetPalette);
-        gMenuState |= 0x10;
+        gMenuState |= MENU_SHEET_TLUT;
     }
     /* RULE-EXCEPTION R30: n is reused as the index; a separate index local (tried at every declaration position:
        above buf it grows the frame, below it the registers differ) or i / j does not match */

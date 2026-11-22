@@ -49,6 +49,9 @@ typedef struct {
     CreditImage* images;           /* 0x1C: its credits images */
 } SceneEntry;                     /* 0x20: one scene of the sequence */
 
+/* The data src/game/staff_credits.c defines (.data). */
+extern Gfx gCreditImageGfx[];   /* the render state for the credit images */
+
 /* Storage the C does not define yet (assembly or binary), declared here for its type. */
 extern SceneEntry gSceneSequence[];   /* the staff credits' fourteen scenes (event_blob_b) */
 

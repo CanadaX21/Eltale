@@ -27,6 +27,7 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "spell_bank.h"
 #include "segment_symbols.h"
+#include "interface_data.h"
 
 
 /* ---- player.c's .bss (0x8007A8F0-0x8007AB70), in address order. IDO 5.3 lays a unit's .bss
@@ -154,8 +155,8 @@ void SpawnBrian(void) {
                 state->stepX = gBrianMovement.x;
                 state->stepZ = gBrianMovement.y;
                 brian->stateFlags = ACTOR_BUSY;
-                PlaySound(5, 0x21, 0xFF);
-                PlaySound(0xF, 0x21, 0xFF);
+                PlaySound(5, SFX_FOOTSTEP, 0xFF);
+                PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
                 break;
             case 2:
                 state->state = BRIAN_STATE_THROUGH_DOOR;
@@ -182,7 +183,7 @@ void SpawnBrian(void) {
                 LoadBrianAnimation(brian);
                 ApplyRootMotion(brian, &anims[brian->animID], brian->scale);
                 StartDoorAnimation(1, brian->animFrame, gArrivalFlags, door);
-                PlaySound(sound, 8, 0xFF);
+                PlaySound(sound, SFX_DOOR_OPEN, 0xFF);
                 break;
             case 3:
                 state->state = BRIAN_STATE_WALK_IN;
@@ -196,8 +197,8 @@ void SpawnBrian(void) {
                 LoadBrianAnimation(brian);
                 ApplyRootMotion(brian, &anims[brian->animID], brian->scale);
                 StartDoorAnimation(1, brian->animFrame, gArrivalFlags, door);   /* BUG: door unset on this path */
-                PlaySound(5, 0x21, 0xFF);
-                PlaySound(0xF, 0x21, 0xFF);
+                PlaySound(5, SFX_FOOTSTEP, 0xFF);
+                PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
                 break;
         }
     }
@@ -323,7 +324,7 @@ void UpdateBrian(void) {
                         SetSpiritFound(gSpiritTarget->flag);
                         gSpiritTarget->pickedUp |= 1;
                         gSpiritGainGlow = 8;
-                        PlaySound(0, 1, 0xFF);
+                        PlaySound(0, SFX_DECIDE, 0xFF);
                     }
                 } else if (InventoryHasRoom() != 0 && gObjectTarget != NULL) {
                     OpenMapObject(&gObjectTarget->transform);
@@ -363,7 +364,7 @@ void UpdateBrian(void) {
             if (!(gGameState & GAME_STATE_SPELL_INPUT) && (gButtonsPressed & R_TRIG)) {
                 gGameState ^= GAME_STATE_ITEM_MENU;
                 StartScreenFade(6, FADE_HOLD, gFadeRampBlack16);
-                PlaySound(0, 1, 0xFF);
+                PlaySound(0, SFX_DECIDE, 0xFF);
                 brian->stateFlags |= ACTOR_BUSY;
             }
             if (!(gGameState & GAME_STATE_ITEM_MENU) && !(state->brian.stats->statusFlags & STATUS_SILENCE) && BrianSpellInput(state)) {
@@ -377,7 +378,7 @@ void UpdateBrian(void) {
     } else if ((gGameState & GAME_STATE_ITEM_MENU) && (gButtonsPressed & (B_BUTTON | R_TRIG))) {
         gGameState ^= GAME_STATE_ITEM_MENU;
         StartScreenFade(6, FADE_BRIGHTEN, gFadeRampBlack16[5]);
-        PlaySound(0, 2, 0xFF);
+        PlaySound(0, SFX_CANCEL, 0xFF);
         brian->stateFlags &= ~ACTOR_BUSY;
     }
     if (gBattleState & BATTLE_WON) {
@@ -555,7 +556,7 @@ void BrianFieldMovement(ActorTransform* brian, PlayerState* state, AnimEntry* an
         gRunFootstepTimer += brian->animFramerate;
         if (gRunFootstepTimer >= 151) {
             gRunFootstepTimer = 0;
-            PlaySound(0, 0x21, 0xFF);
+            PlaySound(0, SFX_FOOTSTEP, 0xFF);
         }
         if (state->timer != 0) {
             if (!(state->timer & 3)) {
@@ -608,7 +609,7 @@ void BrianState_KnockedDown(ActorTransform* brian, PlayerState* state, AnimEntry
             state->timer = 0xE6;
             SetAnimation(brian, BRIAN_ANIM_DEFEATED, 1, gBrianIdleAnim, 1, 1);
             ClearStatusEffects((MonsterBattleData*)brian);
-            RequestMusic(0x1E);
+            RequestMusic(SONG_KNOCKED_DOWN);
             gGameState |= GAME_STATE_MAP_CHANGE | GAME_STATE_RESPAWN;
             gModeCountdown = state->timer;
             gTransitionStyle = TRANSITION_BLACK_SLOW;
@@ -665,7 +666,7 @@ void BrianState_TalkEnd(ActorTransform* brian, PlayerState* state, AnimEntry* an
             }
         } else if (state->flags & PLAYER_ITEM_GIVEN) {
             state->flags &= ~PLAYER_ITEM_GIVEN;
-            PlaySound(0, 0x3B, 0xFF);
+            PlaySound(0, SFX_ITEM_GET, 0xFF);
         }
         gTalkTarget = 0;
     }
@@ -804,7 +805,7 @@ void BrianState_EnterDoor(ActorTransform* brian, PlayerState* state, AnimEntry* 
         LoadBrianAnimation(brian);
         ApplyRootMotion(brian, &anims[brian->animID], brian->scale);
         brian->yrot = state->endYaw;
-        PlaySound(0x1A, 8, 0xFF);
+        PlaySound(0x1A, SFX_DOOR_OPEN, 0xFF);
     }
 }
 void BrianState_ThroughDoor(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
@@ -830,7 +831,7 @@ void BrianState_PickUpItem(ActorTransform* brian, PlayerState* state, AnimEntry*
             OpenMessageWindow(1);
             AddItemToInventory(state->itemId);
             gGameState |= GAME_STATE_MESSAGE;
-            PlaySound(0, 0x3B, 0xFF);
+            PlaySound(0, SFX_ITEM_GET, 0xFF);
         }
         state->timer--;
         if (!state->timer) {
@@ -1364,8 +1365,8 @@ void StartBrianDeparture(void) {
             state->stepX = gBrianMovement.x;
             state->stepZ = gBrianMovement.y;
             brian->transform.stateFlags |= ACTOR_BUSY;
-            PlaySound(5, 0x21, 0xFF);
-            PlaySound(0xF, 0x21, 0xFF);
+            PlaySound(5, SFX_FOOTSTEP, 0xFF);
+            PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
             gModeCountdown = 0x13;
             break;
         case 2:
@@ -1416,7 +1417,7 @@ void BrianWalkThroughDoor(PlayerState* state, ActorTransform* brian) {
         brian->zrot = 0.0f;
         brian->xspeed = 0.0f;
         brian->zspeed = 0.0f;
-        PlaySound(0x1E, 9, 0xFF);
+        PlaySound(0x1E, SFX_DOOR_CLOSE, 0xFF);
     } else {
         state->state = BRIAN_STATE_ENTER_DOOR;
         state->timer = 8;
@@ -1651,10 +1652,10 @@ u16 DamageBrian(u16 power, u16 flags, MonsterBattleData* attacker) {
         }
         SetAnimation(&actor->transform, BRIAN_ANIM_HIT, 1, gBrianIdleAnim, 1, 1);
         if (power) {
-            StartCameraShake(2);
+            StartCameraShake(CAMERA_SHAKE_HIT);
         }
         if (flags & HIT_PHYSICAL) {
-            PlaySound(0, 0x18, 0xFF);
+            PlaySound(0, SFX_HIT, 0xFF);
         }
     }
     return power;
@@ -1677,7 +1678,7 @@ void StartBrianDodge(void) {
         brian->transform.stateFlags |= ACTOR_BUSY | ACTOR_NO_MELEE_HIT;
         SetAnimation(&brian->transform, BRIAN_ANIM_DODGE, 1, gBrianIdleAnim, 1, 1);
         Setup_MISS_Icon(brian);
-        PlaySound(0, 0x17, 0xFF);
+        PlaySound(0, SFX_SWISH, 0xFF);
     }
 }
 s32 CanBrianAct(PlayerState* state, ActorTransform* brian) {
@@ -1717,13 +1718,13 @@ s32 BrianSpellInput(PlayerState* state) {
         state->path[state->spellPresses] = dir;
         state->spellPresses++;
         if (GetSpellAvailability(GetSpellFromPath(state->spellPresses, state->path), state->stats->currMP) & (SPELL_LOW_MP | SPELL_LOW_SPIRITS)) {
-            sound = 0x13;
+            sound = SFX_SPELL_UNDO;
             state->spellPresses--;
         } else if (!(gGameState & GAME_STATE_SPELL_INPUT)) {
-            sound = 0x17;
+            sound = SFX_SWISH;
             gGameState |= GAME_STATE_SPELL_INPUT;
         } else {
-            sound = 0x17;
+            sound = SFX_SWISH;
         }
         PlaySound(0, sound, 0xFF);
         if (prev != state->spellPresses) {
@@ -1750,7 +1751,7 @@ s32 BrianSpellInput(PlayerState* state) {
         if (!state->spellPresses) {
             gGameState &= ~GAME_STATE_SPELL_INPUT;
         }
-        PlaySound(0, 0x13, 0xFF);
+        PlaySound(0, SFX_SPELL_UNDO, 0xFF);
     }
     return ret;
 }
@@ -1906,12 +1907,12 @@ void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian) {
                 gGameState |= GAME_STATE_SPIRIT_WINDOW;
                 state->state = BRIAN_STATE_STAND;
                 gSpiritGainGlow = 8;
-                PlaySound(0, 1, 0xFF);
+                PlaySound(0, SFX_DECIDE, 0xFF);
             }
         }
     }
     if (count != 0) {
-        PlaySound(4, 0x35, 0xFF);
+        PlaySound(4, SFX_STAT_GROWTH, 0xFF);
     }
     if (!(gGameState & (GAME_STATE_MESSAGE | GAME_STATE_SPIRIT_WINDOW)) && gDroppedItem != 0xFF) {
         BuildPickupMessage(gDroppedItem);
@@ -1920,7 +1921,7 @@ void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian) {
         gDroppedItem = 0xFF;
         state->flags |= PLAYER_PICKUP_MESSAGE;
         gGameState |= GAME_STATE_MESSAGE;
-        PlaySound(0, 0x3B, 0xFF);
+        PlaySound(0, SFX_ITEM_GET, 0xFF);
     }
     if (!(gGameState & (GAME_STATE_MESSAGE | GAME_STATE_SPIRIT_WINDOW))) {
         brian->stateFlags &= ~ACTOR_BUSY;

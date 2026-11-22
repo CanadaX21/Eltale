@@ -37,6 +37,7 @@ segments:
     start: 0x1000
     vram: 0x80000400
     bss_size: 0x261A0
+    subalign: 8  # the interface textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     subsegments:
       # Every C unit has a .data, a .rodata and a .bss entry. One marked "empty" has no bytes in the original (it starts where the next entry does): it places the section a modified build may give that unit.
       - [0x1000, hasm, entry]  # the hand-written boot entry, kept in asm/ (splat writes a hasm file only when it is missing): its .bss clear size comes from the linker
@@ -225,15 +226,14 @@ segments:
       - [0x4F940, bin]
       - [0x4FA20, .data, game/spells]  # empty
       - [0x4FA20, .data, game/effects]
-      - [0x4FC60, bin]
-      - [0x500A0, data]  # pointer window: gItemCheckHandlers and gItemUseHandlers (8 functions)
-      - [0x500C0, bin]
+      - [0x4FC60, bin]  # 1E570's and 1FA00's data, not typed yet (0x8004F060-0x8004F2C0: the dust's list and texture masks; the battle camera's per-map adjustments, a text, the bosses' radii)
+      - [0x4FEC0, .data, game/dust]  # empty: its data is in the piece before
+      - [0x4FEC0, .data, game/encounter]  # empty: its data is in the piece before
+      - [0x4FEC0, .data, game/model]  # empty
+      - [0x4FEC0, .data, game/hud]  # the HUD's constants and the item handler tables
+      - [0x500D0, bin]  # 272D0's data, not typed yet (from 0x8004F4D0: the screen fade's quad, then its lists and ramps)
       - [0x50130, data]  # pointer window: gScreenFadeGfx's G_TEXTURE and G_VTX with its vertex pointer
       - [0x50140, bin]
-      - [0x50370, .data, game/dust]  # empty
-      - [0x50370, .data, game/encounter]  # empty
-      - [0x50370, .data, game/model]  # empty
-      - [0x50370, .data, game/hud]  # empty
       - [0x50370, .data, game/screen_fade]  # empty
       - [0x50370, .data, game/spline]  # empty
       - [0x50370, .data, game/math]
@@ -241,21 +241,238 @@ segments:
       - [0x50380, .data, game/audio]
       - [0x56740, .data, game/sound]
       - [0x618B0, .data, game/start_menu]
-      - [0x62250, bin]
-      - [0x622D0, data]  # pointer window: the message window's art table (5 pointers into this piece)
-      - [0x622F0, bin]
-      - [0x6D4F0, data]  # pointer window: gSaveMessageTexts (5 text pointers)
-      - [0x6D510, bin]
-      - [0x6D530, data]  # pointer window: gSaveModePromptTexts and gTitleModePromptTexts (50 text pointers)
-      - [0x6D600, bin]
-      - [0x6D820, data]  # pointer window: D_8006CC28 (17 pointers into this piece)
-      - [0x6D870, bin]
-      - [0x6D900, .data, game/save_menu]  # empty
-      - [0x6D900, .data, game/message]  # empty
-      - [0x6D900, .data, game/text]  # empty
-      - [0x6D900, .data, game/controller]  # empty
-      - [0x6D900, .data, game/overlay]  # empty
-      - [0x6D900, .data, game/staff_credits]  # empty
+      - [0x62250, .data, game/save_menu]  # the save list's message
+      - [0x62260, .data, game/message]  # the message windows' tables
+      - [0x62360, .data, game/text]  # the font metrics, the text render list
+      - [0x62410, .data, game/controller]  # the save note's name and extensions
+      # the interface data block (no unit's code owns it; between 363B0's data and 36DB0's): its textures
+      - [0x62450, rgba16, ui_quill_palette.tlut.rgba16, 16, 16]  # the message window palette (256 RGBA16): the quill and the window art
+      - [0x62650, ci8tex, ui_window_0.ci8, 16, 16, 0x62450]  # the window frame (DrawBoxTexture 0)
+      - [0x62750, ci8tex, ui_window_1.ci8, 40, 13, 0x62450]  # DrawBoxTexture 1
+      - [0x62958, ci8tex, ui_window_2.ci8, 12, 12, 0x62450]  # DrawBoxTexture 2
+      - [0x629E8, bin]  # DrawBoxTexture 3: a 1x1 texture, 16 bytes stored
+      - [0x629F8, ci8tex, ui_window_4.ci8, 12, 12, 0x62450]  # DrawBoxTexture 4
+      - [0x62A88, bin]  # 8 zero bytes stored after the window art
+      - [0x62A90, bin]  # the asset tool's end command after ui_window (gsSPEndDisplayList)
+      - [0x62A98, rgba16, ui_menu_sheet_palette.tlut.rgba16, 16, 16]  # the menu sprite sheet palette (256 RGBA16)
+      - [0x62C98, bin]  # the asset tool's end command after ui_menu_sheet_palette (gsSPEndDisplayList)
+      - [0x62CA0, ci8tex, ui_sprite_00.ci8, 16, 16, 0x62A98]  # sprite kind 0 (16x16)
+      - [0x62DA0, bin]  # the asset tool's end command after ui_sprite_00 (gsSPEndDisplayList)
+      - [0x62DA8, ci8tex, ui_sprite_01.ci8, 16, 13, 0x62A98]  # sprite kind 1 (16x13)
+      - [0x62E78, bin]  # the asset tool's end command after ui_sprite_01 (gsSPEndDisplayList)
+      - [0x62E80, bin]  # sprite kind 2 (16x16): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x62E88, bin]  # the asset tool's end command after ui_sprite_02 (gsSPEndDisplayList)
+      - [0x62E90, bin]  # sprite kind 3 (16x16): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x62E98, bin]  # the asset tool's end command after ui_sprite_03 (gsSPEndDisplayList)
+      - [0x62EA0, ci8tex, ui_sprite_04.ci8, 12, 12, 0x62A98]  # sprite kind 4 (12x12)
+      - [0x62F30, bin]  # the asset tool's end command after ui_sprite_04 (gsSPEndDisplayList)
+      - [0x62F38, ci8tex, ui_sprite_05.ci8, 8, 8, 0x62A98]  # sprite kind 5 (8x8)
+      - [0x62F78, bin]  # the asset tool's end command after ui_sprite_05 (gsSPEndDisplayList)
+      - [0x62F80, ci8tex, ui_sprite_06.ci8, 16, 11, 0x62A98]  # sprite kind 6 (16x11)
+      - [0x63030, bin]  # the asset tool's end command after ui_sprite_06 (gsSPEndDisplayList)
+      - [0x63038, ci8tex, ui_sprite_07.ci8, 16, 11, 0x62A98]  # sprite kind 7 (16x11)
+      - [0x630E8, bin]  # the asset tool's end command after ui_sprite_07 (gsSPEndDisplayList)
+      - [0x630F0, bin]  # sprite kind 8 (12x10): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x630F8, bin]  # the asset tool's end command after ui_sprite_08 (gsSPEndDisplayList)
+      - [0x63100, bin]  # sprite kind 9 (12x10): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x63108, bin]  # the asset tool's end command after ui_sprite_09 (gsSPEndDisplayList)
+      - [0x63110, ci8tex, ui_sprite_10.ci8, 8, 10, 0x62A98]  # sprite kind 10 (8x10)
+      - [0x63160, bin]  # the asset tool's end command after ui_sprite_10 (gsSPEndDisplayList)
+      - [0x63168, ci8tex, ui_sprite_11.ci8, 8, 10, 0x62A98]  # sprite kind 11 (8x10)
+      - [0x631B8, bin]  # the asset tool's end command after ui_sprite_11 (gsSPEndDisplayList)
+      - [0x631C0, ci8tex, ui_sprite_12.ci8, 8, 10, 0x62A98]  # sprite kind 12 (8x10)
+      - [0x63210, bin]  # the asset tool's end command after ui_sprite_12 (gsSPEndDisplayList)
+      - [0x63218, ci8tex, ui_sprite_13.ci8, 8, 10, 0x62A98]  # sprite kind 13 (8x10)
+      - [0x63268, bin]  # the asset tool's end command after ui_sprite_13 (gsSPEndDisplayList)
+      - [0x63270, ci8tex, ui_sprite_14.ci8, 8, 10, 0x62A98]  # sprite kind 14 (8x10)
+      - [0x632C0, bin]  # the asset tool's end command after ui_sprite_14 (gsSPEndDisplayList)
+      - [0x632C8, ci8tex, ui_sprite_15.ci8, 8, 10, 0x62A98]  # sprite kind 15 (8x10)
+      - [0x63318, bin]  # the asset tool's end command after ui_sprite_15 (gsSPEndDisplayList)
+      - [0x63320, ci8tex, ui_sprite_16.ci8, 8, 10, 0x62A98]  # sprite kind 16 (8x10)
+      - [0x63370, bin]  # the asset tool's end command after ui_sprite_16 (gsSPEndDisplayList)
+      - [0x63378, ci8tex, ui_sprite_17.ci8, 8, 10, 0x62A98]  # sprite kind 17 (8x10)
+      - [0x633C8, bin]  # the asset tool's end command after ui_sprite_17 (gsSPEndDisplayList)
+      - [0x633D0, ci8tex, ui_sprite_18.ci8, 8, 10, 0x62A98]  # sprite kind 18 (8x10)
+      - [0x63420, bin]  # the asset tool's end command after ui_sprite_18 (gsSPEndDisplayList)
+      - [0x63428, ci8tex, ui_sprite_19.ci8, 8, 10, 0x62A98]  # sprite kind 19 (8x10)
+      - [0x63478, bin]  # the asset tool's end command after ui_sprite_19 (gsSPEndDisplayList)
+      - [0x63480, ci8tex, ui_sprite_20.ci8, 8, 10, 0x62A98]  # sprite kind 20 (8x10)
+      - [0x634D0, bin]  # the asset tool's end command after ui_sprite_20 (gsSPEndDisplayList)
+      - [0x634D8, ci8tex, ui_sprite_21.ci8, 8, 10, 0x62A98]  # sprite kind 21 (8x10)
+      - [0x63528, bin]  # the asset tool's end command after ui_sprite_21 (gsSPEndDisplayList)
+      - [0x63530, ci8tex, ui_sprite_22.ci8, 8, 10, 0x62A98]  # sprite kind 22 (8x10)
+      - [0x63580, bin]  # the asset tool's end command after ui_sprite_22 (gsSPEndDisplayList)
+      - [0x63588, ci8tex, ui_sprite_23.ci8, 8, 10, 0x62A98]  # sprite kind 23 (8x10)
+      - [0x635D8, bin]  # the asset tool's end command after ui_sprite_23 (gsSPEndDisplayList)
+      - [0x635E0, ci8tex, ui_sprite_24.ci8, 8, 10, 0x62A98]  # sprite kind 24 (8x10)
+      - [0x63630, bin]  # the asset tool's end command after ui_sprite_24 (gsSPEndDisplayList)
+      - [0x63638, ci8tex, ui_sprite_25.ci8, 8, 10, 0x62A98]  # sprite kind 25 (8x10)
+      - [0x63688, bin]  # the asset tool's end command after ui_sprite_25 (gsSPEndDisplayList)
+      - [0x63690, ci8tex, ui_sprite_26.ci8, 82, 13, 0x62A98]  # sprite kind 26 (82x13)
+      - [0x63AC0, bin]  # the asset tool's end command after ui_sprite_26 (gsSPEndDisplayList)
+      - [0x63AC8, ci8tex, ui_sprite_27.ci8, 24, 15, 0x62A98]  # sprite kind 27 (24x15)
+      - [0x63C30, bin]  # the asset tool's end command after ui_sprite_27 (gsSPEndDisplayList)
+      - [0x63C38, ci8tex, ui_sprite_28.ci8, 28, 13, 0x62A98]  # sprite kind 28 (28x13)
+      - [0x63DA8, bin]  # the asset tool's end command after ui_sprite_28 (gsSPEndDisplayList)
+      - [0x63DB0, ci8tex, ui_sprite_29.ci8, 36, 15, 0x62A98]  # sprite kind 29 (36x15)
+      - [0x63FD0, bin]  # the asset tool's end command after ui_sprite_29 (gsSPEndDisplayList)
+      - [0x63FD8, ci8tex, ui_sprite_30.ci8, 28, 15, 0x62A98]  # sprite kind 30 (28x15)
+      - [0x64180, bin]  # the asset tool's end command after ui_sprite_30 (gsSPEndDisplayList)
+      - [0x64188, bin]  # sprite kind 31 (36x13): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x64190, bin]  # the asset tool's end command after ui_sprite_31 (gsSPEndDisplayList)
+      - [0x64198, ci8tex, ui_sprite_32.ci8, 20, 11, 0x62A98]  # sprite kind 32 (20x11)
+      - [0x64278, bin]  # the asset tool's end command after ui_sprite_32 (gsSPEndDisplayList)
+      - [0x64280, ci8tex, ui_sprite_33.ci8, 86, 14, 0x62A98]  # sprite kind 33 (86x14)
+      - [0x64738, bin]  # the asset tool's end command after ui_sprite_33 (gsSPEndDisplayList)
+      - [0x64740, ci8tex, ui_sprite_34.ci8, 54, 12, 0x62A98]  # sprite kind 34 (54x12)
+      - [0x649C8, bin]  # the asset tool's end command after ui_sprite_34 (gsSPEndDisplayList)
+      - [0x649D0, ci8tex, ui_sprite_35.ci8, 42, 12, 0x62A98]  # sprite kind 35 (42x12)
+      - [0x64BC8, bin]  # the asset tool's end command after ui_sprite_35 (gsSPEndDisplayList)
+      - [0x64BD0, ci8tex, ui_sprite_36.ci8, 84, 7, 0x62A98]  # sprite kind 36 (84x7)
+      - [0x64E20, bin]  # the asset tool's end command after ui_sprite_36 (gsSPEndDisplayList)
+      - [0x64E28, ci8tex, ui_sprite_37.ci8, 80, 3, 0x62A98]  # sprite kind 37 (80x3)
+      - [0x64F18, bin]  # the asset tool's end command after ui_sprite_37 (gsSPEndDisplayList)
+      - [0x64F20, ci8tex, ui_sprite_38.ci8, 8, 11, 0x62A98]  # sprite kind 38 (8x11)
+      - [0x64F78, bin]  # the asset tool's end command after ui_sprite_38 (gsSPEndDisplayList)
+      - [0x64F80, ci8tex, ui_sprite_39.ci8, 8, 11, 0x62A98]  # sprite kind 39 (8x11)
+      - [0x64FD8, bin]  # the asset tool's end command after ui_sprite_39 (gsSPEndDisplayList)
+      - [0x64FE0, ci8tex, ui_sprite_40.ci8, 8, 11, 0x62A98]  # sprite kind 40 (8x11)
+      - [0x65038, bin]  # the asset tool's end command after ui_sprite_40 (gsSPEndDisplayList)
+      - [0x65040, ci8tex, ui_sprite_41.ci8, 26, 9, 0x62A98]  # sprite kind 41 (26x9)
+      - [0x65130, bin]  # the asset tool's end command after ui_sprite_41 (gsSPEndDisplayList)
+      - [0x65138, ci8tex, ui_sprite_42.ci8, 26, 9, 0x62A98]  # sprite kind 42 (26x9)
+      - [0x65228, bin]  # the asset tool's end command after ui_sprite_42 (gsSPEndDisplayList)
+      - [0x65230, ci8tex, ui_sprite_43.ci8, 58, 16, 0x62A98]  # sprite kind 43 (58x16)
+      - [0x655D0, bin]  # the asset tool's end command after ui_sprite_43 (gsSPEndDisplayList)
+      - [0x655D8, ci8tex, ui_sprite_44.ci8, 12, 16, 0x62A98]  # sprite kind 44 (12x16)
+      - [0x65698, bin]  # the asset tool's end command after ui_sprite_44 (gsSPEndDisplayList)
+      - [0x656A0, ci8tex, ui_sprite_45.ci8, 86, 13, 0x62A98]  # sprite kind 45 (86x13)
+      - [0x65B00, bin]  # the asset tool's end command after ui_sprite_45 (gsSPEndDisplayList)
+      - [0x65B08, ci8tex, ui_sprite_46.ci8, 12, 12, 0x62A98]  # sprite kind 46 (12x12)
+      - [0x65B98, bin]  # the asset tool's end command after ui_sprite_46 (gsSPEndDisplayList)
+      - [0x65BA0, ci8tex, ui_sprite_47.ci8, 12, 12, 0x62A98]  # sprite kind 47 (12x12)
+      - [0x65C30, bin]  # the asset tool's end command after ui_sprite_47 (gsSPEndDisplayList)
+      - [0x65C38, ci8tex, ui_sprite_48.ci8, 12, 12, 0x62A98]  # sprite kind 48 (12x12)
+      - [0x65CC8, bin]  # the asset tool's end command after ui_sprite_48 (gsSPEndDisplayList)
+      - [0x65CD0, ci8tex, ui_sprite_49.ci8, 12, 12, 0x62A98]  # sprite kind 49 (12x12)
+      - [0x65D60, bin]  # the asset tool's end command after ui_sprite_49 (gsSPEndDisplayList)
+      - [0x65D68, ci8tex, ui_sprite_50.ci8, 60, 8, 0x62A98]  # sprite kind 50 (60x7, 8 rows stored)
+      - [0x65F48, bin]  # the asset tool's end command after ui_sprite_50 (gsSPEndDisplayList)
+      - [0x65F50, ci8tex, ui_sprite_51.ci8, 52, 3, 0x62A98]  # sprite kind 51 (52x3)
+      - [0x65FF0, bin]  # the asset tool's end command after ui_sprite_51 (gsSPEndDisplayList)
+      - [0x65FF8, bin]  # sprite kind 52 (60x20): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x66000, bin]  # the asset tool's end command after ui_sprite_52 (gsSPEndDisplayList)
+      - [0x66008, bin]  # sprite kind 53 (32x12): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x66010, bin]  # the asset tool's end command after ui_sprite_53 (gsSPEndDisplayList)
+      - [0x66018, ci8tex, ui_sprite_54.ci8, 28, 13, 0x62A98]  # sprite kind 54 (28x13)
+      - [0x66188, bin]  # the asset tool's end command after ui_sprite_54 (gsSPEndDisplayList)
+      - [0x66190, ci8tex, ui_sprite_55.ci8, 4, 4, 0x62A98]  # sprite kind 55 (4x4)
+      - [0x661A0, bin]  # the asset tool's end command after ui_sprite_55 (gsSPEndDisplayList)
+      - [0x661A8, ci8tex, ui_sprite_56.ci8, 4, 4, 0x62A98]  # sprite kind 56 (4x4)
+      - [0x661B8, bin]  # the asset tool's end command after ui_sprite_56 (gsSPEndDisplayList)
+      - [0x661C0, ci8tex, ui_sprite_57.ci8, 4, 4, 0x62A98]  # sprite kind 57 (4x4)
+      - [0x661D0, bin]  # the asset tool's end command after ui_sprite_57 (gsSPEndDisplayList)
+      - [0x661D8, ci8tex, ui_sprite_58.ci8, 4, 4, 0x62A98]  # sprite kind 58 (4x4)
+      - [0x661E8, bin]  # the asset tool's end command after ui_sprite_58 (gsSPEndDisplayList)
+      - [0x661F0, ci8tex, ui_sprite_59.ci8, 4, 4, 0x62A98]  # sprite kind 59 (4x4)
+      - [0x66200, bin]  # the asset tool's end command after ui_sprite_59 (gsSPEndDisplayList)
+      - [0x66208, ci8tex, ui_sprite_60.ci8, 4, 4, 0x62A98]  # sprite kind 60 (4x4)
+      - [0x66218, bin]  # the asset tool's end command after ui_sprite_60 (gsSPEndDisplayList)
+      - [0x66220, ci8tex, ui_sprite_61.ci8, 4, 4, 0x62A98]  # sprite kind 61 (4x4)
+      - [0x66230, bin]  # the asset tool's end command after ui_sprite_61 (gsSPEndDisplayList)
+      - [0x66238, bin]  # sprite kind 62 (100x14): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x66240, bin]  # the asset tool's end command after ui_sprite_62 (gsSPEndDisplayList)
+      - [0x66248, ci8tex, ui_sprite_63.ci8, 150, 2, 0x62A98]  # sprite kind 63 (150x2)
+      - [0x66378, bin]  # the asset tool's end command after ui_sprite_63 (gsSPEndDisplayList)
+      - [0x66380, bin]  # sprite kind 64 (2x120): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x66388, bin]  # the asset tool's end command after ui_sprite_64 (gsSPEndDisplayList)
+      - [0x66390, bin]  # sprite kind 65 (4x4): 8 bytes stored; drawn at its size it reads the blocks after it
+      - [0x66398, bin]  # the asset tool's end command after ui_sprite_65 (gsSPEndDisplayList)
+      - [0x663A0, ci8tex, ui_sprite_66.ci8, 124, 12, 0x62A98]  # sprite kind 66 (124x12)
+      - [0x66970, bin]  # the asset tool's end command after ui_sprite_66 (gsSPEndDisplayList)
+      - [0x66978, ci8tex, ui_sprite_67.ci8, 28, 14, 0x62A98]  # sprite kind 67 (28x14)
+      - [0x66B00, bin]  # the asset tool's end command after ui_sprite_67 (gsSPEndDisplayList)
+      - [0x66B08, ci8tex, ui_sprite_68.ci8, 28, 14, 0x62A98]  # sprite kind 68 (28x14)
+      - [0x66C90, bin]  # the asset tool's end command after ui_sprite_68 (gsSPEndDisplayList)
+      - [0x66C98, ci8tex, ui_sprite_69.ci8, 28, 13, 0x62A98]  # sprite kind 69 (28x13)
+      - [0x66E08, bin]  # the asset tool's end command after ui_sprite_69 (gsSPEndDisplayList)
+      - [0x66E10, ci8tex, ui_sprite_70.ci8, 20, 14, 0x62A98]  # sprite kind 70 (20x14)
+      - [0x66F28, bin]  # the asset tool's end command after ui_sprite_70 (gsSPEndDisplayList)
+      - [0x66F30, ci8tex, ui_sprite_71.ci8, 24, 14, 0x62A98]  # sprite kind 71 (24x14)
+      - [0x67080, bin]  # the asset tool's end command after ui_sprite_71 (gsSPEndDisplayList)
+      - [0x67088, ci8tex, ui_sprite_72.ci8, 8, 10, 0x62A98]  # sprite kind 72 (8x10)
+      - [0x670D8, bin]  # the asset tool's end command after ui_sprite_72 (gsSPEndDisplayList)
+      - [0x670E0, ci8tex, ui_sprite_73.ci8, 8, 10, 0x62A98]  # sprite kind 73 (8x10)
+      - [0x67130, bin]  # the asset tool's end command after ui_sprite_73 (gsSPEndDisplayList)
+      - [0x67138, ci8tex, ui_sprite_74.ci8, 8, 10, 0x62A98]  # sprite kind 74 (8x10)
+      - [0x67188, bin]  # the asset tool's end command after ui_sprite_74 (gsSPEndDisplayList)
+      - [0x67190, ci8tex, ui_sprite_75.ci8, 8, 10, 0x62A98]  # sprite kind 75 (8x10)
+      - [0x671E0, bin]  # the asset tool's end command after ui_sprite_75 (gsSPEndDisplayList)
+      - [0x671E8, ci8tex, ui_sprite_76.ci8, 8, 10, 0x62A98]  # sprite kind 76 (8x10)
+      - [0x67238, bin]  # the asset tool's end command after ui_sprite_76 (gsSPEndDisplayList)
+      - [0x67240, ci8tex, ui_sprite_77.ci8, 8, 10, 0x62A98]  # sprite kind 77 (8x10)
+      - [0x67290, bin]  # the asset tool's end command after ui_sprite_77 (gsSPEndDisplayList)
+      - [0x67298, ci8tex, ui_sprite_78.ci8, 8, 10, 0x62A98]  # sprite kind 78 (8x10)
+      - [0x672E8, bin]  # the asset tool's end command after ui_sprite_78 (gsSPEndDisplayList)
+      - [0x672F0, ci8tex, ui_sprite_79.ci8, 8, 10, 0x62A98]  # sprite kind 79 (8x10)
+      - [0x67340, bin]  # the asset tool's end command after ui_sprite_79 (gsSPEndDisplayList)
+      - [0x67348, ci8tex, ui_sprite_80.ci8, 8, 10, 0x62A98]  # sprite kind 80 (8x10)
+      - [0x67398, bin]  # the asset tool's end command after ui_sprite_80 (gsSPEndDisplayList)
+      - [0x673A0, ci8tex, ui_sprite_81.ci8, 8, 10, 0x62A98]  # sprite kind 81 (8x10)
+      - [0x673F0, bin]  # the asset tool's end command after ui_sprite_81 (gsSPEndDisplayList)
+      - [0x673F8, ci8tex, ui_sprite_82.ci8, 8, 10, 0x62A98]  # sprite kind 82 (8x10)
+      - [0x67448, bin]  # the asset tool's end command after ui_sprite_82 (gsSPEndDisplayList)
+      - [0x67450, ci8tex, ui_sprite_83.ci8, 12, 16, 0x62A98]  # sprite kind 83 (12x16)
+      - [0x67510, bin]  # the asset tool's end command after ui_sprite_83 (gsSPEndDisplayList)
+      - [0x67518, ci8tex, ui_sprite_84.ci8, 12, 16, 0x62A98]  # sprite kind 84 (12x16)
+      - [0x675D8, bin]  # the asset tool's end command after ui_sprite_84 (gsSPEndDisplayList)
+      - [0x675E0, ci8tex, ui_sprite_85.ci8, 8, 1, 0x62A98]  # sprite kind 85 (8x1)
+      - [0x675E8, bin]  # the asset tool's end command after ui_sprite_85 (gsSPEndDisplayList)
+      - [0x675F0, ci8tex, ui_sprite_86.ci8, 26, 9, 0x62A98]  # sprite kind 86 (26x9)
+      - [0x676E0, bin]  # the asset tool's end command after ui_sprite_86 (gsSPEndDisplayList)
+      - [0x676E8, ci8tex, ui_sprite_87.ci8, 26, 9, 0x62A98]  # sprite kind 87 (26x9)
+      - [0x677D8, bin]  # the asset tool's end command after ui_sprite_87 (gsSPEndDisplayList)
+      - [0x677E0, bin]  # a stored block of the sheet no view names (512 bytes)
+      - [0x679E0, bin]  # the asset tool's end command after ui_sheet_raw_4B40 (gsSPEndDisplayList)
+      - [0x679E8, bin]  # a stored block of the sheet no view names (152 bytes)
+      - [0x67A80, bin]  # the asset tool's end command after ui_sheet_raw_4D48 (gsSPEndDisplayList)
+      - [0x67A88, rgba16, ui_background_palette.tlut.rgba16, 16, 16]  # the menu background palette (256 RGBA16)
+      - [0x67C88, bin]  # the asset tool's end command after ui_background_palette (gsSPEndDisplayList)
+      - [0x67C90, ci8tex, ui_strip_0.ci8, 64, 32, 0x67A88]  # the menu background strip 0 (gMenuBgTextures)
+      - [0x68490, bin]  # the asset tool's end command after ui_strip_0 (gsSPEndDisplayList)
+      - [0x68498, ci8tex, ui_strip_1.ci8, 64, 32, 0x67A88]  # the menu background strip 1 (gMenuBgTextures)
+      - [0x68C98, bin]  # the asset tool's end command after ui_strip_1 (gsSPEndDisplayList)
+      - [0x68CA0, ci8tex, ui_strip_2.ci8, 64, 32, 0x67A88]  # the menu background strip 2 (gMenuBgTextures)
+      - [0x694A0, bin]  # the asset tool's end command after ui_strip_2 (gsSPEndDisplayList)
+      - [0x694A8, ci8tex, ui_strip_3.ci8, 64, 24, 0x67A88]  # the menu background strip 3 (gMenuBgTextures)
+      - [0x69AA8, bin]  # the asset tool's end command after ui_strip_3 (gsSPEndDisplayList)
+      - [0x69AB0, rgba16, ui_gauge_palette_0.tlut.rgba16, 16, 16]  # the gauge palette of layer 0 (gGaugePalettes)
+      - [0x69CB0, bin]  # the asset tool's end command after ui_gauge_palette_0 (gsSPEndDisplayList)
+      - [0x69CB8, ci8tex, ui_gauge_0a.ci8, 25, 50, 0x69AB0]  # the gauge of layer 0, half 0 (gGaugeTextures)
+      - [0x6A1A0, bin]  # the asset tool's end command after ui_gauge_0a (gsSPEndDisplayList)
+      - [0x6A1A8, ci8tex, ui_gauge_0b.ci8, 25, 50, 0x69AB0]  # the gauge of layer 0, half 1 (gGaugeTextures)
+      - [0x6A690, bin]  # the asset tool's end command after ui_gauge_0b (gsSPEndDisplayList)
+      - [0x6A698, rgba16, ui_gauge_palette_3.tlut.rgba16, 16, 16]  # the gauge palette of layer 3 (gGaugePalettes)
+      - [0x6A898, bin]  # the asset tool's end command after ui_gauge_palette_3 (gsSPEndDisplayList)
+      - [0x6A8A0, ci8tex, ui_gauge_3a.ci8, 28, 56, 0x6A698]  # the gauge of layer 3, half 0 (gGaugeTextures)
+      - [0x6AEC0, bin]  # the asset tool's end command after ui_gauge_3a (gsSPEndDisplayList)
+      - [0x6AEC8, ci8tex, ui_gauge_3b.ci8, 28, 56, 0x6A698]  # the gauge of layer 3, half 1 (gGaugeTextures)
+      - [0x6B4E8, bin]  # the asset tool's end command after ui_gauge_3b (gsSPEndDisplayList)
+      - [0x6B4F0, rgba16, ui_gauge_palette_1.tlut.rgba16, 16, 16]  # the gauge palette of layer 1 (gGaugePalettes)
+      - [0x6B6F0, bin]  # the asset tool's end command after ui_gauge_palette_1 (gsSPEndDisplayList)
+      - [0x6B6F8, ci8tex, ui_gauge_1a.ci8, 25, 50, 0x6B4F0]  # the gauge of layer 1, half 0 (gGaugeTextures)
+      - [0x6BBE0, bin]  # the asset tool's end command after ui_gauge_1a (gsSPEndDisplayList)
+      - [0x6BBE8, ci8tex, ui_gauge_1b.ci8, 25, 50, 0x6B4F0]  # the gauge of layer 1, half 1 (gGaugeTextures)
+      - [0x6C0D0, bin]  # the asset tool's end command after ui_gauge_1b (gsSPEndDisplayList)
+      - [0x6C0D8, rgba16, ui_gauge_palette_2.tlut.rgba16, 16, 16]  # the gauge palette of layer 2 (gGaugePalettes)
+      - [0x6C2D8, bin]  # the asset tool's end command after ui_gauge_palette_2 (gsSPEndDisplayList)
+      - [0x6C2E0, ci8tex, ui_gauge_2a.ci8, 25, 50, 0x6C0D8]  # the gauge of layer 2, half 0 (gGaugeTextures)
+      - [0x6C7C8, bin]  # the asset tool's end command after ui_gauge_2a (gsSPEndDisplayList)
+      - [0x6C7D0, ci8tex, ui_gauge_2b.ci8, 25, 50, 0x6C0D8]  # the gauge of layer 2, half 1 (gGaugeTextures)
+      - [0x6CCB8, bin]  # 8 zero bytes after the last gauge (no end command)
+      - [0x6CCC0, textrecords, save_menu, interface_data.h]  # the save and title pages' texts and tables, the save places' names, three bytes of the intro's Controller Pak check: one C unit (texts in assets/save_menu.strings.txt)
+      - [0x6D880, .data, game/overlay]  # the splash and intro's end flag
+      - [0x6D890, .data, game/staff_credits]  # the credit images' render list
       - [0x6D900, .data, libultra/initialize]
       - [0x6D920, bin]
       - [0x6D940, data]  # pointer window: __osCurrentHandle (the cartridge and disk handles)
@@ -519,11 +736,11 @@ segments:
       - [0x104980, rgba16, tex_00.rgba16, 32, 32]
       - [0x105180, rgba16, tex_01.rgba16, 16, 64]
       - [0x105980, bin, raw_16700]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x105B80, ci8tex, tex_02.ci8, 16, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x105B80, ci8tex, tex_02.ci8, 16, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x105D80, bin, raw_16b00]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x105F80, ci8tex, tex_03.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x105F80, ci8tex, tex_03.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x106380, bin, raw_17100]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x106580, ci8tex, tex_04.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x106580, ci8tex, tex_04.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x106980, rgba16, tex_05.rgba16, 16, 32]
       - [0x106D80, rgba16, tex_06.rgba16, 16, 128]
       - [0x107D80, rgba16, tex_07.rgba16, 32, 64]
@@ -640,14 +857,14 @@ segments:
       - [0x13F070, rgba16, tex_01.rgba16, 32, 32]
       - [0x13F870, rgba16, tex_02.rgba16, 16, 128]
       - [0x140870, bin, raw_0c950]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x140A70, ci8tex, tex_03.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x140A70, ci8tex, tex_03.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x140E70, rgba16, tex_04.rgba16, 16, 32]
       - [0x141270, rgba16, tex_05.rgba16, 32, 64]
       - [0x142270, rgba16, tex_06.rgba16, 16, 32]
       - [0x142670, rgba16, tex_07.rgba16, 32, 32]
       - [0x142E70, rgba16, tex_08.rgba16, 32, 16]
       - [0x143270, bin, raw_0f350]  # raw data, 496 bytes between the textures that no list or pointer reaches
-      - [0x143460, ci8tex, tex_09.ci8, 8, 16, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x143460, ci8tex, tex_09.ci8, 8, 16, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x1434E0, rgba16, tex_10.rgba16, 16, 128]
       - [0x1444E0, rgba16, tex_11.rgba16, 32, 32]
       - [0x144CE0, rgba16, tex_12.rgba16, 32, 32]
@@ -686,7 +903,7 @@ segments:
       - [0x15BEE0, rgba16, tex_45.rgba16, 32, 32]
       - [0x15C6E0, rgba16, tex_46.rgba16, 32, 32]
       - [0x15CEE0, bin, raw_28fc0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x15D0E0, ci8tex, tex_47.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x15D0E0, ci8tex, tex_47.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x15D4E0, rgba16, tex_48.rgba16, 32, 64]
       - [0x15E4E0, rgba16, tex_49.rgba16, 16, 128]
       - [0x15F4E0, rgba16, tex_50.rgba16, 32, 32]
@@ -777,7 +994,7 @@ segments:
       - [0x189EF0, rgba16, tex_35.rgba16, 32, 32]
       - [0x18A6F0, rgba16, tex_36.rgba16, 16, 128]
       - [0x18B6F0, bin, raw_25880]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x18B8F0, ci8tex, tex_37.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x18B8F0, ci8tex, tex_37.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x18BCF0, rgba16, tex_38.rgba16, 16, 64]
       - [0x18C4F0, rgba16, tex_39.rgba16, 32, 16]
       - [0x18C8F0, rgba16, tex_40.rgba16, 32, 32]
@@ -871,7 +1088,7 @@ segments:
       - [0x1BB490, rgba16, tex_30.rgba16, 32, 64]
       - [0x1BC490, rgba16, tex_31.rgba16, 16, 64]
       - [0x1BCC90, bin, raw_20ac0]  # raw data, 2560 bytes between the textures that no list or pointer reaches
-      - [0x1BD690, ci8tex, tex_32.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x1BD690, ci8tex, tex_32.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x1BDA90, rgba16, tex_33.rgba16, 32, 64]
       - [0x1BEA90, rgba16, tex_34.rgba16, 64, 32]
       - [0x1BFA90, rgba16, tex_35.rgba16, 32, 64]
@@ -1119,14 +1336,14 @@ segments:
       - [0x23B810, rgba16, tex_45.rgba16, 32, 16]
       - [0x23BC10, rgba16, tex_46.rgba16, 16, 32]
       - [0x23C010, bin, raw_352a0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x23C210, ci8tex, tex_47.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x23C210, ci8tex, tex_47.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x23C610, rgba16, tex_48.rgba16, 16, 32]
       - [0x23CA10, rgba16, tex_49.rgba16, 64, 32]
       - [0x23DA10, rgba16, tex_50.rgba16, 32, 64]
       - [0x23EA10, bin, raw_37ca0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x23EC10, ci8tex, tex_51.ci8, 8, 16, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x23EC10, ci8tex, tex_51.ci8, 8, 16, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x23EC90, bin, raw_37f20]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x23EE90, ci8tex, tex_52.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x23EE90, ci8tex, tex_52.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x23F290, rgba16, tex_53.rgba16, 16, 128]
       - [0x240290, rgba16, tex_54.rgba16, 32, 64]
       - [0x241290, rgba16, tex_55.rgba16, 16, 16]
@@ -1191,14 +1408,14 @@ segments:
       - [0x25A600, rgba16, tex_01.rgba16, 16, 64]
       - [0x25AE00, rgba16, tex_02.rgba16, 16, 32]
       - [0x25B200, bin, raw_094d0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x25B400, ci8tex, tex_03.ci8, 16, 48, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x25B400, ci8tex, tex_03.ci8, 16, 48, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x25B700, rgba16, tex_04.rgba16, 16, 32]
       - [0x25BB00, rgba16, tex_05.rgba16, 64, 32]
       - [0x25CB00, rgba16, tex_06.rgba16, 32, 32]
       - [0x25D300, rgba16, tex_07.rgba16, 16, 128]
       - [0x25E300, rgba16, tex_08.rgba16, 32, 64]
       - [0x25F300, bin, raw_0d5d0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x25F500, ci8tex, tex_09.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x25F500, ci8tex, tex_09.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x25F900, rgba16, tex_10.rgba16, 16, 16]
       - [0x25FB00, rgba16, tex_11.rgba16, 32, 64]
       - [0x260B00, rgba16, tex_12.rgba16, 32, 16]
@@ -1306,12 +1523,12 @@ segments:
       - [0x290C90, rgba16, tex_19.rgba16, 64, 32]
       - [0x291C90, rgba16, tex_20.rgba16, 32, 32]
       - [0x292490, bin, raw_1bbe0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x292690, ci8tex, tex_21.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x292690, ci8tex, tex_21.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x292A90, rgba16, tex_22.rgba16, 16, 32]
       - [0x292E90, rgba16, tex_23.rgba16, 16, 128]
       - [0x293E90, rgba16, tex_24.rgba16, 32, 64]
       - [0x294E90, bin, raw_1e5e0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x295090, ci8tex, tex_25.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x295090, ci8tex, tex_25.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x295490, rgba16, tex_26.rgba16, 32, 64]
       - [0x296490, rgba16, tex_27.rgba16, 32, 64]
       - [0x297490, rgba16, tex_28.rgba16, 8, 128]
@@ -1447,11 +1664,11 @@ segments:
       - [0x2DB6E0, rgba16, tex_51.rgba16, 16, 32]
       - [0x2DBAE0, rgba16, tex_52.rgba16, 16, 128]
       - [0x2DCAE0, bin, raw_345d0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x2DCCE0, ci8tex, tex_53.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x2DCCE0, ci8tex, tex_53.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x2DD0E0, bin, raw_34bd0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x2DD2E0, ci8tex, tex_54.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x2DD2E0, ci8tex, tex_54.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x2DD6E0, bin, raw_351d0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x2DD8E0, ci8tex, tex_55.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x2DD8E0, ci8tex, tex_55.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x2DDCE0, rgba16, tex_56.rgba16, 32, 32]
       - [0x2DE4E0, rgba16, tex_57.rgba16, 16, 128]
       - [0x2DF4E0, rgba16, tex_58.rgba16, 16, 128]
@@ -1627,10 +1844,10 @@ segments:
       - [0x32A640, rgba16, tex_44.rgba16, 16, 16]
       - [0x32A840, rgba16, tex_45.rgba16, 16, 128]
       - [0x32B840, bin, raw_35490]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x32BA40, ci8tex, tex_46.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x32BA40, ci8tex, tex_46.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x32BE40, rgba16, tex_47.rgba16, 16, 32]
       - [0x32C240, bin, raw_35e90]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x32C440, ci8tex, tex_48.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x32C440, ci8tex, tex_48.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x32C840, rgba16, tex_49.rgba16, 16, 128]
       - [0x32D840, bin, raw_37490]  # raw data, 8 bytes between the textures that no list or pointer reaches
       - [0x32D848, ci4tex, tex_50.ci4, 32, 80, 0x32DD50]  # CI4, palette gMap09Pal_00
@@ -1798,18 +2015,18 @@ segments:
       - [0x38C770, maprecords, records_20F70]  # SetNLists, SetNTileOffsets, SetNTransforms
       - [0x38C7B0, maprecords, records_20FB0]  # SetNLists, SetNTileOffsets, SetNTransforms
       - [0x38C8E0, bin, raw_210e0]  # raw data, 512 bytes no list or pointer reaches, 512 bytes
-      - [0x38CAE0, ci8tex, tex_00.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x38CAE0, ci8tex, tex_00.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x38CEE0, rgba16, tex_01.rgba16, 32, 32]
       - [0x38D6E0, rgba16, tex_02.rgba16, 16, 32]
       - [0x38DAE0, rgba16, tex_03.rgba16, 32, 64]
       - [0x38EAE0, bin, raw_232e0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x38ECE0, ci8tex, tex_04.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x38ECE0, ci8tex, tex_04.ci8, 32, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x38F0E0, rgba16, tex_05.rgba16, 16, 128]
       - [0x3900E0, rgba16, tex_06.rgba16, 16, 128]
       - [0x3910E0, rgba16, tex_07.rgba16, 32, 32]
       - [0x3918E0, rgba16, tex_08.rgba16, 16, 128]
       - [0x3928E0, bin, raw_270e0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x392AE0, ci8tex, tex_09.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x392AE0, ci8tex, tex_09.ci8, 16, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x392EE0, rgba16, tex_10.rgba16, 32, 64]
       - [0x393EE0, rgba16, tex_11.rgba16, 32, 64]
       - [0x394EE0, rgba16, tex_12.rgba16, 16, 64]
@@ -1878,7 +2095,7 @@ segments:
       - [0x3BD7E0, rgba16, tex_75.rgba16, 32, 32]
       - [0x3BDFE0, rgba16, tex_76.rgba16, 16, 64]
       - [0x3BE7E0, bin, raw_52fe0]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x3BE9E0, ci8tex, tex_77.ci8, 16, 32, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x3BE9E0, ci8tex, tex_77.ci8, 16, 32, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x3BEBE0, maprecords, records_533E0]  # GeoNFaces, GeoNVertices, GeoNVerticesRaw, Geometry, GeometryRaw, ModelSets ...
       - [0x3C57B0, maprecords, records_59FB0]  # Cameras, RoomNCameraSetups
       - [0x3C5A60, maprecords, records_5A260]  # ActorNavmesh, LightNKeys, Lights, RoomNActorNavGroups, RoomNActorNavIndices, RoomNActorNavVertices
@@ -1929,7 +2146,7 @@ segments:
       - [0x3D82D0, rgba16, tex_15.rgba16, 32, 32]
       - [0x3D8AD0, rgba16, tex_16.rgba16, 16, 64]
       - [0x3D92D0, bin, raw_0fe40]  # raw data, 512 bytes between the textures that no list or pointer reaches
-      - [0x3D94D0, ci8tex, tex_17.ci8, 32, 64, 0xD86170]  # CI8, palette for viewing: the sky fade palettes LoadMap reads to gSkyFadePalettes; the game draws it through gSkyFadedPalette
+      - [0x3D94D0, ci8tex, tex_17.ci8, 32, 64, 0xD86170]  # CI8, palette for viewing: the maps' day palettes LoadMap reads to gMapDayPalettes; the game draws it through gMapPalette
       - [0x3D9CD0, rgba16, tex_18.rgba16, 16, 16]
       - [0x3D9ED0, rgba16, tex_19.rgba16, 32, 32]
       - [0x3DA6D0, rgba16, tex_20.rgba16, 32, 32]
@@ -11883,106 +12100,272 @@ segments:
       - {start: 0xD37700, type: dialogue, name: signs,
          names: [0x70, 0x90, 0xD0, 0xF8, 0x120, 0x1B8, 0x200, 0x230, 0x258, 0x280, 0x2B0, 0x358, 0x380, 0x600, 0x620, 0x670, 0x6B0, 0x730, 0x778, 0x7D0, 0xA60, 0xAA8, 0xAF8, 0xC60, 0xCF8, 0xD20, 0xD48, 0xD88],
          unreferenced: [0x0, 0x18, 0x148, 0x160, 0x2D8, 0x2E0, 0x320, 0x328, 0x3B0, 0x3C8, 0x418, 0x430, 0x470, 0x488, 0x4C8, 0x4E0, 0x520, 0x538, 0x578, 0x590, 0x5B8, 0x5D0, 0x6F0, 0x6F8, 0x810, 0x818, 0x848, 0x850, 0x888, 0x890, 0x8C8, 0x8D0, 0x8F8, 0x910, 0x960, 0x978, 0x9B0, 0x9B8, 0x9D8, 0x9E0, 0xA00, 0xA10, 0xB38, 0xB48, 0xB90, 0xBA8, 0xC80, 0xC88, 0xC90, 0xCB0]}
-  - name: item_icon_palettes  # 0xD384B0-0xD388B0: item icon palettes
-    type: bin
+  - name: item_icon_palettes  # 0xD384B0-0xD388B0: the item icons' two palettes, colour (the cursor's item) and grey
+    type: code
     start: 0xD384B0
-  # item_icons: 32 item icon slots
+    vram: 0xD384B0         # read by ROM address (Inventory_Init, ItemMenu): its addresses are its ROM offsets
+    exclusive_ram_id: item_icons  # in no RAM image: without its own RAM id splat would count it global
+    dir: item_icons
+    subsegments:
+      - [0xD384B0, rgba16, item_icon_palette_colour.tlut.rgba16, 16, 16]
+      - [0xD386B0, rgba16, item_icon_palette_grey.tlut.rgba16, 16, 16]
+  # item_icons: 32 item icon slots, 16 x 16 CI8 each (the PNGs show the colour palette; the build reads the indices)
   - name: item_icon_00  # 0xD388B0-0xD389B0: Spirit Light
-    type: bin
+    type: code
     start: 0xD388B0
+    vram: 0xD388B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD388B0, ci8tex, item_icon_00.ci8, 16, 16, 0xD384B0]
   - name: item_icon_01  # 0xD389B0-0xD38AB0: Fresh Bread
-    type: bin
+    type: code
     start: 0xD389B0
+    vram: 0xD389B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD389B0, ci8tex, item_icon_01.ci8, 16, 16, 0xD384B0]
   - name: item_icon_02  # 0xD38AB0-0xD38BB0: Honey Bread
-    type: bin
+    type: code
     start: 0xD38AB0
+    vram: 0xD38AB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD38AB0, ci8tex, item_icon_02.ci8, 16, 16, 0xD384B0]
   - name: item_icon_03  # 0xD38BB0-0xD38CB0: Healing Potion
-    type: bin
+    type: code
     start: 0xD38BB0
+    vram: 0xD38BB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD38BB0, ci8tex, item_icon_03.ci8, 16, 16, 0xD384B0]
   - name: item_icon_04  # 0xD38CB0-0xD38DB0: Dragon's Potion
-    type: bin
+    type: code
     start: 0xD38CB0
+    vram: 0xD38CB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD38CB0, ci8tex, item_icon_04.ci8, 16, 16, 0xD384B0]
   - name: item_icon_05  # 0xD38DB0-0xD38EB0: Dew Drop
-    type: bin
+    type: code
     start: 0xD38DB0
+    vram: 0xD38DB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD38DB0, ci8tex, item_icon_05.ci8, 16, 16, 0xD384B0]
   - name: item_icon_06  # 0xD38EB0-0xD38FB0: Mint Leaves
-    type: bin
+    type: code
     start: 0xD38EB0
+    vram: 0xD38EB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD38EB0, ci8tex, item_icon_06.ci8, 16, 16, 0xD384B0]
   - name: item_icon_07  # 0xD38FB0-0xD390B0: Hero's Drink
-    type: bin
+    type: code
     start: 0xD38FB0
+    vram: 0xD38FB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD38FB0, ci8tex, item_icon_07.ci8, 16, 16, 0xD384B0]
   - name: item_icon_08  # 0xD390B0-0xD391B0: Silent Flute
-    type: bin
+    type: code
     start: 0xD390B0
+    vram: 0xD390B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD390B0, ci8tex, item_icon_08.ci8, 16, 16, 0xD384B0]
   - name: item_icon_09  # 0xD391B0-0xD392B0: Celine's Bell
-    type: bin
+    type: code
     start: 0xD391B0
+    vram: 0xD391B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD391B0, ci8tex, item_icon_09.ci8, 16, 16, 0xD384B0]
   - name: item_icon_10  # 0xD392B0-0xD393B0: Replica
-    type: bin
+    type: code
     start: 0xD392B0
+    vram: 0xD392B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD392B0, ci8tex, item_icon_10.ci8, 16, 16, 0xD384B0]
   - name: item_icon_11  # 0xD393B0-0xD394B0: Giant's Shoes
-    type: bin
+    type: code
     start: 0xD393B0
+    vram: 0xD393B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD393B0, ci8tex, item_icon_11.ci8, 16, 16, 0xD384B0]
   - name: item_icon_12  # 0xD394B0-0xD395B0: Silver Amulet
-    type: bin
+    type: code
     start: 0xD394B0
+    vram: 0xD394B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD394B0, ci8tex, item_icon_12.ci8, 16, 16, 0xD384B0]
   - name: item_icon_13  # 0xD395B0-0xD396B0: Golden Amulet
-    type: bin
+    type: code
     start: 0xD395B0
+    vram: 0xD395B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD395B0, ci8tex, item_icon_13.ci8, 16, 16, 0xD384B0]
   - name: item_icon_14  # 0xD396B0-0xD397B0: White Wings
-    type: bin
+    type: code
     start: 0xD396B0
+    vram: 0xD396B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD396B0, ci8tex, item_icon_14.ci8, 16, 16, 0xD384B0]
   - name: item_icon_15  # 0xD397B0-0xD398B0: Yellow Wings
-    type: bin
+    type: code
     start: 0xD397B0
+    vram: 0xD397B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD397B0, ci8tex, item_icon_15.ci8, 16, 16, 0xD384B0]
   - name: item_icon_16  # 0xD398B0-0xD399B0: Blue Wings
-    type: bin
+    type: code
     start: 0xD398B0
+    vram: 0xD398B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD398B0, ci8tex, item_icon_16.ci8, 16, 16, 0xD384B0]
   - name: item_icon_17  # 0xD399B0-0xD39AB0: Green Wings
-    type: bin
+    type: code
     start: 0xD399B0
+    vram: 0xD399B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD399B0, ci8tex, item_icon_17.ci8, 16, 16, 0xD384B0]
   - name: item_icon_18  # 0xD39AB0-0xD39BB0: Red Wings
-    type: bin
+    type: code
     start: 0xD39AB0
+    vram: 0xD39AB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD39AB0, ci8tex, item_icon_18.ci8, 16, 16, 0xD384B0]
   - name: item_icon_19  # 0xD39BB0-0xD39CB0: Black Wings
-    type: bin
+    type: code
     start: 0xD39BB0
+    vram: 0xD39BB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD39BB0, ci8tex, item_icon_19.ci8, 16, 16, 0xD384B0]
   - name: item_icon_20  # 0xD39CB0-0xD39DB0: Earth Orb
-    type: bin
+    type: code
     start: 0xD39CB0
+    vram: 0xD39CB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD39CB0, ci8tex, item_icon_20.ci8, 16, 16, 0xD384B0]
   - name: item_icon_21  # 0xD39DB0-0xD39EB0: Wind Jade
-    type: bin
+    type: code
     start: 0xD39DB0
+    vram: 0xD39DB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD39DB0, ci8tex, item_icon_21.ci8, 16, 16, 0xD384B0]
   - name: item_icon_22  # 0xD39EB0-0xD39FB0: Water Jewel
-    type: bin
+    type: code
     start: 0xD39EB0
+    vram: 0xD39EB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD39EB0, ci8tex, item_icon_22.ci8, 16, 16, 0xD384B0]
   - name: item_icon_23  # 0xD39FB0-0xD3A0B0: Fire Ruby
-    type: bin
+    type: code
     start: 0xD39FB0
+    vram: 0xD39FB0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD39FB0, ci8tex, item_icon_23.ci8, 16, 16, 0xD384B0]
   - name: item_icon_24  # 0xD3A0B0-0xD3A1B0: Eletale Book
-    type: bin
+    type: code
     start: 0xD3A0B0
+    vram: 0xD3A0B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A0B0, ci8tex, item_icon_24.ci8, 16, 16, 0xD384B0]
   - name: item_icon_25  # 0xD3A1B0-0xD3A2B0: Dark Gaol Key
-    type: bin
+    type: code
     start: 0xD3A1B0
+    vram: 0xD3A1B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A1B0, ci8tex, item_icon_25.ci8, 16, 16, 0xD384B0]
   - name: item_icon_26  # 0xD3A2B0-0xD3A3B0: no item
-    type: bin
+    type: code
     start: 0xD3A2B0
+    vram: 0xD3A2B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A2B0, ci8tex, item_icon_26.ci8, 16, 16, 0xD384B0]
   - name: item_icon_27  # 0xD3A3B0-0xD3A4B0: no item
-    type: bin
+    type: code
     start: 0xD3A3B0
+    vram: 0xD3A3B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A3B0, ci8tex, item_icon_27.ci8, 16, 16, 0xD384B0]
   - name: item_icon_28  # 0xD3A4B0-0xD3A5B0: no item
-    type: bin
+    type: code
     start: 0xD3A4B0
+    vram: 0xD3A4B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A4B0, ci8tex, item_icon_28.ci8, 16, 16, 0xD384B0]
   - name: item_icon_29  # 0xD3A5B0-0xD3A6B0: no item
-    type: bin
+    type: code
     start: 0xD3A5B0
+    vram: 0xD3A5B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A5B0, ci8tex, item_icon_29.ci8, 16, 16, 0xD384B0]
   - name: item_icon_30  # 0xD3A6B0-0xD3A7B0: no item
-    type: bin
+    type: code
     start: 0xD3A6B0
+    vram: 0xD3A6B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A6B0, ci8tex, item_icon_30.ci8, 16, 16, 0xD384B0]
   - name: item_icon_31  # 0xD3A7B0-0xD3A8B0: no item
-    type: bin
+    type: code
     start: 0xD3A7B0
+    vram: 0xD3A7B0
+    exclusive_ram_id: item_icons
+    dir: item_icons
+    subsegments:
+      - [0xD3A7B0, ci8tex, item_icon_31.ci8, 16, 16, 0xD384B0]
   - name: text_palettes  # 0xD3A8B0-0xD3A930: the four text palettes, an image (font/text_palettes.tlut.rgba16.png)
     type: code             # 16 RGBA16 colours a row; a string's {pal N} (0xA0 | N) loads row N (gTextPalettes[N * 16])
     start: 0xD3A8B0
@@ -12136,13 +12519,39 @@ segments:
     vram: 0x8039ADB0
     exclusive_ram_id: cutscene_bank  # loaded by InitGraphics, not part of the boot image: without its own RAM id
                                      # splat would count its RAM as main's and rename the overlays' symbols
+    subalign: 8  # the HUD's art lies end to end on 8-byte boundaries; every C unit pads itself to 16
     subsegments:
-      - [0xD74AC0, bin, cutscene_bank_0]
+      # the HUD's art (RAM 0x8039ADB0-0x803A86F8): each image's shape from what loads it
+      - [0xD74AC0, rgba16, hud_number_palette.tlut.rgba16, 16, 16]  # the HUD sheet's palette, 256 colours; the item box's too
+      - [0xD74CC0, ci8tex, hud_sheet.ci8, 176, 74, 0xD74AC0]  # the HUD sheet, gHudImage, with the compass, the HP and MP frame and the item box
+      - [0xD77FA0, rgba16, hud_digits.rgba16, 128, 10]  # the digit sheet, RGBA16
+      - [0xD789A0, rgba16, hud_info_window_palette.tlut.rgba16, 16, 16]  # the info window's palette, 256 colours
+      - [0xD78BA0, ci8tex, hud_info_window.ci8, 216, 80, 0xD789A0]  # the info window, gInfoWindowImage
+      - [0xD7CF20, bin]  # no code, list or data word refers to these 32 bytes; they read as 16 RGBA16 colours
+      - [0xD7CF40, ci4tex, hud_font.ci4, 144, 45, 0xD7DBE8]  # the HUD font, gHudFontImage, CI4, shown with its first palette
+      - [0xD7DBE8, rgba16, hud_font_palette_0.tlut.rgba16, 16, 1]  # the HUD font's palette 0, gHudFontPalettes[0], 16 colours
+      - [0xD7DC08, bin]  # no code, list or data word refers to these 480 bytes
+      - [0xD7DDE8, rgba16, hud_font_palette_1.tlut.rgba16, 16, 1]  # the HUD font's palette 1, gHudFontPalettes[1]
+      - [0xD7DE08, rgba16, hud_font_palette_2.tlut.rgba16, 16, 1]  # the HUD font's palette 2, gHudFontPalettes[2]
+      - [0xD7DE28, rgba16, hud_status_symbols_palette.tlut.rgba16, 16, 16]  # the status symbols' palette, 256 colours
+      - [0xD7E028, ci8tex, hud_status_symbols.ci8, 128, 64, 0xD7DE28]  # the status symbols, gStatusSymbolsImage
+      - [0xD80028, bin]  # no code, list or data word refers to these 512 bytes; they read as 256 RGBA16 colours
+      - [0xD80228, bin]  # no code, list or data word refers to these 2560 bytes
+      - [0xD80C28, rgba16, hud_talk_marker_palette.tlut.rgba16, 16, 16]  # the talk marker's palette, gTalkMarkerIcon
+      - [0xD80E28, ci8tex, hud_talk_marker.ci8, 64, 29, 0xD80C28]  # the talk marker, gTalkMarkerIcon
+      - [0xD81568, rgba16, hud_object_marker_palette.tlut.rgba16, 16, 16]  # the object marker's palette, gObjectMarkerIcon
+      - [0xD81768, ci8tex, hud_object_marker.ci8, 16, 30, 0xD81568]  # the object marker, gObjectMarkerIcon
+      - [0xD81948, rgba16, hud_spirit_marker_palette.tlut.rgba16, 16, 16]  # the spirit marker's palette, gSpiritMarkerIcon
+      - [0xD81B48, ci8tex, hud_spirit_marker.ci8, 24, 30, 0xD81948]  # the spirit marker, gSpiritMarkerIcon
+      - [0xD81E18, rgba16, hud_enemy_marker_palette.tlut.rgba16, 16, 16]  # the enemy marker's palette, gEnemyMarkerIcon
+      - [0xD82018, ci8tex, hud_enemy_marker.ci8, 24, 42, 0xD81E18]  # the enemy marker, gEnemyMarkerIcon
+      - [0xD82408, bin, cutscene_bank_0]  # the HUD's records and lists (not typed yet: their pointers to the art are numbers)
+      - [0xD84750, textrecords, items, interface_data.h]  # the Wings' destinations, the item records, names and descriptions, the item lights: one C unit (texts in assets/items.strings.txt)
       - [0xD850A0, .data, game/boss_tables]  # gBossFiles and gBossPlacements: the boss files' ROM bounds, where each boss stands
       - [0xD851A0, bin, cutscene_bank_1]
       - [0xD856F0, .data, game/boss_anims]  # the boss models' animation tables (gBossAnimTables and a copy), the bosses' names
       - [0xD85790, bin, cutscene_bank_2]
-  - name: sky_palettes  # 0xD86170-0xD86770: sky palettes
+  - name: sky_palettes  # 0xD86170-0xD86770: the maps' three day palettes (LoadMap reads them to gMapDayPalettes); the segment keeps its historical name
     type: bin
     start: 0xD86170
   - name: rotating_palette  # 0xD86770-0xD86970: the rotating palette
@@ -12251,18 +12660,36 @@ segments:
   - name: event_blob_b  # 0xE43780-0xE5BF60: event blob B
     type: bin
     start: 0xE43780
-  - name: instrument_ctl  # 0xE5BF60-0xE5ED70: instrument bank .ctl
-    type: bin
+  - name: instrument_ctl  # 0xE5BF60-0xE5ED70: the music bank's .ctl, built from typed records (tools/splat_ext/audiobank.py); linked at address 0: a pointer or label in it is its offset in the file, as the game's loader expects
+    type: code
     start: 0xE5BF60
+    vram: 0
+    exclusive_ram_id: bank_music_ctl
+    symbol_name_format: $VRAM_$ROM
+    dir: audio
+    subsegments:
+      - [0xE5BF60, audiobank, music_bank, gMusicCtl, "the music bank: its instruments and their sounds", "instrument_tbl"]
   - name: instrument_tbl  # 0xE5ED70-0xE98330: instrument bank .tbl
     type: bin
     start: 0xE5ED70
-  - name: sequence_bank  # 0xE98330-0xECB7B0: sequence bank
-    type: bin
+  - name: sequence_bank  # 0xE98330-0xECB7B0: the sequence bank, each song its own file (tools/splat_ext/seqbank.py); linked at address 0: a pointer or label in it is its offset in the file, as the game's loader expects
+    type: code
     start: 0xE98330
-  - name: sfx_ctl  # 0xECB7B0-0xECD470: sound-effect bank .ctl
-    type: bin
+    vram: 0
+    exclusive_ram_id: bank_songs
+    symbol_name_format: $VRAM_$ROM
+    dir: audio
+    subsegments:
+      - [0xE98330, seqbank, songs]
+  - name: sfx_ctl  # 0xECB7B0-0xECD470: the sound-effect bank's .ctl, built from typed records (tools/splat_ext/audiobank.py); linked at address 0: a pointer or label in it is its offset in the file, as the game's loader expects
+    type: code
     start: 0xECB7B0
+    vram: 0
+    exclusive_ram_id: bank_sfx_ctl
+    symbol_name_format: $VRAM_$ROM
+    dir: audio
+    subsegments:
+      - [0xECB7B0, audiobank, sfx_bank, gSfxCtl, "the sound-effect bank: one instrument whose sounds are the game's sound numbers", "sfx_tbl"]
   - name: sfx_tbl  # 0xECD470-0xEF21A0: sound-effect bank .tbl
     type: bin
     start: 0xECD470

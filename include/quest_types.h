@@ -21,7 +21,8 @@ typedef struct unk_232f4_s{
     f32 y;
 }Coordinates2D;
 typedef struct {
-    s32 type;                       /* 0 and 2 keep the camera's position */
+    s32 type;                       /* the camera mode it sets: CAMERA_FOLLOW and CAMERA_FOLLOW_BEHIND keep the
+                                       camera's position, CAMERA_FIXED puts the eye at x, y, z */
     f32 x;
     f32 y;
     f32 z;
@@ -32,11 +33,11 @@ typedef struct {
     f32 max_angle_x;
     f32 min_angle_y;                /* 0x24 */
     f32 max_angle_y;
-    Vec3f view;                     /* 0x2C: copied to the camera's +0x108 ([0] = view cone, degrees) */
+    Vec3f view;                     /* 0x2C: [0] the field of view in degrees, [1] near, [2] far (gFieldOfView, gNearPlane, gFarPlane) */
 } CameraSetup;                      /* 0x38: one entry of a map's camera table (LoadCameraSetup) */
 /* a camera setup (camera.c ApplyCameraSetup applies it; boss.c keeps two per boss at gBossCameraSetups) */
 typedef struct {
-    s32 type;      /* 0 = follow the target, 1 = fixed position */
+    s32 type;      /* CAMERA_FOLLOW, or CAMERA_FIXED with the eye at x, y, z */
     f32 x;
     f32 y;
     f32 z;
@@ -236,11 +237,12 @@ typedef struct {                /* an actor's place, motion, model and animation
                                        DrawMapObjects) */
 typedef struct unk_D_80086DC0_s
 {
-    s32 mode;                       /* 0x00: the camera mode, gCameraModeHandlers' index: 0 and 2 the field, 1
-                                       fixed, 3 aimed fixed, 4 a battle (and its spells), 5 after a battle */
-    s32 timer;                      /* 0x04: frames of a timed override (flag 0x40) */
-    u16 flags;                      /* 0x08: 0x10, 0x40 = set up / following (InitRoomCamera, SnapSpellCamera) */
-    s16 unkA;
+    s32 mode;                       /* 0x00: the camera mode, gCameraModeHandlers' index: CAMERA_FOLLOW ...
+                                       CAMERA_AFTER_BATTLE (game/camera.h) */
+    s32 timer;                      /* 0x04: frames left of the action camera's override (SnapSpellCamera, CAMERA_OVERRIDE) */
+    u16 flags;                      /* 0x08: CAMERA_TURN, CAMERA_TURN_KEEP, CAMERA_BEHIND, CAMERA_OVERRIDE
+                                       (game/camera.h); bit 0, set by InitRoomCamera, is tested by nothing */
+    s16 unkA;                       /* 0x0A: nothing reads or writes it */
     f32 cam_x;                      /* 0x0C: the camera position (vbhayden: cam_x) */
     f32 cam_y;
     f32 cam_z;
@@ -248,23 +250,26 @@ typedef struct unk_D_80086DC0_s
     f32 focus_y;
     f32 focus_z;
     f32 pitch;                      /* 0x24 */
-    f32 target_yaw;                 /* 0x28: the target's yaw (ClampCameraToTarget keeps the camera within 45 deg of it) */
-    f32 yaw;                        /* 0x2C: the camera's yaw, radians (DrawMapProps view cone) */
-    f32 unk30;  /* zeroed by InitRoomCamera */
+    f32 target_yaw;                 /* 0x28: the yaw the mode wants: CameraMode_Field copies yaw into it unless the
+                                       target is within 25, CameraMode_Fixed aims it at the target within the yaw
+                                       limits, AimFixedCamera at the scene's focus; ClampCameraToTarget reads it for
+                                       arrivalYaw */
+    f32 yaw;                        /* 0x2C: the camera's yaw, radians (DrawMapProps culls around it) */
+    f32 unk30;                      /* 0x30: zeroed by InitRoomCamera; nothing reads it */
     f32 focus_speed_y;              /* 0x34: the focus height's speed (CameraFollowHeight) */
-    f32 unk38;
+    f32 unk38;                      /* 0x38: zeroed by InitRoomCamera; nothing reads it */
     f32 orbit_speed;                /* 0x3C: (CameraTurnToAngle) */
     f32 cam_speed_x;  /* 0x40 */
     f32 cam_speed_y;  /* 0x44 */
     f32 cam_speed_z;  /* 0x48 */
     f32 ideal_planar_distance; /* 0x4C */
-    f32 unk50;
+    f32 unk50;                      /* 0x50: zeroed by InitRoomCamera; nothing reads it */
     f32 orbit_yaw;                  /* 0x54: the angle the camera offset is turned by around the target */
     f32 local_camera_height;   /* 0x58 */
     f32 local_focus_height;    /* 0x5C */
-    f32 min_angle_x;  /* 0x60 */
+    f32 min_angle_x;  /* 0x60: the pitch limits, radians (CameraMode_Fixed; both 0: no limit) */
     f32 max_angle_x;  /* 0x64 */
-    f32 min_angle_y;  /* 0x68 */
+    f32 min_angle_y;  /* 0x68: the yaw limits (CameraMode_Fixed; min above max wraps through pi) */
     f32 max_angle_y;  /* 0x6C */
     f32 pull;                  /* 0x70: towards the wanted position */
     f32 drag;                  /* 0x74: the share of its speed it keeps per frame */
@@ -274,7 +279,8 @@ typedef struct unk_D_80086DC0_s
     f32 arrivalYaw;                 /* the camera's yaw from Brian's facing for the next submap's start (InitRoomCamera):
                                   ClampCameraToTarget keeps it as Brian leaves through a door (within 45
                                   degrees of behind him); behind him (pi) after a warp */
-}Camera; /* camera state, 0x88 (camera.c's gCamera); field names from vbhayden's Quest 64 scratches.
+}Camera; /* camera state, 0x88 (camera.c's gCamera); field names from vbhayden's Quest 64 scratches, each checked
+                   against this game's camera code (src/game/camera.c).
                    Quest's camera goes on to 0x120; Eltale keeps those parts as separate variables (camera.c's
                    gProjectionMtxF ... gCameraSetups, each with its own lui in LoadCameraSetup). */
 /* ---- from player.c ---- */
@@ -981,18 +987,26 @@ typedef struct {
     f32 yrot;
 }WingDest;                /* a Wings destination (gWingData[itemArg1], UseWings): the map, the submap and Brian's place */
 /* shadow.c */
+#define MATRIX_POOL_SIZE     550  /* the frame's matrices after list[3]: (0x8A40 - 0xC0) / sizeof(Mtx) */
+#define EFFECT_MATRIX_LIMIT  486  /* the staff's hit effects, the glows and the dust take no matrix at or past
+                                     this count; a projectile's model is tested once, then takes one matrix per
+                                     part; every other draw (the map, the props, the models, the shadows, the
+                                     ground rings, the HUD, the fade, the camera's shake) takes its matrices
+                                     unchecked */
 typedef struct {
     Mtx list[3];        /* the frame's matrices from the start, the draw functions' mtxList: [0] the projection and
                            [2] the view (UpdateCamera), [1] the HUD's orthographic projection (InitRoomCamera) */
-    Mtx drawMtx[1];     /* list[3] on: one matrix per draw, gMatrixHead counts them (segment 2 + 3 + n); the code
-                           indexes past this member's end, into the rest of FrameDynamic */
-} mkst;
+    Mtx drawMtx[MATRIX_POOL_SIZE];  /* list[3] on: one matrix per draw, gMatrixHead counts them (segment 2 + 3 + n);
+                           nothing stops a count past the pool, after which lie the look-at, 0x10 unused bytes
+                           and the display list */
+} mkst;                 /* 0x8A40 */
 typedef struct {
-    mkst mtx;                      /* the frame's matrices */
-    char unk100[0x8940];
+    mkst mtx;                      /* 0x0000: the frame's matrices */
     LookAt lookat;                 /* 0x8A40: the camera's look-at (UpdateCamera) */
-    char unk8A60[0x10];
-    Gfx glist[0xA00];              /* 0x8A70: the display list (BuildFrame) */
+    char unk8A60[0x10];            /* nothing reads or writes it */
+    Gfx glist[0xA00];              /* 0x8A70: the display list (BuildFrame), 2,560 commands; BuildFrame keeps
+                                      each frame's length in gDisplayListLength and the longest in
+                                      gLongestDisplayList, and checks neither */
 } FrameDynamic;                    /* 0xDA70: a frame's dynamic block, segment 2 (Quest's unk_58; was in main.c) */
 typedef struct {                   /* one frame's graphics task (Quest unk111Cs, larger in Eltale; name invented) */
     OSScTask task;
@@ -1098,7 +1112,8 @@ typedef struct {
 } FogRange;
 typedef struct {
     s32 time;               /* the key applies from this time of day */
-    Rgb32 colours[4];       /* ambient + three lights */
+    Rgb32 colours[4];       /* the ambient, the directional light, the camera's light, the fog's
+                               (SetupLights, StepLightAnim) */
     FogRange fog;
 } LightKey;                 /* 0x3C */
 typedef struct {
@@ -1106,10 +1121,18 @@ typedef struct {
     s32 count;              /* 0x04 */
     s32 hasDirection;       /* 0x08: the record sets the light direction */
     s32 direction[3];       /* 0x0C */
-    u16 flags;              /* flags (gLightRecordFlags) */
+    u16 flags;              /* LIGHT_CYCLE, LIGHT_WORLD_CLOCK, LIGHT_SKY (gLightRecordFlags) */
     char unk1A[2];
     s32 skyRecord;              /* sky record (gSkyRecords[]) */
 } MapLight;                 /* 0x20: a submap's light record (gSubmapLight) */
+/* MapLight.flags (gLightRecordFlags) */
+#define LIGHT_CYCLE        0x1   /* the directional light is a sun that turns with the light time
+                                    (UpdateLightDirections); outside towns and fields gLightTime would also run
+                                    (UpdateTimeOfDay), but only the towns' and fields' records have this flag */
+#define LIGHT_WORLD_CLOCK  0x2   /* at a submap's start the light time is the world's (gTimeOfDay) and its cycle the
+                                    day (gDayLength); otherwise 0 and the last key's time (InitDayPalette). In towns
+                                    and fields gLightTime follows gTimeOfDay whatever the flags */
+#define LIGHT_SKY          0x4   /* draw the sky (BuildFrame), stepping the map's light animation once more */
 typedef struct {
     s16 a;                          /* vertex indices */
     s16 b;

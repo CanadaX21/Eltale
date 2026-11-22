@@ -5,6 +5,14 @@
 
 #include "common.h"
 
+/* The day (src/game/lighting.c): gTimeOfDay counts the frames played in towns and fields, outside battles, the item menu,
+   messages and freezes. */
+#define DAY_LENGTH            27000  /* 0x6978: gDayLength (ResetTimeOfDay) */
+#define TIME_OF_DAY_NEW_GAME  7875   /* 0x1EC3: a new game's time of day (ResetTimeOfDay) */
+#define DAY_COUNT_MAX         999    /* UpdateTimeOfDay stops counting days here (SetTimeOfDay at 9999) */
+#define PLAY_MINUTE_TICKS     1501   /* the calls of UpdateTimeOfDay that make one minute of gPlayTime */
+#define PLAY_TIME_MAX         59939  /* gPlayTime, in minutes, stops here */
+
 void ResetTimeOfDay(void);
 void InitDayPalette(void);
 void UpdateTimeOfDay(void);

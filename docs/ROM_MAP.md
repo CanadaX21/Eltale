@@ -39,7 +39,7 @@ checked against the C.
 | 0xD3A930-0xD490C0 | 59,280 | `font_sheet` | the font sheet (its palettes are the block before) | `loadTextTextureAndPal` (`src/game/text.c`) | 0x803245A0 (`gFontSheet`) |
 | 0xD490C0-0xD74AC0 | 178,688 | `spell_bank` | spell bank, loaded once at boot | `InitGraphics` (`src/game/main.c`) | 0x800C0000 (`gEffectsBlock`) |
 | 0xD74AC0-0xD86170 | 71,344 | `cutscene_bank` | cutscene bank, resident from boot; it also holds the boss tables (`gBossFiles`, `gBossPlacements`, `gBossBaseData`, `gBossAnimTables`, `gBossNames`, `gBossTalkRadii`) | `InitGraphics` (`src/game/main.c`) | 0x8039ADB0 |
-| 0xD86170-0xD86770 | 1,536 | `sky_palettes` | sky palettes, 3 x 256 colours, loaded with `gameplay_common` | `LoadMap` (`src/game/map.c`) | 0x800814B0 (`gSkyFadePalettes`) |
+| 0xD86170-0xD86770 | 1,536 | `sky_palettes` | the maps' three day palettes, 256 colours each (the segment's name is historical), loaded with `gameplay_common` | `LoadMap` (`src/game/map.c`) | 0x800814B0 (`gMapDayPalettes`) |
 | 0xD86770-0xD86970 | 512 | `rotating_palette` | the rotating palette (0x200 bytes), loaded with `gameplay_common` | `LoadMap` (`src/game/map.c`) | 0x80081AB0 (`gRotatingPalette`) |
 | 0xD86970-0xDA4570 | 121,856 | `sky_records` | 8 sky records, `sky_0`-`sky_7` (`gSkyRecords`): 0x800 bytes of palettes, then the sky texture | `LoadMap` (`src/game/map.c`) | 0x800808B0 (`gSkyPalettes`), 0x8007C6B0 (`gSkyTexture`) |
 | 0xDA4570-0xDAB5F0 | 28,800 | `pak_menu_module` | Controller Pak manager | `mainproc` (`src/game/main.c`) | 0x80100000 |
@@ -148,8 +148,8 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 - **Sign messages.** Their offsets are not enumerated, so whether a sign's fixed 0x200-byte read can run past the
   dialogue bank's end is not settled.
 - **Not partitioned.** The region blocks are located and the parts the maps reach are typed, but they are not split
-  further; nor are the spell and cutscene banks, apart from the boss records. The spell effects' geometry is not
-  decoded.
+  further. In the cutscene bank, the HUD's records and lists and two pieces beside the boss tables are untyped bytes.
+  The spell effects' geometry is not decoded.
 - **Not decoded.** Nothing on this page converts content: textures, models, samples and songs are located and typed,
   not decoded. Item icon slots 26-31 are all zero (reserved or unused).
 - **RAM at run time.** The RAM addresses here are those the code states. The audio files go to buffers allocated

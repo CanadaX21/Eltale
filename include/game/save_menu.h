@@ -64,9 +64,9 @@ typedef struct {
     s16 h;
 } MenuBox;
 
+/* The data src/game/save_menu.c defines (.data). */
+extern SaveListText D_80061650;   /* the empty slot's label ("new data"), copied by DrawSaveList */
+
 /* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern SaveListText D_80061650;   /* link name: _62250_bin + 0x0 */
-extern MenuBox gSaveMessageBoxes[];   /* the save menu's message boxes */
-extern MenuBox gSavePromptBoxes[];   /* the save menu's message boxes, by message */
 
 #endif

@@ -41,7 +41,9 @@ typedef struct {
     u8 name[4];
 } PfsExtName;                       /* a Controller Pak note's extension */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
+/* The data src/game/controller.c defines (.data), in its storage order. */
+extern u8 gSaveNoteName[16];   /* the save note's name */
+extern char D_80061820[];   /* nothing references it */
 extern PfsExtName gNewNoteExtName;   /* the extension template for a new note */
 extern PfsExtName gSaveNoteExtName;   /* the save note's extension template */
 

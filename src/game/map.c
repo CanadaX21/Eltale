@@ -21,7 +21,7 @@ BSS_ORDER_PAD(92)
 
 
 /* ---- map.c's .bss (0x8007C280-0x800842F0). Defined in address order, the order game/map.h declares
-   them in: IDO 5.3 lays the unit's .bss out by those declarations, and FadeSkyPalette's four
+   them in: IDO 5.3 lays the unit's .bss out by those declarations, and FadeMapPalette's four
    statics fall between the prop arrays by the second BSS_ORDER_PAD (include/bss_order.h). Names inside a block (D_8007C990 / D_8007C998 in the map's loaded
    data) are link names or offsets in the regenerated asm. ---- */
 u16 gLightRecordFlags;                  /* the light record's flags */
@@ -42,8 +42,8 @@ u8 gSkyTexture[0x4000];                  /* the sky's texture data: LoadMap read
                                            after its 0x800 of palettes (gSkyPalettes); the sky's display lists use it */
 u16 gFadingPalette[256];                /* the palette being faded (lighting.c) */
 u16 gSkyPalettes[1024];                 /* the sky palettes, 256 colours each */
-u16 gSkyFadedPalette[512];              /* the faded sky palette (FadeSkyPalette output) */
-u16 gSkyFadePalettes[768];
+u16 gMapPalette[512];              /* the palette the maps' CI8 textures load (map 29's load gLavaPalette), faded by the time of day (FadeMapPalette's output) */
+u16 gMapDayPalettes[768];               /* the three palettes FadeMapPalette fades between (LoadMap reads them from sky_palettes) */
 u16 gRotatingPalette[256];              /* a palette; RotatePalette rotates its first 202 colours by one per step */
 s32 gDrawListCounts;                    /* models in each draw list */
 s32 gLateDrawCount;
@@ -135,7 +135,7 @@ void LoadMap(void) {
     }
     if (gCurrentMap == -1) {
         dma_write(gameplay_common_ROM_START, D_80100000, gameplay_common_ROM_END - gameplay_common_ROM_START);
-        dma_write(sky_palettes_ROM_START, gSkyFadePalettes, 0x600);
+        dma_write(sky_palettes_ROM_START, gMapDayPalettes, 0x600);
         dma_write(rotating_palette_ROM_START, gRotatingPalette, 0x200);
     }
     if (gCurrentMap != gNextMap) {
@@ -405,7 +405,7 @@ void DrawMapFrame(mkst* arg0) {
         gFloatingSwayPhases[n][1] += gFloatingSwaySpeeds[n][1];
     }
     gSaveFloatingRest = 0;
-    FadeSkyPalette();
+    FadeMapPalette();
     RotatePalette();
     song = gMusicSourceSong;
     if (song == -1) {
@@ -435,7 +435,7 @@ void DrawMapFrame(mkst* arg0) {
 u16 gPropsDrawnFrames = 0;                  /* frames the props were drawn (DrawMapBillboards; nothing reads it); IDO pads it to a word */
 u16 gFloatingSwaySpeeds[4][2] = { { 0, 0 }, { 0x160, 0x160 }, { 0x160, 0x160 }, { 0x160, 0x100 } };
 s16 D_8004DD84[2] = { 0x50, 0x50 };
-s32 gMusicSourceSounds[4] = { 25, 27, 30, 32 };
+s32 gMusicSourceSounds[4] = { SFX_MAP_SOURCE_0, SFX_MAP_SOURCE_1, SFX_MAP_SOURCE_2, SFX_MAP_SOURCE_3 };
 ModelTransform gZeroModelTransform = { { 0 } };    /* the empty entry gFloatingRests[] is reset from */
 void DrawMapBillboards(mkst* dyn) {
     static u16 sScroll = 0;          /* the scrolling props' texture offset, in rows */
@@ -725,7 +725,7 @@ void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
                     angle = -angle;
                 }
                 angle = angle * 57.29577951308232;
-                if (angle < gViewConeHalf) {
+                if (angle < gFieldOfView) {
                     if (drawn == 0) {
                         gSPDisplayList(gDisplayListHead++, setup);
                         drawn++;
@@ -853,8 +853,8 @@ void AddSpinningProp(f32 x, f32 y, f32 z, f32 angle, ModelTransform* prop) {
 typedef struct {
     s32 time;                       /* from this time of day (gTimeOfDay) */
     u16 steps;                      /* fade length in frames */
-    u16 palette;                    /* index into gSkyFadePalettes; 0xFF ends the table */
-} SkyPaletteKey;                    /* gSkyPaletteKeys */
+    u16 palette;                    /* index into gMapDayPalettes; 0xFF ends the table */
+} MapPaletteKey;                    /* gMapPaletteKeys */
 
 /* ---- map.c's .data (0x8004DD70-0x8004DED0, ROM 0x4E970). In address order: IDO writes
    .data in definition order. ---- */
@@ -872,7 +872,7 @@ Dust gDustEmitterTemplate = {                  /* the second dust template (Tick
 };
 u16 gFlameTexWidths[2] = { 0x10, 0x10 };     /* the flame kinds' texture widths (DrawFlames) */
 u8 gFlameAlphas[4] = { 0x82, 0xDC, 0x78, 0xF0 };
-/* 0x8004DE8C-0x8004DEC7 are FadeSkyPalette's statics */
+/* 0x8004DE8C-0x8004DEC7 are FadeMapPalette's statics */
 /* 0x8004DEC8 is RotatePalette's function-local static (its delay counter), the last item of this .data */
 void DrawSpinningProps(mkst* dyn) {
     SpinningProp* rec;
@@ -931,20 +931,20 @@ void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list) {
         }
     }
 }
-void FadeSkyPalette(void) {
-    static s32 gSkyPaletteWanted = 0;   /* the palette the time of day asks for */
-    static s32 gSkyFadeLeft = 1;        /* fade steps left */
-    /* gSkyFadeTotal to gSkyFadeOut keep their order and spacing: in the .bss they sit among game/map.h's
+void FadeMapPalette(void) {
+    static s32 gMapPaletteWanted = 0;   /* the palette the time of day asks for */
+    static s32 gMapPaletteFadeLeft = 1;        /* fade steps left */
+    /* gMapPaletteFadeTotal to gMapPaletteFadeOut keep their order and spacing: in the .bss they sit among game/map.h's
        gLateDrawList .. gSpinningProps0 and tie with their block numbers (docs/DECLARATIONS.md) */
-    static s32 gSkyFadeTotal;           /* the fade's length in steps */
-    static s32 gSkyPaletteCurrent = 1;  /* the palette shown */
-    static SkyPaletteKey gSkyPaletteKeys[6] = {
+    static s32 gMapPaletteFadeTotal;           /* the fade's length in steps */
+    static s32 gMapPaletteCurrent = 1;  /* the palette asked for last; a fade runs from it when the wanted one changes */
+    static MapPaletteKey gMapPaletteKeys[6] = {
         { 0, 0x1C, 2 }, { 0x15F9, 0x80, 0 }, { 0x4F1A, 0x1C, 1 }, { 0x6513, 0x1C, 2 }, { 0x6977, 0x1C, 2 }, { 0x6979, 0xFF, 0xFF },
     };
-    static u16* gSkyFadeFrom;           /* the palette faded from */
-    static u16* gSkyFadeTo;             /* the palette faded to */
-    static u16* gSkyFadeOut;            /* where the faded palette goes */
-    SkyPaletteKey* key;
+    static u16* gMapPaletteFadeFrom;           /* the palette faded from */
+    static u16* gMapPaletteFadeTo;             /* the palette faded to */
+    static u16* gMapPaletteFadeOut;            /* where the faded palette goes */
+    MapPaletteKey* key;
     u16* out;
     u16* from;
     u16* to;
@@ -959,23 +959,23 @@ void FadeSkyPalette(void) {
     u16 g2;
     u16 b2;
 
-    for (key = gSkyPaletteKeys; key->palette != 0xFF; key++) {
+    for (key = gMapPaletteKeys; key->palette != 0xFF; key++) {
         if (gTimeOfDay >= key[0].time && gTimeOfDay < key[1].time) {
-            gSkyPaletteWanted = key->palette;
+            gMapPaletteWanted = key->palette;
             break;
         }
     }
-    if (gSkyPaletteWanted != gSkyPaletteCurrent) {
-        gSkyFadeFrom = &gSkyFadePalettes[gSkyPaletteCurrent * 256];
-        gSkyFadeLeft = gSkyFadeTotal = key->steps;
-        gSkyFadeTo = &gSkyFadePalettes[gSkyPaletteWanted * 256];
-        gSkyFadeOut = gSkyFadedPalette;
+    if (gMapPaletteWanted != gMapPaletteCurrent) {
+        gMapPaletteFadeFrom = &gMapDayPalettes[gMapPaletteCurrent * 256];
+        gMapPaletteFadeLeft = gMapPaletteFadeTotal = key->steps;
+        gMapPaletteFadeTo = &gMapDayPalettes[gMapPaletteWanted * 256];
+        gMapPaletteFadeOut = gMapPalette;
     }
-    if (gSkyFadeLeft != 0) {
-        out = gSkyFadeOut;
-        from = gSkyFadeFrom;
-        to = gSkyFadeTo;
-        done = gSkyFadeTotal - gSkyFadeLeft;
+    if (gMapPaletteFadeLeft != 0) {
+        out = gMapPaletteFadeOut;
+        from = gMapPaletteFadeFrom;
+        to = gMapPaletteFadeTo;
+        done = gMapPaletteFadeTotal - gMapPaletteFadeLeft;
         i = n = 0xFF;
         while (n != 0) {
             c1 = *from;
@@ -987,13 +987,13 @@ void FadeSkyPalette(void) {
             b2 = (*to & 0x3E) >> 1;
             from++;
             to++;
-            *out++ = (((r1 * gSkyFadeLeft + r2 * done) / gSkyFadeTotal) << 11) | (((g1 * gSkyFadeLeft + g2 * done) / gSkyFadeTotal) << 6) |
-                     (((b1 * gSkyFadeLeft + b2 * done) / gSkyFadeTotal) << 1);
+            *out++ = (((r1 * gMapPaletteFadeLeft + r2 * done) / gMapPaletteFadeTotal) << 11) | (((g1 * gMapPaletteFadeLeft + g2 * done) / gMapPaletteFadeTotal) << 6) |
+                     (((b1 * gMapPaletteFadeLeft + b2 * done) / gMapPaletteFadeTotal) << 1);
             n = i--;
         }
-        gSkyFadeLeft--;
+        gMapPaletteFadeLeft--;
     }
-    gSkyPaletteCurrent = gSkyPaletteWanted;
+    gMapPaletteCurrent = gMapPaletteWanted;
 }
 
 void RotatePalette(void) {

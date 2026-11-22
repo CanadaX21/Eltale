@@ -5,6 +5,28 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "segment_symbols.h"
 
+/* The data this file defines (.data), in its storage order. */
+FontMetrics gFontMetrics[1] = { { 10, 13, 10, 14 } };    /* indexed by gFont, which a text code sets (one entry) */
+Gfx gMenuRenderDL[] = {             /* the render state for text and menu sprites (also start_menu.c, save_menu.c, message.c) */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsDPSetTexturePersp(G_TP_NONE),
+    gsDPSetRenderMode(G_RM_OPA_SURF, G_RM_OPA_SURF2),
+    gsSPClearGeometryMode(G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN |
+                          G_TEXTURE_GEN_LINEAR | G_SHADING_SMOOTH),
+    gsSPSetGeometryMode(G_SHADE),
+    gsDPSetTextureConvert(G_TC_FILT),
+    gsDPSetAlphaCompare(G_AC_THRESHOLD),
+    gsDPSetAlphaDither(G_AD_DISABLE),
+    gsDPSetBlendColor(0x00, 0x00, 0x00, 0x01),
+    gsDPSetCombineMode(G_CC_DECALRGBA, G_CC_DECALRGBA),
+    gsDPSetTextureFilter(G_TF_BILERP),
+    gsSPTexture(0x0080, 0x0080, 0, G_TX_RENDERTILE, G_ON),
+    gsDPSetTextureLUT(G_TT_NONE),
+    gsSPEndDisplayList(),
+};
+s32 D_800617E8[8] = { 0, -320, 320, -320, -320, 0, 0, -1 };   /* nothing references it */
+
 void string_copy(u8 *dst, u8 *src)
 {
     s32 i;

@@ -182,8 +182,9 @@ An NPC with `NPC_TALK_BOSS_FLAG` whose flag is `LAST_BOSS` would also set `GAME_
 - **The menus' inner states** (`gMenuState`'s low bits, `gSaveMenuState`), **the message windows' flag word**, and the
   **sound and music ids**. Naming them needs a study of their own: every menu's screens, the windows' flags, what
   each sound and piece of music is.
-- **The camera's modes and flags, the effect bits, the NPCs' and the map objects' animation ids, the light records'
-  flags and the title menu's states.** Left as numbers. The effect bits are explained at `ProjSlot.flags`, the camera
-  modes at `Camera.mode` and the NPCs' animations in [NPCS.md](NPCS.md); naming each family is a study of its own.
+- **The effect bits, the NPCs' and the map objects' animation ids and the title menu's states.** Left as numbers.
+  The effect bits are explained at `ProjSlot.flags` and the NPCs' animations in [NPCS.md](NPCS.md); naming each
+  family is a study of its own. The camera's modes and flags and the light records' flags are named
+  ([VIEW.md](VIEW.md)).
 - **The three `GAME_STATE_UNSET_*` bits.** No code sets them. Their names claim no purpose; their comments say what the
   reading code would do with one set.

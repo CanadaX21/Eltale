@@ -22,6 +22,19 @@ void DrawMenuDigits(s32 digits, s32 x, s32 y, u32 value);
 void MapCursorToWorld(void);
 
 /* gMenuState's bits where game mode 2 (MODE_MENU) begins and ends; the rest of the menu's state stays numeric */
+#define MENU_PAGE          0x0003  /* the page StartMenu draws: MENU_PAGE_STATUS, _MAP, _ELEMENTS, _ENVIRONMENT */
+#define MENU_PAGE_STATUS       0
+#define MENU_PAGE_MAP          1
+#define MENU_PAGE_ELEMENTS     2
+#define MENU_PAGE_ENVIRONMENT  3
+#define MENU_SHEET_TLUT    0x0010  /* the sprite sheet's palette is the loaded TLUT (set where gMenuSheetPalette is
+                                      loaded; cleared each frame and where another palette is loaded) */
+#define MENU_PAGE_MODE     0x0020  /* a page's own mode holds B and Start: the map's free cursor, the sliders */
+#define MENU_ROW_VOLUME    0x0100  /* the environment page's row: clear the message speed, set the music volume */
+#define MENU_KNOB_MOVING   0x0200  /* the environment page's knob moves to its new stop */
+#define MENU_STICK_HANDLED 0x0400  /* the environment page took the stick's push: no other until it returns */
+#define MENU_SLIDERS       0x0800  /* the environment page's sliders are being set (A) */
+#define MENU_TURN_BACK     0x1000  /* with MENU_TURNING_PAGE: the turn goes to the previous page */
 #define MENU_TURNING_PAGE  0x2000  /* a page turns (TurnMenuPage) */
 #define MENU_SAVE          0x4000  /* the save pages (SaveMenu): EnterSaveMode sets it with the save mode (SAVE_MODE_) */
 #define MENU_OPEN          0x8000  /* the menu stays open; StartMenu clears it on B or Start and leaves for MODE_GAMEPLAY

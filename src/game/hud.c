@@ -19,6 +19,7 @@ BSS_ORDER_PAD(0)
 #include "game/start_menu.h"
 #include "spell_bank.h"
 #include "segment_symbols.h"
+#include "interface_data.h"
 /* An unreferenced format string: the first item of this file's .rodata, which no code reads. */
 const char D_8006F530[] = "%.4f";
 
@@ -70,6 +71,37 @@ u8 D_8008C1B8[0x800];                    /* the eight cached item icons, 16 x 16
 u8 gInventory[151];                      /* the inventory: item ids, 0xFF = empty (Quest gInventory): 150 slots
                                             the item code walks, and a 151st byte Inventory_Init clears and the
                                             save copies with them (0x97, SaveData.inventory) */
+
+/* ---- hud.c's .data (0x8004F2C0-0x8004F4D0): the HUD's constants, then the item handler
+   tables. Defined in their storage order: IDO 5.3 lays a unit's .data out in source order, every array and byte
+   variable on a 4-byte boundary, and pads the unit to 16 (D_8004F4C0 is the last variable; the 14 zero bytes after it
+   are that pad). The D_ names marked unreferenced are data no code builds an address in. ---- */
+s32 D_8004F2C0 = 0;                      /* unreferenced (the unit's first word: encounter.c's data ends at 0x8004F2C0) */
+u8 gUnlearnedSpellName[] = { 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0xFF };   /* "つかえません" in the HUD font */
+u8 gElementColours[] = {                 /* per element: red, green, blue, 0 (DrawSpellCross, DrawSpiritCounters) */
+    0xFF, 0x00, 0x00, 0x00, 0xFF, 0xC8, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x00, 0xFF, 0x00, 0x00,
+};
+u16 gStatusIconBits[] = { 0x0004, 0x0001, 0x0400, 0x0020, 0x0010, 0x0080, 0x0040, 0x0000 };
+u16 gStatusFxBits[] = { 0x0008, 0x0002, 0x0200, 0x0100 };
+s32 gSpiritGlowBits[4] = { 0x1000, 0x2000, 0x4000, 0x8000 };
+f32 gSpellCrossFlashPos[] = { 17.0f, 5.0f, 5.0f, 17.0f, 17.0f, 30.0f, 30.0f, 17.0f };
+f32 gSpiritGainFlashPos[] = { 30.0f, 35.0f, 12.0f, 51.0f, 30.0f, 66.0f, 48.0f, 51.0f };
+s32 gSpiritMaxBits[] = { 0x1000, 0x2000, 0x4000, 0x8000 };
+/* unreferenced: 308 bytes no code builds an address in (how they divide into variables is unknown) */
+s32 D_8004F354[77] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 3, 3, 3, 2, 0, 0, 5 };
+/* unreferenced: 13 bytes ending in 0xFF (the dialogue codec reads no sensible text in them) */
+u8 D_8004F488[] = { 0xA1, 0xC0, 0x80, 0x1C, 0x81, 0x03, 0x09, 0xE0, 0xA0, 0x81, 0x0F, 0x01, 0xFF };
+u8 gSpellLabelColours[] = { 0, 1, 2, 2, 2, 2, 2, 2 };
+/* by ItemData.type: whether an item can be used now (CheckIfItemUsable), and its use (UseItem). UseItem calls a use
+   handler with four arguments; each reads the ones its own prototype names. */
+ItemCheckHandler gItemCheckHandlers[] = {
+    NoEffectItem, CheckIfHealingNeeded, CheckIfTeleportPossible, (ItemCheckHandler) CheckIfSpellItemUsable,
+};
+ItemUseHandler gItemUseHandlers[] = {
+    (ItemUseHandler) UseNoEffectItem, (ItemUseHandler) UseHealingItem, (ItemUseHandler) UseWings,
+    (ItemUseHandler) UseSpellItem,
+};
+u16 D_8004F4C0 = 0;                      /* ItemMenu's (the unit's last variable) */
 
 void ResetHUD(void) {
     gFieldFreeze = 0;
@@ -502,7 +534,7 @@ void SpiritGainWindow(mkst* dyn, PlayerState* player) {
                         player->flags |= PLAYER_ALL_AT_50;
                     }
                 }
-                PlaySound(0, 4, 0xFF);
+                PlaySound(0, SFX_SPIRIT_GAIN, 0xFF);
                 gSpiritFlashTimer = 30;
                 gSpiritGainGlow = 8;
                 gSpiritGainFlags |= 1;
@@ -1235,7 +1267,7 @@ void ItemMenu(void) {
                     }
                 }
                 if (moved) {
-                    PlaySound(0, 3, 0xFF);
+                    PlaySound(0, SFX_TYPING, 0xFF);
                 }
             }
         } else {
@@ -1407,7 +1439,7 @@ void UseHealingItem(MonsterBattleData* BrianData, ItemData* item)
     gItemLightRingSize.scale = 1.0f;
     temp = &gItemEffectModels[gBaseItemLightRingData.healLightModel];
     SpawnEffectObject(gBaseItemLightRingData.healLightColour, gBaseItemLightRingData.healLightFlags, BrianData->transform.pos.x, BrianData->transform.pos.y, BrianData->transform.pos.z, 0.0, temp, &gItemLightRingSize, &BrianData->transform);
-    PlaySound(0, 0xB, 0xFF);
+    PlaySound(0, SFX_HEAL, 0xFF);
 }
 void UseWings(ActorTransform* brian, ItemData* item) {
     EffectSpawnDef* ring;
@@ -1428,7 +1460,7 @@ void UseWings(ActorTransform* brian, ItemData* item) {
     gItemLightRingSize.scale = 1.0f;
     ring = &gItemEffectModels[gBaseItemLightRingData.wingLightModel];
     SpawnEffectObject(gBaseItemLightRingData.wingLightColour, gBaseItemLightRingData.wingLightFlags, brian->pos.x, brian->pos.y, brian->pos.z, 0.0f, ring, &gItemLightRingSize, brian);
-    PlaySound(0, 0x3B, 0xFF);
+    PlaySound(0, SFX_ITEM_GET, 0xFF);
 }
 void UseSpellItem(MonsterBattleData* brian, ItemData* item) {
     SpawnSpell(brian, item->itemArg1, 0, SPELLSLOT_SURE);

@@ -1,0 +1,402 @@
+# Audio
+
+How the game plays music and sound effects, how its sound data is built from source, and how to change it. Read from
+the matched C (`src/game/audio.c`, the audio manager on its own thread; `src/game/sound.c`, the requests the game makes), the
+game's tables and the ROM's sound data. The names of the sounds and songs are in `include/game/sound_ids.h`.
+
+## Where the audio lives
+
+| What | Where |
+|---|---|
+| The audio thread, the music players, the sound player, the sound scripts | `src/game/audio.c` (`include/game/audio.h`) |
+| The requests: `PlaySound`, `RequestMusic`, `FindMapBGM`, the music change each frame (`UpdateSound`), the volumes | `src/game/sound.c` (`include/game/sound.h`) |
+| The sound and song names | `include/game/sound_ids.h` |
+| The music bank's and the sound-effect bank's records | `assets/audio/music_bank.audiobank.inc.c`, `assets/audio/sfx_bank.audiobank.inc.c` (segments `instrument_ctl`, `sfx_ctl`) |
+| Their sample data | segments `instrument_tbl`, `sfx_tbl`: the ROM's compressed bytes |
+| The 44 songs | `assets/audio/songs.seqbank.s` and `assets/audio/songs/song_NN.cmf` (segment `sequence_bank`) |
+| The audio microcode | `aspMain` in main's data (an SDK binary, outside this source's C) |
+
+The formats are libultra's and are documented in the N64 programming manual, chapter 19: the bank files (19.1), ADPCM
+samples (19.2), sequence banks (19.3) and compressed MIDI (19.4).
+
+## The audio thread and its frame
+
+`mainproc` starts `AudioThread` (`StartAudioThread`, priority 0x32) on the SDK sample scheduler (`nnsched`).
+`InitAudio` sets up the library:
+- a heap of 0x68000 bytes (`gAudioHeapMemory`) for everything that follows;
+- two command lists (0x8000 bytes each) and three output buffers (0x8000 bytes each);
+- output at 22,050 Hz (`osAiSetFrequency`), 16 virtual and 16 physical voices, 64 updates, the small-room effect;
+- `__amDmaNew` as the synthesizer's DMA routine.
+
+On each retrace message `AudioThread` does three things:
+- it runs `UpdateSoundPlayer` (below);
+- it builds one audio frame with `alAudioFrame`. The frame holds 368 samples (22,050 / 60 rounded up to 16), less
+  what the AI still holds, plus 0x60, at least 352;
+- it hands the frame to the scheduler as an audio task (rspboot and `aspMain`), waits for it, and gives the buffer to
+  the AI.
+
+After the reset button's PRE-NMI message it fades both music players out over 28 frames, then stops making frames.
+
+The synthesizer reads samples through `__amDma`:
+- each read is a 0x500-byte chunk of the ROM in one of the DMA buffers, kept while it is used and for the three frames
+  after its last use, freed as the fourth begins (`__clearAudioDMA` tests `lastFrame + 2 < audFrameCt`, then counts
+  the frame, before `alAudioFrame` stamps the frame's reads);
+- nothing waits for a read to finish, and `__clearAudioDMA` never takes the reads' completion messages from their
+  one-slot queue (the SDK's version takes them each frame, without waiting, to report a late read);
+- `ReadAudioRom` is the plain blocking read the loaders use.
+
+## Music
+
+### How a song starts
+
+Every music request goes through `src/game/sound.c`:
+- `RequestMusic(song)` asks for a song (`SONG_NONE`, -1, for silence) unless it is the one playing;
+- `UpdateBGMDelay(song, frames)` asks for it after a delay;
+- `FindMapBGM(map, room, frames)` takes the first row of `gMapBgmTable` that matches. Rows for single rooms come before
+  their map's row for every room (`room` -1).
+
+Each frame the mode loops call `UpdateSound`, which changes the song in steps:
+1. **Change requested** (`gMusicChangeFlags & 1`): wait out the delay.
+2. **Stop the old song** (`& 2`): stop music slot 0.
+3. **Start the new one** (`& 4`), once slot 0 has stopped:
+   - `LoadSequence(0, song)` reads the song from the ROM into the slot's buffer (an odd length is rounded up);
+   - `SetBGMVolume` applies the volume setting;
+   - `StartSequence(0)` hands the song to libultra's compressed-sequence player (`alCSeqNew`, `alCSPSetSeq`,
+     `alCSPPlay`) with every channel's effect mix at 0x18.
+
+The music volume setting (the Start menu's Environment page) picks one of `gMusicVolumeLevels` (0, 120, 180, 220,
+255). `ApplyMusicVolume` sets the players to `(level << 7) + 0x7F`. `StartMusicFadeOut(frames)` fades the playing song
+out by 0x8000 / frames a frame.
+
+### What plays where
+
+| Requested by | Song |
+|---|---|
+| A place: `FindMapBGM` on a field start, after a battle and after a victory | `gMapBgmTable` (72 rows; `SONG_MAPnn` names a place's song by the lowest map whose default row (room -1) gives it, `SONG_MAPnn_ROOMr` a song only room rows give, by the first of them; the comments in `sound_ids.h` list every map and room) |
+| A random encounter (`RollRandomEncounter`) | `SONG_BATTLE` (13) |
+| A boss (`StartScriptedBattle`) | `SONG_BOSS_BATTLE` (0); the last boss `SONG_LAST_BOSS_BATTLE` (41) |
+| A battle won (`StepBattleRound`) | `SONG_VICTORY` (43), then the place's song |
+| Brian knocked down | `SONG_KNOCKED_DOWN` (30) |
+| The save pages an inn's rest opens (`MenuLoop`) | `SONG_SAVE_PAGES` (19) |
+| The intro (the intro overlay's `Intro_Update`, in assembly) | `SONG_OPENING` (27), once through (it has no loop). In ares it starts a few seconds into `MODE_SPLASH`, and the title screen that Start skips to plays no song |
+| The ending's scenes (`gEndingScenes[].music`, `LoadEndingScene`) | `SONG_ENDING` (38) for scenes 0-5, `SONG_ENDING_LAST_SCENE` (42) for the last |
+| The epilogue (`EpilogueLoop`), on into the staff credits | `SONG_EPILOGUE` (20) |
+
+Map 11's rooms 3-7 and map 30's room 6 have no music.
+
+No code or table found requests songs 4, 16, 17, 28, 29, 32 and 40. Not found does not mean unused: something no
+reader of this source covers (the epilogue overlay's assembly, data this source keeps as bytes) could still request
+them.
+
+### What the source has but the game never reaches
+
+`src/game/audio.c` has a second music slot and a request path the game never takes:
+- `UpdateSoundPlayer` calls `SwitchMusic` only while `gMusicRequest` holds a request, and only `SwitchMusic` sets it.
+  `ChangeMusicIfIdle`, its other caller, is called by nothing.
+- So slot 1, `LoadMusicSequences` (which would keep song 1 in slot 1), and the request 0x50 + n (song n with a fade-in)
+  are all unused.
+- Likewise `FieldLoop` would start `gPendingSound` as a song, but nothing sets it to anything but -1.
+
+The music is always slot 0.
+
+## Sound effects
+
+### How a sound plays
+
+`PlaySound(delay, id, level)` works out a volume scale: `gSoundVolumes[id] * level * gSoundVolume >> 16`. The table
+holds each sound's volume (entries 70 and 71 hold 0); `level` is 0xFF at every call; `gSoundVolume` is 0xFF, and 0
+during the staff credits (`StaffCreditsLoop`).
+- With no delay it pushes the sound on the queue (`PushSoundQueue(id, scale, pan 0x40)`), whatever the scale.
+- With a delay it parks the sound in one of 16 delayed slots (`gDelayedSounds`); `UpdateSound` counts the slot down and
+  then pushes it.
+- `PlaySoundNow(id, level)` pushes at once, unless the scale is 0.
+
+A scale of 0 does not silence a sound: a slot takes 0 as no scale and plays the script's own volumes
+(`StepLoopingSound`). So while `gSoundVolume` is 0, a sound from `PlaySound` plays at its script's volume and only
+`PlaySoundNow`'s (the map models' sounds) are skipped. Whether anything calls `PlaySound` during the staff credits is
+not checked here.
+
+The queue holds 8 sounds. On the audio thread, `ProcessSoundQueue` takes one per frame and looks up the sound's script
+(`gSoundScripts[id]`). The script's first word picks the slot:
+- **0:** one of slots 0-3, by the queue's position. If that slot is still playing another sound, that sound stops; the
+  same sound in another of those slots is dropped from it.
+- **Nonzero:** slot 4, which holds one sound at a time; the 11 scripts that take it all loop.
+
+`StartSound(id)` plays the sound-effect bank's sound `id` through libultra's sound player (`alSndpPlay`, effect mix
+0x10). `ProcessSoundQueue` then runs the script's first step at once, in the same call, and `StepLoopingSound` the
+rest, one step every that many frames (`UpdateSoundPlayer`).
+
+### The sound scripts
+
+Every sound effect plays through a script: 70 of them in `src/game/audio.c`, written with the `SS_` macros there:
+- **The slot word:** `SS_SLOTS_0_TO_3` or `SS_SLOT_4`.
+- **The steps:** `SS_STEP(frames, pitch, volume, pan)` holds the sound that many frames at that pitch, volume and pan:
+  - the pitch is `SS_PITCH(n)`, n quarter tones from the sample's own pitch (`gSoundPitchTable`: -48 to +24);
+  - the volume runs 0-0x7FFF; a queued volume scale makes it `scale * (volume >> 8)`;
+  - the pan runs 0-127;
+  - `SS_KEEP` leaves the pitch, volume or pan as it was.
+- **Between steps:** `SS_LOOP_START` and `SS_LOOP_BACK` repeat a run of steps; `SS_END` stops the sound.
+
+59 scripts take slots 0-3, and all of them but sound 0x37's play once (0x37 loops there); 11 take slot 4, and all of
+them loop. They run from 1 step to 246.
+
+The long ones are melodies made by pitch-stepping one sample. Sound 27 (`SFX_MAP_SOURCE_1`) has 165 steps. The map
+models play them:
+- a model whose flags have bit 12 set is a sound source, and bits 8-11 pick one of `gMusicSourceSounds`
+  (`SFX_MAP_SOURCE_0`-`_3`: sounds 25, 27, 30 and 32);
+- `DrawMapFrame` plays the nearest source in slot 4, louder as Brian comes within 600 units, and stops it farther away.
+
+Models in maps 0, 2, 5 and 11 use sound 27; models in maps 4, 5, 7, 10 and 32 use sound 32. Sounds 25 and 30 are
+picked by no map model.
+
+### The sounds
+
+The sound-effect bank has one instrument with 64 sounds; a sound's number is its index there.
+
+The code plays 15 sounds by number, named in `sound_ids.h` for what it plays them for:
+
+| Sound | Name | Played for |
+|---|---|---|
+| 0x00 | `SFX_CURSOR` | a cursor or page move |
+| 0x01 | `SFX_DECIDE` | opening, closing, taking a choice |
+| 0x02 | `SFX_CANCEL` | backing out |
+| 0x03 | `SFX_TYPING` | each character a message types; the item cursor |
+| 0x04 | `SFX_SPIRIT_GAIN` | the spirit window raising an element |
+| 0x08 | `SFX_DOOR_OPEN` | a door opening |
+| 0x09 | `SFX_DOOR_CLOSE` | a door shutting behind Brian |
+| 0x0A | `SFX_ENEMY_KNOCKED_OUT` | an enemy knocked back to 0 HP, removed with a burst at the end of its knockback (`EnemyKnockback`; a spell's instant kill or escape removes one without this sound, the spell's own hit sound playing) |
+| 0x0B | `SFX_HEAL` | a healing item |
+| 0x13 | `SFX_SPELL_UNDO` | a spell press refused or taken back; the Map page's free cursor put away |
+| 0x17 | `SFX_SWISH` | a spell press, a dodge, an enemy's miss, the Map page's free cursor taken up |
+| 0x18 | `SFX_HIT` | damage |
+| 0x21 | `SFX_FOOTSTEP` | Brian's steps |
+| 0x35 | `SFX_STAT_GROWTH` | a stat growing |
+| 0x3B | `SFX_ITEM_GET` | an item received; the Wings |
+
+The spell effects name their sounds as data. The fields `sound`, `hit_sound`, `land_sound` and `trail_sound` of the
+spell bank's `SpellAnimDef` records use 27 sounds, from 0x07 up to 0x3F; some are also named above (0x0B, 0x17, 0x35,
+0x3B).
+
+22 sounds have no use found in the code or the spell records: 0x05, 0x06, 0x0E, 0x12, 0x14, 0x1A, 0x1C, 0x1D, 0x1F,
+0x23-0x26, 0x28, 0x2B, 0x2D, 0x2F, 0x32-0x34, 0x36 and 0x37. Sounds 0x19 and 0x1E are only `gMusicSourceSounds`
+entries that no map model picks (above). Other data this source keeps as bytes could still use them.
+
+## The sound data as source
+
+### The bank files
+
+A bank file (.ctl) holds an `ALBankFile`, its `ALBank`, the bank's `ALInstrument`s, each instrument's `ALSound`s, and
+the `ALEnvelope`s, `ALKeyMap`s, `ALWaveTable`s, ADPCM codebooks and loops the sounds point at.
+- **The music bank:** 29 instruments (the songs' programs 0-28), 52 sounds, 47 samples; 22,050 Hz.
+- **The sound-effect bank:** 1 instrument with 64 sounds, 28 samples.
+
+`./configure` writes each file as typed records (splat's `audiobank` type, `tools/splat_ext/audiobank.py`):
+- **One variable per record, in the file's order.** Each pointer is the name of the record it leads to; a wavetable's
+  sample is its offset and length in the bank's .tbl.
+- **Pointers as offsets.** The file stores offsets from its own start where the types hold pointers, and
+  `alBnkfNew` turns them into pointers once the game has read the file into the heap. The build links each bank file
+  at address 0, so a record's name is its offset: a change of layout keeps every pointer right.
+- **Alignment.** The SDK's instrument compiler (ic) put every record on an 8-byte boundary with zero fill;
+  `BANK_RECORD` (`include/audiobank.h`) gives each record that alignment. Each codebook is 8 bytes longer than its
+  predictors: the `tail` member, zeros nothing reads (all 75 codebooks have them; that ic wrote them so is inferred).
+- **Names and comments.** The sound-effect bank's sounds are named by number (`gSfxCtlSound08`) with the game's name
+  beside them; the comments say which records use each envelope, keymap, wavetable, loop and codebook.
+
+### The samples
+
+Each bank's .tbl is its samples' VADPCM data, kept as the ROM's bytes (one piece each, `instrument_tbl` and `sfx_tbl`).
+The synthesizer streams it from the ROM as voices need it.
+
+### The songs
+
+The sequence bank holds "S1", the song count, then each song's offset and length. The 44 songs follow it, in libultra's
+compressed MIDI: per-channel tracks, note-ons that carry their duration, loop marks, and pattern compression. All have
+a division of 480 ticks; they run from 355 to 19,756 bytes.
+
+`./configure` writes the bank as assembler data (splat's `seqbank` type, `tools/splat_ext/seqbank.py`):
+- `assets/audio/songs.seqbank.s`: the header, whose offsets and lengths the assembler computes from each song's labels,
+  then each song as an `.incbin` of `assets/audio/songs/song_NN.cmf`;
+- after a song, the 0-3 bytes the original carries before the next 4-byte boundary. Nothing reads them, except that
+  `LoadSequence` rounds an odd length up and so reads one. A replaced song keeps them after it, before the alignment:
+  harmless, and the line may go with the song.
+
+The segment is linked at address 0, so a song's label is its offset, as `alSeqFileNew` expects. The assembler lists the
+song files as the object's dependencies, so changing one rebuilds it. It also stops on a song longer than 0x8000 bytes
+(below).
+
+### The compressed MIDI, as the game's player reads it
+
+`tools/cmf.py` turns a song into a standard MIDI file and back. It follows the manual's 19.4 as the player reads the
+format: `alCSeqNextEvent`, and the byte reader before it (the SDK code at 0x8003BC30).
+- **Tracks.** One per channel, each event after a delta time (a variable-length number).
+- **Notes.** A note-on carries its duration, a variable-length number that does not count toward the next delta, and
+  there are no note-offs.
+- **Channel messages.** Program change and channel pressure take one data byte; the others take two.
+- **Running status.** It holds, but the player clears it after a tempo event and after either loop mark.
+- **Meta events.**
+  - tempo: `FF 51 tt tt tt`;
+  - end of track: `FF 2F`;
+  - loop start: `FF 2E nn FF`. The player reads nn and drops it: a loop end goes back to a place, not to a number;
+  - loop end: `FF 2D cc cc dddddddd`.
+- **Loop ends.** The player reads a loop end's six bytes straight from the song, not through the byte reader.
+  - The count is stored twice, the second copy being the current count, which the player decrements in the song's
+    buffer.
+  - At the loop end the player exits when the current count is 0, and restores it. Otherwise it decrements it, unless
+    it is 0xFF, and goes back dddddddd bytes from the loop end's end to the event after the loop start.
+  - So a count of c plays the loop c + 1 times, and 0xFF plays it forever. Every loop in the game's songs plays
+    forever.
+- **Patterns.** `FE hh ll nn` repeats nn bytes found hhll bytes before the `FE`; `FE FE` is a literal 0xFE. Bytes
+  inside a repeat are plain data.
+
+In a standard MIDI file (type 1, the song's division of 480), `cmf.py decode` writes:
+- **Tracks.** One MIDI track per song track. Each opens with a channel prefix (`FF 20`), which keeps a track of tempo
+  events with its channel.
+- **Notes.** Each note is a note-on and a note-off its duration later.
+- **Loops.** The controllers the SDK's midicomp reads (the manual's 20.5):
+  - 102 starts a loop, its value the loop's number;
+  - 103 ends the loop of that number;
+  - before each end, 104 (counts 0-127) or 105 (128-255, value + 128) sets the count. In the manual's words it
+    "specifies the number of times the looped section should play"; 0, the default, loops forever, and a count holds
+    for the loops after it until changed. So a count of n is written as the byte n - 1, and 0 as 0xFF.
+  - Where two loop starts of a track share a number, the later one gets the lowest free number; the player never
+    reads it.
+
+`cmf.py encode` reads such a file back:
+- **Channels.** Each channel's events go to its track. A tempo event goes to the track its channel prefix names (or
+  the track's own channel).
+- **Notes.** A note-on and its note-off become one note with its duration.
+- **Loops.** A loop end goes back to the latest start of its number.
+- **Order within a tick.** Events at one tick keep their order. At a loop start's tick, the events after controller 102
+  are inside the loop, so an editor that reorders a tick's events can move a note out of it.
+
+What it cannot represent or leaves out:
+- **Refused:** a system message other than system exclusive, a note with no end, a loop that ends before it starts,
+  and a loop with no event inside it or no length (the manual asks for an event between a loop's start and end; a
+  forever loop of no length would never let time pass). `cmf.py decode` refuses a song with a note of velocity 0,
+  which standard MIDI would read as a note-off (the game's songs have none).
+- **Left out, and reported:** system exclusive (an editor's GM or GS reset), meta events other than tempo (track
+  names, texts, time and key signatures), chunks other than tracks, note-off velocities, and a note-off with no note.
+- **Read as editors write it:** running status carried on after a meta event, which the format does not allow but
+  some editors write.
+- **Not written:** the encoder writes no pattern compression, so a song comes out larger than the original. Song 20,
+  the largest, comes out at 29,972 bytes.
+- **Over 0x8000 bytes:** a longer song is refused.
+
+`cmf.py check SONG...` decodes each song, writes and reads it as standard MIDI, encodes it and decodes it again.
+- **All 44 songs agree throughout:** each track's events in order, their times, the notes' durations, the controllers,
+  programs, tempo, and which start each loop end goes back to.
+- **Song 43**, which uses no patterns, re-encodes to its original bytes exactly.
+- **Seven songs** (2, 5, 12, 13, 14, 15 and 18) have, in track 9, a second loop end after a loop that plays forever,
+  going back to no loop start (a distance of 0xFFFFFF). The player never reaches it; the decoder leaves it out and says
+  so.
+
+`python3 tools/test_cmf.py` covers what the 44 songs do not hold, each case replayed as the player plays it: 0xFE
+bytes the encoder must double, finite, long and nested loops, a loop distance holding 0xFE, the refusals, and a file
+as editors write one.
+
+The original songs are never re-encoded: the build uses their files as the ROM has them.
+
+## Changing the audio
+
+To keep any change to a generated file, save it with `python3 tools/asset_patches.py save <file>`
+([ASSETS.md](ASSETS.md)).
+`./configure` writes the files from the ROM each time.
+
+- **A sound's character.** Edit its records in `assets/audio/sfx_bank.audiobank.inc.c`:
+  - the wavetable it plays (any other sample in the bank);
+  - the envelope's times, which decide how long the sound lasts: the sound player stops it by itself after the
+    attack time and then the decay time, each divided by the pitch, unless the decay time is -1, when it lasts until
+    its script ends. Sounds 0x00-0x04 and 0x19-0x3F share an envelope with a decay of -1. Each of 0x05-0x18 has its
+    own, 82 to 844 ms: 18 of them stop as their samples end, 0x12 stops its looping sample at about half a second
+    and 0x18 (`SFX_HIT`) stops at 92 ms of its 284. A longer sample swapped into one of these is cut at the old time
+    unless its decay is lengthened too;
+  - the envelope's decay volume, which scales every volume the script sets (`alSndpSetVol` ramps to decayVolume times
+    the volume over 1 ms), and its release time, the fade when the sound stops;
+  - the sound's `samplePan`.
+
+  The sound player (the SDK code from 0x8003C6C0; its events: the play posts the decay after the attack time, the
+  decay posts the stop after the decay time, the stop posts the end after the release) never reads an effect's
+  keymap: an effect's pitch comes from its script alone. The envelope's attack volume and the sound's `sampleVolume`
+  (read by `alSndpAllocate`) set only the first volume, which the script's first step, run in the same call
+  (`ProcessSoundQueue`), replaces in the same audio frame: they likely change little (not measured).
+- **An instrument.** Edit its records in `assets/audio/music_bank.audiobank.inc.c`. Here the keymap counts: the
+  compressed-sequence player plays a note `(key - keyBase) * 100 + detune` cents from the sample's own pitch (the SDK
+  code at 0x8003A9A0).
+- **A sound's shape in time.** Edit its script in `src/game/audio.c`: the steps, pitches, loop and slot.
+- **What the game plays.** Change the names in the code (`PlaySound(..., SFX_...)`, `RequestMusic(SONG_...)`) or
+  `gMapBgmTable`'s rows (`src/game/sound.c`).
+- **A song.**
+  1. Decode it: `python3 tools/cmf.py decode assets/audio/songs/song_NN.cmf song.mid`.
+  2. Edit `song.mid` with a MIDI editor. No particular editor has been tested: `tools/test_cmf.py` reads a file
+     written the way editors commonly write one, and `cmf.py encode` refuses or reports what it cannot represent
+     (above). Its programs are the music bank's instruments 0-28; keep the loop controllers.
+  3. Encode it into a file outside `assets/`: `python3 tools/cmf.py encode song.mid mods/song.cmf`.
+  4. Point the song's `.incbin` in `assets/audio/songs.seqbank.s` at that file and keep the change.
+
+  The header's offset and length, and every song after it, follow. Any compressed-MIDI file of any length up to
+  0x8000 bytes can be pointed at the same way.
+- **A sample.** A new sample is VADPCM data with its codebook: an outside encoder such as depp/vadpcm (MPL-2.0) writes
+  both in an AIFC file. This source has no step yet that adds a sample to a .tbl; the wavetables can point at any
+  sample already there.
+
+### Limits a change must respect
+
+- **A song must fit 0x8000 bytes,** the slot's buffer (`InitMusicPlayer`). The build stops on a longer one (an
+  assertion in `songs.seqbank.s`), and `cmf.py encode` refuses one.
+- **The heap.** `InitMusicPlayer` and `InitSoundEffects` read each bank file into the 0x68000-byte heap whole, so a
+  larger bank file takes more of it. The heap's free space after start-up is not measured here.
+- **Sound numbers.** `gSoundIds` has an entry for each of the bank's 64 sounds. `gSoundVolumes` has 72 entries and
+  `gSoundScripts` 71, so a number from 64 to 69 has a volume (250) and a script but reads past `gSoundIds`. 70 has a
+  volume of 0 and a NULL script, which `ProcessSoundQueue` would read through. Any number outside 0-70, 71 among
+  them, gets sound 0's script (`SelectSoundScript`) and still reads past `gSoundIds`.
+- **A modified build** is checked as [ASSETS.md](ASSETS.md) describes; a change of size moves the segments after it,
+  which the code finds by their linker symbols.
+
+## Memory and timing hazards
+
+Read from the code; not observed running.
+
+| Hazard | The original | A modder or a port |
+|---|---|---|
+| `__amDmaNew` links 32 DMA buffers but gives memory to the first 31; the last keeps a NULL buffer | the voices would have to hold more than 31 chunks at once (a chunk is kept for the three frames after its last use): the 32nd read would DMA 0x500 bytes to the address NULL, and the next would take a NULL buffer from the free list | more voices or busier banks raise the demand; a port's DMA routine should not reproduce the limit |
+| `audDMAIOMesgBuf` has 32 entries and `nextDMA` is reset each frame | more than 32 reads in one frame would run past it | as above |
+| The reads' completion messages go to a one-slot queue that nothing empties (`__clearAudioDMA` does not take them, unlike the SDK's) | after the first read the queue stays full and later messages are dropped; nothing waits for a read, so a chunk is used on the assumption that its read has finished | a port that delays its reads must finish them before the frame's synthesis |
+| Sound 63's script has a volume of 0x8CA0, above 0x7FFF | `alSndpSetVol` takes an s16, so the step's volume arrives negative; what the synthesizer then does is not checked | keep script volumes at or below 0x7FFF |
+| A sound number of 64 or more | no code or spell record uses one | it reads past `gSoundIds`, and 70 through a NULL script (above) |
+| The sound queue (8) and the delayed slots (16) | the queue is a ring with no full check: a ninth sound pushed before the first is taken overwrites it; a delayed sound finding the first 15 slots busy takes the 16th, whatever it holds | a burst of sounds loses some |
+
+## For a port
+
+The game's own audio code is portable C: the requests, the queue, the scripts and the music change. What a port must
+supply is libultra's audio library and the audio microcode. In this source the library is SDK assembly and `aspMain`
+is a binary.
+
+The game uses the library as follows:
+- **Set-up:** `alHeapInit` on the 0x68000-byte heap; `alInit` with the configuration above; the game's allocations from
+  the heap (`alHeapDBAlloc`); `alBnkfNew` on each bank file; `alSeqFileNew` on the sequence bank's header.
+- **Music:** two compressed-sequence players (`alCSPNew`: 64 voices, 64 events, 16 channels; only slot 0 plays).
+  `alCSeqNew`, `alCSPSetSeq`, `alCSPPlay`, `alCSPStop`, `alCSPSetVol`, `alCSPGetVol`, `alCSPGetState`,
+  `alCSPSetBank`, `alCSPSetChlFXMix`.
+- **Sound effects:** one sound player (`alSndpNew`: 80 sounds, 32 events). `alSndpAllocate` once per bank sound,
+  then `alSndpSetSound`, `alSndpPlay`, `alSndpStop`, `alSndpSetPitch`, `alSndpSetVol`, `alSndpSetPan`,
+  `alSndpSetFXMix`, `alSndpGetState`.
+- **Each frame:** `alAudioFrame` into a command list, which the RSP runs with `aspMain`, then the AI plays the buffer
+  (`osAiSetNextBuffer`, `osAiGetLength`).
+- **Sample data:** the library asks for it through the DMA routine the game gives it (`__amDma`), with ROM addresses
+  of the .tbl.
+
+A port can keep the library as it is and run the command lists with a host implementation of `aspMain`. Or it can
+replace the library with a host synthesizer that gives the same calls the same meaning: it reads the bank records,
+plays compressed MIDI, and decodes VADPCM. The data a host needs is all in the forms above: the bank files' records,
+the .tbl bytes, the songs.
+
+## Not covered, and known limits
+
+- **Names from the code.** A sound is named by what the code plays it for, and a song by what requests it or where.
+  How a sound or song sounds is not recorded here.
+- **Larger songs.** `cmf.py` writes no pattern compression, so an edited song is larger than the original. The
+  largest re-encoded song (20) leaves 2,796 bytes of the buffer; a song edited beyond the buffer would need
+  compression, which this source does not write.
+- **No sample step.** Adding a sample to a .tbl is not a step of this source.
+- **Unrequested songs and unused sounds:** listed above, as not found rather than unused.
+- **No measurements.** The heap's free space and the DMA buffers' peak use are not measured.

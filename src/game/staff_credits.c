@@ -13,6 +13,24 @@ BSS_ORDER_PAD(0)
 #include "game/lighting.h"
 #include "game/main.h"
 
+/* The data this file defines (.data). */
+Gfx gCreditImageGfx[] = {           /* the render state for the credit images (DrawCreditImages) */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_1CYCLE),
+    gsSPClearGeometryMode(G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN |
+                          G_TEXTURE_GEN_LINEAR | G_SHADING_SMOOTH),
+    gsSPSetGeometryMode(G_SHADE),
+    gsDPSetAlphaDither(G_AD_DISABLE),
+    gsDPSetAlphaCompare(G_AC_NONE),
+    gsDPSetRenderMode(G_RM_XLU_SURF, G_RM_XLU_SURF2),
+    gsDPSetCombineLERP(0, 0, 0, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsDPSetTextureFilter(G_TF_POINT),
+    gsDPSetTexturePersp(G_TP_NONE),
+    gsDPSetTextureLUT(G_TT_RGBA16),
+    gsSPEndDisplayList(),
+};
+
 /* ---- staff_credits.c's .bss (0x80092ED0-0x80092FF0): the staff credits' scene sequence and its credit images.
    Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h). ---- */
@@ -54,8 +72,8 @@ void StartSequenceScene(void) {
         gGameState |= GAME_STATE_HIDE_BRIAN;
     }
     InitRoomCamera();
-    gCamera.mode = 3;
-    gViewConeHalf = 35.0f;
+    gCamera.mode = CAMERA_SCRIPTED;
+    gFieldOfView = 35.0f;
     StepCameraPath(gCameraPath, gCameraPathFrame);
     gNpcCount = 0;
     gEnemyCount = 0;

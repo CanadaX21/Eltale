@@ -2,6 +2,12 @@
 BSS_ORDER_PAD(0)
 #include "game/controller.h"
 #include "game/save_format.h"
+
+/* The data this file defines (.data), in its storage order. */
+u8 gSaveNoteName[16] = { 0x53, 0x78, 0x62, 0x51, 0x78 };   /* the pak's character set: the katakana for "Eltale" */
+char D_80061820[] = "012345678901234567890123456789";       /* nothing references it */
+PfsExtName gNewNoteExtName = { { 0 } };
+PfsExtName gSaveNoteExtName = { { 0 } };
 s32 osGbpakInit(OSMesgQueue *mq, OSPfs *pfs, int channel);
 /* ---- controller.c's .bss (0x80092C80-0x80092ED0): the controllers and the Controller Pak.
    Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's

@@ -147,13 +147,26 @@ for mem in data.members:
             problem('SaveData.%s (0x%X bytes) is copied into %s, defined in src/%s with %d bytes: a load would overrun it'
                     % (mem.name, size, var, defs[var][0], n))
 
-# the note's name and extension templates: the bytes of main's binary piece that holds them (as the build has them)
+# the note's name and extension templates, as the build has them: a C initializer's values (src/game/controller.c's .data),
+# zero-filled to the template's size, or the bytes of a binary piece that holds them through a link name
 undef = read('undefined_syms.jp.txt')
 name = {}
 for sym, n in (('gSaveNoteName', 16), ('gNewNoteExtName', 4)):
     m = re.search(r'^%s = _(\w+)_bin \+ (0x[0-9A-Fa-f]+);' % sym, undef, re.M)
-    raw = open(os.path.join(ROOT, 'assets', m.group(1) + '.bin'), 'rb').read()
-    name[sym] = raw[int(m.group(2), 16):int(m.group(2), 16) + n]
+    if m:
+        raw = open(os.path.join(ROOT, 'assets', m.group(1) + '.bin'), 'rb').read()
+        name[sym] = raw[int(m.group(2), 16):int(m.group(2), 16) + n]
+        continue
+    units = sorted(os.path.relpath(os.path.join(dp, f), ROOT) for dp, _, fs in os.walk(os.path.join(ROOT, 'src'))
+                   for f in fs if f.endswith('.c'))     # every C file under src/, in either source layout
+    for unit in units:
+        d = re.search(r'^\w+\s+%s(?:\[\d*\])?\s*=\s*\{(.*?)\};' % sym, read(unit), re.M | re.S)
+        if d:
+            vals = [int(v, 0) for v in re.findall(r'\b(?:0x[0-9A-Fa-f]+|\d+)\b', d.group(1))]
+            name[sym] = bytes(vals[:n]) + bytes(max(0, n - len(vals)))
+            break
+    else:
+        problem('%s: no definition found (a C initializer in src/ or a link name in undefined_syms.jp.txt)' % sym)
 
 PAK_CHARS = {0x00: '', 0x0F: ' '}
 PAK_CHARS.update({0x10 + i: c for i, c in enumerate('0123456789')})

@@ -19,9 +19,11 @@ typedef struct {
     s32 height;
     s32 advance;                    /* pen advance after a glyph */
     s32 lineHeight;
-} FontMetrics;                      /* gFontMetrics[16] */
+} FontMetrics;                      /* gFontMetrics */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern FontMetrics gFontMetrics[];   /* link name: _622F0_bin + 0x70 */
+/* The data src/game/text.c defines (.data), in its storage order. */
+extern FontMetrics gFontMetrics[1];   /* the font's cell, advance and line height, indexed by gFont */
+extern Gfx gMenuRenderDL[];   /* the render state for text and menu sprites */
+extern s32 D_800617E8[8];   /* nothing references it */
 
 #endif

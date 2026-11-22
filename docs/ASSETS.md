@@ -18,12 +18,16 @@ family's own page has its format and its limits.
 | the dialogue bank | `dialogue_bank/` | the NPCs' and the signs' strings as source text (`npc.dialogue.txt`, `signs.dialogue.txt`) | [TEXT.md](TEXT.md) |
 | the font | `font/` | the dialogue font's sheet (`font_sheet.ci4.png`) and the text palettes | [TEXT.md](TEXT.md) |
 | the title overlay | `title_overlay/` | its art | |
+| main's interface data | (`assets/` itself) | the message window's, the menu sheet's, the background's and the gauges' images and palettes (`ui_*.png`); the save pages' texts and tables as one C unit (`save_menu.textrecords.inc.c`) with its texts as source text (`save_menu.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
+| the cutscene bank's interface part | (`assets/` itself) | the HUD's images and palettes (`hud_*.png`); the item records, names and descriptions as one C unit (`items.textrecords.inc.c`) with its texts as source text (`items.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
+| the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
+| the sound banks and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C; `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf`; the samples (.tbl) stay the ROM's bytes | [AUDIO.md](AUDIO.md) |
 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
-`monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`); the images' and raw pieces' names are in
+`monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in
 `undefined_syms.jp.txt`. The names are structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`,
 `gMonSet0BaseData`). A few families stay binary pieces of the ROM, among them the maps' shared blocks (locked, below),
-the audio banks, most of the cutscene bank and the ending's data: [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not
+the audio banks, the cutscene bank's HUD records and lists and its boss data, and the ending's data: [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not
 in C.
 
 The records are written by this repository's own splat segment types (`tools/splat_ext/`, which splat loads through
@@ -33,6 +37,11 @@ build and for the tools alike. splat's own types write the display lists, vertic
 declared in the format the game draws it in.
 
 ## How the records are written
+
+A `textrecords` file (`tools/splat_ext/textrecords.py`) is a records file whose byte arrays are texts in the
+dialogue's encoding: each text is in the `.strings.txt` file beside it, under its `@NAME`, and the C writes the array
+as `NAME_TEXT`, which `tools/text_build.py` defines from that file at build time (`build/include/strings/<name>.h`).
+A text may change length: the arrays after it move, and every pointer to one follows.
 
 - Each record is a C array of its type, in ROM order. A record of a structure type is written one element a line,
   with the field names in a comment; words and bytes up to eight words or sixteen bytes a line. A name string is

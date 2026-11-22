@@ -31,7 +31,7 @@ typedef struct {
     f32 cameraZ;
     f32 cameraPitch;              /* the camera's pitch and yaw, degrees (negated into the view rotation) */
     f32 cameraYaw;
-    f32 viewConeHalf;              /* gViewConeHalf */
+    f32 fieldOfView;               /* gFieldOfView */
     f32 brianX;              /* Brian's spawn: x, z and yaw (gBrianSpawnX, gBrianSpawnZ, gBrianSpawnYaw) */
     f32 brianZ;
     f32 brianYaw;

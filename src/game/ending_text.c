@@ -49,7 +49,7 @@ void LoadEndingScene(s32 index) {
     SpawnNPCs(entry->npcs, entry->npcCount);
     gEnemyCount = 0;
     InitRoomCamera();
-    gCamera.mode = 3;
+    gCamera.mode = CAMERA_SCRIPTED;
     gCamera.cam_x = entry->cameraX;
     gCamera.cam_y = entry->cameraY;
     gCamera.cam_z = entry->cameraZ;
@@ -58,7 +58,7 @@ void LoadEndingScene(s32 index) {
     gCamera.focus_x += gCamera.cam_x;
     gCamera.focus_y += gCamera.cam_y;
     gCamera.focus_z = gCamera.cam_z - gCamera.focus_z;
-    gViewConeHalf = entry->viewConeHalf;
+    gFieldOfView = entry->fieldOfView;
     RequestMusic(entry->music);
 }
 s32 StepEndingText(void) {

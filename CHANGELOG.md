@@ -3,6 +3,55 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The interface, the audio and the view
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The interface's data from typed sources.** The build writes it from your ROM as images, C records and text:
+  - main's interface art (the window art, the menu sheet, the background, the gauges) as images;
+  - the save and title pages' texts and tables, one C unit whose texts are an editable strings file
+    (`assets/save_menu.strings.txt`), encoded at build time by the new `textrecords` segment type;
+  - in the cutscene bank, the HUD's art, the item icons, the item records, the Wings' destinations, and the item names
+    and descriptions as editable text (`assets/items.strings.txt`).
+  A text may change length: the arrays after it move and every pointer to one follows. The HUD's records and lists
+  stay binary pieces of your ROM. [docs/INTERFACE.md](docs/INTERFACE.md) covers the Start menu, the save pages, the
+  message windows, the HUD, the inventory and item use, and how the 2D layer draws.
+- **The audio.** The sounds and songs are named (`include/game/sound_ids.h`), and the 70 sound scripts are written as
+  steps (`SS_` macros). The music and sound-effect banks are typed as libultra's records (the new `audiobank` segment
+  type), and the sequence bank is split into its 44 songs, each its own file (`seqbank`).
+  - `tools/cmf.py` turns a song into a standard MIDI file and back. It writes no pattern compression, so an edited
+    song is larger than the original.
+  - The build refuses a song longer than the game's 0x8000-byte buffer.
+  - The samples stay your ROM's compressed bytes.
+  [docs/AUDIO.md](docs/AUDIO.md) describes the driver, the vocabulary, the scripts, the banks, and how to change a
+  song or a sound.
+- **The view.** The camera's modes, flags and shakes, the field of view, the lights and the time of day are named,
+  and the frame block's matrix pool is typed with its real size (550 matrices). [docs/VIEW.md](docs/VIEW.md) follows a
+  frame from the camera to the display list, describes the props' cull, and says what a port must change for a wider
+  picture or a higher frame rate. `tools/gfx_census.py` counts what the display lists use, from the typed data, from
+  the C, or from frames you capture. It does not render, and its counts cover only what it reads.
+- **Renamed since the last snapshot** (old → new, at the same addresses), for code written against it:
+  - functions: `FadeSkyPalette` → `FadeMapPalette`;
+  - variables: `gSkyFadedPalette` → `gMapPalette`, `gSkyFadePalettes` → `gMapDayPalettes`, `gSkyPaletteWanted` →
+    `gMapPaletteWanted`, `gSkyPaletteCurrent` → `gMapPaletteCurrent`, `gSkyPaletteKeys` → `gMapPaletteKeys`,
+    `gSkyFadeLeft` → `gMapPaletteFadeLeft`, `gSkyFadeTotal` → `gMapPaletteFadeTotal`, `gSkyFadeFrom` →
+    `gMapPaletteFadeFrom`, `gSkyFadeTo` → `gMapPaletteFadeTo`, `gSkyFadeOut` → `gMapPaletteFadeOut`, `gDefaultCamera`
+    → `gSavedCamera`, `gViewConeHalf` → `gFieldOfView`, `gViewTanHalf` → `gTanHalfFieldOfView`, `gMenuSheetPixels` →
+    `gMenuSprite00`;
+  - the save and title pages' 50 texts, labels and place names, named by address until now (`D_8006C0C0` to
+    `D_8006CC28`), are named for what they say (`gSaveTextLoading`, `gSaveLabelYes`, `gSavePromptOverwrite`,
+    `gSaveModePromptRepair`, `gTitleModePromptQuit`, `gSavePlaceName00` to `gSavePlaceName16` and `gSavePlaceNames`,
+    among them; `include/interface_data.h` declares them all); `D_8006C938`, `D_8006C93C` and `D_8006C940`
+    are gone (no code used them: they are elements of `gSaveModePromptTexts`);
+  - constants and types: none was removed from the headers. New: the sounds and songs (`SFX_`, `SONG_`), the
+    camera's modes and shakes (`CAMERA_`), the light record's flags (`LIGHT_`), the day's and the play time's
+    constants, the Start menu's pages and states (`MENU_`), the matrix pool's size (`MATRIX_POOL_SIZE`,
+    `EFFECT_MATRIX_LIMIT`), the bank file's record types (`include/audiobank.h`) and the item handlers' types.
+- **What the C holds.** Two more display lists are C data in the units that use them: the render state for text and
+  the menu sprites (`gMenuRenderDL`) and for the staff credits' images (`gCreditImageGfx`). The README's list counts
+  24 display lists and about 69 KB of initialised data.
+- **New pages:** [INTERFACE.md](docs/INTERFACE.md), [AUDIO.md](docs/AUDIO.md) and [VIEW.md](docs/VIEW.md).
+
 ## The game's data from typed sources, the systems documented, and every declaration in a header
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.
