@@ -23,13 +23,13 @@
  * that nothing reaches are declared raw (RawWord).
  *
  * Names outside the map, three kinds:
- *   - gIntCommon..._<offset>, gRegion0..._<offset>, gRegion5..._<offset>, gFieldShared..._<offset>,
+ *   - gIntCommon..._<offset>, gRegion0..._<offset> to gRegion5..._<offset>, gFieldShared..._<offset>,
  *     gGameplayCommon..._<offset>: display lists, textures, vertices and collision faces and vertices (Faces, ColVtx)
- *     in the shared blocks interiors_common, region_0, region_5, field_shared and gameplay_common, at their offset in
- *     the block. The blocks are binary, and the binary maps hold addresses inside
- *     them, so their layout is locked: undefined_syms.jp.txt defines each name from the block's label and asserts that
- *     each block lies where LoadMap loads it, at its size. A name exists for every address any map that loads the
- *     block names in it.
+ *     in the shared blocks interiors_common, region_0 to region_5, field_shared and gameplay_common. Each block is
+ *     built from typed sources and these are its own records (its files define them), so a change of a record's
+ *     size moves the records after it and every reference follows; the suffix is the record's offset in the original
+ *     block, an identifier that stays when the block changes. A name exists for every address any map that loads
+ *     the block names in it.
  *   - gNpcArea<area>Chr<offset>Anims, gNpcArea<area>Name_<offset>, gShannonAnims, gShannonName: a character's
  *     animation table or name in an NPC area's file or in Shannon's block, which are built from typed sources too
  *     (include/npcs.h declares them): each name follows its record.
@@ -237,7 +237,7 @@ extern MapObjRec gMap15Room12MapObjects[];
 extern MapObjList gMap15MapObjects[];
 extern NpcRecord gMap15Npcs[];
 extern sMapList gMap15NpcList[];
-/* names outside map 15 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 15 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_058C0[];
 extern u16 gIntCommonTex_13F48[];
 extern u16 gIntCommonTex_15F48[];
@@ -407,7 +407,7 @@ extern EncounterSet gMap12EncounterSets[];
 extern SpiritSpot gMap12Room00Spirits[];
 extern NpcRecord gMap12Npcs[];
 extern sMapList gMap12NpcList[];
-/* names outside map 12 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 12 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gGameplayCommonTex_073B0[];
 extern u16 gGameplayCommonTex_08BB0[];
 extern Gfx gGameplayCommonDL_0C240[];
@@ -654,7 +654,7 @@ extern EncounterSet gMap32EncounterSets[];
 extern SpiritSpot gMap32Room00Spirits[];
 extern NpcRecord gMap32Npcs[];
 extern sMapList gMap32NpcList[];
-/* names outside map 32 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 32 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_04: Larapool, built from typed sources */
 extern Vtx gMap04Geo03Vtx[];
 extern Gfx gMap04Geo03DL[];
@@ -821,7 +821,7 @@ extern NavMeshData gMap04CameraNavmesh[];
 extern SpiritSpot gMap04Room02Spirits[];
 extern NpcRecord gMap04Npcs[];
 extern sMapList gMap04NpcList[];
-/* names outside map 4 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 4 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gGameplayCommonDL_0BC60[];
 extern Gfx gGameplayCommonDL_0C040[];
 extern Gfx gGameplayCommonDL_0C3F0[];
@@ -999,7 +999,7 @@ extern SpiritSpot gMap08Room00Spirits[];
 extern SpiritSpot gMap08Room01Spirits[];
 extern NpcRecord gMap08Npcs[];
 extern sMapList gMap08NpcList[];
-/* names outside map 8 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 8 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gGameplayCommonDL_0B870[];
 extern u16 gRegion3Tex_025D0[];
 extern Gfx gRegion3DL_06650[];
@@ -1258,7 +1258,7 @@ extern EncounterSet gMap09EncounterSets[];
 extern MapObjRec gMap09Room00MapObjects[];
 extern MapObjList gMap09MapObjects[];
 extern SpiritSpot gMap09Room00Spirits[];
-/* names outside map 9 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 9 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gRegion4DL_06620[];
 extern Gfx gRegion4DL_06740[];
 extern Gfx gRegion4DL_06E00[];
@@ -1406,7 +1406,7 @@ extern NavMeshData gMap18ActorNavmesh[];
 extern NavMeshData gMap18CameraNavmesh[];
 extern NpcRecord gMap18Npcs[];
 extern sMapList gMap18NpcList[];
-/* names outside map 18 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 18 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_0F3C0[];
 extern u16 gIntCommonTex_110C8[];
 extern u16 gIntCommonTex_120C8[];
@@ -1510,7 +1510,7 @@ extern NavMeshData gMap19CameraNavmesh[];
 extern MapObjRec gMap19Room02MapObjects[];
 extern MapObjRec gMap19Room03MapObjects[];
 extern MapObjList gMap19MapObjects[];
-/* names outside map 19 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 19 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_128C8[];
 extern u16 gIntCommonTex_13548[];
 extern u16 gIntCommonTex_1D348[];
@@ -1720,7 +1720,7 @@ extern VertexGroup gMap20Room05CameraNavGroups[];
 extern NavMeshData gMap20CameraNavmesh[];
 extern NpcRecord gMap20Npcs[];
 extern sMapList gMap20NpcList[];
-/* names outside map 20 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 20 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_20B48[];
 extern u16 gIntCommonTex_21348[];
 extern Gfx gIntCommonDL_26C80[];
@@ -2171,7 +2171,7 @@ extern SpiritSpot gMap26Room00Spirits[];
 extern SpiritSpot gMap26Room02Spirits[];
 extern NpcRecord gMap26Npcs[];
 extern sMapList gMap26NpcList[];
-/* names outside map 26 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 26 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_31: Connor Forest, built from typed sources */
 extern Vtx gMap31Geo00Vtx[];
 extern Gfx gMap31Geo00DL[];
@@ -2420,7 +2420,7 @@ extern EncounterZoneList gMap31EncounterZones[];
 extern EncounterSet gMap31EncounterSets[];
 extern SpiritSpot gMap31Room00Spirits[];
 extern SpiritSpot gMap31Room02Spirits[];
-/* names outside map 31 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 31 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_33: Windward Forest, built from typed sources */
 extern Vtx gMap33Geo00Vtx[];
 extern Gfx gMap33Geo00DL[];
@@ -2632,7 +2632,7 @@ extern EncounterZoneList gMap33EncounterZones[];
 extern EncounterSet gMap33EncounterSets[];
 extern SpiritSpot gMap33Room00Spirits[];
 extern SpiritSpot gMap33Room01Spirits[];
-/* names outside map 33 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 33 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_35: Nepty's lair (underwater, built from typed sources */
 extern Vtx gMap35Geo00Vtx[];
 extern Gfx gMap35Geo00DL[];
@@ -2959,7 +2959,7 @@ extern s32 gMap35Room00ActorNavIndices[];
 extern VertexGroup gMap35Room00ActorNavGroups[];
 extern NavMeshData gMap35ActorNavmesh[];
 extern NavMeshData gMap35CameraNavmesh[];
-/* names outside map 35 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 35 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_23: Highland buildings, built from typed sources */
 extern Vtx gMap23Geo03Vtx[];
 extern Gfx gMap23Geo03DL[];
@@ -3402,7 +3402,7 @@ extern SpiritSpot gMap23Room19Spirits[];
 extern SpiritSpot gMap23Room23Spirits[];
 extern NpcRecord gMap23Npcs[];
 extern sMapList gMap23NpcList[];
-/* names outside map 23 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 23 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_087C0[];
 extern u16 gIntCommonTex_097C0[];
 extern u16 gIntCommonTex_0A7C0[];
@@ -3587,7 +3587,7 @@ extern SpiritSpot gMap25Room04Spirits[];
 extern SpiritSpot gMap25Room09Spirits[];
 extern NpcRecord gMap25Npcs[];
 extern sMapList gMap25NpcList[];
-/* names outside map 25 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 25 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_05AC0[];
 extern u16 gIntCommonTex_067C0[];
 extern u16 gIntCommonTex_073C0[];
@@ -3697,7 +3697,7 @@ extern NavMeshData gMap10ActorNavmesh[];
 extern NavMeshData gMap10CameraNavmesh[];
 extern SpiritSpot gMap10Room00Spirits[];
 extern SpiritSpot gMap10Room01Spirits[];
-/* names outside map 10 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 10 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_13: Melrode Monastery, built from typed sources */
 extern Vtx gMap13Geo07Vtx[];
 extern Gfx gMap13Geo07DL[];
@@ -4046,7 +4046,7 @@ extern MapObjRec gMap13Room11MapObjects[];
 extern MapObjList gMap13MapObjects[];
 extern NpcRecord gMap13Npcs[];
 extern sMapList gMap13NpcList[];
-/* names outside map 13 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 13 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_0DBC0[];
 extern u16 gIntCommonTex_0E3C0[];
 extern u16 gIntCommonTex_14F48[];
@@ -4494,7 +4494,7 @@ extern SpiritSpot gMap14Room15Spirits[];
 extern SpiritSpot gMap14Room12Spirits[];
 extern NpcRecord gMap14Npcs[];
 extern sMapList gMap14NpcList[];
-/* names outside map 14 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 14 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_048C0[];
 extern u16 gIntCommonTex_04CC0[];
 extern u16 gIntCommonTex_0DFC0[];
@@ -4896,7 +4896,7 @@ extern NavMeshData gMap16CameraNavmesh[];
 extern SpiritSpot gMap16Room21Spirits[];
 extern NpcRecord gMap16Npcs[];
 extern sMapList gMap16NpcList[];
-/* names outside map 16 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 16 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_10EC8[];
 extern Gfx gIntCommonDL_21A40[];
 extern Gfx gIntCommonDL_29320[];
@@ -4997,7 +4997,7 @@ extern SpiritSpot gMap24Room00Spirits[];
 extern SpiritSpot gMap24Room02Spirits[];
 extern NpcRecord gMap24Npcs[];
 extern sMapList gMap24NpcList[];
-/* names outside map 24 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 24 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_054C0[];
 /* map_17: Larapool inn, built from typed sources */
 extern Vtx gMap17Geo05Vtx[];
@@ -5159,7 +5159,7 @@ extern MapObjRec gMap17Room07MapObjects[];
 extern MapObjList gMap17MapObjects[];
 extern NpcRecord gMap17Npcs[];
 extern sMapList gMap17NpcList[];
-/* names outside map 17 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 17 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_21: Limelin Castle, built from typed sources */
 extern Vtx gMap21Geo06Vtx[];
 extern Gfx gMap21Geo06DL[];
@@ -5532,7 +5532,7 @@ extern SpiritSpot gMap21Room06Spirits[];
 extern NpcRecord gMap21Npcs[];
 extern sMapList gMap21NpcList[];
 extern u16 gMap21Tex_29[];
-/* names outside map 21 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 21 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_04EC0[];
 extern u16 gIntCommonTex_0E1C0[];
 extern Gfx gIntCommonDL_232F0[];
@@ -5917,7 +5917,7 @@ extern SpiritSpot gMap22Room01Spirits[];
 extern SpiritSpot gMap22Room23Spirits[];
 extern NpcRecord gMap22Npcs[];
 extern sMapList gMap22NpcList[];
-/* names outside map 22 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 22 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_0EBC0[];
 extern Gfx gIntCommonDL_2DDB0[];
 /* map_00: Melrode, built from typed sources */
@@ -6116,7 +6116,7 @@ extern SpiritSpot gMap00Room00Spirits[];
 extern SpiritSpot gMap00Room01Spirits[];
 extern NpcRecord gMap00Npcs[];
 extern sMapList gMap00NpcList[];
-/* names outside map 0 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 0 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gGameplayCommonTex_083B0[];
 extern u16 gGameplayCommonTex_0B3B0[];
 extern u16 gRegion0Tex_006B0[];
@@ -6242,7 +6242,7 @@ extern NavMeshData gMap01CameraNavmesh[];
 extern SpiritSpot gMap01Room00Spirits[];
 extern NpcRecord gMap01Npcs[];
 extern sMapList gMap01NpcList[];
-/* names outside map 1 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 1 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gRegion1DL_07670[];
 extern Gfx gRegion1DL_07790[];
 /* main's .bss buffers map 1's lists load (main defines them; declared here as the C defines them) */
@@ -6363,7 +6363,7 @@ extern EncounterSet gMap03EncounterSets[];
 extern SpiritSpot gMap03Room00Spirits[];
 extern NpcRecord gMap03Npcs[];
 extern sMapList gMap03NpcList[];
-/* names outside map 3 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 3 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gGameplayCommonTex_053B0[];
 extern u16 gGameplayCommonTex_063B0[];
 extern Gfx gGameplayCommonDL_0C5D0[];
@@ -6555,7 +6555,7 @@ extern EncounterSet gMap05EncounterSets[];
 extern SpiritSpot gMap05Room00Spirits[];
 extern NpcRecord gMap05Npcs[];
 extern sMapList gMap05NpcList[];
-/* names outside map 5 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 5 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* main's .bss buffers map 5's lists load (main defines them; declared here as the C defines them) */
 /* map_06: Normoon, built from typed sources */
 extern Vtx gMap06Geo04Vtx[];
@@ -6658,7 +6658,7 @@ extern NavMeshData gMap06CameraNavmesh[];
 extern SpiritSpot gMap06Room00Spirits[];
 extern NpcRecord gMap06Npcs[];
 extern sMapList gMap06NpcList[];
-/* names outside map 6 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 6 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* main's .bss buffers map 6's lists load (main defines them; declared here as the C defines them) */
 /* map_07: East Limelin, built from typed sources */
 extern Vtx gMap07Geo03Vtx[];
@@ -6784,7 +6784,7 @@ extern EncounterSet gMap07EncounterSets[];
 extern SpiritSpot gMap07Room00Spirits[];
 extern NpcRecord gMap07Npcs[];
 extern sMapList gMap07NpcList[];
-/* names outside map 7 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 7 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* main's .bss buffers map 7's lists load (main defines them; declared here as the C defines them) */
 /* map_30: Brannoch Castle, built from typed sources */
 extern Vtx gMap30Geo00Vtx[];
@@ -7181,7 +7181,7 @@ extern NpcRecord gMap30Npcs[];
 extern sMapList gMap30NpcList[];
 extern SpiritSpot gMap30Room08Spirits[];
 extern SpiritSpot gMap30Room15Spirits[];
-/* names outside map 30 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 30 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_02: Holy Plains, built from typed sources */
 extern Vtx gMap02Geo06Vtx[];
 extern Gfx gMap02Geo06DL[];
@@ -7305,7 +7305,7 @@ extern EncounterZone gMap02Room00Zones[];
 extern EncounterZoneList gMap02EncounterZones[];
 extern EncounterSet gMap02EncounterSets[];
 extern SpiritSpot gMap02Room00Spirits[];
-/* names outside map 2 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 2 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gRegion1DL_078B0[];
 extern Gfx gRegion1DL_079D0[];
 /* main's .bss buffers map 2's lists load (main defines them; declared here as the C defines them) */
@@ -7567,7 +7567,7 @@ extern SpiritSpot gMap11Room01Spirits[];
 extern SpiritSpot gMap11Room02Spirits[];
 extern NpcRecord gMap11Npcs[];
 extern sMapList gMap11NpcList[];
-/* names outside map 11 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 11 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gRegion4DL_06500[];
 extern Gfx gRegion4DL_06AA0[];
 extern Gfx gRegion4DL_06BC0[];
@@ -8371,7 +8371,7 @@ extern EncounterZone gMap27Room00Zones[];
 extern EncounterZoneList gMap27EncounterZones[];
 extern EncounterSet gMap27EncounterSets[];
 extern SpiritSpot gMap27Room00Spirits[];
-/* names outside map 27 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 27 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_28: Baragoon Tunnel (Shilf), built from typed sources */
 extern Vtx gMap28Geo00Vtx[];
 extern Gfx gMap28Geo00DL[];
@@ -9033,7 +9033,7 @@ extern EncounterZone gMap28Room00Zones[];
 extern EncounterZoneList gMap28EncounterZones[];
 extern EncounterSet gMap28EncounterSets[];
 extern SpiritSpot gMap28Room00Spirits[];
-/* names outside map 28 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 28 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_29: Boil Hole (Fargo), built from typed sources */
 extern Vtx gMap29Geo00Vtx[];
 extern Gfx gMap29Geo00DL[];
@@ -9355,7 +9355,7 @@ extern EncounterZone gMap29Room00Zones[];
 extern EncounterZoneList gMap29EncounterZones[];
 extern EncounterSet gMap29EncounterSets[];
 extern SpiritSpot gMap29Room00Spirits[];
-/* names outside map 29 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 29 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* map_34: World of Mammon, built from typed sources */
 extern Vtx gMap34Geo00Vtx[];
 extern Gfx gMap34Geo00DL[];
@@ -9591,5 +9591,923 @@ extern RawWord gMap34EncounterSetsRaw[];
 extern NpcRecord gMap34Npcs[];
 extern sMapList gMap34NpcList[];
 extern MapDoor gMap34Room01Doors[];
-/* names outside map 34 it refers to: the shared blocks' (locked, defined from their labels) and fixed addresses */
+/* names outside map 34 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
+/* region_5 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gRegion5Raw_00000[];  /* not read by any map */
+extern u16 gRegion5Tex_00140[];
+extern u16 gRegion5Tex_01140[];
+extern u16 gRegion5Tex_02140[];
+extern Vtx gRegion5Vtx_03140[];
+extern Vtx gRegion5Vtx_03260[];
+extern Vtx gRegion5Vtx_03380[];
+
+/* region_0 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gRegion0Raw_00000[];  /* not read by any map */
+extern u16 gRegion0Tex_016B0[];
+extern u8 gRegion0Raw_036B0[];  /* not read by any map */
+extern u16 gRegion0Tex_046B0[];
+extern u16 gRegion0Tex_056B0[];
+extern Vtx gRegion0Vtx_066B0[];
+extern Vtx gRegion0Vtx_067D0[];
+extern Vtx gRegion0Vtx_068F0[];
+extern u8 gRegion0Raw_06A10[];  /* not read by any map */
+extern Vtx gRegion0Vtx_06B30[];
+extern Vtx gRegion0Vtx_06C50[];
+extern Vtx gRegion0Vtx_06D70[];
+extern Vtx gRegion0Vtx_06EC0[];
+extern Vtx gRegion0Vtx_07010[];
+extern Vtx gRegion0Vtx_07160[];
+extern Vtx gRegion0Vtx_07310[];
+extern Vtx gRegion0Vtx_07430[];
+extern Vtx gRegion0Vtx_07550[];
+extern Vtx gRegion0Vtx_07670[];
+
+/* region_1 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gRegion1Raw_00000[];  /* not read by any map */
+extern u16 gRegion1Tex_01720[];
+extern u16 gRegion1Tex_03720[];
+extern u16 gRegion1Tex_04720[];
+extern u16 gRegion1Tex_05720[];
+extern Vtx gRegion1Vtx_06720[];
+extern Vtx gRegion1Vtx_06840[];
+extern Vtx gRegion1Vtx_06960[];
+extern Vtx gRegion1Vtx_06A80[];
+extern Vtx gRegion1Vtx_06BA0[];
+extern Vtx gRegion1Vtx_06CC0[];
+extern Vtx gRegion1Vtx_06DE0[];
+extern Vtx gRegion1Vtx_06F00[];
+extern u8 gRegion1Raw_07020[];  /* not read by any map */
+extern Vtx gRegion1Vtx_07170[];
+extern Vtx gRegion1Vtx_07290[];
+extern Vtx gRegion1Vtx_073B0[];
+extern Vtx gRegion1Vtx_074D0[];
+extern Vtx gRegion1Vtx_075F0[];
+extern Vtx gRegion1Vtx_07710[];
+extern Vtx gRegion1Vtx_07830[];
+extern Vtx gRegion1Vtx_07950[];
+
+/* region_2 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gRegion2Raw_00000[];  /* not read by any map */
+extern u16 gRegion2Tex_01210[];
+extern Vtx gRegion2Vtx_05210[];
+extern Vtx gRegion2Vtx_05330[];
+extern Vtx gRegion2Vtx_05450[];
+extern Vtx gRegion2Vtx_05570[];
+extern Vtx gRegion2Vtx_05690[];
+
+/* region_3 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gRegion3Raw_00000[];  /* not read by any map */
+extern u16 gRegion3Tex_005D0[];
+extern u16 gRegion3Tex_015D0[];
+extern u16 gRegion3Tex_035D0[];
+extern u16 gRegion3Tex_045D0[];
+extern u16 gRegion3Tex_055D0[];
+extern Vtx gRegion3Vtx_065D0[];
+extern Vtx gRegion3Vtx_066F0[];
+extern Vtx gRegion3Vtx_06810[];
+extern Vtx gRegion3Vtx_06930[];
+extern Vtx gRegion3Vtx_06A50[];
+extern Vtx gRegion3Vtx_06A90[];
+extern Vtx gRegion3Vtx_06C80[];
+extern Vtx gRegion3Vtx_06CC0[];
+extern Vtx gRegion3Vtx_06EB0[];
+extern Vtx gRegion3Vtx_06FD0[];
+extern Vtx gRegion3Vtx_070F0[];
+extern Vtx gRegion3Vtx_07210[];
+extern Vtx gRegion3Vtx_07330[];
+extern Vtx gRegion3Vtx_07450[];
+
+/* region_4 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gRegion4Raw_00000[];  /* not read by any map */
+extern u16 gRegion4Tex_00480[];
+extern u16 gRegion4Tex_01480[];
+extern u16 gRegion4Tex_02480[];
+extern u8 gRegion4Raw_03480[];  /* not read by any map */
+extern u16 gRegion4Tex_04480[];
+extern Vtx gRegion4Vtx_06480[];
+extern Vtx gRegion4Vtx_065A0[];
+extern Vtx gRegion4Vtx_066C0[];
+extern u8 gRegion4Raw_067E0[];  /* not read by any map */
+extern Vtx gRegion4Vtx_06A20[];
+extern Vtx gRegion4Vtx_06B40[];
+extern Vtx gRegion4Vtx_06C60[];
+extern Vtx gRegion4Vtx_06D80[];
+extern u8 gRegion4Raw_06EA0[];  /* not read by any map */
+
+/* field_shared (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern RawWord gFieldSharedRaw_00248[];
+extern RawWord gFieldSharedRaw_00558[];
+extern RawWord gFieldSharedRaw_01220[];
+extern u8 gFieldSharedRaw_015F0[];  /* not read by any map */
+extern u16 gFieldSharedTex_01660[];
+extern u16 gFieldSharedTex_01E60[];
+extern u16 gFieldSharedTex_02E60[];
+extern u16 gFieldSharedTex_03660[];
+extern u16 gFieldSharedTex_03E60[];
+extern u16 gFieldSharedTex_04E60[];
+extern u16 gFieldSharedTex_05260[];
+extern u16 gFieldSharedTex_06260[];
+extern u16 gFieldSharedTex_06460[];
+extern u16 gFieldSharedTex_06860[];
+extern u16 gFieldSharedTex_06A60[];
+extern u16 gFieldSharedTex_07260[];
+extern u16 gFieldSharedTex_08260[];
+extern u16 gFieldSharedTex_09260[];
+extern u16 gFieldSharedTex_09660[];
+extern u16 gFieldSharedTex_09E60[];
+extern u16 gFieldSharedTex_0AE60[];
+extern Vtx gFieldSharedVtx_0BE60[];
+extern Vtx gFieldSharedVtx_0BF00[];
+extern Vtx gFieldSharedVtx_0BFA0[];
+extern Vtx gFieldSharedVtx_0C0E0[];
+extern Vtx gFieldSharedVtx_0C1E0[];
+extern Vtx gFieldSharedVtx_0C2E0[];
+extern Vtx gFieldSharedVtx_0C420[];
+extern Vtx gFieldSharedVtx_0C4A0[];
+extern Vtx gFieldSharedVtx_0C510[];
+extern Vtx gFieldSharedVtx_0C610[];
+extern Vtx gFieldSharedVtx_0C710[];
+extern Vtx gFieldSharedVtx_0C810[];
+extern Vtx gFieldSharedVtx_0C870[];
+extern Vtx gFieldSharedVtx_0C8F0[];
+extern Vtx gFieldSharedVtx_0C970[];
+extern Vtx gFieldSharedVtx_0C9D0[];
+extern Vtx gFieldSharedVtx_0CA90[];
+extern Vtx gFieldSharedVtx_0CB50[];
+extern Vtx gFieldSharedVtx_0CB90[];
+extern Vtx gFieldSharedVtx_0CBE0[];
+extern Vtx gFieldSharedVtx_0CC30[];
+extern Vtx gFieldSharedVtx_0CC80[];
+extern Vtx gFieldSharedVtx_0CD00[];
+extern Vtx gFieldSharedVtx_0CD80[];
+extern Vtx gFieldSharedVtx_0CDB0[];
+extern Vtx gFieldSharedVtx_0CE30[];
+extern Vtx gFieldSharedVtx_0CE70[];
+extern Vtx gFieldSharedVtx_0CEF0[];
+extern Vtx gFieldSharedVtx_0CFF0[];
+extern Vtx gFieldSharedVtx_0D050[];
+extern Vtx gFieldSharedVtx_0D110[];
+extern Vtx gFieldSharedVtx_0D1B0[];
+extern Vtx gFieldSharedVtx_0D270[];
+extern Vtx gFieldSharedVtx_0D2B0[];
+extern Vtx gFieldSharedVtx_0D310[];
+extern Vtx gFieldSharedVtx_0D3B0[];
+extern Vtx gFieldSharedVtx_0D530[];
+extern Vtx gFieldSharedVtx_0D5F0[];
+extern Vtx gFieldSharedVtx_0D650[];
+extern Vtx gFieldSharedVtx_0D6D0[];
+extern u8 gFieldSharedRaw_0DFA0[];  /* not read by any map */
+extern Vtx gFieldSharedVtx_0E160[];
+extern Vtx gFieldSharedVtx_0E1A0[];
+extern Vtx gFieldSharedVtx_0E220[];
+extern Vtx gFieldSharedVtx_0E260[];
+extern Vtx gFieldSharedVtx_0E2E0[];
+extern Vtx gFieldSharedVtx_0E380[];
+extern Vtx gFieldSharedVtx_0E500[];
+extern Vtx gFieldSharedVtx_0E610[];
+extern Vtx gFieldSharedVtx_0E8F0[];
+extern Vtx gFieldSharedVtx_0EAF0[];
+extern Vtx gFieldSharedVtx_0ECF0[];
+extern Vtx gFieldSharedVtx_0EE70[];
+extern Vtx gFieldSharedVtx_0F070[];
+extern Vtx gFieldSharedVtx_0F2E0[];
+extern Vtx gFieldSharedVtx_0F360[];
+extern Vtx gFieldSharedVtx_0F3A0[];
+extern Vtx gFieldSharedVtx_0F420[];
+extern Vtx gFieldSharedVtx_0F4A0[];
+extern Vtx gFieldSharedVtx_0F520[];
+extern Vtx gFieldSharedVtx_0F580[];
+extern Vtx gFieldSharedVtx_0F6C0[];
+extern Vtx gFieldSharedVtx_0F7C0[];
+extern Vtx gFieldSharedVtx_0F8C0[];
+extern Vtx gFieldSharedVtx_0F9C0[];
+extern Vtx gFieldSharedVtx_0FA10[];
+extern Vtx gFieldSharedVtx_0FA50[];
+extern Vtx gFieldSharedVtx_0FA90[];
+extern Vtx gFieldSharedVtx_0FB10[];
+extern Vtx gFieldSharedVtx_0FB50[];
+extern Vtx gFieldSharedVtx_0FBD0[];
+extern Vtx gFieldSharedVtx_0FC50[];
+extern Vtx gFieldSharedVtx_0FD50[];
+extern Vtx gFieldSharedVtx_0FDD0[];
+extern Vtx gFieldSharedVtx_0FE90[];
+extern Vtx gFieldSharedVtx_0FED0[];
+extern Vtx gFieldSharedVtx_0FF50[];
+extern Vtx gFieldSharedVtx_0FFD0[];
+extern Vtx gFieldSharedVtx_10050[];
+extern Vtx gFieldSharedVtx_100D0[];
+extern Vtx gFieldSharedVtx_10130[];
+extern Vtx gFieldSharedVtx_10780[];
+extern Vtx gFieldSharedVtx_10890[];
+extern Vtx gFieldSharedVtx_109F0[];
+
+/* interiors_common (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gIntCommonRaw_00000[];  /* not read by any map */
+extern u16 gIntCommonTex_052C0[];
+extern u16 gIntCommonTex_05B40[];
+extern u16 gIntCommonTex_05BC0[];
+extern u16 gIntCommonTex_05FC0[];
+extern u16 gIntCommonTex_06BC0[];
+extern u16 gIntCommonTex_077C0[];
+extern u8 gIntCommonRaw_103C0[];  /* not read by any map */
+extern u16 gIntCommonTex_13D48[];
+extern u16 gIntCommonTex_16B48[];
+extern u16 gIntCommonTex_18348[];
+extern u16 gIntCommonTex_18B48[];
+extern u16 gIntCommonTex_19348[];
+extern u16 gIntCommonTex_19748[];
+extern u8 gIntCommonRaw_1B748[];  /* not read by any map */
+extern u16 gIntCommonTex_20348[];
+extern u16 gIntCommonTex_21548[];
+extern u8 gIntCommonRaw_21748[];  /* not read by any map */
+extern Vtx gIntCommonVtx_21750[];
+extern Vtx gIntCommonVtx_21790[];
+extern Vtx gIntCommonVtx_217D0[];
+extern Vtx gIntCommonVtx_218B0[];
+extern Vtx gIntCommonVtx_21900[];
+extern Vtx gIntCommonVtx_219E0[];
+extern Vtx gIntCommonVtx_21BC0[];
+extern Vtx gIntCommonVtx_21C80[];
+extern Vtx gIntCommonVtx_21CC0[];
+extern Vtx gIntCommonVtx_21D00[];
+extern Vtx gIntCommonVtx_21EE0[];
+extern Vtx gIntCommonVtx_21FA0[];
+extern Vtx gIntCommonVtx_220A0[];
+extern Vtx gIntCommonVtx_22250[];
+extern Vtx gIntCommonVtx_22310[];
+extern Vtx gIntCommonVtx_22410[];
+extern Vtx gIntCommonVtx_225C0[];
+extern Vtx gIntCommonVtx_22660[];
+extern Vtx gIntCommonVtx_226C0[];
+extern Vtx gIntCommonVtx_22700[];
+extern Vtx gIntCommonVtx_229F0[];
+extern Vtx gIntCommonVtx_22AB0[];
+extern Vtx gIntCommonVtx_22AF0[];
+extern Vtx gIntCommonVtx_22B30[];
+extern Vtx gIntCommonVtx_22BB0[];
+extern Vtx gIntCommonVtx_22D60[];
+extern Vtx gIntCommonVtx_22F60[];
+extern Vtx gIntCommonVtx_23150[];
+extern Vtx gIntCommonVtx_23170[];
+extern Vtx gIntCommonVtx_235D0[];
+extern Vtx gIntCommonVtx_23690[];
+extern Vtx gIntCommonVtx_236D0[];
+extern Vtx gIntCommonVtx_23750[];
+extern Vtx gIntCommonVtx_23780[];
+extern Vtx gIntCommonVtx_23880[];
+extern Vtx gIntCommonVtx_23980[];
+extern Vtx gIntCommonVtx_23BD0[];
+extern Vtx gIntCommonVtx_23C10[];
+extern Vtx gIntCommonVtx_23C90[];
+extern Vtx gIntCommonVtx_23D10[];
+extern Vtx gIntCommonVtx_23F10[];
+extern u8 gIntCommonRaw_242C0[];  /* not read by any map */
+extern Vtx gIntCommonVtx_24B10[];
+extern Vtx gIntCommonVtx_24C10[];
+extern Vtx gIntCommonVtx_24D10[];
+extern Vtx gIntCommonVtx_24E10[];
+extern Vtx gIntCommonVtx_24F10[];
+extern Vtx gIntCommonVtx_24F50[];
+extern Vtx gIntCommonVtx_24FD0[];
+extern Vtx gIntCommonVtx_25210[];
+extern Vtx gIntCommonVtx_25290[];
+extern Vtx gIntCommonVtx_25310[];
+extern Vtx gIntCommonVtx_25410[];
+extern Vtx gIntCommonVtx_25550[];
+extern Vtx gIntCommonVtx_25750[];
+extern u8 gIntCommonRaw_25A40[];  /* not read by any map */
+extern Vtx gIntCommonVtx_263E0[];
+extern Vtx gIntCommonVtx_264E0[];
+extern Vtx gIntCommonVtx_265E0[];
+extern Vtx gIntCommonVtx_266E0[];
+extern Vtx gIntCommonVtx_267E0[];
+extern Vtx gIntCommonVtx_26860[];
+extern Vtx gIntCommonVtx_268E0[];
+extern Vtx gIntCommonVtx_26B00[];
+extern Vtx gIntCommonVtx_26B80[];
+extern Vtx gIntCommonVtx_26BC0[];
+extern Vtx gIntCommonVtx_26C00[];
+extern Vtx gIntCommonVtx_26D50[];
+extern Vtx gIntCommonVtx_26D90[];
+extern Vtx gIntCommonVtx_26DD0[];
+extern Vtx gIntCommonVtx_26E50[];
+extern Vtx gIntCommonVtx_26E90[];
+extern Vtx gIntCommonVtx_26EF0[];
+extern u8 gIntCommonRaw_27090[];  /* not read by any map */
+extern Vtx gIntCommonVtx_27C20[];
+extern Vtx gIntCommonVtx_27CA0[];
+extern Vtx gIntCommonVtx_27D00[];
+extern Vtx gIntCommonVtx_27E00[];
+extern Vtx gIntCommonVtx_27FA0[];
+extern Vtx gIntCommonVtx_281A0[];
+extern Vtx gIntCommonVtx_283A0[];
+extern Vtx gIntCommonVtx_283E0[];
+extern Vtx gIntCommonVtx_28460[];
+extern Vtx gIntCommonVtx_28690[];
+extern Vtx gIntCommonVtx_28790[];
+extern Vtx gIntCommonVtx_28890[];
+extern Vtx gIntCommonVtx_28A90[];
+extern Vtx gIntCommonVtx_28AD0[];
+extern Vtx gIntCommonVtx_28B50[];
+extern Vtx gIntCommonVtx_28DE0[];
+extern Vtx gIntCommonVtx_28FE0[];
+extern Vtx gIntCommonVtx_291E0[];
+extern Vtx gIntCommonVtx_29220[];
+extern Vtx gIntCommonVtx_292A0[];
+extern Vtx gIntCommonVtx_294F0[];
+extern Vtx gIntCommonVtx_296F0[];
+extern Vtx gIntCommonVtx_298F0[];
+extern Vtx gIntCommonVtx_29970[];
+extern Vtx gIntCommonVtx_299D0[];
+extern Vtx gIntCommonVtx_29A30[];
+extern Vtx gIntCommonVtx_29A90[];
+extern Vtx gIntCommonVtx_29AE0[];
+extern Vtx gIntCommonVtx_29B40[];
+extern Vtx gIntCommonVtx_29D30[];
+extern Vtx gIntCommonVtx_2A1D0[];
+extern Vtx gIntCommonVtx_2A2D0[];
+extern Vtx gIntCommonVtx_2A3D0[];
+extern Vtx gIntCommonVtx_2A450[];
+extern Vtx gIntCommonVtx_2A4D0[];
+extern Vtx gIntCommonVtx_2A550[];
+extern Vtx gIntCommonVtx_2A5D0[];
+extern Vtx gIntCommonVtx_2A800[];
+extern Vtx gIntCommonVtx_2A880[];
+extern Vtx gIntCommonVtx_2A900[];
+extern Vtx gIntCommonVtx_2A980[];
+extern Vtx gIntCommonVtx_2AA00[];
+extern Vtx gIntCommonVtx_2ABB0[];
+extern Vtx gIntCommonVtx_2AC30[];
+extern Vtx gIntCommonVtx_2ACB0[];
+extern Vtx gIntCommonVtx_2ADB0[];
+extern Vtx gIntCommonVtx_2AFA0[];
+extern Vtx gIntCommonVtx_2B070[];
+extern Vtx gIntCommonVtx_2B0B0[];
+extern Vtx gIntCommonVtx_2B0F0[];
+extern Vtx gIntCommonVtx_2B130[];
+extern Vtx gIntCommonVtx_2B170[];
+extern Vtx gIntCommonVtx_2B1B0[];
+extern Vtx gIntCommonVtx_2B340[];
+extern Vtx gIntCommonVtx_2B440[];
+extern Vtx gIntCommonVtx_2B660[];
+extern Vtx gIntCommonVtx_2B7C0[];
+extern Vtx gIntCommonVtx_2BA70[];
+extern Vtx gIntCommonVtx_2BB30[];
+extern Vtx gIntCommonVtx_2BBB0[];
+extern u8 gIntCommonRaw_2BDB0[];  /* not read by any map */
+extern Vtx gIntCommonVtx_2C750[];
+extern Vtx gIntCommonVtx_2C7D0[];
+extern Vtx gIntCommonVtx_2C850[];
+extern Vtx gIntCommonVtx_2C930[];
+extern Vtx gIntCommonVtx_2C9B0[];
+extern Vtx gIntCommonVtx_2CA30[];
+extern Vtx gIntCommonVtx_2CAB0[];
+extern Vtx gIntCommonVtx_2CB90[];
+extern Vtx gIntCommonVtx_2CC90[];
+extern Vtx gIntCommonVtx_2CD10[];
+extern Vtx gIntCommonVtx_2CE10[];
+extern Vtx gIntCommonVtx_2CF10[];
+extern Vtx gIntCommonVtx_2D010[];
+extern Vtx gIntCommonVtx_2D3E0[];
+extern Vtx gIntCommonVtx_2D460[];
+extern Vtx gIntCommonVtx_2D560[];
+extern Vtx gIntCommonVtx_2D660[];
+extern Vtx gIntCommonVtx_2D760[];
+extern Vtx gIntCommonVtx_2D860[];
+extern Vtx gIntCommonVtx_2D960[];
+extern Vtx gIntCommonVtx_2DA20[];
+extern Vtx gIntCommonVtx_2DBA0[];
+extern Vtx gIntCommonVtx_2DC60[];
+extern Vtx gIntCommonVtx_2DCE0[];
+extern Vtx gIntCommonVtx_2E0C0[];
+extern Vtx gIntCommonVtx_2E140[];
+extern Vtx gIntCommonVtx_2E180[];
+extern Vtx gIntCommonVtx_2E1C0[];
+extern Vtx gIntCommonVtx_2E200[];
+extern Vtx gIntCommonVtx_2E320[];
+extern Vtx gIntCommonVtx_2E3C0[];
+extern Vtx gIntCommonVtx_2E5B0[];
+extern u8 gIntCommonRaw_2E900[];  /* not read by any map */
+extern Vtx gIntCommonVtx_2F190[];
+extern Vtx gIntCommonVtx_2F4E0[];
+extern Vtx gIntCommonVtx_2F520[];
+extern Vtx gIntCommonVtx_2F560[];
+extern Vtx gIntCommonVtx_2F5A0[];
+extern Vtx gIntCommonVtx_2F710[];
+extern Vtx gIntCommonVtx_2F750[];
+extern Vtx gIntCommonVtx_2F790[];
+extern Vtx gIntCommonVtx_2F7F0[];
+extern Vtx gIntCommonVtx_2F850[];
+extern Vtx gIntCommonVtx_2F890[];
+extern Vtx gIntCommonVtx_2F8D0[];
+extern Vtx gIntCommonVtx_2F910[];
+extern Vtx gIntCommonVtx_2F950[];
+extern Vtx gIntCommonVtx_2FA90[];
+extern Vtx gIntCommonVtx_2FDE0[];
+extern Vtx gIntCommonVtx_2FE60[];
+extern Vtx gIntCommonVtx_2FF60[];
+extern Vtx gIntCommonVtx_2FFE0[];
+extern Vtx gIntCommonVtx_30060[];
+extern Vtx gIntCommonVtx_300E0[];
+extern Vtx gIntCommonVtx_30160[];
+extern Vtx gIntCommonVtx_30300[];
+extern Vtx gIntCommonVtx_30340[];
+extern Vtx gIntCommonVtx_30380[];
+extern Vtx gIntCommonVtx_303C0[];
+extern Vtx gIntCommonVtx_30530[];
+extern Vtx gIntCommonVtx_30570[];
+extern Vtx gIntCommonVtx_305B0[];
+extern Vtx gIntCommonVtx_305F0[];
+extern Vtx gIntCommonVtx_30760[];
+extern Vtx gIntCommonVtx_30820[];
+extern Vtx gIntCommonVtx_30860[];
+extern Vtx gIntCommonVtx_309C0[];
+extern Vtx gIntCommonVtx_30A00[];
+extern Vtx gIntCommonVtx_30A40[];
+extern Vtx gIntCommonVtx_30B40[];
+extern Vtx gIntCommonVtx_30E90[];
+extern Vtx gIntCommonVtx_30ED0[];
+extern Vtx gIntCommonVtx_30F50[];
+extern Vtx gIntCommonVtx_30F90[];
+extern Vtx gIntCommonVtx_310C0[];
+extern Vtx gIntCommonVtx_31100[];
+extern Vtx gIntCommonVtx_31180[];
+extern Vtx gIntCommonVtx_311C0[];
+extern Vtx gIntCommonVtx_312F0[];
+extern Vtx gIntCommonVtx_31350[];
+extern Vtx gIntCommonVtx_31450[];
+extern Vtx gIntCommonVtx_31550[];
+extern Vtx gIntCommonVtx_317B0[];
+extern Vtx gIntCommonVtx_31870[];
+extern Vtx gIntCommonVtx_31970[];
+extern Vtx gIntCommonVtx_31A70[];
+extern Vtx gIntCommonVtx_31B70[];
+extern Vtx gIntCommonVtx_31D80[];
+extern Vtx gIntCommonVtx_31E40[];
+extern Vtx gIntCommonVtx_31EC0[];
+extern Vtx gIntCommonVtx_31F40[];
+extern Vtx gIntCommonVtx_31FC0[];
+extern Vtx gIntCommonVtx_32040[];
+extern Vtx gIntCommonVtx_322C0[];
+extern Vtx gIntCommonVtx_32540[];
+extern Vtx gIntCommonVtx_32600[];
+extern Vtx gIntCommonVtx_32640[];
+extern Vtx gIntCommonVtx_32680[];
+extern Vtx gIntCommonVtx_326C0[];
+extern Vtx gIntCommonVtx_32700[];
+extern Vtx gIntCommonVtx_32740[];
+extern Vtx gIntCommonVtx_32780[];
+extern Vtx gIntCommonVtx_327E0[];
+extern Vtx gIntCommonVtx_32820[];
+extern Vtx gIntCommonVtx_32860[];
+extern Vtx gIntCommonVtx_328A0[];
+extern Vtx gIntCommonVtx_328E0[];
+extern Vtx gIntCommonVtx_32920[];
+extern u8 gIntCommonRaw_32B10[];  /* not read by any map */
+extern Vtx gIntCommonVtx_32F90[];
+extern Vtx gIntCommonVtx_33050[];
+extern Vtx gIntCommonVtx_33150[];
+extern Vtx gIntCommonVtx_33300[];
+extern Vtx gIntCommonVtx_33480[];
+extern Vtx gIntCommonVtx_33540[];
+extern Vtx gIntCommonVtx_335A0[];
+extern Vtx gIntCommonVtx_33660[];
+extern Vtx gIntCommonVtx_33720[];
+extern u8 gIntCommonRaw_33960[];  /* not read by any map */
+extern Vtx gIntCommonVtx_33EB0[];
+extern Vtx gIntCommonVtx_33F30[];
+extern Vtx gIntCommonVtx_33FD0[];
+extern Vtx gIntCommonVtx_34010[];
+extern Vtx gIntCommonVtx_34050[];
+extern Vtx gIntCommonVtx_340D0[];
+extern Vtx gIntCommonVtx_34110[];
+extern Vtx gIntCommonVtx_34210[];
+extern Vtx gIntCommonVtx_34290[];
+extern Vtx gIntCommonVtx_343B0[];
+extern Vtx gIntCommonVtx_34430[];
+extern Vtx gIntCommonVtx_346A0[];
+extern Vtx gIntCommonVtx_34720[];
+extern Vtx gIntCommonVtx_34790[];
+extern Vtx gIntCommonVtx_347F0[];
+extern Vtx gIntCommonVtx_34830[];
+extern Vtx gIntCommonVtx_348B0[];
+extern Vtx gIntCommonVtx_34AC0[];
+extern Vtx gIntCommonVtx_34B40[];
+extern Vtx gIntCommonVtx_34BB0[];
+extern Vtx gIntCommonVtx_34C20[];
+extern Vtx gIntCommonVtx_34DF0[];
+extern Vtx gIntCommonVtx_34E80[];
+extern Vtx gIntCommonVtx_34F00[];
+extern Vtx gIntCommonVtx_34F80[];
+extern Vtx gIntCommonVtx_35000[];
+extern Vtx gIntCommonVtx_351B0[];
+extern Vtx gIntCommonVtx_351F0[];
+extern Vtx gIntCommonVtx_353F0[];
+extern Vtx gIntCommonVtx_35550[];
+extern Vtx gIntCommonVtx_358F0[];
+extern Vtx gIntCommonVtx_359B0[];
+extern Vtx gIntCommonVtx_35B30[];
+extern Vtx gIntCommonVtx_35BF0[];
+extern Vtx gIntCommonVtx_35C70[];
+extern Vtx gIntCommonVtx_35CB0[];
+extern Vtx gIntCommonVtx_35D30[];
+extern Vtx gIntCommonVtx_35FE0[];
+extern Vtx gIntCommonVtx_36060[];
+extern Vtx gIntCommonVtx_360E0[];
+extern Vtx gIntCommonVtx_361E0[];
+extern Vtx gIntCommonVtx_36320[];
+extern Vtx gIntCommonVtx_36520[];
+extern Vtx gIntCommonVtx_36850[];
+extern Vtx gIntCommonVtx_36950[];
+extern Vtx gIntCommonVtx_36990[];
+extern Vtx gIntCommonVtx_36A10[];
+extern Vtx gIntCommonVtx_36A90[];
+extern Vtx gIntCommonVtx_36C90[];
+extern Vtx gIntCommonVtx_36F90[];
+extern Vtx gIntCommonVtx_37010[];
+extern Vtx gIntCommonVtx_37090[];
+extern Vtx gIntCommonVtx_37110[];
+extern Vtx gIntCommonVtx_37190[];
+extern Vtx gIntCommonVtx_37210[];
+extern Vtx gIntCommonVtx_374B0[];
+extern Vtx gIntCommonVtx_37530[];
+extern Vtx gIntCommonVtx_375B0[];
+extern Vtx gIntCommonVtx_37630[];
+extern Vtx gIntCommonVtx_376B0[];
+extern Vtx gIntCommonVtx_376F0[];
+extern Vtx gIntCommonVtx_37770[];
+extern Vtx gIntCommonVtx_377F0[];
+extern Vtx gIntCommonVtx_37820[];
+extern Vtx gIntCommonVtx_37850[];
+extern Vtx gIntCommonVtx_37880[];
+extern Vtx gIntCommonVtx_378B0[];
+extern Vtx gIntCommonVtx_37930[];
+extern Vtx gIntCommonVtx_379B0[];
+extern Vtx gIntCommonVtx_37A30[];
+extern Vtx gIntCommonVtx_37AB0[];
+extern Vtx gIntCommonVtx_37DE0[];
+extern Vtx gIntCommonVtx_37E20[];
+extern Vtx gIntCommonVtx_37E60[];
+extern Vtx gIntCommonVtx_37F20[];
+extern Vtx gIntCommonVtx_380F0[];
+extern Vtx gIntCommonVtx_38170[];
+extern Vtx gIntCommonVtx_381B0[];
+extern Vtx gIntCommonVtx_381F0[];
+extern Vtx gIntCommonVtx_38380[];
+extern Vtx gIntCommonVtx_383C0[];
+extern Vtx gIntCommonVtx_38440[];
+extern Vtx gIntCommonVtx_38570[];
+extern Vtx gIntCommonVtx_386C0[];
+extern Vtx gIntCommonVtx_38890[];
+extern Vtx gIntCommonVtx_38950[];
+extern Vtx gIntCommonVtx_38990[];
+extern Vtx gIntCommonVtx_38A30[];
+extern Vtx gIntCommonVtx_38AB0[];
+extern Vtx gIntCommonVtx_38B30[];
+extern Vtx gIntCommonVtx_38BB0[];
+extern Vtx gIntCommonVtx_38E00[];
+extern Vtx gIntCommonVtx_38E50[];
+extern Vtx gIntCommonVtx_38EB0[];
+extern Vtx gIntCommonVtx_38F00[];
+extern Vtx gIntCommonVtx_38F30[];
+extern Vtx gIntCommonVtx_38F60[];
+extern Vtx gIntCommonVtx_38F90[];
+extern Vtx gIntCommonVtx_38FC0[];
+extern Vtx gIntCommonVtx_39180[];
+extern Vtx gIntCommonVtx_39280[];
+extern Vtx gIntCommonVtx_39380[];
+extern Vtx gIntCommonVtx_39480[];
+extern Vtx gIntCommonVtx_39580[];
+extern Vtx gIntCommonVtx_395C0[];
+extern Vtx gIntCommonVtx_39640[];
+extern Vtx gIntCommonVtx_396C0[];
+extern Vtx gIntCommonVtx_39700[];
+extern Vtx gIntCommonVtx_397E0[];
+extern u8 gIntCommonRaw_39AC0[];  /* not read by any map */
+extern Vtx gIntCommonVtx_3ADF0[];
+extern Vtx gIntCommonVtx_3AE50[];
+extern Vtx gIntCommonVtx_3AEA0[];
+extern Vtx gIntCommonVtx_3AF00[];
+extern Vtx gIntCommonVtx_3B020[];
+extern Vtx gIntCommonVtx_3B1B0[];
+extern Vtx gIntCommonVtx_3B230[];
+extern Vtx gIntCommonVtx_3B430[];
+extern Vtx gIntCommonVtx_3B850[];
+extern Vtx gIntCommonVtx_3B8D0[];
+extern Vtx gIntCommonVtx_3B9D0[];
+extern Vtx gIntCommonVtx_3BAD0[];
+extern Vtx gIntCommonVtx_3BC50[];
+extern Vtx gIntCommonVtx_3BE30[];
+extern Vtx gIntCommonVtx_3BEB0[];
+extern Vtx gIntCommonVtx_3BF30[];
+extern Vtx gIntCommonVtx_3BFB0[];
+extern Vtx gIntCommonVtx_3C030[];
+extern Vtx gIntCommonVtx_3C1E0[];
+extern Vtx gIntCommonVtx_3C250[];
+extern Vtx gIntCommonVtx_3C290[];
+extern Vtx gIntCommonVtx_3C2D0[];
+extern Vtx gIntCommonVtx_3C310[];
+extern Vtx gIntCommonVtx_3C350[];
+extern Vtx gIntCommonVtx_3C390[];
+extern Vtx gIntCommonVtx_3C3D0[];
+extern Vtx gIntCommonVtx_3C410[];
+extern Vtx gIntCommonVtx_3C450[];
+extern Vtx gIntCommonVtx_3C490[];
+extern Vtx gIntCommonVtx_3C4D0[];
+extern Vtx gIntCommonVtx_3C510[];
+extern Vtx gIntCommonVtx_3C6D0[];
+extern Vtx gIntCommonVtx_3C770[];
+extern Vtx gIntCommonVtx_3C7B0[];
+extern Vtx gIntCommonVtx_3C910[];
+extern Vtx gIntCommonVtx_3CB10[];
+extern Vtx gIntCommonVtx_3CF20[];
+extern Vtx gIntCommonVtx_3CFA0[];
+extern Vtx gIntCommonVtx_3D020[];
+extern Vtx gIntCommonVtx_3D250[];
+extern Vtx gIntCommonVtx_3D310[];
+extern Vtx gIntCommonVtx_3D390[];
+extern Vtx gIntCommonVtx_3D590[];
+extern Vtx gIntCommonVtx_3D650[];
+extern Vtx gIntCommonVtx_3D6D0[];
+extern u8 gIntCommonRaw_3D8D0[];  /* not read by any map */
+extern Vtx gIntCommonVtx_3DD50[];
+extern Vtx gIntCommonVtx_3DDB0[];
+extern Vtx gIntCommonVtx_3DE70[];
+extern Vtx gIntCommonVtx_3DF50[];
+extern Vtx gIntCommonVtx_3DFB0[];
+extern Vtx gIntCommonVtx_3E030[];
+extern Vtx gIntCommonVtx_3E0F0[];
+extern Vtx gIntCommonVtx_3E1D0[];
+extern Vtx gIntCommonVtx_3E3D0[];
+extern Vtx gIntCommonVtx_3E4D0[];
+extern Vtx gIntCommonVtx_3E5D0[];
+extern Vtx gIntCommonVtx_3E6D0[];
+extern Vtx gIntCommonVtx_3EA70[];
+extern Vtx gIntCommonVtx_3EAB0[];
+extern Vtx gIntCommonVtx_3EAF0[];
+extern Vtx gIntCommonVtx_3EB30[];
+extern Vtx gIntCommonVtx_3EB70[];
+extern Vtx gIntCommonVtx_3EBB0[];
+extern Vtx gIntCommonVtx_3EBF0[];
+extern Vtx gIntCommonVtx_3EC50[];
+extern Vtx gIntCommonVtx_3ECD0[];
+extern Vtx gIntCommonVtx_3ED50[];
+extern Vtx gIntCommonVtx_3EDD0[];
+extern Vtx gIntCommonVtx_3EE50[];
+extern Vtx gIntCommonVtx_3EED0[];
+extern Vtx gIntCommonVtx_3F100[];
+extern Vtx gIntCommonVtx_3F150[];
+extern Vtx gIntCommonVtx_3F1A0[];
+extern Vtx gIntCommonVtx_3F240[];
+extern Vtx gIntCommonVtx_3F280[];
+extern Vtx gIntCommonVtx_3F3B0[];
+extern Vtx gIntCommonVtx_3F530[];
+extern Vtx gIntCommonVtx_3F880[];
+extern Vtx gIntCommonVtx_3F940[];
+extern Vtx gIntCommonVtx_3F9A0[];
+extern Vtx gIntCommonVtx_3FAA0[];
+extern Vtx gIntCommonVtx_3FBA0[];
+extern Vtx gIntCommonVtx_3FE10[];
+extern Vtx gIntCommonVtx_3FE90[];
+extern Vtx gIntCommonVtx_40010[];
+extern Vtx gIntCommonVtx_40090[];
+extern Vtx gIntCommonVtx_402A0[];
+extern Vtx gIntCommonVtx_40300[];
+extern Vtx gIntCommonVtx_403F0[];
+extern Vtx gIntCommonVtx_40430[];
+extern Vtx gIntCommonVtx_40470[];
+extern Vtx gIntCommonVtx_404B0[];
+extern Vtx gIntCommonVtx_40620[];
+extern Vtx gIntCommonVtx_40660[];
+extern Vtx gIntCommonVtx_406A0[];
+extern Vtx gIntCommonVtx_406E0[];
+extern Vtx gIntCommonVtx_40850[];
+extern Vtx gIntCommonVtx_409D0[];
+extern Vtx gIntCommonVtx_40A10[];
+extern Vtx gIntCommonVtx_40A50[];
+extern Vtx gIntCommonVtx_40A90[];
+extern Vtx gIntCommonVtx_40AD0[];
+extern Vtx gIntCommonVtx_40CB0[];
+extern Vtx gIntCommonVtx_40DB0[];
+extern Vtx gIntCommonVtx_40DF0[];
+extern Vtx gIntCommonVtx_40E30[];
+extern Vtx gIntCommonVtx_40FF0[];
+extern Vtx gIntCommonVtx_411F0[];
+extern Vtx gIntCommonVtx_41650[];
+extern Vtx gIntCommonVtx_41690[];
+extern Vtx gIntCommonVtx_41790[];
+extern Vtx gIntCommonVtx_41850[];
+extern Vtx gIntCommonVtx_41890[];
+extern Vtx gIntCommonVtx_419D0[];
+extern Vtx gIntCommonVtx_41D00[];
+extern Vtx gIntCommonVtx_41D40[];
+extern Vtx gIntCommonVtx_41D80[];
+extern Vtx gIntCommonVtx_41DC0[];
+extern Vtx gIntCommonVtx_41F30[];
+extern Vtx gIntCommonVtx_41F70[];
+extern Vtx gIntCommonVtx_41FB0[];
+extern Vtx gIntCommonVtx_41FF0[];
+extern Vtx gIntCommonVtx_42160[];
+extern Vtx gIntCommonVtx_421A0[];
+extern Vtx gIntCommonVtx_421E0[];
+extern Vtx gIntCommonVtx_42220[];
+extern Vtx gIntCommonVtx_42400[];
+extern Vtx gIntCommonVtx_42480[];
+extern Vtx gIntCommonVtx_424C0[];
+extern Vtx gIntCommonVtx_42500[];
+extern Vtx gIntCommonVtx_42680[];
+extern Vtx gIntCommonVtx_42880[];
+extern Vtx gIntCommonVtx_42BD0[];
+extern Vtx gIntCommonVtx_42C30[];
+extern Vtx gIntCommonVtx_42D30[];
+extern Vtx gIntCommonVtx_42E30[];
+extern Vtx gIntCommonVtx_43090[];
+extern Vtx gIntCommonVtx_430F0[];
+extern Vtx gIntCommonVtx_431B0[];
+extern Vtx gIntCommonVtx_432B0[];
+extern Vtx gIntCommonVtx_433B0[];
+extern Vtx gIntCommonVtx_43680[];
+extern Vtx gIntCommonVtx_436E0[];
+extern Vtx gIntCommonVtx_437E0[];
+extern Vtx gIntCommonVtx_43920[];
+
+/* gameplay_common (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
+extern u8 gGameplayCommonRaw_00000[];  /* not read by any map */
+extern u16 gGameplayCommonTex_00BB0[];
+extern u8 gGameplayCommonRaw_013B0[];  /* not read by any map */
+extern u16 gGameplayCommonTex_033B0[];
+extern u16 gGameplayCommonTex_03BB0[];
+extern u16 gGameplayCommonTex_043B0[];
+extern u16 gGameplayCommonTex_04BB0[];
+extern u8 gGameplayCommonRaw_07BB0[];  /* not read by any map */
+extern u16 gGameplayCommonTex_093B0[];
+extern u16 gGameplayCommonTex_0A3B0[];
+extern Vtx gGameplayCommonVtx_0B5B0[];
+extern Vtx gGameplayCommonVtx_0B6B0[];
+extern u8 gGameplayCommonRaw_0B980[];  /* not read by any map */
+extern Vtx gGameplayCommonVtx_0BA60[];
+extern Vtx gGameplayCommonVtx_0BAE0[];
+extern Vtx gGameplayCommonVtx_0BD40[];
+extern Vtx gGameplayCommonVtx_0BE40[];
+extern Vtx gGameplayCommonVtx_0C140[];
+extern Vtx gGameplayCommonVtx_0C2D0[];
+extern Vtx gGameplayCommonVtx_0C370[];
+extern Vtx gGameplayCommonVtx_0C4B0[];
+extern Vtx gGameplayCommonVtx_0C4F0[];
+extern Vtx gGameplayCommonVtx_0C570[];
+extern Vtx gGameplayCommonVtx_0C6E0[];
+extern Vtx gGameplayCommonVtx_0C720[];
+extern Vtx gGameplayCommonVtx_0C760[];
+extern Vtx gGameplayCommonVtx_0C7A0[];
+extern Vtx gGameplayCommonVtx_0C820[];
+extern Vtx gGameplayCommonVtx_0C8A0[];
+extern Gfx gGameplayCommonDL_0C920[];
+extern Vtx gGameplayCommonVtx_0CB10[];
+extern Vtx gGameplayCommonVtx_0CBF0[];
+extern Vtx gGameplayCommonVtx_0CCD0[];
+extern Vtx gGameplayCommonVtx_0CDB0[];
+extern Gfx gGameplayCommonDL_0CE30[];
+extern Vtx gGameplayCommonVtx_0D060[];
+extern Vtx gGameplayCommonVtx_0D0E0[];
+extern Gfx gGameplayCommonDL_0D160[];
+extern Vtx gGameplayCommonVtx_0D250[];
+extern Vtx gGameplayCommonVtx_0D2A0[];
+extern Vtx gGameplayCommonVtx_0D3A0[];
+extern Gfx gGameplayCommonDL_0D420[];
+extern u16 gGameplayCommonTex_0D5D0[];
+extern u16 gGameplayCommonTex_0D7D0[];
+extern u16 gGameplayCommonTex_0DDD0[];
+extern u16 gGameplayCommonTex_0E3D0[];
+extern u16 gGameplayCommonTex_0E9D0[];
+extern u16 gGameplayCommonTex_0EFD0[];
+extern ModelKeyFrame gMapObjectAnim0Part00Keys[];
+extern ModelKeyFrame gMapObjectAnim0Part01Keys[];
+extern ModelKeyFrame gMapObjectAnim0Part02Keys[];
+extern ModelPart gMapObjectAnim0Parts[];
+extern ModelKeyFrame gMapObjectAnim1Part00Keys[];
+extern ModelKeyFrame gMapObjectAnim1Part01Keys[];
+extern ModelKeyFrame gMapObjectAnim1Part02Keys[];
+extern ModelKeyFrame gMapObjectAnim1Part03Keys[];
+extern ModelPart gMapObjectAnim1Parts[];
+extern ModelKeyFrame gMapObjectAnim2Part00Keys[];
+extern ModelKeyFrame gMapObjectAnim2Part01Keys[];
+extern ModelKeyFrame gMapObjectAnim2Part02Keys[];
+extern ModelKeyFrame gMapObjectAnim2Part03Keys[];
+extern ModelPart gMapObjectAnim2Parts[];
+extern ModelKeyFrame gMapObjectAnim3Part00Keys[];
+extern ModelKeyFrame gMapObjectAnim3Part01Keys[];
+extern ModelKeyFrame gMapObjectAnim3Part02Keys[];
+extern ModelPart gMapObjectAnim3Parts[];
+extern Gfx* gMapObjectDLists[];
+extern AnimEntry gMapObjectAnims[];
+
+/* segment1_gfx (segment 1, linked by segment, typed): the skies' lists and the vertex runs they draw; main's lists, the viewport and the shadows' texture in its first 0x400 bytes */
+extern u8 gSegment1Viewport[];      /* the frame's viewport (a Vp): D_1000010 sets it */
+extern u8 gSegment1Tex_00130[];     /* the shadows' texture, I8 16 x 16 (D_1000270) */
+extern RawWord gSegment1Raw_002F8[];  /* 144 bytes no list or name reaches */
+extern Vtx gSegment1Vtx_00400[];
+extern Vtx gSegment1Vtx_00440[];
+extern Vtx gSegment1Vtx_00480[];
+extern Vtx gSegment1Vtx_004C0[];
+extern Vtx gSegment1Vtx_00500[];
+extern Vtx gSegment1Vtx_00540[];
+extern Vtx gSegment1Vtx_00580[];
+extern Vtx gSegment1Vtx_005C0[];
+extern Vtx gSegment1Vtx_00600[];
+extern Vtx gSegment1Vtx_00640[];
+extern Vtx gSegment1Vtx_00680[];
+extern Vtx gSegment1Vtx_006C0[];
+extern Vtx gSegment1Vtx_00700[];
+extern Vtx gSegment1Vtx_00740[];
+extern Vtx gSegment1Vtx_00780[];
+extern Vtx gSegment1Vtx_007C0[];
+extern Vtx gSegment1Vtx_00800[];
+extern Vtx gSegment1Vtx_00840[];
+extern Vtx gSegment1Vtx_00880[];
+extern Vtx gSegment1Vtx_008C0[];
+extern Vtx gSegment1Vtx_00900[];
+extern Vtx gSegment1Vtx_00940[];
+extern Vtx gSegment1Vtx_00980[];
+extern Vtx gSegment1Vtx_009C0[];
+extern Vtx gSegment1Vtx_00A00[];
+extern Vtx gSegment1Vtx_00A40[];
+extern Vtx gSegment1Vtx_00A80[];
+extern Vtx gSegment1Vtx_00AC0[];
+extern Vtx gSegment1Vtx_00B00[];
+extern Vtx gSegment1Vtx_00B40[];
+extern Vtx gSegment1Vtx_00B80[];
+extern Vtx gSegment1Vtx_00BC0[];
+extern Vtx gSegment1Vtx_00C00[];
+extern Vtx gSegment1Vtx_00C40[];
+extern Vtx gSegment1Vtx_00C80[];
+extern Vtx gSegment1Vtx_00CC0[];
+extern Vtx gSegment1Vtx_00D00[];
+extern Vtx gSegment1Vtx_00D40[];
+extern Vtx gSegment1Vtx_00D80[];
+extern Vtx gSegment1Vtx_00DC0[];
+extern Vtx gSegment1Vtx_00E00[];
+extern Vtx gSegment1Vtx_00E40[];
+extern Vtx gSegment1Vtx_00E80[];
+extern Vtx gSegment1Vtx_00EC0[];
+extern Vtx gSegment1Vtx_00F00[];
+extern Vtx gSegment1Vtx_00F40[];
+extern Vtx gSegment1Vtx_00F80[];
+extern Vtx gSegment1Vtx_00FC0[];
+extern Vtx gSegment1Vtx_01000[];
+extern Vtx gSegment1Vtx_01100[];
+extern Gfx gSegment1DL_01300[];
+extern Vtx gSegment1Vtx_01910[];
+extern Vtx gSegment1Vtx_01990[];
+extern Vtx gSegment1Vtx_01A10[];
+extern Vtx gSegment1Vtx_01A90[];
+extern Vtx gSegment1Vtx_01B10[];
+extern Vtx gSegment1Vtx_01B90[];
+extern Vtx gSegment1Vtx_01C10[];
+extern Vtx gSegment1Vtx_01C90[];
+extern Vtx gSegment1Vtx_01D10[];
+extern Vtx gSegment1Vtx_01D90[];
+extern Vtx gSegment1Vtx_01E10[];
+extern Vtx gSegment1Vtx_01E90[];
+extern Vtx gSegment1Vtx_01F10[];
+extern Vtx gSegment1Vtx_01F90[];
+extern Vtx gSegment1Vtx_02010[];
+extern Vtx gSegment1Vtx_02090[];
+extern Vtx gSegment1Vtx_02110[];
+extern Vtx gSegment1Vtx_02310[];
+extern Gfx gSegment1DL_02410[];
+extern Vtx gSegment1Vtx_02830[];
+extern Vtx gSegment1Vtx_028B0[];
+extern Vtx gSegment1Vtx_02930[];
+extern Vtx gSegment1Vtx_029B0[];
+extern Vtx gSegment1Vtx_02A30[];
+extern Vtx gSegment1Vtx_02AB0[];
+extern Vtx gSegment1Vtx_02B30[];
+extern Vtx gSegment1Vtx_02BB0[];
+extern Vtx gSegment1Vtx_02C30[];
+extern Vtx gSegment1Vtx_02CB0[];
+extern Vtx gSegment1Vtx_02D30[];
+extern Vtx gSegment1Vtx_02DB0[];
+extern Vtx gSegment1Vtx_02E30[];
+extern Vtx gSegment1Vtx_02F30[];
+extern Vtx gSegment1Vtx_02FB0[];
+extern Vtx gSegment1Vtx_03030[];
+extern Vtx gSegment1Vtx_030B0[];
+extern Vtx gSegment1Vtx_03130[];
+extern Vtx gSegment1Vtx_031B0[];
+extern Vtx gSegment1Vtx_03230[];
+extern Vtx gSegment1Vtx_03330[];
+extern Vtx gSegment1Vtx_033B0[];
+extern Vtx gSegment1Vtx_03430[];
+extern Vtx gSegment1Vtx_034B0[];
+extern Vtx gSegment1Vtx_03530[];
+extern Vtx gSegment1Vtx_035B0[];
+extern Gfx gSegment1DL_03630[];
+extern u8 gSkyTexture_00800[];
+extern u8 gSkyTexture_01000[];
+extern u8 gSkyTexture_01800[];
+extern u8 gSkyTexture_02000[];
+extern u8 gSkyTexture_02800[];
+extern u8 gSkyTexture_03000[];
+extern u8 gSkyTexture_03800[];
+
 #endif

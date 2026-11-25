@@ -13,15 +13,17 @@ not move with the file's.
 ./configure runs this after the split and the kept changes (tools/asset_patches.py). In every typed segment's
 generated C (assets/<segment>/*.inc.c, comments and strings left out), each identifier must be one of:
   - a name undefined_syms.jp.txt (the linker script's list) defines from this segment's own objects; from a block the
-    link locks in place (both its RAM address and its size asserted, as interiors_common's and region_0's); from a
-    symbol of no segment; or as a fixed address outside this segment's RAM. A name it defines from another segment's
+    link locks in place (both its RAM address and its size asserted; the maps' shared blocks no longer are, built from
+    typed sources since: their records are the blocks' own symbols, admitted by the scope rule below); from a symbol
+    of no segment; or as a fixed address outside this segment's RAM. A name it defines from another segment's
     objects (a texture of another boss file) belongs to that segment's layout, and a fixed address inside this
     segment's RAM is no record of it (the NPC areas' names lie in the monster sets' RAM): both are refused, but for
     a reference the definitions make on purpose: a record of another typed segment that symbol_addrs.txt scopes to
     this segment as well (`segment:<this> defined:True`: an NPC area's lists take the held objects' textures and
     lists), which follows that segment's record, as it should;
   - otherwise, a name symbol_addrs.txt scopes to this segment (`segment:<name>` in its comment; a name may be scoped
-    to several);
+    to several). A map's file names a shared block's record so: the record is scoped to the map as well, and the
+    map generator scopes to a map only the block records its own records name, which lie in blocks the map loads;
   - otherwise, not a symbol, or a symbol of no segment whose address is outside this segment's RAM (its vram and
     length from eltail.jp.yaml).
 Anything else stops ./configure, naming the file, the name and what it is.

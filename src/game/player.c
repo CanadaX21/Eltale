@@ -128,12 +128,12 @@ void SpawnBrian(void) {
     brian->xspeed = 0.0f;
     brian->yspeed = 0.0f;
     brian->zspeed = 0.0f;
-    PollWorldCollision(brian->pos.x, brian->pos.y, brian->pos.z, 0xA00, &gBrianFloorPoll);
+    PollWorldCollision(brian->pos.x, brian->pos.y, brian->pos.z, POLL_MASK_OBJECTS, &gBrianFloorPoll);
     brian->pos.y = gBrianFloorPoll.y;
-    brian->shadowXRot = gBrianFloorPoll.sn_x;
-    brian->shadowYRot = gBrianFloorPoll.sn_y;
-    brian->shadowZRot = gBrianFloorPoll.sn_z;
-    if (gBrianFloorPoll.flags & 0x8000) {
+    brian->floorNormalX = gBrianFloorPoll.sn_x;
+    brian->floorNormalY = gBrianFloorPoll.sn_y;
+    brian->floorNormalZ = gBrianFloorPoll.sn_z;
+    if (gBrianFloorPoll.flags & POLL_NO_FLOOR) {
         brian->floorFlags = 0;
     } else {
         brian->floorFlags = gBrianFloorPoll.flags;
@@ -430,11 +430,11 @@ void DrawBrian(Mtx* mtx) {
     DrawModel(flags, brian, &anims[brian->animID], mtx);
     AdvanceAnimation(brian->animFramerate, brian, &anims[brian->animID]);
     LoadBrianAnimation(brian);
-    PollWorldCollision(gPartPositions[0].x, brian->pos.y, gPartPositions[0].z, 0xA00, &gBrianFloorPoll);
+    PollWorldCollision(gPartPositions[0].x, brian->pos.y, gPartPositions[0].z, POLL_MASK_OBJECTS, &gBrianFloorPoll);
     gBrianFloorPos.x = gPartPositions[0].x;
     gBrianFloorPos.y = gBrianFloorPoll.y;
     gBrianFloorPos.z = gPartPositions[0].z;
-    AddShadow(gBrianFloorPos.x, gBrianFloorPos.y, gBrianFloorPos.z, brian->shadowXRot, brian->shadowYRot, brian->shadowZRot,
+    AddShadow(gBrianFloorPos.x, gBrianFloorPos.y, gBrianFloorPos.z, brian->floorNormalX, brian->floorNormalY, brian->floorNormalZ,
                   brian->collisionScale * brian->scale);
 }
 
@@ -551,7 +551,7 @@ void BrianFieldMovement(ActorTransform* brian, PlayerState* state, AnimEntry* an
             BrianState_Stand(x, y, brian, state);
             break;
     }
-    BrianBattleMovement(0xA01, brian, state);
+    MoveBrian(POLL_MASK_MOVE, brian, state);
     if (state->state == BRIAN_STATE_RUN) {
         gRunFootstepTimer += brian->animFramerate;
         if (gRunFootstepTimer >= 151) {
@@ -582,8 +582,11 @@ void BrianState_Wait(ActorTransform* brian, PlayerState* state, AnimEntry* anims
         brian->stateFlags &= ~(ACTOR_BUSY | ACTOR_NO_MELEE_HIT);
     }
 }
+/* The skid (BRIAN_STATE_SLIDE): Walk let go above 1.0 already took x0.82 and x0.9, Run x0.9; each frame the step
+   (MoveBrian), then x0.68; after 8 frames Brian stands. No floor effect acts in it (ApplyFloorEffect runs in the
+   field states 0-2 only) */
 void BrianState_Slide(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
-    BrianBattleMovement(0xA01, brian, state);
+    MoveBrian(POLL_MASK_MOVE, brian, state);
     brian->xspeed *= 0.68;
     brian->zspeed *= 0.68;
     state->timer--;
@@ -635,7 +638,7 @@ void BrianState_Defeated(ActorTransform* brian, PlayerState* state, AnimEntry* a
     ApplyBrianMovement(brian, anims, &gBrianMovement);
     brian->xspeed = gBrianMovement.x;
     brian->zspeed = gBrianMovement.y;
-    BrianBattleMovement(0xA01, brian, state);
+    MoveBrian(POLL_MASK_MOVE, brian, state);
     state->timer--;
     if (state->timer == state->subTimer) {
         gCamera.ideal_planar_distance = 250.0f;
@@ -673,7 +676,7 @@ void BrianState_TalkEnd(ActorTransform* brian, PlayerState* state, AnimEntry* an
 }
 void BrianState_WalkIn(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
     BrianState_Walk(state->stepX, state->stepZ, brian, state);
-    BrianBattleMovement(0xA01, brian, state);
+    MoveBrian(POLL_MASK_MOVE, brian, state);
     state->timer--;
     if (!state->timer) {
         state->state = BRIAN_STATE_STAND;
@@ -812,7 +815,7 @@ void BrianState_ThroughDoor(ActorTransform* brian, PlayerState* state, AnimEntry
     ApplyBrianMovement(brian, anims, &gBrianMovement);
     brian->xspeed = gBrianMovement.x;
     brian->zspeed = gBrianMovement.y;
-    BrianBattleMovement(0xA00, brian, state);
+    MoveBrian(POLL_MASK_OBJECTS, brian, state);
     state->timer--;
     if (!state->timer) {
         state->state = BRIAN_STATE_STAND;
@@ -825,7 +828,7 @@ void BrianState_PickUpItem(ActorTransform* brian, PlayerState* state, AnimEntry*
         ApplyBrianMovement(brian, anims, &gBrianMovement);
         brian->xspeed = gBrianMovement.x;
         brian->zspeed = gBrianMovement.y;
-        BrianBattleMovement(0xA00, brian, state);
+        MoveBrian(POLL_MASK_OBJECTS, brian, state);
         if (state->timer == 0x20) {
             BuildPickupMessage(state->itemId);
             OpenMessageWindow(1);
@@ -934,12 +937,13 @@ void BrianState_FaceAndMessage(ActorTransform* brian, PlayerState* state, AnimEn
         gTalkTarget = 0;
     }
 }
-/* Brian's state handlers by PlayerState.state, called (brian, state, anims) by UpdateBrian. Declared without a
-   prototype: two handlers (BrianState_Wait, BrianState_Slide) still have placeholder parameter types. */
-void (*gBrianStateHandlers[])() = {
+/* Brian's state handlers by PlayerState.state, called (brian, state, anims) by UpdateBrian. States 0-2 share
+   BrianFieldMovement, which runs Stand, Walk or Run itself; the three that take the MonsterBattleData are cast. */
+BrianStateHandler gBrianStateHandlers[] = {
     BrianFieldMovement, BrianFieldMovement, BrianFieldMovement, BrianState_Wait, BrianState_Slide, BrianState_KnockedDown,
     BrianState_Defeated, BrianState_TalkEnd, BrianState_WalkIn, BrianState_EnterDoor, BrianState_ThroughDoor, BrianState_PickUpItem,
-    BrianState_UseItem, BrianState_StaffSwing, BrianState_Cast, BrianState_Victory, BrianState_StaffSwing, BrianState_FaceAndMessage,
+    (BrianStateHandler) BrianState_UseItem, (BrianStateHandler) BrianState_StaffSwing, (BrianStateHandler) BrianState_Cast,
+    BrianState_Victory, (BrianStateHandler) BrianState_StaffSwing, BrianState_FaceAndMessage,
 };
 void BrianState_Stand(f32 analog_x, f32 analog_y, ActorTransform* brian, PlayerState* state) {
     f32 desired_speed;
@@ -1140,7 +1144,7 @@ void ApplyBrianMovement(ActorTransform* brian, AnimEntry* anims, Coordinates2D* 
 }
 void func_80006A50(void) {
 }
-void BrianBattleMovement(u16 mask, ActorTransform* brian, PlayerState* state) {
+void MoveBrian(u16 mask, ActorTransform* brian, PlayerState* state) {
     f32 dx;
     f32 dz;
     f32 dist;
@@ -1183,9 +1187,9 @@ void BrianBattleMovement(u16 mask, ActorTransform* brian, PlayerState* state) {
     brian->pos.x = gBrianFloorPoll.x;
     brian->pos.y = gBrianFloorPoll.y;
     brian->pos.z = gBrianFloorPoll.z;
-    brian->shadowXRot = gBrianFloorPoll.sn_x;
-    brian->shadowYRot = gBrianFloorPoll.sn_y;
-    brian->shadowZRot = gBrianFloorPoll.sn_z;
+    brian->floorNormalX = gBrianFloorPoll.sn_x;
+    brian->floorNormalY = gBrianFloorPoll.sn_y;
+    brian->floorNormalZ = gBrianFloorPoll.sn_z;
     brian->floorFlags = gBrianFloorPoll.flags;
 }
 s32 FindTalkTarget(PlayerState* state, ActorTransform* brian) {
@@ -1309,20 +1313,20 @@ void ApplyFloorEffect(PlayerState* state, ActorTransform* brian) {
     f32 dz;
     u16 floor;
 
-    floor = (brian->floorFlags >> 6) & 7;
+    floor = FACE_FLOOR_KIND(brian->floorFlags);
     switch (floor) {
-        case 0:
+        case FLOOR_KIND_NONE:
             break;
-        case 1:
+        case FLOOR_KIND_DAMAGE:
             if (state->floorTimer == 0) {
                 DamageBrian(1, 4, (MonsterBattleData*)brian);   /* Brian's whole actor: the floor hits him as his own attacker */
             }
             state->floorTimer--;
             break;
-        case 2:
-            dx = brian->shadowXRot * (1.0f + 1.0f);
+        case FLOOR_KIND_DOWNHILL:
+            dx = brian->floorNormalX * (1.0f + 1.0f);
             brian->pos.x += dx;
-            dz = brian->shadowZRot * (1.0f + 1.0f);
+            dz = brian->floorNormalZ * (1.0f + 1.0f);
             brian->pos.z += dz;
             brian->xspeed += dx;
             brian->zspeed += dz;
@@ -1352,7 +1356,9 @@ void StartBrianDeparture(void) {
         return;
     }
     switch (kind) {
-        case 1:                         /* walks 40 units on, facing the door's angle (gPendingWarp.yaw) */
+        case 1:                         /* walks on, facing the door's angle (gPendingWarp.yaw): Walk with a stick
+                                           of length 40 that way (a target of 1.0) until the room changes, 19
+                                           frames on (gModeCountdown): about 19 units */
             state->state = BRIAN_STATE_WALK_IN;
             state->timer = 30;
             state->animCue = 0;
@@ -1370,7 +1376,9 @@ void StartBrianDeparture(void) {
             gModeCountdown = 0x13;
             break;
         case 2:
-        case 3:                         /* walks out of the door (BrianWalkThroughDoor) */
+        case 3:                         /* through the door model (BrianWalkThroughDoor): kind 2 walks through it,
+                                           kind 3 stands while it moves; the room changes 50 frames on, before
+                                           either state's timer runs out */
             BrianWalkThroughDoor(state, &brian->transform);
             if (gPendingWarp.doorFlags & 1) {  /* both arms store 50 (the bytes have the test) */
                 gModeCountdown = 50;
@@ -1393,7 +1401,8 @@ void StartBrianDeparture(void) {
 }
 void BrianWalkThroughDoor(PlayerState* state, ActorTransform* brian) {
     /* Brian walks out of a door: StartDoorAnimation starts the door's animation; door kind 3 (bits 8-11 of the door's
-       flags) = BRIAN_STATE_WAIT for 75 frames, BRIAN_ANIM_DOOR_KIND3, sound 0x1E; otherwise BRIAN_STATE_ENTER_DOOR
+       flags) = BRIAN_STATE_WAIT with a 75-frame timer (the room changes first, 50 frames on: StartBrianDeparture's
+       gModeCountdown), BRIAN_ANIM_DOOR_KIND3, sound 0x1E; otherwise BRIAN_STATE_ENTER_DOOR
        for 8 frames, sliding to the door's
        offset point (gBrianMovement holds three floats here: x / z offset and a yaw offset in degrees) rotated by the
        door's angle, with the per-frame step in stepX / stepZ and the yaw to end on in savedYRot */

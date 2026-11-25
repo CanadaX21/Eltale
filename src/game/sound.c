@@ -888,14 +888,14 @@ Gfx gDustGfx2[10] = {   /* its display list */
     gsSPEndDisplayList(),
 };
 SkyRecord gSkyRecords[8] = {   /* the skies: the ROM block LoadMap reads (0x800 palettes, then 0x4000 texture), the display list in segment 1 that DrawSky runs */
-    { sky_0_ROM_START, (Gfx*)0x01001300 },
-    { sky_1_ROM_START, (Gfx*)0x01001300 },
-    { sky_2_ROM_START, (Gfx*)0x01002410 },
-    { sky_3_ROM_START, (Gfx*)0x01003630 },
-    { sky_4_ROM_START, (Gfx*)0x01003630 },
-    { sky_5_ROM_START, (Gfx*)0x01003630 },
-    { sky_6_ROM_START, (Gfx*)0x01003630 },
-    { sky_7_ROM_START, (Gfx*)0x01003630 },
+    { sky_0_ROM_START, gSegment1DL_01300 },
+    { sky_1_ROM_START, gSegment1DL_01300 },
+    { sky_2_ROM_START, gSegment1DL_02410 },
+    { sky_3_ROM_START, gSegment1DL_03630 },
+    { sky_4_ROM_START, gSegment1DL_03630 },
+    { sky_5_ROM_START, gSegment1DL_03630 },
+    { sky_6_ROM_START, gSegment1DL_03630 },
+    { sky_7_ROM_START, gSegment1DL_03630 },
 };
 u8 gPropAlpha[36] = {   /* per map: the props' alpha (DrawMapProps) */
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,

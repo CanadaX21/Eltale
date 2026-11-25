@@ -21,12 +21,13 @@ family's own page has its format and its limits.
 | main's interface data | (`assets/` itself) | the message window's, the menu sheet's, the background's and the gauges' images and palettes (`ui_*.png`); the save pages' texts and tables as one C unit (`save_menu.textrecords.inc.c`) with its texts as source text (`save_menu.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
 | the cutscene bank's interface part | (`assets/` itself) | the HUD's images and palettes (`hud_*.png`); the item records, names and descriptions as one C unit (`items.textrecords.inc.c`) with its texts as source text (`items.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
 | the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
+| the Map page | `map_image_<n>/`, `map_card_jp_<n>/` | the six region maps and the four word cards: each a palette (`pal.tlut.rgba16.png`) and its CI8 image (`image.ci8.png`) | [INTERFACE.md](INTERFACE.md) |
 | the sound banks and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C; `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf`; the samples (.tbl) stay the ROM's bytes | [AUDIO.md](AUDIO.md) |
 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
 `monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in
 `undefined_syms.jp.txt`. The names are structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`,
-`gMonSet0BaseData`). A few families stay binary pieces of the ROM, among them the maps' shared blocks (locked, below),
+`gMonSet0BaseData`). A few families stay binary pieces of the ROM, among them
 the audio banks, the cutscene bank's HUD records and lists and its boss data, and the ending's data: [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not
 in C.
 
@@ -114,9 +115,17 @@ data.
 
 - **Room.** A changed file must still fit the RAM it is loaded into, and the linker refuses a build where it does not:
   a boss file must end at or before the depth buffer (`gDepthBuffer`), a monster set at or below `gShannonActorData`
-  (0x802A0000), a map before the ending's data (`gEventBlob`), the spell bank at or below 0x80100000, and main's own
+  (0x802A0000), a map before the ending's data (`gEventBlob`), a Map page file at or above `gEventBlob` and ending at or below
+  field_shared's RAM (`D_801E0000`), the spell bank at or below 0x80100000, and main's own
   RAM before the spell bank. The maps' shared blocks (`gameplay_common`, `interiors_common`, `field_shared`, the six
-  region blocks) are locked: the maps hold addresses inside them, so their size and place cannot change. Each family's
+  region blocks) are built from typed sources: a region block must end below 0x80200000 and field_shared below the
+  region block; gameplay_common and interiors_common move the maps linked at their end, each of which must still end
+  before `gEventBlob` ([MAPS.md](MAPS.md)). A sky's textures must fit LoadMap's fixed 0x4000-byte read and its four
+  palettes the 0x800-byte one; the lists in segment 1 that draw the skies load the texture buffer at fixed offsets and
+  are shared (skies 0-1, skies 3-7), so a sky's last texture can change size with its list's load, an earlier one
+  only with every load after it, and a shape change in a shared list changes every sky that uses it. The link asserts that a sky is no longer than
+  the two reads (0x4800 bytes); LoadMap reads the full 0x4000 even after a shorter sky, so it loads the next file's
+  first bytes as well (the next sky's, or after sky 7 the Controller Pak manager's), which no list draws. Each family's
   page gives its own bounds.
 - **ROM size.** A grown file moves everything after it, and the ROM grows past 16 MiB (by the net change; the fill at
   the end is not trimmed). Emulators (ares, Project64) run it; real hardware and flash cartridges have not been tried.

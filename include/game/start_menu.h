@@ -69,6 +69,27 @@ typedef struct {
     u8* romStart;
     u8* romEnd;
 } MapPageImage;                         /* a Map page image or card: where it loads, its ROM block */
+
+/* The Map page's region images (assets/map_image_0 to 5): each a 256-colour palette, then MAP_PAGE_IMAGE_WIDTH x
+ * MAP_PAGE_IMAGE_HEIGHT pixels, CI8. DrawMapPage draws one in MAP_PAGE_STRIPS loads of MAP_PAGE_STRIP_ROWS rows (a load
+ * must fit the 2 KB of TMEM beside the palette, each row padded to 8 bytes), the last load the rows left. The six
+ * share these sizes, which DrawMapPage's loads hold as immediates: an image of another size needs every image, these
+ * and the page's frame changed together. A word card's size is data (gMapCardSizes). */
+#define MAP_PAGE_IMAGE_WIDTH 244
+#define MAP_PAGE_IMAGE_HEIGHT 185
+#define MAP_PAGE_STRIP_ROWS 8
+#define MAP_PAGE_STRIPS ((MAP_PAGE_IMAGE_HEIGHT + MAP_PAGE_STRIP_ROWS - 1) / MAP_PAGE_STRIP_ROWS)   /* 24 */
+#define MAP_PAGE_LAST_STRIP_ROWS (MAP_PAGE_IMAGE_HEIGHT - (MAP_PAGE_STRIPS - 1) * MAP_PAGE_STRIP_ROWS)   /* 1 */
+/* strip n of a region image's pixels; an image's 24 strips, a row of gMapPageStrips (start_menu.c checks the count) */
+#define MAP_PAGE_STRIP(pixels, n) ((pixels) + MAP_PAGE_IMAGE_WIDTH * MAP_PAGE_STRIP_ROWS * (n))
+#define MAP_PAGE_IMAGE_STRIPS(pixels) {                                                                                \
+    MAP_PAGE_STRIP(pixels, 0), MAP_PAGE_STRIP(pixels, 1), MAP_PAGE_STRIP(pixels, 2), MAP_PAGE_STRIP(pixels, 3),        \
+    MAP_PAGE_STRIP(pixels, 4), MAP_PAGE_STRIP(pixels, 5), MAP_PAGE_STRIP(pixels, 6), MAP_PAGE_STRIP(pixels, 7),        \
+    MAP_PAGE_STRIP(pixels, 8), MAP_PAGE_STRIP(pixels, 9), MAP_PAGE_STRIP(pixels, 10), MAP_PAGE_STRIP(pixels, 11),      \
+    MAP_PAGE_STRIP(pixels, 12), MAP_PAGE_STRIP(pixels, 13), MAP_PAGE_STRIP(pixels, 14), MAP_PAGE_STRIP(pixels, 15),    \
+    MAP_PAGE_STRIP(pixels, 16), MAP_PAGE_STRIP(pixels, 17), MAP_PAGE_STRIP(pixels, 18), MAP_PAGE_STRIP(pixels, 19),    \
+    MAP_PAGE_STRIP(pixels, 20), MAP_PAGE_STRIP(pixels, 21), MAP_PAGE_STRIP(pixels, 22), MAP_PAGE_STRIP(pixels, 23),    \
+}
 typedef struct {
     u8 c[5];
 } DigitText;                          /* a one-glyph text: the glyph code at c[3] */
@@ -102,12 +123,12 @@ extern f32 gMapCursorY;
 extern s8 gMapLocationTable[298][2];
 extern s16 gMapPageMarkers[6][9][2];
 extern u16* gMapPagePalettes[6];
-extern u8* gMapPageStrips[6][24];
+extern u8* gMapPageStrips[6][MAP_PAGE_STRIPS];
 extern s16 gMapPageScale[2][6];
 extern s16 gMapPageOrigin[2][6];
 extern MapPageImage gMapPageImages[10];   /* the six region maps, then the four cards */
 extern u16* gMapCardPalettes[4];   /* the cards' palettes, as loaded */
-extern u8* gMapCardImages[4][2];   /* their pixels, as loaded */
+extern u8* gMapCardImages[4][2];   /* their halves' pixels, as loaded */
 extern u8 gMapCardSizes[4][3];   /* their width, then the rows of each half */
 extern s16 gMapCardPositions[4][2];   /* their x, y */
 extern SliderKinds gSliderKinds;
@@ -120,5 +141,28 @@ extern MenuBgRows gStripTexHeights;   /* the strips' texture heights */
 extern MenuBgRows gStripHeights;   /* the strips' heights on screen */
 extern MenuBgTextures gMenuBgTextures;
 extern DigitText gZeroDigitText;
+
+/* The Map page's files (assets/map_image_N, assets/map_card_jp_N), each linked where DrawMapPage loads it
+ * (gMapPageImages): its palette, then its pixels (undefined_syms.jp.txt names splat's labels). */
+extern u16 gMapPageImage0Palette[];
+extern u8 gMapPageImage0Pixels[];
+extern u16 gMapPageImage1Palette[];
+extern u8 gMapPageImage1Pixels[];
+extern u16 gMapPageImage2Palette[];
+extern u8 gMapPageImage2Pixels[];
+extern u16 gMapPageImage3Palette[];
+extern u8 gMapPageImage3Pixels[];
+extern u16 gMapPageImage4Palette[];
+extern u8 gMapPageImage4Pixels[];
+extern u16 gMapPageImage5Palette[];
+extern u8 gMapPageImage5Pixels[];
+extern u16 gMapPageCard6Palette[];
+extern u8 gMapPageCard6Pixels[];
+extern u16 gMapPageCard7Palette[];
+extern u8 gMapPageCard7Pixels[];
+extern u16 gMapPageCard8Palette[];
+extern u8 gMapPageCard8Pixels[];
+extern u16 gMapPageCard9Palette[];
+extern u8 gMapPageCard9Pixels[];
 
 #endif

@@ -3,6 +3,21 @@ import os
 import shlex
 import sys
 
+# The assembly asm-processor compiles into C units (asm/nonmatchings/, INCLUDE_ASM) keeps no end labels: the
+# pinned asm-processor assembles it with its own prelude, which has no endlabel macro, and gives those
+# functions their type and size itself. splat writes `endlabel` after every function (eltail.jp.yaml,
+# asm_end_label); here those lines are taken out again.
+for root, dirs, files in os.walk('asm/nonmatchings'):
+    for file in files:
+        if file.endswith('.s'):
+            path = os.path.join(root, file)
+            with open(path, encoding='utf-8') as f:
+                lines = f.readlines()
+            kept = [line for line in lines if not line.startswith('endlabel ')]
+            if len(kept) != len(lines):
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.writelines(kept)
+
 dir_path = 'src/'
 asm_path = 'asm/'
 assets_path = 'assets/'
@@ -222,7 +237,18 @@ with open('eltail.ld', encoding='utf-8') as _f:
 _ld, _n = _re.subn(r'(\n\s*\.brian_model )0x80206000( :)', r'\1brian_model_LINK\2', _ld)
 if _n != 1 and not _re.search(r'\n\s*\.brian_model brian_model_LINK :', _ld):   # not rewritten by an earlier run
     raise SystemExit('configure.py: the linker script does not place brian_model at 0x80206000 (its yaml vram)')
-if _n:
+# the base chain: the maps above gameplay_common and interiors_common are linked where those blocks end
+# (splat's follows_vram writes `.map_00 gameplay_common_VRAM_END :`). splat rounds a segment's ROM size to 16 bytes
+# and LoadMap reads it whole, but leaves its RAM end where its last piece ends: so a follower is linked at the end
+# rounded up to 16 as well, where the leader's read ends and the follower's own ROM starts. Every one of the 37 must
+# be (undefined_syms.jp.txt asserts each address too).
+_ld, _n2 = _re.subn(r'(\n\s*\.(?:map_\d\d|interiors_common) )(gameplay_common|interiors_common)_VRAM_END( :)',
+                    r'\1ALIGN(\2_VRAM_END, 16)\3', _ld)
+_chain = len(_re.findall(r'\n\s*\.(?:map_\d\d|interiors_common) ALIGN\((?:gameplay_common|interiors_common)_VRAM_END, 16\) :', _ld))
+if _chain != 37:
+    raise SystemExit('configure.py: %d of the 37 maps and interiors_common are linked where the block below them ends '
+                     '(the base chain: each needs follows_vram in eltail.jp.yaml)' % _chain)
+if _n or _n2:
     with open('eltail.ld', 'w', encoding='utf-8') as _f:
         _f.write(_ld)
 

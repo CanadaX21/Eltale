@@ -94,7 +94,7 @@ void SetupMapSpirits(void) {
             spirit->pickedUp = IsSpiritFound(spot->flag);
             spirit->x = spot->x;
             spirit->z = -spot->z;
-            PollWorldCollision(spirit->x, 0.0f, spirit->z, 0xA00, &gSpiritFloorPoll);
+            PollWorldCollision(spirit->x, 0.0f, spirit->z, POLL_MASK_OBJECTS, &gSpiritFloorPoll);
             spirit->y = gSpiritFloorPoll.y;
             spirit->randomOffset = 0.0f;
             i--;

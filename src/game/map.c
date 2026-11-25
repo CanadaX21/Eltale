@@ -16,7 +16,7 @@ BSS_ORDER_PAD(0)
 #include "game/player.h"
 #include "segment_symbols.h"
 #include "maps.h"
-BSS_ORDER_PAD(92)
+BSS_ORDER_PAD(207)
 /* the map loader (LoadMap; Quest func_8000BD10, names from vbhayden's scratch) */
 
 
@@ -73,7 +73,8 @@ ModelTransform* gFlameProps[256];       /* the flames (gFlameCount, DrawFlames) 
 ModelTransform* gScrollingProps[256];   /* the scrolling ones (gScrollingCount) */
 SpinningProp gSpinningProps1[8];
 SpinningProp gSpinningProps0[8];
-f32 gShadowSizes[256][3];               /* shadow sizes */
+f32 gPropFloorNormals[256][3];   /* the floor normal under each prop (model kind 0x10), one row per prop in model order: LoadMap stores its
+   poll's normal and sets the prop's ModelTransform.angle to the row; DrawMapProps draws the shadow along it */
 DoorAnimData gDoorAnims[4];
 u16 gLavaFrames;
 f32 gMusicSourceDistance;               /* the nearest music source's distance */
@@ -101,7 +102,7 @@ void LoadMap(void) {
     u8* end;
     u16* src;
     u16* dst;
-    f32 (*shadow)[3];
+    f32 (*propNormal)[3];
     u8** block;
     MapEntrance* entrance;
     ModelTransform* model;
@@ -179,7 +180,7 @@ void LoadMap(void) {
     gWallNavmeshCamera = gMapHeader->cameraNavmesh;
     gSubmapFlags = gSubmapHeader->flags;
     gLightRecordFlags = gSubmapLight->flags;
-    n = gSubmapLight->skyRecord;        /* the same local becomes the shadow counter below */
+    n = gSubmapLight->skyRecord;        /* the same local counts the props' rows of gPropFloorNormals below */
     if (gLoadedSkyRecord != n) {
         gLoadedSkyRecord = gSubmapLight->skyRecord;
         dma_write(gSkyRecords[gLoadedSkyRecord].rom, gSkyPalettes, 0x800);
@@ -195,20 +196,20 @@ void LoadMap(void) {
     count = gMapModelData->transform_count;
     model = gMapModels;
     gPropsNearCount = 0;
-    shadow = gShadowSizes;
+    propNormal = gPropFloorNormals;
     for (n = 0; count != 0; count--, model++) {
         if (model->flags & 0x8000) {
-            PollWorldCollision(model->x, model->y, model->z, 0xA00, &gMapModelPoll);
+            PollWorldCollision(model->x, model->y, model->z, POLL_MASK_OBJECTS, &gMapModelPoll);
             model->y = gMapModelPoll.y;
         }
         kind = model->flags & 0xFF;
         if (kind == 0x10) {
-            (*shadow)[0] = gMapModelPoll.sn_x;
-            (*shadow)[1] = gMapModelPoll.sn_y;
-            (*shadow)[2] = gMapModelPoll.sn_z;
+            (*propNormal)[0] = gMapModelPoll.sn_x;
+            (*propNormal)[1] = gMapModelPoll.sn_y;
+            (*propNormal)[2] = gMapModelPoll.sn_z;
             model->angle = n;
             n++;
-            shadow++;
+            propNormal++;
         } else if (kind == 0x83) {
             model->index = 0;
         } else if (kind == 0x84) {
@@ -441,7 +442,7 @@ void DrawMapBillboards(mkst* dyn) {
     static u16 sScroll = 0;          /* the scrolling props' texture offset, in rows */
     static u8* sTextures[5] = {      /* the scrolling props' textures by kind - 0x40 (RGBA16, 32 wide): two in
                                         gameplay_common, then in maps 32, 17 and 27 as loaded (only one map has each) */
-        (u8*)0x801093B0, (u8*)0x8010A3B0, (u8*)gMap32Tex_18, (u8*)gMap17Tex_06, (u8*)gMap27Tex_17,
+        (u8*)gGameplayCommonTex_093B0, (u8*)gGameplayCommonTex_0A3B0, (u8*)gMap32Tex_18, (u8*)gMap17Tex_06, (u8*)gMap27Tex_17,
     };
     static u16 sHeights[6] = { 0x40, 0x40, 0x20, 0x40, 0x20, 0 };   /* their heights */
     ModelTransform* t;
@@ -697,7 +698,7 @@ void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
     ModelTransform* prop;
     s32 drawn;
     MapPropGfx* gfx;
-    f32* size;
+    f32* floorNormal;
     MtxF mtx;
     f32 dx;
     f32 dz;
@@ -736,8 +737,8 @@ void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
                     gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                     gMatrixHead++;
                     gSPDisplayList(gDisplayListHead++, model);
-                    size = gShadowSizes[(s32)prop->angle];
-                    AddShadow(prop->x, prop->y, prop->z, size[0], size[1], size[2], 8.0f);
+                    floorNormal = gPropFloorNormals[(s32)prop->angle];
+                    AddShadow(prop->x, prop->y, prop->z, floorNormal[0], floorNormal[1], floorNormal[2], 8.0f);
                     gPropsDrawn++;
                 }
             }

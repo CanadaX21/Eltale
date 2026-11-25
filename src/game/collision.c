@@ -30,18 +30,18 @@ void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, Col
     result->x = sample_x;
     result->y = sample_y;
     result->z = sample_z;
-    result->flags = 0x8000;
+    result->flags = POLL_NO_FLOOR;
     result->sn_x = 0.0f;
     result->sn_y = 1.0f;
     result->sn_z = 0.0f;
 
-    if (flags & 1) {
+    if (flags & COLLISION_ACTOR_WALLS) {
         if ((gWallNavmeshActors != NULL) &&
             (PushOutOfWalls(sample_x, sample_z, &gWallNavmeshActors[gCurrentSubmap], result) != 0)) {
             sample_x = result->x;
             sample_z = result->z;
         }
-    } else if ((flags & 2) && (gWallNavmeshCamera != NULL) &&
+    } else if ((flags & COLLISION_CAMERA_WALLS) && (gWallNavmeshCamera != NULL) &&
                (PushOutOfWalls(sample_x, sample_z, &gWallNavmeshCamera[gCurrentSubmap], result) != 0)) {
         sample_x = result->x;
         sample_z = result->z;

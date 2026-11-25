@@ -11,7 +11,7 @@ s32 gShadowCount;
 void ResetShadows(void) {
     gShadowCount = 0;
 }
-void AddShadow(f32 x, f32 y, f32 z, f32 xrot, f32 yrot, f32 zrot, f32 size) {
+void AddShadow(f32 x, f32 y, f32 z, f32 normalX, f32 normalY, f32 normalZ, f32 size) {
     ShadowRec* shadow;
 
     if (gShadowCount < 0x40U) {        
@@ -19,9 +19,9 @@ void AddShadow(f32 x, f32 y, f32 z, f32 xrot, f32 yrot, f32 zrot, f32 size) {
         shadow->x = x;
         shadow->y = y;
         shadow->z = z;
-        shadow->xrot = xrot;
-        shadow->yrot = yrot;
-        shadow->zrot = zrot;
+        shadow->normalX = normalX;
+        shadow->normalY = normalY;
+        shadow->normalZ = normalZ;
         shadow->size = size;
     }
 }
@@ -37,7 +37,7 @@ void DrawShadows(mkst* dyn) {
         gSPFogPosition(gDisplayListHead++, gFogFar, gFogNear);
     }
     while (count != 0) {
-        MatrixFromDirection(&mtx, shadow->xrot, shadow->yrot, shadow->zrot);
+        MatrixFromDirection(&mtx, shadow->normalX, shadow->normalY, shadow->normalZ);
         mtx.mf[3][0] = shadow->x;
         mtx.mf[3][1] = shadow->y;
         mtx.mf[3][2] = shadow->z;

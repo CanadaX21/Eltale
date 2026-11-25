@@ -24,7 +24,6 @@ extern Light D_2008A50;   /* segment address 0x2008A50 */
 /* Fixed RAM addresses: buffers the game places by address (link names). */
 extern u8 gOverlaySlot[];   /* the overlay slot (link name: title_overlay_VRAM): the title, intro and epilogue overlays and the NPC areas' held objects load there */
 extern u8 D_80100000[];   /* 0x80100000 */
-extern AnimEntry gMapObjectAnims[];   /* their animations */
 extern u8 D_8010FE00[];   /* 0x8010FE00 */
 extern u8 gEventBlob[];   /* 0x801C0000 */
 extern u8 D_801E0000[];   /* 0x801E0000 */

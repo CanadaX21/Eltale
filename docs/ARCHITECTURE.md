@@ -10,6 +10,8 @@ A map of the source for a developer who has not worked on it before. It covers:
 - [BATTLE.md](BATTLE.md): battles;
 - [INTERFACE.md](INTERFACE.md): the interface: menus, items, the HUD and message windows;
 - [MAPS.md](MAPS.md): maps;
+- [MOVEMENT.md](MOVEMENT.md): movement and the world collision: the collision service, the maps' collision data
+  and Brian's step;
 - [NPCS.md](NPCS.md): NPCs and their talk;
 - [PLAYER.md](PLAYER.md): Brian's model and animations;
 - [SAVE.md](SAVE.md): saving;
@@ -42,7 +44,7 @@ The RAM a game uses, outside main's own image (code, data and `.bss` from 0x8000
 | 0x800C0000 | the spell bank, resident (`gEffectsBlock`) | the spell records' types: `include/structs.h`, `include/spell_bank.h` |
 | 0x80100000 | in play, `gameplay_common`, a block every map uses; at boot, the Controller Pak manager | [MAPS.md](MAPS.md), [SAVE.md](SAVE.md) |
 | 0x8010FE00 | an outdoor map; or `interiors_common`, with an interior map after it at 0x801539F0 | [MAPS.md](MAPS.md) |
-| 0x801C0000 | `gEventBlob`: the ending's data (two pieces, one for the ending's scenes, one for the staff credits) | [GAME_FLOW.md](GAME_FLOW.md) |
+| 0x801C0000 | `gEventBlob`: the ending's data (two pieces, one for the ending's scenes, one for the staff credits); while the Start menu is open, the Map page's file on show | [GAME_FLOW.md](GAME_FLOW.md), [INTERFACE.md](INTERFACE.md) |
 | 0x801E0000, 0x801F8000 | `field_shared` (maps 3, 5, 7, 12); a region block | [MAPS.md](MAPS.md) |
 | 0x80200000, 0x80206000 | Brian's animation playing; his model | [PLAYER.md](PLAYER.md) |
 | 0x8020C0D0 | the overlay slot: the NPCs' held objects in play; the title, splash and intro, and epilogue overlays | [NPCS.md](NPCS.md) |
@@ -133,6 +135,7 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 | NPCs and talk | `src/game/enemy.c` (first half), `src/game/message.c`, `src/game/text.c` | the NPC files, the maps' NPC lists, the dialogue bank | [NPCS.md](NPCS.md) |
 | Battles | `src/game/encounter.c`, `src/game/enemy.c` (second half), `src/game/spells.c`, `src/game/player.c`, `src/game/boss.c`, `src/game/hud.c`, `src/game/effects.c` | the monster sets, the boss files, the spell bank | [BATTLE.md](BATTLE.md) |
 | Items | `src/game/hud.c` | the item records, names and descriptions (the cutscene bank's item tail, typed: `assets/items.textrecords.inc.c`, `assets/items.strings.txt`); the check and use handler tables (`src/game/hud.c`'s .data); the icons (`assets/item_icons/`) | `ITEM_TYPE_` and `ITEM_USE_` (`include/quest_types.h`), [INTERFACE.md](INTERFACE.md), [BATTLE.md](BATTLE.md) |
+| Movement and the world collision | `src/game/collision.c` (the collision service, the doors), `src/game/player.c` (`BrianFieldMovement`, the field states, `MoveBrian`), `src/game/enemy.c` (`MoveActorWithCollision`, `MoveEnemy`) | the maps' collision faces and walls | [MOVEMENT.md](MOVEMENT.md) |
 | Maps and places | `src/game/map.c`, `src/game/collision.c`, `src/game/map_objects.c`, `src/game/spirits.c`, `src/game/signs.c`, `src/game/lighting.c`, `src/game/camera.c` | the 36 maps, the shared blocks, `gMapTable` (`src/game/sound.c`) | [MAPS.md](MAPS.md) |
 | Progress | `src/game/boss.c` (the bosses beaten), `src/game/map_objects.c` (objects opened), `src/game/spirits.c` (spirits found) | | [SAVE.md](SAVE.md) |
 | Saving | `src/game/save_menu.c`, `src/game/controller.c`, the Pak manager | | [SAVE.md](SAVE.md) |

@@ -18,7 +18,7 @@ In play the RAM around them is:
 
 | RAM | Holds | Bound |
 |---|---|---|
-| 0x801F8000 | the region block `LoadMap` loads | at most 0x7A70 B (region_1); the region blocks are locked by the link |
+| 0x801F8000 | the region block `LoadMap` loads | at most 0x7A70 B (region_1); each region block must end below 0x80200000 (a link assert) |
 | 0x80200000 | the animation playing (`BRIAN_ANIM_BUFFER`) | the largest file, animation 21, 0x4900 B |
 | 0x80206000 | his model | 0x60D0 B, ending exactly at the overlay slot |
 | 0x8020C0D0 | the overlay slot: the NPCs' held objects in play; the title, intro and epilogue overlays | |
@@ -69,7 +69,7 @@ stops the link with its name.
 
 ## Which state plays which animation
 
-`UpdateBrian` runs `gBrianStateHandlers[PlayerState.state]` each frame. Standing, his idle (`gBrianIdleAnim`) is
+`UpdateBrian` runs `gBrianStateHandlers[PlayerState.state]` each frame ([MOVEMENT.md](MOVEMENT.md) follows his field step: the speeds, the step and the floor). Standing, his idle (`gBrianIdleAnim`) is
 `BRIAN_ANIM_STAND`, `BRIAN_ANIM_BATTLE_STAND` in a battle, or `BRIAN_ANIM_STAND_LOW_HP` with HP under a third.
 
 | ID | Name | Frames | Parts | File | Played by |
@@ -100,7 +100,7 @@ stops the link with its name.
 | 23 | `BRIAN_ANIM_USE_START` | 18 | 23 | 6,720 B | `StartBrianUseItem` (state 12), `BrianStartCast` for a spell on himself; then 22 |
 | 24 | `BRIAN_ANIM_USE_END` | 24 | 23 | 6,720 B | `BrianState_Cast`, `BrianState_UseItem` at their end (state 3) |
 | 25 | `BRIAN_ANIM_STAND_LOW_HP` | 24 | 23 | 5,104 B | the idle with HP under a third |
-| 26 | `BRIAN_ANIM_DOOR_KIND3` | 53 | 23 | 11,456 B | `BrianWalkThroughDoor`, door kind 3 (state 3 for 75 frames; then walking at rate 10) |
+| 26 | `BRIAN_ANIM_DOOR_KIND3` | 53 | 23 | 11,456 B | `BrianWalkThroughDoor`, door kind 3 (state 3 with a 75-frame timer; the room changes 50 frames on, before the animation's 53 frames end, so the walk chained after it at rate 10 never shows) |
 | 27 | `BRIAN_ANIM_NO_TARGET` | 40 | 23 | 7,088 B | `UpdateBrian`: A with nothing to act on; a sign with `SIGN_NO_POSE` |
 | 28 | `BRIAN_ANIM_PICK_UP` | 41 | 23 | 7,088 B | `StartBrianPickUp`: taking an item from a map object (state 11; root motion); then 29 |
 | 29 | `BRIAN_ANIM_PICK_UP_END` | 50 | 23 | 7,808 B | after 28 |

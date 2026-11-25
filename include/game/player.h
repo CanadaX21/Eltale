@@ -31,7 +31,7 @@ void BrianState_Walk(f32 x, f32 y, ActorTransform* brian, PlayerState* state);  
 void BrianState_Run(f32 x, f32 y, ActorTransform* brian, PlayerState* state);   /* run */
 void ApplyBrianMovement(ActorTransform* brian, AnimEntry* anims, Coordinates2D* offset);
 void func_80006A50(void);
-void BrianBattleMovement(u16 mask, ActorTransform* brian, PlayerState* state);   /* battle circle + collision step */
+void MoveBrian(u16 mask, ActorTransform* brian, PlayerState* state);   /* battle circle + collision step */
 s32 FindTalkTarget(PlayerState* state, ActorTransform* brian);
 void PushBrianOutOfEnemies(f32* dx, f32* dz, ActorTransform* brian);   /* push out of the enemies */
 void ApplyFloorEffect(PlayerState* state, ActorTransform* brian);
@@ -88,11 +88,15 @@ void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian);
 #define BRIAN_STATE_WALK          1
 #define BRIAN_STATE_RUN           2
 #define BRIAN_STATE_WAIT          3   /* BrianState_Wait: an action's animation, then BRIAN_STATE_STAND */
-#define BRIAN_STATE_SLIDE         4   /* BrianState_Slide: stopping from speed */
+#define BRIAN_STATE_SLIDE         4   /* BrianState_Slide: the skid when the stick is let go: from Walk above 1.0
+                                         (x0.82 and x0.9 at once), from Run at any speed (x0.9); then x0.68 a frame
+                                         for 8 frames */
 #define BRIAN_STATE_HIT           5   /* BrianState_KnockedDown: hit (DamageBrian); at 0 HP, BRIAN_STATE_DEFEATED */
 #define BRIAN_STATE_DEFEATED      6   /* BrianState_Defeated */
 #define BRIAN_STATE_TALK          7   /* BrianState_TalkEnd */
-#define BRIAN_STATE_WALK_IN       8   /* BrianState_WalkIn */
+#define BRIAN_STATE_WALK_IN       8   /* BrianState_WalkIn: Walk with the stick held at (stepX, stepZ) for timer
+                                         frames: a door's walk out (length 40, a target of 1.0; its timer is 30, but
+                                         the room changes after 19) and walk in (length 20, 0.5, 15 frames) */
 #define BRIAN_STATE_ENTER_DOOR    9   /* BrianState_EnterDoor */
 #define BRIAN_STATE_THROUGH_DOOR  10  /* BrianState_ThroughDoor */
 #define BRIAN_STATE_PICK_UP       11  /* BrianState_PickUpItem */
@@ -153,8 +157,12 @@ extern s32 D_8007AB58;   /* unreferenced */
 extern s32 D_8007AB5C;   /* unreferenced */
 extern s32 gActorLightAnim;   /* the brightened light animator for Brian, NPCs, enemies, effects */
 
+/* A handler of gBrianStateHandlers: UpdateBrian calls it with Brian's transform, his state block and his animation
+   table. StaffSwing, Cast and UseItem take the MonsterBattleData that begins with the transform. */
+typedef void (*BrianStateHandler)(ActorTransform* brian, PlayerState* state, AnimEntry* anims);
+
 /* The data src/game/player.c defines. */
-extern void (*gBrianStateHandlers[])();   /* Brian's state handlers (defined below) */
+extern BrianStateHandler gBrianStateHandlers[];   /* Brian's state handlers, by PlayerState.state */
 extern s32 gStaffSpiritScale[];
 
 /* Link names inside the blocks above (undefined_syms.jp.txt): one place in a block, named for the code that

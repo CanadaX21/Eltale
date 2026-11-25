@@ -7,7 +7,7 @@ This is where the game's own code meets the N64's system software: which service
 ## Summary
 
 - Game code scanned: 602 functions in 41 objects (main's C units, the C units of the title and intro overlays and of the Controller Pak module, and the code blocks kept as assembly).
-- The library linked into main: 329 functions (verified 284, probable 24, unresolved 21).
+- The library linked into main: 329 functions (verified 284, probable 25, unresolved 20).
 - The game calls 90 of them directly, at 375 call sites, in 15 services: intro overlay (C units) 3, main (C) 344, Controller Pak module (C unit) 28.
 - Every call site was found twice: from the build's relocations and by scanning the ROM's own instruction words; the two agree (check 2 below).
 
@@ -29,7 +29,7 @@ This is where the game's own code meets the N64's system software: which service
 | audio output (AI) | osAiGetLength, osAiSetFrequency, osAiSetNextBuffer | 3 | AudioThread, InitAudio | the audio interface's DMA buffers and sample rate; replaced by the host's audio output |
 | audio library | alAudioFrame, alBnkfNew, alCSPGetState, alCSPGetVol, alCSPNew, alCSPPlay, alCSPSetBank, alCSPSetChlFXMix, alCSPSetSeq, alCSPSetVol, alCSPStop, alCSeqNew, alHeapDBAlloc, alHeapInit, alInit, alLink, alSeqFileNew, alSndpAllocate, alSndpGetState, alSndpNew, alSndpPlay, alSndpSetFXMix, alSndpSetPan, alSndpSetPitch, alSndpSetSound, alSndpSetVol, alSndpStop, alUnlink | 71 | ApplyMusicVolume, AudioThread, GetMusicSlotState, GetSoundState, InitAudio, InitMusicPlayer, InitSoundEffects, LoadMusicSequences, LoadSeqFileHeader, StartSequence, StartSound, StepLoopingSound, StepMusicFadeIn, StepMusicFadeOut, StopMusicSlot, StopSound, SwitchMusic, __amDma, __amDmaNew, __clearAudioDMA | libultra's audio library runs on the CPU: sequence and sound players and the synthesizer, which builds command lists for the aspMain microcode; a port runs it natively with an audio-microcode replacement, or swaps the audio stack |
 | graphics utilities | guLookAtReflectF, guMtxCatF, guMtxF2L, guMtxIdent, guMtxXFMF, guOrtho, guPerspectiveF, guPosition, guTranslate | 36 | BuildActorMtx, BuildLookAtMtx, BuildRotationMtx, DrawCompass, DrawDust, DrawGlows, DrawGroundRings, DrawHUD, DrawMapBillboards, DrawMapFrame, DrawMapProps, DrawModelPart, DrawScreenFade, DrawShadows, DrawSpellCross, DrawSpiritCounters, DrawStaffHitEffects, InitRoomCamera, MtxFromDirection, SpawnSparkleBurst, SpawnStaffHitEffect, SpiritGainWindow, UpdateCamera, UpdateLightDirections, UpdateSparkleBursts, WorldToScreen | matrix and view helpers (gu); portable C a port can compile natively (fixed-point matrix layout to keep) |
-| math and C library | __ll_mul, __ull_div, cosf, sinf, sins, sqrtf | 102 | BrianBattleMovement, BrianState_Run, BrianState_Stand, BrianState_Walk, BuildActorMatrix, BuildLookAtMatrix, BuildRotationMatrix, BuildSRTMatrix, CameraAboveNpcs, CameraMode_Field, CameraMode_Fixed, CountBattleAgility, DamageBrian, DamageEnemy, DrawCompass, DrawDamageNumbers, DrawEnemyMarker, DrawGroundRings, DrawMapProps, DrawMenuDigits, DrawMenuNumber, DrawMenuNumberZeros, DrawObjectMarker, DrawSignMarker, DrawSpiritCounters, DrawSpiritMarker, DrawSpiritSparkle, DrawStaffHitEffects, EnemyMeleeAttack, FieldLoop, FindSignTarget, FindStaffTarget, IsNearBoss, ItemMenu, MatrixFromDirection, MoveEnemy, Normalize2D, PickEnemyAIOption, PushBrianOutOfEnemies, PushEnemyOut, PushNPCOutOfBrian, PushOutOfWallSegment, SelectEnemyAction, SortMapModels, SpawnBoss, SpellCollision0, SpellMovement0, SpellOrigin_Ahead, UpdateBrian, UpdateCamera, UpdateCameraBob, UpdateNPCs, UpdateTalkMarker, rotateCoordinatesByAngle | portable C library code; a host's C library provides the same |
+| math and C library | __ll_mul, __ull_div, cosf, sinf, sins, sqrtf | 102 | BrianState_Run, BrianState_Stand, BrianState_Walk, BuildActorMatrix, BuildLookAtMatrix, BuildRotationMatrix, BuildSRTMatrix, CameraAboveNpcs, CameraMode_Field, CameraMode_Fixed, CountBattleAgility, DamageBrian, DamageEnemy, DrawCompass, DrawDamageNumbers, DrawEnemyMarker, DrawGroundRings, DrawMapProps, DrawMenuDigits, DrawMenuNumber, DrawMenuNumberZeros, DrawObjectMarker, DrawSignMarker, DrawSpiritCounters, DrawSpiritMarker, DrawSpiritSparkle, DrawStaffHitEffects, EnemyMeleeAttack, FieldLoop, FindSignTarget, FindStaffTarget, IsNearBoss, ItemMenu, MatrixFromDirection, MoveBrian, MoveEnemy, Normalize2D, PickEnemyAIOption, PushBrianOutOfEnemies, PushEnemyOut, PushNPCOutOfBrian, PushOutOfWallSegment, SelectEnemyAction, SortMapModels, SpawnBoss, SpellCollision0, SpellMovement0, SpellOrigin_Ahead, UpdateBrian, UpdateCamera, UpdateCameraBob, UpdateNPCs, UpdateTalkMarker, rotateCoordinatesByAngle | portable C library code; a host's C library provides the same |
 
 ## Calls by game function
 
@@ -147,7 +147,7 @@ Each game function that calls the library, with what it calls (segment and unit 
 - BrianState_Stand [player.c]: sqrtf
 - BrianState_Walk [player.c]: sqrtf x2
 - BrianState_Run [player.c]: sqrtf x2
-- BrianBattleMovement [player.c]: sqrtf x2
+- MoveBrian [player.c]: sqrtf x2
 - PushBrianOutOfEnemies [player.c]: sqrtf x3
 - FindStaffTarget [player.c]: sqrtf
 - DamageBrian [player.c]: sqrtf
@@ -257,8 +257,8 @@ Not covered, or only counted:
 Each library function was identified with every basis found for it; the project's identification table, which records them all, is not part of this repository, and the probable and unresolved functions are listed below with their reasons. The grades:
 
 - verified (284): libultra's own source compiles to it (decompals/ultralib built per release with the decomp's IDO 5.3), a verified caller calls or registers it under that name, Quest 64's twin is built from source by a matching decomp and a second lineage agrees, or the code was read against the source;
-- probable (24): one weaker basis (a name for identical code that only use decides, a label, earlier naming);
-- unresolved (21): no identity is established; each row keeps what is established (for 15 of them, the library source file their code comes from) and the candidates.
+- probable (25): one weaker basis (a name for identical code that only use decides, a label, earlier naming);
+- unresolved (20): no identity is established; each row keeps what is established (for 15 of them, the library source file their code comes from) and the candidates.
 
 The decomp carries every verified name; probable and unresolved functions keep their placeholder or their earlier name.
 
@@ -299,7 +299,7 @@ Probable and unresolved functions, each with the reason its row records (where a
 - 0x8003EFB0 __osSetFpcCsr: probable. Q: masked-identical to Quest 0x8003C9B0, named by the Quest decomp's symbol files only. Outside names, unconfirmed: __osSetFpcCsr.
 - 0x8003F060 __osExceptionPreamble: probable. Q: masked-identical to Quest 0x8003CA60, named by the Quest decomp's symbol files only. Outside names, unconfirmed: __osExceptionPreamble.
 - 0x8003F070 __osException: probable. The decomp's earlier name; no code basis found here. Outside names, unconfirmed: __osException.
-- 0x8003F594 func_8003F594: unresolved. No code basis; outside candidates only. Outside names, unconfirmed: send_mesg.
+- 0x8003F594 send_mesg: probable. M: hand-written, in libultra's exception handler: __osException calls it at six places with an event's offset in a0; it posts that event's message (__osEventStateTab: the queue at +0, the message at +4) to its queue when there is room, moves the first thread waiting on the queue to __osRunQueue (__osPopThread, __osEnqueueThread) and returns through s2, where it saved ra. That is libultra's send_mesg: Quest's twin at 0x8003CFA4 is identical and Rainchus's Quest 64 decomp names it send_mesg, and N64Recomp lists send_mesg among the exception handler routines it skips. Its 58 words also hold handle_CpU (0x8003F648, 12 words), which __osException enters by a branch: it gives the faulting thread coprocessor 1 (SR_CU1 and the thread's fp flag) and branches back. Outside names, unconfirmed: send_mesg.
 - 0x8003F960 osUnmapTLBAll: probable. The decomp's earlier name; no code basis found here.
 - 0x80043E44 func_80043E44: unresolved. Provenance established: the code equals, word for word outside the relocated fields, code at an offset no symbol marks in ultralib's compiled audio/env.c (builds H,H-O3,I,I-O3,J-O3,K-O3,L-O3): it comes from that file, probably as a static function (IDO gives those no symbol); identity not established: no basis names it, and no compiled function that carries a symbol matches it in any build (those with the static keyword removed included). Outside names, unconfirmed: _getRate.
 - 0x80044014 func_80044014: unresolved. Provenance established: the code equals, word for word outside the relocated fields, code at an offset no symbol marks in ultralib's compiled audio/env.c (builds H,H-O3,I,I-O3,J-O3,K-O3,L-O3): it comes from that file, probably as a static function (IDO gives those no symbol); identity not established: no basis names it, and no compiled function that carries a symbol matches it in any build (those with the static keyword removed included).

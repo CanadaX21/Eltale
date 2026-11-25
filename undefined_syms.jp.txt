@@ -998,165 +998,14 @@ gMap15Tex_08 = map_15_tex_08_rgba16_rgba16__png;
 gMap15Tex_09 = map_15_tex_09_rgba16_rgba16__png;
 gMap15Tex_10 = map_15_tex_10_rgba16_rgba16__png;
 gMap15Tex_11 = map_15_tex_11_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
-gIntCommonTex_048C0 = interiors_common_VRAM + 0x48C0; /* map 14 */
-gIntCommonTex_04CC0 = interiors_common_VRAM + 0x4CC0; /* map 14 */
-gIntCommonTex_04EC0 = interiors_common_VRAM + 0x4EC0; /* map 21 */
-gIntCommonTex_054C0 = interiors_common_VRAM + 0x54C0; /* map 24 */
-gIntCommonTex_058C0 = interiors_common_VRAM + 0x58C0; /* maps 15 16 20 22 */
-gIntCommonTex_05AC0 = interiors_common_VRAM + 0x5AC0; /* map 25 */
-gIntCommonTex_067C0 = interiors_common_VRAM + 0x67C0; /* map 25 */
-gIntCommonTex_073C0 = interiors_common_VRAM + 0x73C0; /* map 25 */
-gIntCommonTex_087C0 = interiors_common_VRAM + 0x87C0; /* map 23 */
-gIntCommonTex_097C0 = interiors_common_VRAM + 0x97C0; /* maps 14 23 25 */
-gIntCommonTex_0A7C0 = interiors_common_VRAM + 0xA7C0; /* maps 14 23 25 */
-gIntCommonTex_0B7C0 = interiors_common_VRAM + 0xB7C0; /* maps 13 21 23 25 */
-gIntCommonTex_0C7C0 = interiors_common_VRAM + 0xC7C0; /* maps 13 14 21 25 */
-gIntCommonTex_0D7C0 = interiors_common_VRAM + 0xD7C0; /* map 23 */
-gIntCommonTex_0DBC0 = interiors_common_VRAM + 0xDBC0; /* maps 13 14 16 */
-gIntCommonTex_0DDC0 = interiors_common_VRAM + 0xDDC0; /* maps 13 22 23 */
-gIntCommonTex_0DFC0 = interiors_common_VRAM + 0xDFC0; /* map 14 */
-gIntCommonTex_0E1C0 = interiors_common_VRAM + 0xE1C0; /* map 21 */
-gIntCommonTex_0E3C0 = interiors_common_VRAM + 0xE3C0; /* maps 13 22 */
-gIntCommonTex_0EBC0 = interiors_common_VRAM + 0xEBC0; /* map 22 */
-gIntCommonTex_0F3C0 = interiors_common_VRAM + 0xF3C0; /* maps 18 19 */
-gIntCommonTex_10BC8 = interiors_common_VRAM + 0x10BC8; /* maps 22 23 */
-gIntCommonTex_10DC8 = interiors_common_VRAM + 0x10DC8; /* map 14 */
-gIntCommonTex_10EC8 = interiors_common_VRAM + 0x10EC8; /* maps 16 21 */
-gIntCommonTex_110C8 = interiors_common_VRAM + 0x110C8; /* map 18 */
-gIntCommonTex_120C8 = interiors_common_VRAM + 0x120C8; /* maps 18 19 */
-gIntCommonTex_128C8 = interiors_common_VRAM + 0x128C8; /* map 19 */
-gIntCommonTex_13548 = interiors_common_VRAM + 0x13548; /* maps 19 23 */
-gIntCommonTex_13F48 = interiors_common_VRAM + 0x13F48; /* maps 15 16 20 22 23 25 */
-gIntCommonTex_14F48 = interiors_common_VRAM + 0x14F48; /* maps 13 16 */
-gIntCommonTex_15F48 = interiors_common_VRAM + 0x15F48; /* maps 13 15 16 20 22 25 */
-gIntCommonTex_16348 = interiors_common_VRAM + 0x16348; /* maps 14 25 */
-gIntCommonTex_17B48 = interiors_common_VRAM + 0x17B48; /* map 25 */
-gIntCommonTex_1A748 = interiors_common_VRAM + 0x1A748; /* maps 15 16 20 22 */
-gIntCommonTex_1C748 = interiors_common_VRAM + 0x1C748; /* maps 18 19 */
-gIntCommonTex_1CB48 = interiors_common_VRAM + 0x1CB48; /* maps 13 18 23 */
-gIntCommonTex_1D348 = interiors_common_VRAM + 0x1D348; /* maps 19 25 */
-gIntCommonTex_1DB48 = interiors_common_VRAM + 0x1DB48; /* maps 14 24 25 */
-gIntCommonTex_1E348 = interiors_common_VRAM + 0x1E348; /* maps 13 14 15 16 17 18 19 20 21 22 25 */
-gIntCommonTex_1EB48 = interiors_common_VRAM + 0x1EB48; /* maps 13 14 15 16 17 18 19 20 21 22 23 25 */
-gIntCommonTex_1FB48 = interiors_common_VRAM + 0x1FB48; /* maps 13 14 15 16 17 19 20 21 22 23 25 */
-gIntCommonTex_1FF48 = interiors_common_VRAM + 0x1FF48; /* maps 13 14 15 16 17 18 19 20 21 22 23 25 */
-gIntCommonTex_20148 = interiors_common_VRAM + 0x20148; /* maps 19 23 */
-gIntCommonTex_20B48 = interiors_common_VRAM + 0x20B48; /* maps 14 20 24 25 */
-gIntCommonTex_21348 = interiors_common_VRAM + 0x21348; /* maps 16 20 22 */
-gIntCommonDL_21A40 = interiors_common_VRAM + 0x21A40; /* maps 16 22 */
-gIntCommonDL_21D80 = interiors_common_VRAM + 0x21D80; /* maps 15 16 18 20 22 */
-gIntCommonDL_22120 = interiors_common_VRAM + 0x22120; /* maps 14 15 16 18 22 23 25 */
-gIntCommonDL_22490 = interiors_common_VRAM + 0x22490; /* maps 18 22 23 */
-gIntCommonDL_22880 = interiors_common_VRAM + 0x22880; /* maps 13 14 15 17 */
-gIntCommonDL_22A30 = interiors_common_VRAM + 0x22A30; /* map 15 */
-gIntCommonDL_22C20 = interiors_common_VRAM + 0x22C20; /* maps 13 14 15 16 18 20 22 23 */
-gIntCommonDL_232F0 = interiors_common_VRAM + 0x232F0; /* map 21 */
-gIntCommonDL_23A00 = interiors_common_VRAM + 0x23A00; /* maps 14 15 16 20 22 23 */
-gIntCommonDL_24110 = interiors_common_VRAM + 0x24110; /* maps 17 18 20 22 25 */
-gIntCommonDL_25050 = interiors_common_VRAM + 0x25050; /* maps 14 15 16 18 20 22 23 */
-gIntCommonDL_25850 = interiors_common_VRAM + 0x25850; /* maps 15 16 17 18 20 22 23 25 */
-gIntCommonDL_26960 = interiors_common_VRAM + 0x26960; /* maps 14 21 */
-gIntCommonDL_26C80 = interiors_common_VRAM + 0x26C80; /* map 20 */
-gIntCommonDL_26F70 = interiors_common_VRAM + 0x26F70; /* maps 13 14 16 18 21 */
-gIntCommonDL_27E80 = interiors_common_VRAM + 0x27E80; /* maps 20 22 */
-gIntCommonDL_284E0 = interiors_common_VRAM + 0x284E0; /* maps 13 14 15 16 18 20 22 23 25 */
-gIntCommonDL_28BD0 = interiors_common_VRAM + 0x28BD0; /* maps 13 14 25 */
-gIntCommonDL_29320 = interiors_common_VRAM + 0x29320; /* maps 16 22 */
-gIntCommonDL_29F10 = interiors_common_VRAM + 0x29F10; /* maps 14 21 */
-gIntCommonDL_2A650 = interiors_common_VRAM + 0x2A650; /* maps 13 14 17 21 */
-gIntCommonDL_2AA80 = interiors_common_VRAM + 0x2AA80; /* maps 13 15 16 20 22 23 */
-gIntCommonDL_2AE70 = interiors_common_VRAM + 0x2AE70; /* maps 13 15 17 20 */
-gIntCommonDL_2B1F0 = interiors_common_VRAM + 0x2B1F0; /* maps 18 22 23 */
-gIntCommonDL_2B540 = interiors_common_VRAM + 0x2B540; /* maps 16 18 20 22 23 */
-gIntCommonDL_2B920 = interiors_common_VRAM + 0x2B920; /* maps 14 15 16 18 20 22 23 */
-gIntCommonDL_2BCB0 = interiors_common_VRAM + 0x2BCB0; /* maps 14 15 16 18 20 22 23 25 */
-gIntCommonDL_2D110 = interiors_common_VRAM + 0x2D110; /* maps 13 14 15 16 18 22 */
-gIntCommonDL_2DDB0 = interiors_common_VRAM + 0x2DDB0; /* map 22 */
-gIntCommonDL_2E240 = interiors_common_VRAM + 0x2E240; /* maps 14 19 22 */
-gIntCommonDL_2E4C0 = interiors_common_VRAM + 0x2E4C0; /* maps 15 20 23 */
-gIntCommonDL_2E7B0 = interiors_common_VRAM + 0x2E7B0; /* map 13 */
-gIntCommonDL_2F390 = interiors_common_VRAM + 0x2F390; /* maps 14 16 18 20 22 23 */
-gIntCommonDL_2F620 = interiors_common_VRAM + 0x2F620; /* map 15 */
-gIntCommonDL_2FC10 = interiors_common_VRAM + 0x2FC10; /* maps 15 18 20 22 23 */
-gIntCommonDL_301E0 = interiors_common_VRAM + 0x301E0; /* maps 14 16 18 20 22 23 */
-gIntCommonDL_30440 = interiors_common_VRAM + 0x30440; /* maps 13 15 16 17 20 22 23 */
-gIntCommonDL_30670 = interiors_common_VRAM + 0x30670; /* map 13 */
-gIntCommonDL_30CC0 = interiors_common_VRAM + 0x30CC0; /* maps 13 14 15 16 18 22 23 */
-gIntCommonDL_30FD0 = interiors_common_VRAM + 0x30FD0; /* maps 14 16 17 20 22 */
-gIntCommonDL_31200 = interiors_common_VRAM + 0x31200; /* maps 16 17 22 */
-gIntCommonDL_31650 = interiors_common_VRAM + 0x31650; /* maps 13 14 15 16 17 18 20 21 22 23 25 */
-gIntCommonDL_31BD0 = interiors_common_VRAM + 0x31BD0; /* maps 13 14 15 16 18 20 21 22 23 */
-gIntCommonDL_32140 = interiors_common_VRAM + 0x32140; /* maps 13 15 16 18 19 22 23 */
-gIntCommonDL_32440 = interiors_common_VRAM + 0x32440; /* maps 13 14 15 16 18 20 21 23 */
-gIntCommonDL_32960 = interiors_common_VRAM + 0x32960; /* maps 16 21 */
-gIntCommonDL_331D0 = interiors_common_VRAM + 0x331D0; /* maps 13 15 17 18 23 */
-gIntCommonDL_337A0 = interiors_common_VRAM + 0x337A0; /* maps 15 16 17 20 22 23 */
-gIntCommonDL_344B0 = interiors_common_VRAM + 0x344B0; /* maps 14 15 16 20 22 23 */
-gIntCommonDL_34920 = interiors_common_VRAM + 0x34920; /* maps 13 14 16 */
-gIntCommonDL_34CA0 = interiors_common_VRAM + 0x34CA0; /* map 13 */
-gIntCommonDL_35080 = interiors_common_VRAM + 0x35080; /* maps 14 15 16 17 18 20 21 22 23 */
-gIntCommonDL_35750 = interiors_common_VRAM + 0x35750; /* maps 15 20 22 25 */
-gIntCommonDL_35DB0 = interiors_common_VRAM + 0x35DB0; /* maps 13 14 */
-gIntCommonDL_36620 = interiors_common_VRAM + 0x36620; /* maps 14 21 */
-gIntCommonDL_36D90 = interiors_common_VRAM + 0x36D90; /* maps 13 14 15 16 17 20 22 23 */
-gIntCommonDL_37310 = interiors_common_VRAM + 0x37310; /* maps 15 16 17 20 22 23 */
-gIntCommonDL_37B30 = interiors_common_VRAM + 0x37B30; /* map 13 */
-gIntCommonDL_37FE0 = interiors_common_VRAM + 0x37FE0; /* maps 14 15 16 18 20 22 23 */
-gIntCommonDL_38270 = interiors_common_VRAM + 0x38270; /* maps 13 18 25 */
-gIntCommonDL_384C0 = interiors_common_VRAM + 0x384C0; /* maps 13 14 15 16 18 19 21 22 23 25 */
-gIntCommonDL_38740 = interiors_common_VRAM + 0x38740; /* maps 15 16 17 18 20 22 23 */
-gIntCommonDL_38C30 = interiors_common_VRAM + 0x38C30; /* maps 15 16 18 22 23 25 */
-gIntCommonDL_38FF0 = interiors_common_VRAM + 0x38FF0; /* maps 13 18 19 20 22 23 25 */
-gIntCommonDL_398A0 = interiors_common_VRAM + 0x398A0; /* maps 14 15 16 17 18 20 22 23 */
-gIntCommonDL_3B630 = interiors_common_VRAM + 0x3B630; /* maps 14 16 21 */
-gIntCommonDL_3BC90 = interiors_common_VRAM + 0x3BC90; /* maps 14 18 20 22 23 */
-gIntCommonDL_3C0B0 = interiors_common_VRAM + 0x3C0B0; /* maps 13 14 15 16 18 20 22 25 */
-gIntCommonDL_3C550 = interiors_common_VRAM + 0x3C550; /* maps 13 14 15 16 17 18 20 22 23 25 */
-gIntCommonDL_3CD10 = interiors_common_VRAM + 0x3CD10; /* map 18 */
-gIntCommonDL_3D120 = interiors_common_VRAM + 0x3D120; /* maps 14 16 */
-gIntCommonDL_3D490 = interiors_common_VRAM + 0x3D490; /* maps 13 15 16 17 18 20 23 */
-gIntCommonDL_3D7D0 = interiors_common_VRAM + 0x3D7D0; /* maps 18 22 23 */
-gIntCommonDL_3E7D0 = interiors_common_VRAM + 0x3E7D0; /* maps 15 16 22 */
-gIntCommonDL_3EF50 = interiors_common_VRAM + 0x3EF50; /* maps 13 14 15 16 18 19 20 22 23 */
-gIntCommonDL_3F2C0 = interiors_common_VRAM + 0x3F2C0; /* maps 13 14 15 16 18 19 20 22 23 */
-gIntCommonDL_3F730 = interiors_common_VRAM + 0x3F730; /* maps 14 15 16 18 20 22 */
-gIntCommonDL_3FCA0 = interiors_common_VRAM + 0x3FCA0; /* maps 16 22 23 */
-gIntCommonDL_40110 = interiors_common_VRAM + 0x40110; /* map 14 */
-gIntCommonDL_40360 = interiors_common_VRAM + 0x40360; /* maps 16 22 */
-gIntCommonDL_40530 = interiors_common_VRAM + 0x40530; /* maps 15 16 18 20 22 23 */
-gIntCommonDL_40760 = interiors_common_VRAM + 0x40760; /* map 14 */
-gIntCommonDL_412F0 = interiors_common_VRAM + 0x412F0; /* maps 15 16 18 20 22 */
-gIntCommonDL_41B50 = interiors_common_VRAM + 0x41B50; /* maps 15 22 */
-gIntCommonDL_41E40 = interiors_common_VRAM + 0x41E40; /* map 18 */
-gIntCommonDL_42070 = interiors_common_VRAM + 0x42070; /* maps 14 22 */
-gIntCommonDL_42900 = interiors_common_VRAM + 0x42900; /* maps 16 17 */
-gIntCommonDL_42F30 = interiors_common_VRAM + 0x42F30; /* maps 13 14 15 16 18 19 22 23 25 */
-gIntCommonDL_434B0 = interiors_common_VRAM + 0x434B0; /* maps 14 16 22 */
-gIntCommonDL_43A80 = interiors_common_VRAM + 0x43A80; /* maps 14 16 18 20 23 */
-gRegion0Tex_006B0 = region_0_VRAM + 0x6B0; /* map 0 */
-gRegion0Tex_026B0 = region_0_VRAM + 0x26B0; /* map 0 */
-gRegion0DL_06730 = region_0_VRAM + 0x6730; /* maps 0 15 */
-gRegion0DL_06850 = region_0_VRAM + 0x6850; /* maps 0 13 15 */
-gRegion0DL_06970 = region_0_VRAM + 0x6970; /* maps 0 15 */
-gRegion0DL_06BB0 = region_0_VRAM + 0x6BB0; /* maps 0 13 */
-gRegion0DL_06CD0 = region_0_VRAM + 0x6CD0; /* maps 0 13 */
-gRegion0DL_06E10 = region_0_VRAM + 0x6E10; /* map 13 */
-gRegion0DL_06F60 = region_0_VRAM + 0x6F60; /* map 13 */
-gRegion0DL_070B0 = region_0_VRAM + 0x70B0; /* map 13 */
-gRegion0DL_07240 = region_0_VRAM + 0x7240; /* map 13 */
-gRegion0DL_07390 = region_0_VRAM + 0x7390; /* map 0 */
-gRegion0DL_074B0 = region_0_VRAM + 0x74B0; /* map 0 */
-gRegion0DL_075D0 = region_0_VRAM + 0x75D0; /* map 0 */
-gRegion0DL_076F0 = region_0_VRAM + 0x76F0; /* map 0 */
 /* fixed addresses map 15's NPC records name in other binary files (not relocated) */
-/* the lock on interiors_common and region_0. interiors_common is loaded for maps 13-25 and region_0 for maps 0, 13
-   and 15; the maps name addresses inside them as the block's label and an offset into its one binary piece, so each
-   block must stay where LoadMap loads it, at its size: a build that moves or resizes one stops here */
-ASSERT(interiors_common_VRAM == D_8010FE00, "interiors_common is locked: LoadMap loads it at D_8010FE00, and the interior maps name addresses inside it");
-ASSERT(interiors_common_ROM_END - interiors_common_ROM_START == 0x43BF0, "interiors_common is locked: its size changed, and the interior maps name addresses inside it");
-ASSERT(region_0_VRAM == 0x801F8000, "region_0 is locked: LoadMap loads every region block at 0x801F8000 (gRegionBlocks), and maps 0 and 13 hold addresses inside it");
-ASSERT(region_0_ROM_END - region_0_ROM_START == 0x7790, "region_0 is locked: its size changed, and maps 0 and 13 hold addresses inside it");
+/* the shared blocks interiors_common and region_0: interiors_common is loaded for maps 13-25 and region_0 for maps 0, 13
+   and 15. Each is built from typed sources, its records its own symbols, so a
+   change of a record's size moves the records after it and every reference follows; the link asserts that the
+   block is linked where LoadMap loads it and ends below what is loaded above it; gameplay_common and
+   interiors_common instead have the maps above them linked at their ends (the base chain, at the end of this list) */
+ASSERT(region_0_VRAM == 0x801F8000, "region_0 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
+ASSERT(region_0_VRAM + (region_0_ROM_END - region_0_ROM_START) <= 0x80200000, "region_0 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
 /* map 15's RAM ceiling: the lowest RAM above it the code loads anything to is the ending's data (gEventBlob,
    0x801C0000), which LoadEndingScene keeps resident beside the map it loads (the ending's scenes name maps 30, 6,
    17, 26, 1, 7 and 12; nothing in the code keeps map 15 out of them). By the game's data alone the bound would be
@@ -1278,41 +1127,6 @@ gMap12Tex_25 = map_12_tex_25_rgba16_rgba16__png;
 gMap12Raw_14150 = map_12_raw_14150_bin;
 gMap12Tex_26 = map_12_tex_26_ci4_ci4__png;
 gMap12Raw_14658 = map_12_raw_14658_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
-gGameplayCommonTex_053B0 = gameplay_common_VRAM + 0x53B0; /* map 3 */
-gGameplayCommonTex_063B0 = gameplay_common_VRAM + 0x63B0; /* maps 2 3 5 7 */
-gGameplayCommonTex_073B0 = gameplay_common_VRAM + 0x73B0; /* maps 0 2 3 4 5 7 8 9 10 12 */
-gGameplayCommonTex_083B0 = gameplay_common_VRAM + 0x83B0; /* maps 0 2 3 5 */
-gGameplayCommonTex_08BB0 = gameplay_common_VRAM + 0x8BB0; /* maps 2 4 5 7 8 9 10 12 */
-gGameplayCommonTex_0B3B0 = gameplay_common_VRAM + 0xB3B0; /* maps 0 6 */
-gGameplayCommonDL_0B870 = gameplay_common_VRAM + 0xB870; /* maps 1 8 */
-gGameplayCommonDL_0BC60 = gameplay_common_VRAM + 0xBC60; /* maps 0 1 3 4 6 8 9 11 */
-gGameplayCommonDL_0C040 = gameplay_common_VRAM + 0xC040; /* maps 0 1 4 6 8 9 11 */
-gGameplayCommonDL_0C240 = gameplay_common_VRAM + 0xC240; /* maps 0 1 2 3 4 5 6 7 8 12 */
-gGameplayCommonDL_0C3F0 = gameplay_common_VRAM + 0xC3F0; /* maps 0 1 3 4 6 8 9 11 */
-gGameplayCommonDL_0C5D0 = gameplay_common_VRAM + 0xC5D0; /* maps 2 3 5 6 */
-gFieldSharedColVtx_00000 = field_shared_VRAM + 0x0; /* maps 3 5 7 12 */
-gFieldSharedFaces_00260 = field_shared_VRAM + 0x260; /* maps 3 5 7 12 */
-gFieldSharedColVtx_005A0 = field_shared_VRAM + 0x5A0; /* maps 3 5 7 12 */
-gFieldSharedFaces_00798 = field_shared_VRAM + 0x798; /* maps 3 5 7 12 */
-gFieldSharedColVtx_00B80 = field_shared_VRAM + 0xB80; /* maps 3 5 7 */
-gFieldSharedFaces_00DA0 = field_shared_VRAM + 0xDA0; /* maps 3 5 7 */
-gFieldSharedColVtx_00FD0 = field_shared_VRAM + 0xFD0; /* maps 3 5 7 12 */
-gFieldSharedFaces_01268 = field_shared_VRAM + 0x1268; /* maps 3 5 7 12 */
-gFieldSharedColVtx_01560 = field_shared_VRAM + 0x1560; /* maps 3 5 7 12 */
-gFieldSharedFaces_01580 = field_shared_VRAM + 0x1580; /* maps 3 5 7 12 */
-gFieldSharedColVtx_015A8 = field_shared_VRAM + 0x15A8; /* maps 3 5 7 12 */
-gFieldSharedFaces_015C8 = field_shared_VRAM + 0x15C8; /* maps 3 5 7 12 */
-gFieldSharedDL_0D750 = field_shared_VRAM + 0xD750; /* maps 3 5 7 12 */
-gFieldSharedDL_0E650 = field_shared_VRAM + 0xE650; /* maps 3 5 7 12 */
-gFieldSharedDL_0F0B0 = field_shared_VRAM + 0xF0B0; /* maps 3 5 7 */
-gFieldSharedDL_10190 = field_shared_VRAM + 0x10190; /* maps 3 5 7 12 */
-gFieldSharedDL_10800 = field_shared_VRAM + 0x10800; /* maps 3 5 7 12 */
-gFieldSharedDL_10950 = field_shared_VRAM + 0x10950; /* maps 3 5 7 12 */
-gFieldSharedDL_10A70 = field_shared_VRAM + 0x10A70; /* maps 3 5 7 12 */
-gRegion5DL_031C0 = region_5_VRAM + 0x31C0; /* maps 12 25 */
-gRegion5DL_032E0 = region_5_VRAM + 0x32E0; /* map 25 */
-gRegion5DL_03400 = region_5_VRAM + 0x3400; /* map 25 */
 /* fixed addresses map 12's NPC records name in other binary files (not relocated) */
 
 /* map_32: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1356,41 +1170,43 @@ gMap32Tex_35 = map_32_tex_35_rgba16_rgba16__png;
 gMap32Tex_36 = map_32_tex_36_rgba16_rgba16__png;
 gMap32Tex_37 = map_32_tex_37_rgba16_rgba16__png;
 gMap32Tex_38 = map_32_tex_38_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 32's NPC records name in other binary files (not relocated) */
-/* the addresses LoadMap loads the shared blocks and the outdoor map blobs to, which map.c names and the locks assert:
+/* the addresses LoadMap loads the shared blocks and the outdoor map blobs to, which map.c names and the shared blocks' RAM asserts compare their link
+   addresses with:
    splat lists each in undefined_syms_auto.txt only while nothing at it has a name of its own, and stops once a typed
    map has a record or a name there (maps 12 and 32 start at 0x8010FE00; map 12 names field_shared's first bytes) */
 D_80100000 = 0x80100000;
-D_8010FE00 = 0x8010FE00;
+D_8010FE00 = interiors_common_VRAM; /* where LoadMap loads interiors_common: its link address, gameplay_common's end (0x8010FE00 as built) */
 D_801E0000 = 0x801E0000;
-/* the lock on field_shared, region_5 and gameplay_common. field_shared is loaded for maps 3, 5, 7 and 12, region_5
-   for maps 12 and 25, gameplay_common for every map; the maps name addresses inside them as the block's label and an
-   offset into its one binary piece (DrawMapBillboards' first two textures are numbers into gameplay_common), so each
-   block must stay where LoadMap loads it, at its size: a build that moves or resizes one stops here */
-ASSERT(field_shared_VRAM == D_801E0000, "field_shared is locked: LoadMap loads it at D_801E0000, and maps 3, 5 and 7 hold addresses inside it");
-ASSERT(field_shared_ROM_END - field_shared_ROM_START == 0x10B10, "field_shared is locked: its size changed, and maps 3, 5 and 7 hold addresses inside it");
-ASSERT(region_5_VRAM == 0x801F8000, "region_5 is locked: LoadMap loads every region block at 0x801F8000 (gRegionBlocks), and map 25 holds addresses inside it");
-ASSERT(region_5_ROM_END - region_5_ROM_START == 0x34A0, "region_5 is locked: its size changed, and map 25 holds addresses inside it");
-ASSERT(gameplay_common_VRAM == D_80100000, "gameplay_common is locked: LoadMap loads it at D_80100000, and the maps and DrawMapBillboards name addresses inside it");
-ASSERT(gameplay_common_ROM_END - gameplay_common_ROM_START == 0xFE00, "gameplay_common is locked: its size changed, and the maps and DrawMapBillboards name addresses inside it");
+/* the shared blocks field_shared, region_5 and gameplay_common: field_shared is loaded for maps 3, 5, 7 and 12, region_5
+   for maps 12 and 25, gameplay_common for every map (the outdoor maps and interiors_common are linked at its end). Each is built from typed sources, its records its own symbols, so a
+   change of a record's size moves the records after it and every reference follows; the link asserts that the
+   block is linked where LoadMap loads it and ends below what is loaded above it; gameplay_common and
+   interiors_common instead have the maps above them linked at their ends (the base chain, at the end of this list) */
+ASSERT(field_shared_VRAM == D_801E0000, "field_shared is not linked where LoadMap loads it at D_801E0000, its link address");
+ASSERT(field_shared_VRAM + (field_shared_ROM_END - field_shared_ROM_START) <= 0x801F8000, "field_shared has outgrown its RAM: it would reach the region block LoadMap loads at 0x801F8000 (maps 3, 5, 7 and 12 load both)");
+ASSERT(region_5_VRAM == 0x801F8000, "region_5 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
+ASSERT(region_5_VRAM + (region_5_ROM_END - region_5_ROM_START) <= 0x80200000, "region_5 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
+ASSERT(gameplay_common_VRAM == D_80100000, "gameplay_common is not linked where LoadMap loads it at D_80100000, its link address");
 /* maps 12's and 32's RAM ceiling: as map 15's, the ending's data (gEventBlob, 0x801C0000), which LoadEndingScene keeps
    resident beside the map it loads (the ending's scenes name maps 30, 6, 17, 26, 1, 7 and 12; nothing in the code keeps
    map 32 out of them). By the game's data alone map 12's bound would be field_shared at 0x801E0000. */
 ASSERT(map_12_VRAM + (map_12_ROM_END - map_12_ROM_START) <= gEventBlob, "map_12 has outgrown its RAM: it would reach the ending's data (gEventBlob), which the ending keeps resident beside the map it loads");
 ASSERT(map_32_VRAM + (map_32_ROM_END - map_32_ROM_START) <= gEventBlob, "map_32 has outgrown its RAM: it would reach the ending's data (gEventBlob), which the ending keeps resident beside the map it loads");
 
-/* the lock on the region blocks 1-4: LoadMap loads the block a map's header names (gRegionBlocks) at
-   0x801F8000, and the maps that load it name addresses inside it (display lists, textures, vertices, collision):
-   each block must stay where it is loaded, at its size; a build that moves or resizes one stops here */
-ASSERT(region_1_VRAM == 0x801F8000, "region_1 is locked: LoadMap loads every region block at 0x801F8000 (gRegionBlocks), and maps 1, 2, 3, 14 and 16 name addresses inside it");
-ASSERT(region_1_ROM_END - region_1_ROM_START == 0x7A70, "region_1 is locked: its size changed, and maps 1, 2, 3, 14 and 16 name addresses inside it");
-ASSERT(region_2_VRAM == 0x801F8000, "region_2 is locked: LoadMap loads every region block at 0x801F8000 (gRegionBlocks), and maps 4, 5, 6, 17, 18, 19 and 20 name addresses inside it");
-ASSERT(region_2_ROM_END - region_2_ROM_START == 0x57B0, "region_2 is locked: its size changed, and maps 4, 5, 6, 17, 18, 19 and 20 name addresses inside it");
-ASSERT(region_3_VRAM == 0x801F8000, "region_3 is locked: LoadMap loads every region block at 0x801F8000 (gRegionBlocks), and maps 7, 8, 21 and 22 name addresses inside it");
-ASSERT(region_3_ROM_END - region_3_ROM_START == 0x7570, "region_3 is locked: its size changed, and maps 7, 8, 21 and 22 name addresses inside it");
-ASSERT(region_4_VRAM == 0x801F8000, "region_4 is locked: LoadMap loads every region block at 0x801F8000 (gRegionBlocks), and maps 9, 10, 11, 23 and 24 name addresses inside it");
-ASSERT(region_4_ROM_END - region_4_ROM_START == 0x70E0, "region_4 is locked: its size changed, and maps 9, 10, 11, 23 and 24 name addresses inside it");
+/* the shared blocks region_1 to region_4: LoadMap loads the block a map's header names (gRegionBlocks) at
+   0x801F8000. Each is built from typed sources, its records its own symbols, so a
+   change of a record's size moves the records after it and every reference follows; the link asserts that the
+   block is linked where LoadMap loads it and ends below what is loaded above it; gameplay_common and
+   interiors_common instead have the maps above them linked at their ends (the base chain, at the end of this list) */
+ASSERT(region_1_VRAM == 0x801F8000, "region_1 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
+ASSERT(region_1_VRAM + (region_1_ROM_END - region_1_ROM_START) <= 0x80200000, "region_1 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
+ASSERT(region_2_VRAM == 0x801F8000, "region_2 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
+ASSERT(region_2_VRAM + (region_2_ROM_END - region_2_ROM_START) <= 0x80200000, "region_2 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
+ASSERT(region_3_VRAM == 0x801F8000, "region_3 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
+ASSERT(region_3_VRAM + (region_3_ROM_END - region_3_ROM_START) <= 0x80200000, "region_3 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
+ASSERT(region_4_VRAM == 0x801F8000, "region_4 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
+ASSERT(region_4_VRAM + (region_4_ROM_END - region_4_ROM_START) <= 0x80200000, "region_4 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
 
 /* map_04: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
 gMap04Tex_00 = map_04_tex_00_rgba16_rgba16__png;
@@ -1448,16 +1264,6 @@ gMap04Tex_51 = map_04_tex_51_rgba16_rgba16__png;
 gMap04Tex_52 = map_04_tex_52_ci4_ci4__png;
 gMap04Tex_53 = map_04_tex_53_rgba16_rgba16__png;
 gMap04Tex_54 = map_04_tex_54_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
-gRegion2Tex_00210 = region_2_VRAM + 0x210; /* map 4 */
-gRegion2Tex_02210 = region_2_VRAM + 0x2210; /* maps 4 5 */
-gRegion2Tex_03210 = region_2_VRAM + 0x3210; /* map 4 */
-gRegion2Tex_04210 = region_2_VRAM + 0x4210; /* map 4 */
-gRegion2DL_05290 = region_2_VRAM + 0x5290; /* maps 4 5 6 17 18 20 */
-gRegion2DL_053B0 = region_2_VRAM + 0x53B0; /* maps 17 20 */
-gRegion2DL_054D0 = region_2_VRAM + 0x54D0; /* maps 4 6 18 20 */
-gRegion2DL_055F0 = region_2_VRAM + 0x55F0; /* maps 4 5 6 17 18 20 */
-gRegion2DL_05710 = region_2_VRAM + 0x5710; /* maps 5 6 17 18 19 */
 /* fixed addresses map 4's NPC records name in other binary files (not relocated) */
 
 /* map_08: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1552,20 +1358,6 @@ gMap08Tex_84 = map_08_tex_84_rgba16_rgba16__png;
 gMap08Raw_4ABD0 = map_08_raw_4abd0_bin;
 gMap08Tex_85 = map_08_tex_85_ci4_ci4__png;
 gMap08Raw_4B0D8 = map_08_raw_4b0d8_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
-gRegion3Tex_025D0 = region_3_VRAM + 0x25D0; /* map 8 */
-gRegion3DL_06650 = region_3_VRAM + 0x6650; /* maps 8 22 */
-gRegion3DL_06770 = region_3_VRAM + 0x6770; /* maps 7 8 22 */
-gRegion3DL_06890 = region_3_VRAM + 0x6890; /* maps 7 8 */
-gRegion3DL_069B0 = region_3_VRAM + 0x69B0; /* maps 7 8 */
-gRegion3DL_06B90 = region_3_VRAM + 0x6B90; /* map 8 */
-gRegion3DL_06DC0 = region_3_VRAM + 0x6DC0; /* map 8 */
-gRegion3DL_06F30 = region_3_VRAM + 0x6F30; /* maps 8 21 */
-gRegion3DL_07050 = region_3_VRAM + 0x7050; /* maps 8 21 */
-gRegion3DL_07170 = region_3_VRAM + 0x7170; /* map 21 */
-gRegion3DL_07290 = region_3_VRAM + 0x7290; /* map 21 */
-gRegion3DL_073B0 = region_3_VRAM + 0x73B0; /* map 21 */
-gRegion3DL_074D0 = region_3_VRAM + 0x74D0; /* map 21 */
 /* fixed addresses map 8's NPC records name in other binary files (not relocated) */
 
 /* map_09: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1628,15 +1420,6 @@ gMap09Tex_51 = map_09_tex_51_rgba16_rgba16__png;
 gMap09Raw_383A0 = map_09_raw_383a0_bin;
 gMap09Tex_52 = map_09_tex_52_ci4_ci4__png;
 gMap09Raw_38628 = map_09_raw_38628_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
-gRegion4Tex_05480 = region_4_VRAM + 0x5480; /* map 23 */
-gRegion4DL_06500 = region_4_VRAM + 0x6500; /* map 11 */
-gRegion4DL_06620 = region_4_VRAM + 0x6620; /* maps 9 11 23 */
-gRegion4DL_06740 = region_4_VRAM + 0x6740; /* maps 9 23 */
-gRegion4DL_06AA0 = region_4_VRAM + 0x6AA0; /* map 11 */
-gRegion4DL_06BC0 = region_4_VRAM + 0x6BC0; /* map 11 */
-gRegion4DL_06CE0 = region_4_VRAM + 0x6CE0; /* map 11 */
-gRegion4DL_06E00 = region_4_VRAM + 0x6E00; /* maps 9 11 23 */
 /* fixed addresses map 9's NPC records name in other binary files (not relocated) */
 
 /* map_18: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1654,7 +1437,6 @@ gMap18Tex_10 = map_18_tex_10_rgba16_rgba16__png;
 gMap18Tex_11 = map_18_tex_11_rgba16_rgba16__png;
 gMap18Tex_12 = map_18_tex_12_rgba16_rgba16__png;
 gMap18Tex_13 = map_18_tex_13_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 18's NPC records name in other binary files (not relocated) */
 
 /* map_19: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1669,7 +1451,6 @@ gMap19Tex_07 = map_19_tex_07_rgba16_rgba16__png;
 gMap19Tex_08 = map_19_tex_08_rgba16_rgba16__png;
 gMap19Tex_09 = map_19_tex_09_rgba16_rgba16__png;
 gMap19Tex_10 = map_19_tex_10_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 19's NPC records name in other binary files (not relocated) */
 
 /* map_20: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1690,7 +1471,6 @@ gMap20Tex_13 = map_20_tex_13_rgba16_rgba16__png;
 gMap20Tex_14 = map_20_tex_14_rgba16_rgba16__png;
 gMap20Tex_15 = map_20_tex_15_rgba16_rgba16__png;
 gMap20Tex_16 = map_20_tex_16_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 20's NPC records name in other binary files (not relocated) */
 
 /* map_26: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1744,7 +1524,6 @@ gMap26Tex_46 = map_26_tex_46_rgba16_rgba16__png;
 gMap26Tex_47 = map_26_tex_47_rgba16_rgba16__png;
 gMap26Tex_48 = map_26_tex_48_rgba16_rgba16__png;
 gMap26Tex_49 = map_26_tex_49_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 26's NPC records name in other binary files (not relocated) */
 
 /* map_31: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1792,7 +1571,6 @@ gMap31Tex_40 = map_31_tex_40_rgba16_rgba16__png;
 gMap31Tex_41 = map_31_tex_41_rgba16_rgba16__png;
 gMap31Tex_42 = map_31_tex_42_rgba16_rgba16__png;
 gMap31Tex_43 = map_31_tex_43_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 31's NPC records name in other binary files (not relocated) */
 
 /* map_33: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1839,7 +1617,6 @@ gMap33Tex_39 = map_33_tex_39_rgba16_rgba16__png;
 gMap33Tex_40 = map_33_tex_40_rgba16_rgba16__png;
 gMap33Tex_41 = map_33_tex_41_rgba16_rgba16__png;
 gMap33Tex_42 = map_33_tex_42_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 33's NPC records name in other binary files (not relocated) */
 
 /* map_35: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1847,7 +1624,6 @@ gMap35Tex_00 = map_35_tex_00_rgba16_rgba16__png;
 gMap35Tex_01 = map_35_tex_01_rgba16_rgba16__png;
 gMap35Tex_02 = map_35_tex_02_rgba16_rgba16__png;
 gMap35Tex_03 = map_35_tex_03_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 35's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 4, 8, 9, 18, 19, 20, 26, 31, 33, 35, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -1896,7 +1672,6 @@ gMap23Tex_29 = map_23_tex_29_rgba16_rgba16__png;
 gMap23Tex_30 = map_23_tex_30_rgba16_rgba16__png;
 gMap23Tex_31 = map_23_tex_31_rgba16_rgba16__png;
 gMap23Tex_32 = map_23_tex_32_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 23's NPC records name in other binary files (not relocated) */
 
 /* map_25: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -1921,7 +1696,6 @@ gMap25Tex_17 = map_25_tex_17_rgba16_rgba16__png;
 gMap25Tex_18 = map_25_tex_18_rgba16_rgba16__png;
 gMap25Tex_19 = map_25_tex_19_rgba16_rgba16__png;
 gMap25Tex_20 = map_25_tex_20_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 25's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 23, 25, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -1963,7 +1737,6 @@ gMap10Tex_30 = map_10_tex_30_rgba16_rgba16__png;
 gMap10Raw_213D0 = map_10_raw_213d0_bin;
 gMap10Tex_31 = map_10_tex_31_ci4_ci4__png;
 gMap10Raw_218D8 = map_10_raw_218d8_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 10's NPC records name in other binary files (not relocated) */
 
 /* map_13: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2013,7 +1786,6 @@ gMap13Tex_42 = map_13_tex_42_rgba16_rgba16__png;
 gMap13Tex_43 = map_13_tex_43_rgba16_rgba16__png;
 gMap13Tex_44 = map_13_tex_44_rgba16_rgba16__png;
 gMap13Tex_45 = map_13_tex_45_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 13's NPC records name in other binary files (not relocated) */
 
 /* map_14: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2076,25 +1848,6 @@ gMap14Tex_55 = map_14_tex_55_rgba16_rgba16__png;
 gMap14Tex_56 = map_14_tex_56_rgba16_rgba16__png;
 gMap14Tex_57 = map_14_tex_57_rgba16_rgba16__png;
 gMap14Tex_58 = map_14_tex_58_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
-gRegion1Tex_00720 = region_1_VRAM + 0x720; /* map 14 */
-gRegion1Tex_02720 = region_1_VRAM + 0x2720; /* map 14 */
-gRegion1DL_067A0 = region_1_VRAM + 0x67A0; /* maps 1 14 */
-gRegion1DL_068C0 = region_1_VRAM + 0x68C0; /* maps 1 14 */
-gRegion1DL_069E0 = region_1_VRAM + 0x69E0; /* map 14 */
-gRegion1DL_06B00 = region_1_VRAM + 0x6B00; /* map 14 */
-gRegion1DL_06C20 = region_1_VRAM + 0x6C20; /* map 14 */
-gRegion1DL_06D40 = region_1_VRAM + 0x6D40; /* map 14 */
-gRegion1DL_06E60 = region_1_VRAM + 0x6E60; /* map 14 */
-gRegion1DL_06F80 = region_1_VRAM + 0x6F80; /* map 14 */
-gRegion1DL_071F0 = region_1_VRAM + 0x71F0; /* maps 1 16 */
-gRegion1DL_07310 = region_1_VRAM + 0x7310; /* maps 1 2 14 16 */
-gRegion1DL_07430 = region_1_VRAM + 0x7430; /* maps 1 3 16 */
-gRegion1DL_07550 = region_1_VRAM + 0x7550; /* maps 2 16 */
-gRegion1DL_07670 = region_1_VRAM + 0x7670; /* maps 1 2 */
-gRegion1DL_07790 = region_1_VRAM + 0x7790; /* maps 1 2 */
-gRegion1DL_078B0 = region_1_VRAM + 0x78B0; /* map 2 */
-gRegion1DL_079D0 = region_1_VRAM + 0x79D0; /* map 2 */
 /* fixed addresses map 14's NPC records name in other binary files (not relocated) */
 
 /* map_16: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2125,7 +1878,6 @@ gMap16Tex_23 = map_16_tex_23_rgba16_rgba16__png;
 gMap16Tex_24 = map_16_tex_24_rgba16_rgba16__png;
 gMap16Tex_25 = map_16_tex_25_rgba16_rgba16__png;
 gMap16Tex_26 = map_16_tex_26_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 16's NPC records name in other binary files (not relocated) */
 
 /* map_24: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2147,7 +1899,6 @@ gMap24Tex_14 = map_24_tex_14_rgba16_rgba16__png;
 gMap24Tex_15 = map_24_tex_15_rgba16_rgba16__png;
 gMap24Tex_16 = map_24_tex_16_rgba16_rgba16__png;
 gMap24Tex_17 = map_24_tex_17_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 24's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 10, 13, 14, 16, 24, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -2174,7 +1925,6 @@ gMap17Tex_12 = map_17_tex_12_rgba16_rgba16__png;
 gMap17Tex_13 = map_17_tex_13_rgba16_rgba16__png;
 gMap17Tex_14 = map_17_tex_14_rgba16_rgba16__png;
 gMap17Tex_15 = map_17_tex_15_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 17's NPC records name in other binary files (not relocated) */
 
 /* map_21: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2240,7 +1990,6 @@ gMap21Tex_59 = map_21_tex_59_rgba16_rgba16__png;
 gMap21Tex_60 = map_21_tex_60_rgba16_rgba16__png;
 gMap21Tex_61 = map_21_tex_61_rgba16_rgba16__png;
 gMap21Tex_29 = gMap21Tex_28 + 0x400; /* rows of gMap21Tex_28 that other lists load from here */
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 21's NPC records name in other binary files (not relocated) */
 
 /* map_22: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2267,7 +2016,6 @@ gMap22Tex_19 = map_22_tex_19_rgba16_rgba16__png;
 gMap22Tex_20 = map_22_tex_20_rgba16_rgba16__png;
 gMap22Tex_21 = map_22_tex_21_rgba16_rgba16__png;
 gMap22Tex_22 = map_22_tex_22_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 22's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 17, 21, 22, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -2350,7 +2098,6 @@ gMap00Tex_65 = map_00_tex_65_rgba16_rgba16__png;
 gMap00Raw_3CD90 = map_00_raw_3cd90_bin;
 gMap00Tex_66 = map_00_tex_66_ci4_ci4__png;
 gMap00Raw_3D298 = map_00_raw_3d298_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 0's NPC records name in other binary files (not relocated) */
 
 /* map_01: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2416,7 +2163,6 @@ gMap01Raw_2DC88 = map_01_raw_2dc88_bin;
 gMap01Raw_2DE90 = map_01_raw_2de90_bin;
 gMap01Tex_54 = map_01_tex_54_ci4_ci4__png;
 gMap01Raw_2EB98 = map_01_raw_2eb98_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 1's NPC records name in other binary files (not relocated) */
 
 /* map_03: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2464,7 +2210,6 @@ gMap03Raw_25848 = map_03_raw_25848_bin;
 gMap03Raw_25A50 = map_03_raw_25a50_bin;
 gMap03Tex_38 = map_03_tex_38_ci4_ci4__png;
 gMap03Raw_25F58 = map_03_raw_25f58_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 3's NPC records name in other binary files (not relocated) */
 
 /* map_05: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2539,7 +2284,6 @@ gMap05Raw_40320 = map_05_raw_40320_bin;
 gMap05Tex_64 = map_05_tex_64_ci4_ci4__png;
 gMap05Raw_40AA8 = map_05_raw_40aa8_bin;
 gMap05Raw_40CB0 = map_05_raw_40cb0_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 5's NPC records name in other binary files (not relocated) */
 
 /* map_06: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2596,7 +2340,6 @@ gMap06Raw_21958 = map_06_raw_21958_bin;
 gMap06Raw_21B60 = map_06_raw_21b60_bin;
 gMap06Tex_46 = map_06_tex_46_ci4_ci4__png;
 gMap06Raw_22868 = map_06_raw_22868_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 6's NPC records name in other binary files (not relocated) */
 
 /* map_07: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2646,7 +2389,6 @@ gMap07Raw_26F68 = map_07_raw_26f68_bin;
 gMap07Raw_27170 = map_07_raw_27170_bin;
 gMap07Tex_39 = map_07_tex_39_ci4_ci4__png;
 gMap07Raw_27678 = map_07_raw_27678_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 7's NPC records name in other binary files (not relocated) */
 
 /* map_30: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2690,7 +2432,6 @@ gMap30Tex_36 = map_30_tex_36_rgba16_rgba16__png;
 gMap30Tex_37 = map_30_tex_37_rgba16_rgba16__png;
 gMap30Tex_38 = map_30_tex_38_rgba16_rgba16__png;
 gMap30Tex_39 = map_30_tex_39_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 30's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 0, 1, 3, 5, 6, 7, 30, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -2761,7 +2502,6 @@ gMap02Raw_2E008 = map_02_raw_2e008_bin;
 gMap02Raw_2E210 = map_02_raw_2e210_bin;
 gMap02Tex_52 = map_02_tex_52_ci4_ci4__png;
 gMap02Raw_2E718 = map_02_raw_2e718_bin;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 2's NPC records name in other binary files (not relocated) */
 
 /* map_11: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2847,7 +2587,6 @@ gMap11Tex_75 = map_11_tex_75_rgba16_rgba16__png;
 gMap11Tex_76 = map_11_tex_76_rgba16_rgba16__png;
 gMap11Raw_52FE0 = map_11_raw_52fe0_bin;
 gMap11Tex_77 = map_11_tex_77_ci8_ci8__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 11's NPC records name in other binary files (not relocated) */
 
 /* map_27: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2880,7 +2619,6 @@ gMap27Tex_25 = map_27_tex_25_rgba16_rgba16__png;
 gMap27Tex_26 = map_27_tex_26_rgba16_rgba16__png;
 gMap27Tex_27 = map_27_tex_27_rgba16_rgba16__png;
 gMap27Tex_28 = map_27_tex_28_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 27's NPC records name in other binary files (not relocated) */
 
 /* map_28: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2913,7 +2651,6 @@ gMap28Tex_25 = map_28_tex_25_rgba16_rgba16__png;
 gMap28Tex_26 = map_28_tex_26_rgba16_rgba16__png;
 gMap28Tex_27 = map_28_tex_27_rgba16_rgba16__png;
 gMap28Tex_28 = map_28_tex_28_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 28's NPC records name in other binary files (not relocated) */
 
 /* map_29: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
@@ -2926,7 +2663,6 @@ gMap29Tex_03 = map_29_tex_03_rgba16_rgba16__png;
 gMap29Tex_04 = map_29_tex_04_rgba16_rgba16__png;
 gMap29Tex_05 = map_29_tex_05_rgba16_rgba16__png;
 gMap29Tex_06 = map_29_tex_06_rgba16_rgba16__png;
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 29's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 2, 11, 27, 28, 29, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -2965,7 +2701,6 @@ gMap34Tex_24 = map_34_tex_24_rgba16_rgba16__png;
 gMap34Tex_25 = map_34_tex_25_rgba16_rgba16__png;
 gMap34Tex_26 = map_34_tex_26_rgba16_rgba16__png;
 gMap34Room01Doors = map_34_VRAM + (map_34_ROM_END - map_34_ROM_START); /* submap 1's door table, doorCount 0, at the end of the file */
-/* the shared blocks' targets: every address a map that loads the block names in it, from the block's label */
 /* fixed addresses map 34's NPC records name in other binary files (not relocated) */
 /* the RAM ceiling of maps 34, as the typed maps' before them: the ending's data (gEventBlob, 0x801C0000),
    which LoadEndingScene keeps resident beside the map it loads, is the lowest RAM above any map blob */
@@ -4006,3 +3741,299 @@ gHudTexture = hud_sheet_ci8_ci8__png;
 gDigitSheet = hud_digits_rgba16_rgba16__png;
 gInfoWindowPalette = hud_info_window_palette_tlut_rgba16_tlut__rgba16__png;
 gStatusSymbolsPalette = hud_status_symbols_palette_tlut_rgba16_tlut__rgba16__png;
+
+/* region_5: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gRegion5Raw_00000 = region_5_raw_00000_bin;
+gRegion5Tex_00140 = region_5_tex_00140_rgba16_rgba16__png;
+gRegion5Tex_01140 = region_5_tex_01140_rgba16_rgba16__png;
+gRegion5Tex_02140 = region_5_tex_02140_rgba16_rgba16__png;
+
+/* region_0: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gRegion0Raw_00000 = region_0_raw_00000_bin;
+gRegion0Tex_006B0 = region_0_tex_006b0_rgba16_rgba16__png;
+gRegion0Tex_016B0 = region_0_tex_016b0_rgba16_rgba16__png;
+gRegion0Tex_026B0 = region_0_tex_026b0_rgba16_rgba16__png;
+gRegion0Raw_036B0 = region_0_raw_036b0_bin;
+gRegion0Tex_046B0 = region_0_tex_046b0_rgba16_rgba16__png;
+gRegion0Tex_056B0 = region_0_tex_056b0_rgba16_rgba16__png;
+gRegion0Raw_06A10 = region_0_raw_06a10_bin;
+
+/* region_1: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gRegion1Raw_00000 = region_1_raw_00000_bin;
+gRegion1Tex_00720 = region_1_tex_00720_rgba16_rgba16__png;
+gRegion1Tex_01720 = region_1_tex_01720_rgba16_rgba16__png;
+gRegion1Tex_02720 = region_1_tex_02720_rgba16_rgba16__png;
+gRegion1Tex_03720 = region_1_tex_03720_rgba16_rgba16__png;
+gRegion1Tex_04720 = region_1_tex_04720_rgba16_rgba16__png;
+gRegion1Tex_05720 = region_1_tex_05720_rgba16_rgba16__png;
+gRegion1Raw_07020 = region_1_raw_07020_bin;
+
+/* region_2: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gRegion2Raw_00000 = region_2_raw_00000_bin;
+gRegion2Tex_00210 = region_2_tex_00210_rgba16_rgba16__png;
+gRegion2Tex_01210 = region_2_tex_01210_rgba16_rgba16__png;
+gRegion2Tex_02210 = region_2_tex_02210_rgba16_rgba16__png;
+gRegion2Tex_03210 = region_2_tex_03210_rgba16_rgba16__png;
+gRegion2Tex_04210 = region_2_tex_04210_rgba16_rgba16__png;
+
+/* region_3: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gRegion3Raw_00000 = region_3_raw_00000_bin;
+gRegion3Tex_005D0 = region_3_tex_005d0_rgba16_rgba16__png;
+gRegion3Tex_015D0 = region_3_tex_015d0_rgba16_rgba16__png;
+gRegion3Tex_025D0 = region_3_tex_025d0_rgba16_rgba16__png;
+gRegion3Tex_035D0 = region_3_tex_035d0_rgba16_rgba16__png;
+gRegion3Tex_045D0 = region_3_tex_045d0_rgba16_rgba16__png;
+gRegion3Tex_055D0 = region_3_tex_055d0_rgba16_rgba16__png;
+
+/* region_4: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gRegion4Raw_00000 = region_4_raw_00000_bin;
+gRegion4Tex_00480 = region_4_tex_00480_rgba16_rgba16__png;
+gRegion4Tex_01480 = region_4_tex_01480_rgba16_rgba16__png;
+gRegion4Tex_02480 = region_4_tex_02480_rgba16_rgba16__png;
+gRegion4Raw_03480 = region_4_raw_03480_bin;
+gRegion4Tex_04480 = region_4_tex_04480_rgba16_rgba16__png;
+gRegion4Tex_05480 = region_4_tex_05480_rgba16_rgba16__png;
+gRegion4Raw_067E0 = region_4_raw_067e0_bin;
+gRegion4Raw_06EA0 = region_4_raw_06ea0_bin;
+
+/* field_shared: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gFieldSharedRaw_015F0 = field_shared_raw_015f0_bin;
+gFieldSharedTex_01660 = field_shared_tex_01660_rgba16_rgba16__png;
+gFieldSharedTex_01E60 = field_shared_tex_01e60_rgba16_rgba16__png;
+gFieldSharedTex_02E60 = field_shared_tex_02e60_rgba16_rgba16__png;
+gFieldSharedTex_03660 = field_shared_tex_03660_rgba16_rgba16__png;
+gFieldSharedTex_03E60 = field_shared_tex_03e60_rgba16_rgba16__png;
+gFieldSharedTex_04E60 = field_shared_tex_04e60_rgba16_rgba16__png;
+gFieldSharedTex_05260 = field_shared_tex_05260_rgba16_rgba16__png;
+gFieldSharedTex_06260 = field_shared_tex_06260_rgba16_rgba16__png;
+gFieldSharedTex_06460 = field_shared_tex_06460_rgba16_rgba16__png;
+gFieldSharedTex_06860 = field_shared_tex_06860_rgba16_rgba16__png;
+gFieldSharedTex_06A60 = field_shared_tex_06a60_rgba16_rgba16__png;
+gFieldSharedTex_07260 = field_shared_tex_07260_rgba16_rgba16__png;
+gFieldSharedTex_08260 = field_shared_tex_08260_rgba16_rgba16__png;
+gFieldSharedTex_09260 = field_shared_tex_09260_rgba16_rgba16__png;
+gFieldSharedTex_09660 = field_shared_tex_09660_rgba16_rgba16__png;
+gFieldSharedTex_09E60 = field_shared_tex_09e60_rgba16_rgba16__png;
+gFieldSharedTex_0AE60 = field_shared_tex_0ae60_rgba16_rgba16__png;
+gFieldSharedRaw_0DFA0 = field_shared_raw_0dfa0_bin;
+
+/* interiors_common: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gIntCommonRaw_00000 = interiors_common_raw_00000_bin;
+gIntCommonTex_048C0 = interiors_common_tex_048c0_rgba16_rgba16__png;
+gIntCommonTex_04CC0 = interiors_common_tex_04cc0_rgba16_rgba16__png;
+gIntCommonTex_04EC0 = interiors_common_tex_04ec0_rgba16_rgba16__png;
+gIntCommonTex_052C0 = interiors_common_tex_052c0_rgba16_rgba16__png;
+gIntCommonTex_054C0 = interiors_common_tex_054c0_rgba16_rgba16__png;
+gIntCommonTex_058C0 = interiors_common_tex_058c0_rgba16_rgba16__png;
+gIntCommonTex_05AC0 = interiors_common_tex_05ac0_rgba16_rgba16__png;
+gIntCommonTex_05B40 = interiors_common_tex_05b40_rgba16_rgba16__png;
+gIntCommonTex_05BC0 = interiors_common_tex_05bc0_rgba16_rgba16__png;
+gIntCommonTex_05FC0 = interiors_common_tex_05fc0_rgba16_rgba16__png;
+gIntCommonTex_067C0 = interiors_common_tex_067c0_rgba16_rgba16__png;
+gIntCommonTex_06BC0 = interiors_common_tex_06bc0_rgba16_rgba16__png;
+gIntCommonTex_073C0 = interiors_common_tex_073c0_rgba16_rgba16__png;
+gIntCommonTex_077C0 = interiors_common_tex_077c0_rgba16_rgba16__png;
+gIntCommonTex_087C0 = interiors_common_tex_087c0_rgba16_rgba16__png;
+gIntCommonTex_097C0 = interiors_common_tex_097c0_rgba16_rgba16__png;
+gIntCommonTex_0A7C0 = interiors_common_tex_0a7c0_rgba16_rgba16__png;
+gIntCommonTex_0B7C0 = interiors_common_tex_0b7c0_rgba16_rgba16__png;
+gIntCommonTex_0C7C0 = interiors_common_tex_0c7c0_rgba16_rgba16__png;
+gIntCommonTex_0D7C0 = interiors_common_tex_0d7c0_rgba16_rgba16__png;
+gIntCommonTex_0DBC0 = interiors_common_tex_0dbc0_rgba16_rgba16__png;
+gIntCommonTex_0DDC0 = interiors_common_tex_0ddc0_rgba16_rgba16__png;
+gIntCommonTex_0DFC0 = interiors_common_tex_0dfc0_rgba16_rgba16__png;
+gIntCommonTex_0E1C0 = interiors_common_tex_0e1c0_rgba16_rgba16__png;
+gIntCommonTex_0E3C0 = interiors_common_tex_0e3c0_rgba16_rgba16__png;
+gIntCommonTex_0EBC0 = interiors_common_tex_0ebc0_rgba16_rgba16__png;
+gIntCommonTex_0F3C0 = interiors_common_tex_0f3c0_rgba16_rgba16__png;
+gIntCommonRaw_103C0 = interiors_common_raw_103c0_bin;
+gIntCommonTex_10BC8 = interiors_common_tex_10bc8_rgba16_rgba16__png;
+gIntCommonTex_10DC8 = interiors_common_tex_10dc8_rgba16_rgba16__png;
+gIntCommonTex_10EC8 = interiors_common_tex_10ec8_rgba16_rgba16__png;
+gIntCommonTex_110C8 = interiors_common_tex_110c8_rgba16_rgba16__png;
+gIntCommonTex_120C8 = interiors_common_tex_120c8_rgba16_rgba16__png;
+gIntCommonTex_128C8 = interiors_common_tex_128c8_rgba16_rgba16__png;
+gIntCommonTex_13548 = interiors_common_tex_13548_rgba16_rgba16__png;
+gIntCommonTex_13D48 = interiors_common_tex_13d48_rgba16_rgba16__png;
+gIntCommonTex_13F48 = interiors_common_tex_13f48_rgba16_rgba16__png;
+gIntCommonTex_14F48 = interiors_common_tex_14f48_rgba16_rgba16__png;
+gIntCommonTex_15F48 = interiors_common_tex_15f48_rgba16_rgba16__png;
+gIntCommonTex_16348 = interiors_common_tex_16348_rgba16_rgba16__png;
+gIntCommonTex_16B48 = interiors_common_tex_16b48_rgba16_rgba16__png;
+gIntCommonTex_17B48 = interiors_common_tex_17b48_rgba16_rgba16__png;
+gIntCommonTex_18348 = interiors_common_tex_18348_rgba16_rgba16__png;
+gIntCommonTex_18B48 = interiors_common_tex_18b48_rgba16_rgba16__png;
+gIntCommonTex_19348 = interiors_common_tex_19348_rgba16_rgba16__png;
+gIntCommonTex_19748 = interiors_common_tex_19748_rgba16_rgba16__png;
+gIntCommonTex_1A748 = interiors_common_tex_1a748_rgba16_rgba16__png;
+gIntCommonRaw_1B748 = interiors_common_raw_1b748_bin;
+gIntCommonTex_1C748 = interiors_common_tex_1c748_rgba16_rgba16__png;
+gIntCommonTex_1CB48 = interiors_common_tex_1cb48_rgba16_rgba16__png;
+gIntCommonTex_1D348 = interiors_common_tex_1d348_rgba16_rgba16__png;
+gIntCommonTex_1DB48 = interiors_common_tex_1db48_rgba16_rgba16__png;
+gIntCommonTex_1E348 = interiors_common_tex_1e348_rgba16_rgba16__png;
+gIntCommonTex_1EB48 = interiors_common_tex_1eb48_rgba16_rgba16__png;
+gIntCommonTex_1FB48 = interiors_common_tex_1fb48_rgba16_rgba16__png;
+gIntCommonTex_1FF48 = interiors_common_tex_1ff48_rgba16_rgba16__png;
+gIntCommonTex_20148 = interiors_common_tex_20148_rgba16_rgba16__png;
+gIntCommonTex_20348 = interiors_common_tex_20348_rgba16_rgba16__png;
+gIntCommonTex_20B48 = interiors_common_tex_20b48_rgba16_rgba16__png;
+gIntCommonTex_21348 = interiors_common_tex_21348_rgba16_rgba16__png;
+gIntCommonTex_21548 = interiors_common_tex_21548_rgba16_rgba16__png;
+gIntCommonRaw_21748 = interiors_common_raw_21748_bin;
+gIntCommonRaw_242C0 = interiors_common_raw_242c0_bin;
+gIntCommonRaw_25A40 = interiors_common_raw_25a40_bin;
+gIntCommonRaw_27090 = interiors_common_raw_27090_bin;
+gIntCommonRaw_2BDB0 = interiors_common_raw_2bdb0_bin;
+gIntCommonRaw_2E900 = interiors_common_raw_2e900_bin;
+gIntCommonRaw_32B10 = interiors_common_raw_32b10_bin;
+gIntCommonRaw_33960 = interiors_common_raw_33960_bin;
+gIntCommonRaw_39AC0 = interiors_common_raw_39ac0_bin;
+gIntCommonRaw_3D8D0 = interiors_common_raw_3d8d0_bin;
+
+/* gameplay_common: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gGameplayCommonRaw_00000 = gameplay_common_raw_00000_bin;
+gGameplayCommonTex_00BB0 = gameplay_common_tex_00bb0_rgba16_rgba16__png;
+gGameplayCommonRaw_013B0 = gameplay_common_raw_013b0_bin;
+gGameplayCommonTex_033B0 = gameplay_common_tex_033b0_rgba16_rgba16__png;
+gGameplayCommonTex_03BB0 = gameplay_common_tex_03bb0_rgba16_rgba16__png;
+gGameplayCommonTex_043B0 = gameplay_common_tex_043b0_rgba16_rgba16__png;
+gGameplayCommonTex_04BB0 = gameplay_common_tex_04bb0_rgba16_rgba16__png;
+gGameplayCommonTex_053B0 = gameplay_common_tex_053b0_rgba16_rgba16__png;
+gGameplayCommonTex_063B0 = gameplay_common_tex_063b0_rgba16_rgba16__png;
+gGameplayCommonTex_073B0 = gameplay_common_tex_073b0_rgba16_rgba16__png;
+gGameplayCommonRaw_07BB0 = gameplay_common_raw_07bb0_bin;
+gGameplayCommonTex_083B0 = gameplay_common_tex_083b0_rgba16_rgba16__png;
+gGameplayCommonTex_08BB0 = gameplay_common_tex_08bb0_rgba16_rgba16__png;
+gGameplayCommonTex_093B0 = gameplay_common_tex_093b0_rgba16_rgba16__png;
+gGameplayCommonTex_0A3B0 = gameplay_common_tex_0a3b0_rgba16_rgba16__png;
+gGameplayCommonTex_0B3B0 = gameplay_common_tex_0b3b0_rgba16_rgba16__png;
+gGameplayCommonRaw_0B980 = gameplay_common_raw_0b980_bin;
+gGameplayCommonTex_0D5D0 = gameplay_common_tex_0d5d0_rgba16_rgba16__png;
+gGameplayCommonTex_0D7D0 = gameplay_common_tex_0d7d0_rgba16_rgba16__png;
+gGameplayCommonTex_0DDD0 = gameplay_common_tex_0ddd0_rgba16_rgba16__png;
+gGameplayCommonTex_0E3D0 = gameplay_common_tex_0e3d0_rgba16_rgba16__png;
+gGameplayCommonTex_0E9D0 = gameplay_common_tex_0e9d0_rgba16_rgba16__png;
+gGameplayCommonTex_0EFD0 = gameplay_common_tex_0efd0_rgba16_rgba16__png;
+
+/* segment1_gfx: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
+gSegment1Viewport = segment1_gfx_vp_00000_bin;
+gSegment1Tex_00130 = segment1_gfx_tex_00130_i8_i8__png;
+gSkyTexture_00800 = gSkyTexture + 0x800;
+gSkyTexture_01000 = gSkyTexture + 0x1000;
+gSkyTexture_01800 = gSkyTexture + 0x1800;
+gSkyTexture_02000 = gSkyTexture + 0x2000;
+gSkyTexture_02800 = gSkyTexture + 0x2800;
+gSkyTexture_03000 = gSkyTexture + 0x3000;
+gSkyTexture_03800 = gSkyTexture + 0x3800;
+
+/* the base chain: the maps above gameplay_common and interiors_common are linked where those blocks end, rounded
+   up to 16 bytes as their ROM is (configure.py): interiors_common and the outdoor maps after gameplay_common, the
+   interior maps after interiors_common. A map taken out of the chain would overlap its block once the block grows;
+   each map's ceiling against gEventBlob bounds the chain */
+ASSERT(interiors_common_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "interiors_common is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_00_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_00 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_01_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_01 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_02_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_02 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_03_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_03 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_04_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_04 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_05_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_05 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_06_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_06 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_07_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_07 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_08_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_08 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_09_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_09 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_10_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_10 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_11_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_11 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_12_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_12 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_13_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_13 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_14_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_14 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_15_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_15 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_16_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_16 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_17_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_17 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_18_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_18 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_19_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_19 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_20_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_20 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_21_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_21 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_22_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_22 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_23_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_23 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_24_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_24 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_25_VRAM == ALIGN(interiors_common_VRAM_END, 16), "map_25 is not linked where interiors_common ends (the base chain)");
+ASSERT(map_26_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_26 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_27_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_27 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_28_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_28 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_29_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_29 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_30_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_30 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_31_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_31 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_32_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_32 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_33_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_33 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_34_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_34 is not linked where gameplay_common ends (the base chain)");
+ASSERT(map_35_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_35 is not linked where gameplay_common ends (the base chain)");
+
+/* the skies: LoadMap reads 0x800 bytes of palettes and then 0x4000 of textures from a sky, whatever its length: a
+   longer sky would be cut off */
+ASSERT(sky_0_ROM_END - sky_0_ROM_START <= 0x4800, "sky_0 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_1_ROM_END - sky_1_ROM_START <= 0x4800, "sky_1 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_2_ROM_END - sky_2_ROM_START <= 0x4800, "sky_2 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_3_ROM_END - sky_3_ROM_START <= 0x4800, "sky_3 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_4_ROM_END - sky_4_ROM_START <= 0x4800, "sky_4 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_5_ROM_END - sky_5_ROM_START <= 0x4800, "sky_5 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_6_ROM_END - sky_6_ROM_START <= 0x4800, "sky_6 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+ASSERT(sky_7_ROM_END - sky_7_ROM_START <= 0x4800, "sky_7 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");
+
+/* The Map page's files: the six region images and the four word cards from typed sources (eltail.jp.yaml: each a
+   256-colour palette, then its CI8 pixels). DrawMapPage loads each file whole to its own link address
+   (gMapPageImages), one at a time: the ten share one buffer, where the ending's data (gEventBlob) loads at other
+   times. The buffer must be free while the Start menu is open: at or above gEventBlob, every map's RAM ceiling, and
+   below field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded (the region blocks at 0x801F8000 and
+   Brian's animation buffer lie above it). Nothing else the game loads lies between. Each file starts on a 16-byte
+   boundary: splat names each piece where the piece before it ends, then aligns the piece's bytes to 16. */
+gMapPageImage0Palette = map_image_0_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageImage0Pixels = map_image_0_image_ci8_ci8__png;
+gMapPageImage1Palette = map_image_1_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageImage1Pixels = map_image_1_image_ci8_ci8__png;
+gMapPageImage2Palette = map_image_2_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageImage2Pixels = map_image_2_image_ci8_ci8__png;
+gMapPageImage3Palette = map_image_3_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageImage3Pixels = map_image_3_image_ci8_ci8__png;
+gMapPageImage4Palette = map_image_4_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageImage4Pixels = map_image_4_image_ci8_ci8__png;
+gMapPageImage5Palette = map_image_5_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageImage5Pixels = map_image_5_image_ci8_ci8__png;
+gMapPageCard6Palette = map_card_jp_6_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageCard6Pixels = map_card_jp_6_image_ci8_ci8__png;
+gMapPageCard7Palette = map_card_jp_7_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageCard7Pixels = map_card_jp_7_image_ci8_ci8__png;
+gMapPageCard8Palette = map_card_jp_8_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageCard8Pixels = map_card_jp_8_image_ci8_ci8__png;
+gMapPageCard9Palette = map_card_jp_9_pal_tlut_rgba16_tlut__rgba16__png;
+gMapPageCard9Pixels = map_card_jp_9_image_ci8_ci8__png;
+ASSERT(map_image_0_VRAM >= gEventBlob, "map_image_0 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_image_0_VRAM + (map_image_0_ROM_END - map_image_0_ROM_START) <= D_801E0000, "map_image_0 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_1_VRAM >= gEventBlob, "map_image_1 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_image_1_VRAM + (map_image_1_ROM_END - map_image_1_ROM_START) <= D_801E0000, "map_image_1 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_2_VRAM >= gEventBlob, "map_image_2 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_image_2_VRAM + (map_image_2_ROM_END - map_image_2_ROM_START) <= D_801E0000, "map_image_2 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_3_VRAM >= gEventBlob, "map_image_3 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_image_3_VRAM + (map_image_3_ROM_END - map_image_3_ROM_START) <= D_801E0000, "map_image_3 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_4_VRAM >= gEventBlob, "map_image_4 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_image_4_VRAM + (map_image_4_ROM_END - map_image_4_ROM_START) <= D_801E0000, "map_image_4 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_5_VRAM >= gEventBlob, "map_image_5 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_image_5_VRAM + (map_image_5_ROM_END - map_image_5_ROM_START) <= D_801E0000, "map_image_5 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_6_VRAM >= gEventBlob, "map_card_jp_6 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_card_jp_6_VRAM + (map_card_jp_6_ROM_END - map_card_jp_6_ROM_START) <= D_801E0000, "map_card_jp_6 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_7_VRAM >= gEventBlob, "map_card_jp_7 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_card_jp_7_VRAM + (map_card_jp_7_ROM_END - map_card_jp_7_ROM_START) <= D_801E0000, "map_card_jp_7 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_8_VRAM >= gEventBlob, "map_card_jp_8 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_card_jp_8_VRAM + (map_card_jp_8_ROM_END - map_card_jp_8_ROM_START) <= D_801E0000, "map_card_jp_8 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_9_VRAM >= gEventBlob, "map_card_jp_9 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
+ASSERT(map_card_jp_9_VRAM + (map_card_jp_9_ROM_END - map_card_jp_9_ROM_START) <= D_801E0000, "map_card_jp_9 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_0_VRAM % 16 == 0, "map_image_0 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_image_1_VRAM % 16 == 0, "map_image_1 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_image_2_VRAM % 16 == 0, "map_image_2 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_image_3_VRAM % 16 == 0, "map_image_3 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_image_4_VRAM % 16 == 0, "map_image_4 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_image_5_VRAM % 16 == 0, "map_image_5 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_card_jp_6_VRAM % 16 == 0, "map_card_jp_6 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_card_jp_7_VRAM % 16 == 0, "map_card_jp_7 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_card_jp_8_VRAM % 16 == 0, "map_card_jp_8 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+ASSERT(map_card_jp_9_VRAM % 16 == 0, "map_card_jp_9 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");

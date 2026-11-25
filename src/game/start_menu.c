@@ -12,7 +12,7 @@ BSS_ORDER_PAD(0)
 #include "game/map.h"
 #include "game/player.h"
 #include "segment_symbols.h"
-BSS_ORDER_PAD(101)
+BSS_ORDER_PAD(70)
 #include "interface_data.h"
 /* The Start menu (InitStartMenu to MapCursorToWorld): its own file after the music functions of sound.c. Its .data
    (0x80060CB0-0x80061650) opens with the menu's tables, defined before DrawMapPage, whose static follows them. */
@@ -611,46 +611,18 @@ s16 gMapPageMarkers[6][9][2] = {     /* per region map: its markers' x, y */
     { { 67, 54 }, { 122, 36 }, { 125, 62 }, { 24, 82 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 } },
     { { 177, 88 }, { 88, 98 }, { 70, 97 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 } },
 };
-u16* gMapPagePalettes[6] = {          /* the region maps' palettes: at the start of the image as loaded (0x801C0000) */
-    (u16*)0x801C0000, (u16*)0x801C0000, (u16*)0x801C0000, (u16*)0x801C0000, (u16*)0x801C0000, (u16*)0x801C0000,
+u16* gMapPagePalettes[6] = {          /* the region maps' palettes: each file's first 0x200 bytes, as loaded */
+    gMapPageImage0Palette, gMapPageImage1Palette, gMapPageImage2Palette,
+    gMapPageImage3Palette, gMapPageImage4Palette, gMapPageImage5Palette,
 };
-u8* gMapPageStrips[6][24] = {         /* the region maps' strips, in the image as loaded */
-    {
-        (u8*)0x801C0200, (u8*)0x801C09A0, (u8*)0x801C1140, (u8*)0x801C18E0, (u8*)0x801C2080, (u8*)0x801C2820,
-        (u8*)0x801C2FC0, (u8*)0x801C3760, (u8*)0x801C3F00, (u8*)0x801C46A0, (u8*)0x801C4E40, (u8*)0x801C55E0,
-        (u8*)0x801C5D80, (u8*)0x801C6520, (u8*)0x801C6CC0, (u8*)0x801C7460, (u8*)0x801C7C00, (u8*)0x801C83A0,
-        (u8*)0x801C8B40, (u8*)0x801C92E0, (u8*)0x801C9A80, (u8*)0x801CA220, (u8*)0x801CA9C0, (u8*)0x801CB160,
-    },
-    {
-        (u8*)0x801C0200, (u8*)0x801C09A0, (u8*)0x801C1140, (u8*)0x801C18E0, (u8*)0x801C2080, (u8*)0x801C2820,
-        (u8*)0x801C2FC0, (u8*)0x801C3760, (u8*)0x801C3F00, (u8*)0x801C46A0, (u8*)0x801C4E40, (u8*)0x801C55E0,
-        (u8*)0x801C5D80, (u8*)0x801C6520, (u8*)0x801C6CC0, (u8*)0x801C7460, (u8*)0x801C7C00, (u8*)0x801C83A0,
-        (u8*)0x801C8B40, (u8*)0x801C92E0, (u8*)0x801C9A80, (u8*)0x801CA220, (u8*)0x801CA9C0, (u8*)0x801CB160,
-    },
-    {
-        (u8*)0x801C0200, (u8*)0x801C09A0, (u8*)0x801C1140, (u8*)0x801C18E0, (u8*)0x801C2080, (u8*)0x801C2820,
-        (u8*)0x801C2FC0, (u8*)0x801C3760, (u8*)0x801C3F00, (u8*)0x801C46A0, (u8*)0x801C4E40, (u8*)0x801C55E0,
-        (u8*)0x801C5D80, (u8*)0x801C6520, (u8*)0x801C6CC0, (u8*)0x801C7460, (u8*)0x801C7C00, (u8*)0x801C83A0,
-        (u8*)0x801C8B40, (u8*)0x801C92E0, (u8*)0x801C9A80, (u8*)0x801CA220, (u8*)0x801CA9C0, (u8*)0x801CB160,
-    },
-    {
-        (u8*)0x801C0200, (u8*)0x801C09A0, (u8*)0x801C1140, (u8*)0x801C18E0, (u8*)0x801C2080, (u8*)0x801C2820,
-        (u8*)0x801C2FC0, (u8*)0x801C3760, (u8*)0x801C3F00, (u8*)0x801C46A0, (u8*)0x801C4E40, (u8*)0x801C55E0,
-        (u8*)0x801C5D80, (u8*)0x801C6520, (u8*)0x801C6CC0, (u8*)0x801C7460, (u8*)0x801C7C00, (u8*)0x801C83A0,
-        (u8*)0x801C8B40, (u8*)0x801C92E0, (u8*)0x801C9A80, (u8*)0x801CA220, (u8*)0x801CA9C0, (u8*)0x801CB160,
-    },
-    {
-        (u8*)0x801C0200, (u8*)0x801C09A0, (u8*)0x801C1140, (u8*)0x801C18E0, (u8*)0x801C2080, (u8*)0x801C2820,
-        (u8*)0x801C2FC0, (u8*)0x801C3760, (u8*)0x801C3F00, (u8*)0x801C46A0, (u8*)0x801C4E40, (u8*)0x801C55E0,
-        (u8*)0x801C5D80, (u8*)0x801C6520, (u8*)0x801C6CC0, (u8*)0x801C7460, (u8*)0x801C7C00, (u8*)0x801C83A0,
-        (u8*)0x801C8B40, (u8*)0x801C92E0, (u8*)0x801C9A80, (u8*)0x801CA220, (u8*)0x801CA9C0, (u8*)0x801CB160,
-    },
-    {
-        (u8*)0x801C0200, (u8*)0x801C09A0, (u8*)0x801C1140, (u8*)0x801C18E0, (u8*)0x801C2080, (u8*)0x801C2820,
-        (u8*)0x801C2FC0, (u8*)0x801C3760, (u8*)0x801C3F00, (u8*)0x801C46A0, (u8*)0x801C4E40, (u8*)0x801C55E0,
-        (u8*)0x801C5D80, (u8*)0x801C6520, (u8*)0x801C6CC0, (u8*)0x801C7460, (u8*)0x801C7C00, (u8*)0x801C83A0,
-        (u8*)0x801C8B40, (u8*)0x801C92E0, (u8*)0x801C9A80, (u8*)0x801CA220, (u8*)0x801CA9C0, (u8*)0x801CB160,
-    },
+typedef char MapPageStripCount[MAP_PAGE_STRIPS == 24 ? 1 : -1];   /* MAP_PAGE_IMAGE_STRIPS lists 24 strips */
+u8* gMapPageStrips[6][MAP_PAGE_STRIPS] = {   /* the region maps' strips, in each image as loaded */
+    MAP_PAGE_IMAGE_STRIPS(gMapPageImage0Pixels),
+    MAP_PAGE_IMAGE_STRIPS(gMapPageImage1Pixels),
+    MAP_PAGE_IMAGE_STRIPS(gMapPageImage2Pixels),
+    MAP_PAGE_IMAGE_STRIPS(gMapPageImage3Pixels),
+    MAP_PAGE_IMAGE_STRIPS(gMapPageImage4Pixels),
+    MAP_PAGE_IMAGE_STRIPS(gMapPageImage5Pixels),
 };
 s16 gMapPageScale[2][6] = {   /* the region maps' scale: [0] divides world x, [1] world z */
     { 26, 20, 24, 24, 34, 13 },
@@ -660,20 +632,25 @@ s16 gMapPageOrigin[2][6] = {   /* their origin, added after the scale */
     { 139, 125, 124, 124, 88, 133 },
     { 88, 95, 87, 78, 60, 96 },
 };
-MapPageImage gMapPageImages[10] = {  /* the six region maps, then the four cards: where each loads, its ROM block */
-    { (void*)0x801C0000, map_image_0_ROM_START, map_image_0_ROM_END },
-    { (void*)0x801C0000, map_image_1_ROM_START, map_image_1_ROM_END },
-    { (void*)0x801C0000, map_image_2_ROM_START, map_image_2_ROM_END },
-    { (void*)0x801C0000, map_image_3_ROM_START, map_image_3_ROM_END },
-    { (void*)0x801C0000, map_image_4_ROM_START, map_image_4_ROM_END },
-    { (void*)0x801C0000, map_image_5_ROM_START, map_image_5_ROM_END },
-    { (void*)0x801C0000, map_card_jp_6_ROM_START, map_card_jp_6_ROM_END },
-    { (void*)0x801C0000, map_card_jp_7_ROM_START, map_card_jp_7_ROM_END },
-    { (void*)0x801C0000, map_card_jp_8_ROM_START, map_card_jp_8_ROM_END },
-    { (void*)0x801C0000, map_card_jp_9_ROM_START, map_card_jp_9_ROM_END },
+MapPageImage gMapPageImages[10] = {  /* the six region maps, then the four cards: where each loads (its link address), its ROM block */
+    { map_image_0_VRAM, map_image_0_ROM_START, map_image_0_ROM_END },
+    { map_image_1_VRAM, map_image_1_ROM_START, map_image_1_ROM_END },
+    { map_image_2_VRAM, map_image_2_ROM_START, map_image_2_ROM_END },
+    { map_image_3_VRAM, map_image_3_ROM_START, map_image_3_ROM_END },
+    { map_image_4_VRAM, map_image_4_ROM_START, map_image_4_ROM_END },
+    { map_image_5_VRAM, map_image_5_ROM_START, map_image_5_ROM_END },
+    { map_card_jp_6_VRAM, map_card_jp_6_ROM_START, map_card_jp_6_ROM_END },
+    { map_card_jp_7_VRAM, map_card_jp_7_ROM_START, map_card_jp_7_ROM_END },
+    { map_card_jp_8_VRAM, map_card_jp_8_ROM_START, map_card_jp_8_ROM_END },
+    { map_card_jp_9_VRAM, map_card_jp_9_ROM_START, map_card_jp_9_ROM_END },
 };
-u16* gMapCardPalettes[4] = { (u16*)0x801C0000, (u16*)0x801C0000, (u16*)0x801C0000, (u16*)0x801C0000 };   /* the cards' palettes, as loaded */
-u8* gMapCardImages[4][2] = { { (u8*)0x801C0200, (u8*)0x801C0200 }, { (u8*)0x801C0200, (u8*)0x801C0200 }, { (u8*)0x801C0200, (u8*)0x801C0200 }, { (u8*)0x801C0200, (u8*)0x801C0200 } };   /* their pixels, as loaded */
+u16* gMapCardPalettes[4] = { gMapPageCard6Palette, gMapPageCard7Palette, gMapPageCard8Palette, gMapPageCard9Palette };   /* the cards' palettes, as loaded */
+/* each card's halves, as loaded: [0] its first gMapCardSizes[n][1] rows, [1] the next [n][2] (no JP card has a second
+   half, and the game points [1] at the first) */
+u8* gMapCardImages[4][2] = {
+    { gMapPageCard6Pixels, gMapPageCard6Pixels }, { gMapPageCard7Pixels, gMapPageCard7Pixels },
+    { gMapPageCard8Pixels, gMapPageCard8Pixels }, { gMapPageCard9Pixels, gMapPageCard9Pixels },
+};
 u8 gMapCardSizes[4][3] = { { 65, 18, 0 }, { 65, 19, 0 }, { 96, 17, 0 }, { 99, 18, 0 } };   /* their width, then the rows of each half */
 s16 gMapCardPositions[4][2] = { { 127, 112 }, { 127, 112 }, { 112, 112 }, { 110, 112 } };   /* their x, y */
 SliderKinds gSliderKinds = { { 0x28, 0x27, 0x26 } };
@@ -698,8 +675,8 @@ void DrawMapPage(s32 arg0) {
                       gMapPageImages[gMapPageImageId].romEnd - gMapPageImages[gMapPageImageId].romStart);
             sLoadedMapImage = gMapPageImageId;
         }
-        mx = 244;
-        rows = 8;
+        mx = MAP_PAGE_IMAGE_WIDTH;
+        rows = MAP_PAGE_STRIP_ROWS;
         x = arg0 + 39;
         y = 29;
         if (x < 0) {
@@ -721,13 +698,13 @@ void DrawMapPage(s32 arg0) {
         if (rows) {
             gDPPipeSync(gDisplayListHead++);
             gDPLoadTLUT_pal256(gDisplayListHead++, gMapPagePalettes[gMapPageImageId]);
-            for (n = 0; n < 24; n++) {
-                if (n == 23) {
-                    rows = 1;
+            for (n = 0; n < MAP_PAGE_STRIPS; n++) {
+                if (n == MAP_PAGE_STRIPS - 1) {
+                    rows = MAP_PAGE_LAST_STRIP_ROWS;
                 }
-                gDPLoadTextureTile(gDisplayListHead++, gMapPageStrips[gMapPageImageId][n], G_IM_FMT_CI, G_IM_SIZ_8b, 244,
-                                   rows, 0, 0, 243, rows - 1, 0, G_TX_WRAP, G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK,
-                                   G_TX_NOLOD, G_TX_NOLOD);
+                gDPLoadTextureTile(gDisplayListHead++, gMapPageStrips[gMapPageImageId][n], G_IM_FMT_CI, G_IM_SIZ_8b,
+                                   MAP_PAGE_IMAGE_WIDTH, rows, 0, 0, MAP_PAGE_IMAGE_WIDTH - 1, rows - 1, 0, G_TX_WRAP,
+                                   G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 gSPTextureRectangle(gDisplayListHead++, x << 2, y << 2, (x + mx) << 2, (y + rows) << 2,
                                     G_TX_RENDERTILE, s, 0, 1 << 10, 1 << 10);
                 gDPPipeSync(gDisplayListHead++);

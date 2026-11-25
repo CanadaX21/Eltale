@@ -5,6 +5,7 @@ options:
   target_path: baserom.jp.z64
   base_path: .
   compiler: IDO
+  asm_end_label: endlabel           # after each function: include/macro.inc types it as a function with its size
   find_file_boundaries: True
   header_encoding: ASCII
   platform: n64
@@ -590,90 +591,1078 @@ segments:
       - [0x70DB0, bin, main_tail_5]
       - [0x70E20, data, main_tail_jtbl5]  # the SDK's jump tables: entries name their case labels
       - [0x70E40, bin, main_tail_6]
-  - name: segment1_gfx  # 0x71920-0x753F0: segment 1: shared display lists + textures
+  - name: segment1_gfx  # 0x71920-0x753F0 (segment 1: InitGraphics loads it to gSegment1Gfx and sets it as segment 1; its lists are addressed by segment (the sky lists by gSkyRecords)), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x71920
-    vram: 0x80095AF0
+    vram: 0x01000000  # segment 1, linked by segment: its own addresses are what its lists and gSkyRecords hold
     exclusive_ram_id: segment1
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: segment1_gfx
     subsegments:
-      - [0x71920, bin, segment1_gfx_0]
-      - [0x72C20, data, segment1_gfx_sky0]  # texture-image pointers into main's .bss
-      - [0x73190, bin, segment1_gfx_1]
-      - [0x73D30, data, segment1_gfx_sky1]  # texture-image pointers into main's .bss
-      - [0x740D0, bin, segment1_gfx_2]
-      - [0x74F50, data, segment1_gfx_sky2]  # texture-image pointers into main's .bss
-      - [0x75300, bin, segment1_gfx_3]
-  - name: gameplay_common  # 0x753F0-0x851F0: gameplay common block (LoadMap loads it for every map)
+      - [0x71920, bin, vp_00000]  # gSegment1Viewport: the frame's viewport (a Vp), which D_1000010 sets
+      - [0x71930, gfx, dl_00010]  # D_1000010, the frame's setup (1870.c)
+      - [0x719C0, anim, records_000a0]  # D_10000A0 (Brian's render setup), D_10000E8
+      - [0x71A50, i8, tex_00130.i8, 16, 16]  # the shadows' texture (D_1000270 loads it)
+      - [0x71B50, vtx, vtx_00230]  # D_1000230, the shadow quad (13DE0.c)
+      - [0x71B90, anim, records_00270]  # D_1000270 (the shadows' setup), gSegment1Raw_002F8, D_1000388
+      - [0x71D20, vtx, vtx_00400]  # read by sky_0, sky_1
+      - [0x71D60, vtx, vtx_00440]  # read by sky_0, sky_1
+      - [0x71DA0, vtx, vtx_00480]  # read by sky_0, sky_1
+      - [0x71DE0, vtx, vtx_004c0]  # read by sky_0, sky_1
+      - [0x71E20, vtx, vtx_00500]  # read by sky_0, sky_1
+      - [0x71E60, vtx, vtx_00540]  # read by sky_0, sky_1
+      - [0x71EA0, vtx, vtx_00580]  # read by sky_0, sky_1
+      - [0x71EE0, vtx, vtx_005c0]  # read by sky_0, sky_1
+      - [0x71F20, vtx, vtx_00600]  # read by sky_0, sky_1
+      - [0x71F60, vtx, vtx_00640]  # read by sky_0, sky_1
+      - [0x71FA0, vtx, vtx_00680]  # read by sky_0, sky_1
+      - [0x71FE0, vtx, vtx_006c0]  # read by sky_0, sky_1
+      - [0x72020, vtx, vtx_00700]  # read by sky_0, sky_1
+      - [0x72060, vtx, vtx_00740]  # read by sky_0, sky_1
+      - [0x720A0, vtx, vtx_00780]  # read by sky_0, sky_1
+      - [0x720E0, vtx, vtx_007c0]  # read by sky_0, sky_1
+      - [0x72120, vtx, vtx_00800]  # read by sky_0, sky_1
+      - [0x72160, vtx, vtx_00840]  # read by sky_0, sky_1
+      - [0x721A0, vtx, vtx_00880]  # read by sky_0, sky_1
+      - [0x721E0, vtx, vtx_008c0]  # read by sky_0, sky_1
+      - [0x72220, vtx, vtx_00900]  # read by sky_0, sky_1
+      - [0x72260, vtx, vtx_00940]  # read by sky_0, sky_1
+      - [0x722A0, vtx, vtx_00980]  # read by sky_0, sky_1
+      - [0x722E0, vtx, vtx_009c0]  # read by sky_0, sky_1
+      - [0x72320, vtx, vtx_00a00]  # read by sky_0, sky_1
+      - [0x72360, vtx, vtx_00a40]  # read by sky_0, sky_1
+      - [0x723A0, vtx, vtx_00a80]  # read by sky_0, sky_1
+      - [0x723E0, vtx, vtx_00ac0]  # read by sky_0, sky_1
+      - [0x72420, vtx, vtx_00b00]  # read by sky_0, sky_1
+      - [0x72460, vtx, vtx_00b40]  # read by sky_0, sky_1
+      - [0x724A0, vtx, vtx_00b80]  # read by sky_0, sky_1
+      - [0x724E0, vtx, vtx_00bc0]  # read by sky_0, sky_1
+      - [0x72520, vtx, vtx_00c00]  # read by sky_0, sky_1
+      - [0x72560, vtx, vtx_00c40]  # read by sky_0, sky_1
+      - [0x725A0, vtx, vtx_00c80]  # read by sky_0, sky_1
+      - [0x725E0, vtx, vtx_00cc0]  # read by sky_0, sky_1
+      - [0x72620, vtx, vtx_00d00]  # read by sky_0, sky_1
+      - [0x72660, vtx, vtx_00d40]  # read by sky_0, sky_1
+      - [0x726A0, vtx, vtx_00d80]  # read by sky_0, sky_1
+      - [0x726E0, vtx, vtx_00dc0]  # read by sky_0, sky_1
+      - [0x72720, vtx, vtx_00e00]  # read by sky_0, sky_1
+      - [0x72760, vtx, vtx_00e40]  # read by sky_0, sky_1
+      - [0x727A0, vtx, vtx_00e80]  # read by sky_0, sky_1
+      - [0x727E0, vtx, vtx_00ec0]  # read by sky_0, sky_1
+      - [0x72820, vtx, vtx_00f00]  # read by sky_0, sky_1
+      - [0x72860, vtx, vtx_00f40]  # read by sky_0, sky_1
+      - [0x728A0, vtx, vtx_00f80]  # read by sky_0, sky_1
+      - [0x728E0, vtx, vtx_00fc0]  # read by sky_0, sky_1
+      - [0x72920, vtx, vtx_01000]  # read by sky_0, sky_1
+      - [0x72A20, vtx, vtx_01100]  # read by sky_0, sky_1
+      - [0x72C20, gfx, dl_01300]  # read by sky_0, sky_1
+      - [0x73230, vtx, vtx_01910]  # read by sky_2
+      - [0x732B0, vtx, vtx_01990]  # read by sky_2
+      - [0x73330, vtx, vtx_01a10]  # read by sky_2
+      - [0x733B0, vtx, vtx_01a90]  # read by sky_2
+      - [0x73430, vtx, vtx_01b10]  # read by sky_2
+      - [0x734B0, vtx, vtx_01b90]  # read by sky_2
+      - [0x73530, vtx, vtx_01c10]  # read by sky_2
+      - [0x735B0, vtx, vtx_01c90]  # read by sky_2
+      - [0x73630, vtx, vtx_01d10]  # read by sky_2
+      - [0x736B0, vtx, vtx_01d90]  # read by sky_2
+      - [0x73730, vtx, vtx_01e10]  # read by sky_2
+      - [0x737B0, vtx, vtx_01e90]  # read by sky_2
+      - [0x73830, vtx, vtx_01f10]  # read by sky_2
+      - [0x738B0, vtx, vtx_01f90]  # read by sky_2
+      - [0x73930, vtx, vtx_02010]  # read by sky_2
+      - [0x739B0, vtx, vtx_02090]  # read by sky_2
+      - [0x73A30, vtx, vtx_02110]  # read by sky_2
+      - [0x73C30, vtx, vtx_02310]  # read by sky_2
+      - [0x73D30, gfx, dl_02410]  # read by sky_2
+      - [0x74150, vtx, vtx_02830]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x741D0, vtx, vtx_028b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74250, vtx, vtx_02930]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x742D0, vtx, vtx_029b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74350, vtx, vtx_02a30]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x743D0, vtx, vtx_02ab0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74450, vtx, vtx_02b30]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x744D0, vtx, vtx_02bb0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74550, vtx, vtx_02c30]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x745D0, vtx, vtx_02cb0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74650, vtx, vtx_02d30]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x746D0, vtx, vtx_02db0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74750, vtx, vtx_02e30]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74850, vtx, vtx_02f30]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x748D0, vtx, vtx_02fb0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74950, vtx, vtx_03030]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x749D0, vtx, vtx_030b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74A50, vtx, vtx_03130]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74AD0, vtx, vtx_031b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74B50, vtx, vtx_03230]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74C50, vtx, vtx_03330]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74CD0, vtx, vtx_033b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74D50, vtx, vtx_03430]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74DD0, vtx, vtx_034b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74E50, vtx, vtx_03530]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74ED0, vtx, vtx_035b0]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+      - [0x74F50, gfx, dl_03630]  # read by sky_3, sky_4, sky_5, sky_6, sky_7
+  - name: gameplay_common  # 0x753F0-0x851F0 (gameplay common block: LoadMap loads it for every map), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x753F0
-    vram: 0x80100000  # D_80100000, where LoadMap loads it; the linker asserts it (undefined_syms.jp.txt: the lock)
-    exclusive_ram_id: pak_menu  # the Controller Pak menu module loads at this RAM instead (mainproc)
+    vram: 0x80100000  # D_80100000, where LoadMap loads it; the linker asserts it
+    exclusive_ram_id: pak_menu
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: gameplay_common
     subsegments:
-      - [0x753F0, bin, gameplay_common]  # one binary piece: the maps that load it name addresses inside it
-  - name: interiors_common  # 0x851F0-0xC8DE0: interiors common block (LoadMap loads it for maps with flags & 2: 13-25)
+      - [0x753F0, bin, raw_00000]  # not read by any map
+      - [0x75FA0, rgba16, tex_00bb0.rgba16, 32, 32]  # read by map_00, map_01, map_02, map_03, map_04, map_05, map_06, map_07, map_08, map_12
+      - [0x767A0, bin, raw_013b0]  # not read by any map
+      - [0x787A0, rgba16, tex_033b0.rgba16, 64, 16]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x78FA0, rgba16, tex_03bb0.rgba16, 32, 32]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x797A0, rgba16, tex_043b0.rgba16, 32, 32]  # read by map_00, map_01, map_04, map_06, map_08, map_09, map_11
+      - [0x79FA0, rgba16, tex_04bb0.rgba16, 32, 32]  # read by map_01, map_08
+      - [0x7A7A0, rgba16, tex_053b0.rgba16, 64, 32]  # read by map_02, map_03, map_05, map_06
+      - [0x7B7A0, rgba16, tex_063b0.rgba16, 64, 32]  # read by map_02, map_03, map_05, map_06, map_07, map_12
+      - [0x7C7A0, rgba16, tex_073b0.rgba16, 32, 32]  # read by map_00, map_02, map_03, map_04, map_05, map_07, map_08, map_09, map_10, map_12
+      - [0x7CFA0, bin, raw_07bb0]  # not read by any map
+      - [0x7D7A0, rgba16, tex_083b0.rgba16, 32, 32]  # read by map_00, map_02, map_03, map_05
+      - [0x7DFA0, rgba16, tex_08bb0.rgba16, 32, 32]  # read by map_02, map_04, map_05, map_07, map_08, map_09, map_10, map_12
+      - [0x7E7A0, rgba16, tex_093b0.rgba16, 32, 64]  # read by map_03, map_05
+      - [0x7F7A0, rgba16, tex_0a3b0.rgba16, 32, 64]  # read by map_04, map_05, map_07, map_10
+      - [0x807A0, rgba16, tex_0b3b0.rgba16, 16, 16]  # read by map_00, map_06
+      - [0x809A0, vtx, vtx_0b5b0]  # read by map_01, map_08
+      - [0x80AA0, vtx, vtx_0b6b0]  # read by map_01, map_08
+      - [0x80C60, gfx, dl_0b870]  # read by map_01, map_08
+      - [0x80D70, bin, raw_0b980]  # not read by any map
+      - [0x80E50, vtx, vtx_0ba60]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x80ED0, vtx, vtx_0bae0]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x81050, gfx, dl_0bc60]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x81130, vtx, vtx_0bd40]  # read by map_00, map_01, map_04, map_06, map_08, map_09, map_11
+      - [0x81230, vtx, vtx_0be40]  # read by map_00, map_01, map_04, map_06, map_08, map_09, map_11
+      - [0x81430, gfx, dl_0c040]  # read by map_00, map_01, map_04, map_06, map_08, map_09, map_11
+      - [0x81530, vtx, vtx_0c140]  # read by map_00, map_01, map_02, map_03, map_04, map_05, map_06, map_07, map_08, map_12
+      - [0x81630, gfx, dl_0c240]  # read by map_00, map_01, map_02, map_03, map_04, map_05, map_06, map_07, map_08, map_12
+      - [0x816C0, vtx, vtx_0c2d0]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x81760, vtx, vtx_0c370]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x817E0, gfx, dl_0c3f0]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
+      - [0x818A0, vtx, vtx_0c4b0]  # read by map_02, map_03, map_05, map_06
+      - [0x818E0, vtx, vtx_0c4f0]  # read by map_02, map_03, map_05, map_06
+      - [0x81960, vtx, vtx_0c570]  # read by map_02, map_03, map_05, map_06
+      - [0x819C0, gfx, dl_0c5d0]  # read by map_02, map_03, map_05, map_06
+      - [0x81AD0, vtx, vtx_0c6e0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81B10, vtx, vtx_0c720]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81B50, vtx, vtx_0c760]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81B90, vtx, vtx_0c7a0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81C10, vtx, vtx_0c820]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81C90, vtx, vtx_0c8a0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81D10, gfx, dl_0c920]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81F00, vtx, vtx_0cb10]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x81FE0, vtx, vtx_0cbf0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x820C0, vtx, vtx_0ccd0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x821A0, vtx, vtx_0cdb0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82220, gfx, dl_0ce30]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82450, vtx, vtx_0d060]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x824D0, vtx, vtx_0d0e0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82550, gfx, dl_0d160]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82640, vtx, vtx_0d250]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82690, vtx, vtx_0d2a0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82790, vtx, vtx_0d3a0]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82810, gfx, dl_0d420]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x829C0, rgba16, tex_0d5d0.rgba16, 16, 16]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x82BC0, rgba16, tex_0d7d0.rgba16, 32, 24]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x831C0, rgba16, tex_0ddd0.rgba16, 32, 24]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x837C0, rgba16, tex_0e3d0.rgba16, 32, 24]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x83DC0, rgba16, tex_0e9d0.rgba16, 32, 24]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x843C0, rgba16, tex_0efd0.rgba16, 16, 24]  # read by map_09, map_13, map_14, map_15, map_17, map_19, map_21, map_22, map_23, map_24, map_25, map_26, map_27, map_28, map_29, map_30, map_31, map_32, map_33
+      - [0x846C0, anim, records_0f2d0]  # gMapObjectAnim0Part00Keys, gMapObjectAnim0Part01Keys, gMapObjectAnim0Part02Keys, gMapObjectAnim0Parts, gMapObjectAnim1Part00Keys, gMapObjectAnim1Part01Keys, gMapObjectAnim1Part02Keys, gMapObjectAnim1Part03Keys, gMapObjectAnim1Parts, gMapObjectAnim2Part00Keys, gMapObjectAnim2Part01Keys, gMapObjectAnim2Part02Keys, gMapObjectAnim2Part03Keys, gMapObjectAnim2Parts, gMapObjectAnim3Part00Keys, gMapObjectAnim3Part01Keys, gMapObjectAnim3Part02Keys, gMapObjectAnim3Parts, gMapObjectDLists, gMapObjectAnims
+  - name: interiors_common  # 0x851F0-0xC8DE0 (interiors common block: LoadMap loads it for maps with flags & 2, 13-25), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x851F0
-    vram: 0x8010FE00  # D_8010FE00, where LoadMap loads it; the linker asserts it (undefined_syms.jp.txt: the lock)
-    exclusive_ram_id: map_blob  # the outdoor map blobs load at this RAM instead
+    vram: 0x8010FE00  # where its records are extracted; linked at gameplay_common's end rounded to 16 (follows_vram), D_8010FE00 its link address
+    follows_vram: gameplay_common  # linked at its end: LoadMap loads it right after gameplay_common
+    exclusive_ram_id: map_blob
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: interiors_common
     subsegments:
-      - [0x851F0, bin, interiors_common]  # one binary piece: the maps that load it name addresses inside it
+      - [0x851F0, bin, raw_00000]  # not read by any map
+      - [0x89AB0, rgba16, tex_048c0.rgba16, 16, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_23
+      - [0x89EB0, rgba16, tex_04cc0.rgba16, 16, 16]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0x8A0B0, rgba16, tex_04ec0.rgba16, 16, 32]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0x8A4B0, rgba16, tex_052c0.rgba16, 16, 16]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0x8A6B0, rgba16, tex_054c0.rgba16, 16, 32]  # read by map_15, map_18, map_20, map_22, map_23, map_24, map_25
+      - [0x8AAB0, rgba16, tex_058c0.rgba16, 16, 16]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0x8ACB0, rgba16, tex_05ac0.rgba16, 8, 8]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23, map_25
+      - [0x8AD30, rgba16, tex_05b40.rgba16, 8, 8]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0x8ADB0, rgba16, tex_05bc0.rgba16, 32, 16]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_21, map_22, map_23, map_25
+      - [0x8B1B0, rgba16, tex_05fc0.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0x8B9B0, rgba16, tex_067c0.rgba16, 16, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0x8BDB0, rgba16, tex_06bc0.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0x8C5B0, rgba16, tex_073c0.rgba16, 16, 32]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0x8C9B0, rgba16, tex_077c0.rgba16, 64, 32]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0x8D9B0, rgba16, tex_087c0.rgba16, 64, 32]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0x8E9B0, rgba16, tex_097c0.rgba16, 64, 32]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0x8F9B0, rgba16, tex_0a7c0.rgba16, 64, 32]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0x909B0, rgba16, tex_0b7c0.rgba16, 64, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0x919B0, rgba16, tex_0c7c0.rgba16, 64, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0x929B0, rgba16, tex_0d7c0.rgba16, 16, 32]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0x92DB0, rgba16, tex_0dbc0.rgba16, 16, 16]  # read by map_13, map_14, map_16, map_17, map_21
+      - [0x92FB0, rgba16, tex_0ddc0.rgba16, 16, 16]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0x931B0, rgba16, tex_0dfc0.rgba16, 8, 32]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0x933B0, rgba16, tex_0e1c0.rgba16, 16, 16]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0x935B0, rgba16, tex_0e3c0.rgba16, 32, 32]  # read by map_13, map_18, map_22
+      - [0x93DB0, rgba16, tex_0ebc0.rgba16, 32, 32]  # read by map_15, map_20, map_22, map_25
+      - [0x945B0, rgba16, tex_0f3c0.rgba16, 64, 32]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0x955B0, bin, raw_103c0]  # not read by any map
+      - [0x95DB8, rgba16, tex_10bc8.rgba16, 16, 16]  # read by map_13, map_14, map_15, map_16, map_18, map_21, map_22, map_23
+      - [0x95FB8, rgba16, tex_10dc8.rgba16, 16, 8]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0x960B8, rgba16, tex_10ec8.rgba16, 16, 16]  # read by map_16, map_21
+      - [0x962B8, rgba16, tex_110c8.rgba16, 64, 32]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0x972B8, rgba16, tex_120c8.rgba16, 32, 32]  # read by map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0x97AB8, rgba16, tex_128c8.rgba16, 40, 40]  # read by map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0x98738, rgba16, tex_13548.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_21, map_22, map_23
+      - [0x98F38, rgba16, tex_13d48.rgba16, 16, 16]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0x99138, rgba16, tex_13f48.rgba16, 32, 64]  # read by map_15, map_16, map_20, map_22, map_23, map_25
+      - [0x9A138, rgba16, tex_14f48.rgba16, 32, 64]  # read by map_13, map_16
+      - [0x9B138, rgba16, tex_15f48.rgba16, 16, 32]  # read by map_13, map_15, map_16, map_20, map_22, map_25
+      - [0x9B538, rgba16, tex_16348.rgba16, 32, 32]  # read by map_13, map_14, map_25
+      - [0x9BD38, rgba16, tex_16b48.rgba16, 64, 32]  # read by map_16, map_17, map_22
+      - [0x9CD38, rgba16, tex_17b48.rgba16, 32, 32]  # read by map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0x9D538, rgba16, tex_18348.rgba16, 32, 32]  # read by map_13, map_14, map_16, map_18, map_20, map_21, map_25
+      - [0x9DD38, rgba16, tex_18b48.rgba16, 32, 32]  # read by map_14, map_16, map_17, map_20, map_22
+      - [0x9E538, rgba16, tex_19348.rgba16, 16, 32]  # read by map_14, map_15, map_22
+      - [0x9E938, rgba16, tex_19748.rgba16, 64, 32]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0x9F938, rgba16, tex_1a748.rgba16, 32, 64]  # read by map_13, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xA0938, bin, raw_1b748]  # not read by any map
+      - [0xA1938, rgba16, tex_1c748.rgba16, 16, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_19, map_20, map_21, map_22, map_23, map_25
+      - [0xA1D38, rgba16, tex_1cb48.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xA2538, rgba16, tex_1d348.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_19, map_20, map_21, map_22, map_23, map_25
+      - [0xA2D38, rgba16, tex_1db48.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_24, map_25
+      - [0xA3538, rgba16, tex_1e348.rgba16, 32, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_19, map_20, map_21, map_22, map_23, map_25
+      - [0xA3D38, rgba16, tex_1eb48.rgba16, 64, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_19, map_20, map_21, map_22, map_23, map_25
+      - [0xA4D38, rgba16, tex_1fb48.rgba16, 16, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_19, map_20, map_21, map_22, map_23, map_25
+      - [0xA5138, rgba16, tex_1ff48.rgba16, 8, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_19, map_20, map_21, map_22, map_23, map_25
+      - [0xA5338, rgba16, tex_20148.rgba16, 16, 16]  # read by map_13, map_15, map_16, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xA5538, rgba16, tex_20348.rgba16, 32, 32]  # read by map_13, map_15, map_16, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xA5D38, rgba16, tex_20b48.rgba16, 32, 32]  # read by map_14, map_20, map_24, map_25
+      - [0xA6538, rgba16, tex_21348.rgba16, 16, 16]  # read by map_16, map_20, map_21, map_22
+      - [0xA6738, rgba16, tex_21548.rgba16, 8, 32]  # read by map_14, map_16, map_18, map_20, map_23
+      - [0xA6938, bin, raw_21748]  # not read by any map
+      - [0xA6940, vtx, vtx_21750]  # read by map_16, map_22
+      - [0xA6980, vtx, vtx_21790]  # read by map_16, map_22
+      - [0xA69C0, vtx, vtx_217d0]  # read by map_16, map_22
+      - [0xA6AA0, vtx, vtx_218b0]  # read by map_16, map_22
+      - [0xA6AF0, vtx, vtx_21900]  # read by map_16, map_22
+      - [0xA6BD0, vtx, vtx_219e0]  # read by map_16, map_22
+      - [0xA6C30, gfx, dl_21a40]  # read by map_16, map_22
+      - [0xA6DB0, vtx, vtx_21bc0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xA6E70, vtx, vtx_21c80]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xA6EB0, vtx, vtx_21cc0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xA6EF0, vtx, vtx_21d00]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xA6F70, gfx, dl_21d80]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xA70D0, vtx, vtx_21ee0]  # read by map_14, map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xA7190, vtx, vtx_21fa0]  # read by map_14, map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xA7290, vtx, vtx_220a0]  # read by map_14, map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xA7310, gfx, dl_22120]  # read by map_14, map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xA7440, vtx, vtx_22250]  # read by map_18, map_22, map_23
+      - [0xA7500, vtx, vtx_22310]  # read by map_18, map_22, map_23
+      - [0xA7600, vtx, vtx_22410]  # read by map_18, map_22, map_23
+      - [0xA7680, gfx, dl_22490]  # read by map_18, map_22, map_23
+      - [0xA77B0, vtx, vtx_225c0]  # read by map_13, map_14, map_15, map_17
+      - [0xA7850, vtx, vtx_22660]  # read by map_13, map_14, map_15, map_17
+      - [0xA78B0, vtx, vtx_226c0]  # read by map_13, map_14, map_15, map_17
+      - [0xA78F0, vtx, vtx_22700]  # read by map_13, map_14, map_15, map_17
+      - [0xA7A70, gfx, dl_22880]  # read by map_13, map_14, map_15, map_17
+      - [0xA7BE0, vtx, vtx_229f0]  # read by map_15
+      - [0xA7C20, gfx, dl_22a30]  # read by map_15
+      - [0xA7CA0, vtx, vtx_22ab0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA7CE0, vtx, vtx_22af0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA7D20, vtx, vtx_22b30]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA7DA0, vtx, vtx_22bb0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA7E10, gfx, dl_22c20]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA7F50, vtx, vtx_22d60]  # read by map_21
+      - [0xA8150, vtx, vtx_22f60]  # read by map_21
+      - [0xA8340, vtx, vtx_23150]  # read by map_21
+      - [0xA8360, vtx, vtx_23170]  # read by map_21
+      - [0xA84E0, gfx, dl_232f0]  # read by map_21
+      - [0xA87C0, vtx, vtx_235d0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8880, vtx, vtx_23690]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA88C0, vtx, vtx_236d0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8940, vtx, vtx_23750]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8970, vtx, vtx_23780]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8A70, vtx, vtx_23880]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8B70, vtx, vtx_23980]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8BF0, gfx, dl_23a00]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xA8DC0, vtx, vtx_23bd0]  # read by map_17, map_18, map_20, map_22, map_25
+      - [0xA8E00, vtx, vtx_23c10]  # read by map_17, map_18, map_20, map_22, map_25
+      - [0xA8E80, vtx, vtx_23c90]  # read by map_17, map_18, map_20, map_22, map_25
+      - [0xA8F00, vtx, vtx_23d10]  # read by map_17, map_18, map_20, map_22, map_25
+      - [0xA9100, vtx, vtx_23f10]  # read by map_17, map_18, map_20, map_22, map_25
+      - [0xA9300, gfx, dl_24110]  # read by map_17, map_18, map_20, map_22, map_25
+      - [0xA94B0, bin, raw_242c0]  # not read by any map
+      - [0xA9D00, vtx, vtx_24b10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA9E00, vtx, vtx_24c10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xA9F00, vtx, vtx_24d10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xAA000, vtx, vtx_24e10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xAA100, vtx, vtx_24f10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xAA140, vtx, vtx_24f50]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xAA1C0, vtx, vtx_24fd0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xAA240, gfx, dl_25050]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xAA400, vtx, vtx_25210]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAA480, vtx, vtx_25290]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAA500, vtx, vtx_25310]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAA600, vtx, vtx_25410]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAA740, vtx, vtx_25550]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAA940, vtx, vtx_25750]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAAA40, gfx, dl_25850]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xAAC30, bin, raw_25a40]  # not read by any map
+      - [0xAB5D0, vtx, vtx_263e0]  # read by map_14, map_21
+      - [0xAB6D0, vtx, vtx_264e0]  # read by map_14, map_21
+      - [0xAB7D0, vtx, vtx_265e0]  # read by map_14, map_21
+      - [0xAB8D0, vtx, vtx_266e0]  # read by map_14, map_21
+      - [0xAB9D0, vtx, vtx_267e0]  # read by map_14, map_21
+      - [0xABA50, vtx, vtx_26860]  # read by map_14, map_21
+      - [0xABAD0, vtx, vtx_268e0]  # read by map_14, map_21
+      - [0xABB50, gfx, dl_26960]  # read by map_14, map_21
+      - [0xABCF0, vtx, vtx_26b00]  # read by map_20
+      - [0xABD70, vtx, vtx_26b80]  # read by map_20
+      - [0xABDB0, vtx, vtx_26bc0]  # read by map_20
+      - [0xABDF0, vtx, vtx_26c00]  # read by map_20
+      - [0xABE70, gfx, dl_26c80]  # read by map_20
+      - [0xABF40, vtx, vtx_26d50]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xABF80, vtx, vtx_26d90]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xABFC0, vtx, vtx_26dd0]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xAC040, vtx, vtx_26e50]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xAC080, vtx, vtx_26e90]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xAC0E0, vtx, vtx_26ef0]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xAC160, gfx, dl_26f70]  # read by map_13, map_14, map_16, map_18, map_21
+      - [0xAC280, bin, raw_27090]  # not read by any map
+      - [0xACE10, vtx, vtx_27c20]  # read by map_20, map_22
+      - [0xACE90, vtx, vtx_27ca0]  # read by map_20, map_22
+      - [0xACEF0, vtx, vtx_27d00]  # read by map_20, map_22
+      - [0xACFF0, vtx, vtx_27e00]  # read by map_20, map_22
+      - [0xAD070, gfx, dl_27e80]  # read by map_20, map_22
+      - [0xAD190, vtx, vtx_27fa0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xAD390, vtx, vtx_281a0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xAD590, vtx, vtx_283a0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xAD5D0, vtx, vtx_283e0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xAD650, vtx, vtx_28460]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xAD6D0, gfx, dl_284e0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xAD880, vtx, vtx_28690]  # read by map_13, map_14, map_25
+      - [0xAD980, vtx, vtx_28790]  # read by map_13, map_14, map_25
+      - [0xADA80, vtx, vtx_28890]  # read by map_13, map_14, map_25
+      - [0xADC80, vtx, vtx_28a90]  # read by map_13, map_14, map_25
+      - [0xADCC0, vtx, vtx_28ad0]  # read by map_13, map_14, map_25
+      - [0xADD40, vtx, vtx_28b50]  # read by map_13, map_14, map_25
+      - [0xADDC0, gfx, dl_28bd0]  # read by map_13, map_14, map_25
+      - [0xADFD0, vtx, vtx_28de0]  # read by map_16, map_22
+      - [0xAE1D0, vtx, vtx_28fe0]  # read by map_16, map_22
+      - [0xAE3D0, vtx, vtx_291e0]  # read by map_16, map_22
+      - [0xAE410, vtx, vtx_29220]  # read by map_16, map_22
+      - [0xAE490, vtx, vtx_292a0]  # read by map_16, map_22
+      - [0xAE510, gfx, dl_29320]  # read by map_16, map_22
+      - [0xAE6E0, vtx, vtx_294f0]  # read by map_14, map_21
+      - [0xAE8E0, vtx, vtx_296f0]  # read by map_14, map_21
+      - [0xAEAE0, vtx, vtx_298f0]  # read by map_14, map_21
+      - [0xAEB60, vtx, vtx_29970]  # read by map_14, map_21
+      - [0xAEBC0, vtx, vtx_299d0]  # read by map_14, map_21
+      - [0xAEC20, vtx, vtx_29a30]  # read by map_14, map_21
+      - [0xAEC80, vtx, vtx_29a90]  # read by map_14, map_21
+      - [0xAECD0, vtx, vtx_29ae0]  # read by map_14, map_21
+      - [0xAED30, vtx, vtx_29b40]  # read by map_14, map_21
+      - [0xAEF20, vtx, vtx_29d30]  # read by map_14, map_21
+      - [0xAF100, gfx, dl_29f10]  # read by map_14, map_21
+      - [0xAF3C0, vtx, vtx_2a1d0]  # read by map_13, map_14, map_17, map_21
+      - [0xAF4C0, vtx, vtx_2a2d0]  # read by map_13, map_14, map_17, map_21
+      - [0xAF5C0, vtx, vtx_2a3d0]  # read by map_13, map_14, map_17, map_21
+      - [0xAF640, vtx, vtx_2a450]  # read by map_13, map_14, map_17, map_21
+      - [0xAF6C0, vtx, vtx_2a4d0]  # read by map_13, map_14, map_17, map_21
+      - [0xAF740, vtx, vtx_2a550]  # read by map_13, map_14, map_17, map_21
+      - [0xAF7C0, vtx, vtx_2a5d0]  # read by map_13, map_14, map_17, map_21
+      - [0xAF840, gfx, dl_2a650]  # read by map_13, map_14, map_17, map_21
+      - [0xAF9F0, vtx, vtx_2a800]  # read by map_13, map_15, map_16, map_20, map_22, map_23
+      - [0xAFA70, vtx, vtx_2a880]  # read by map_13, map_15, map_16, map_20, map_22, map_23
+      - [0xAFAF0, vtx, vtx_2a900]  # read by map_13, map_15, map_16, map_20, map_22, map_23
+      - [0xAFB70, vtx, vtx_2a980]  # read by map_13, map_15, map_16, map_20, map_22, map_23
+      - [0xAFBF0, vtx, vtx_2aa00]  # read by map_13, map_15, map_16, map_20, map_22, map_23
+      - [0xAFC70, gfx, dl_2aa80]  # read by map_13, map_15, map_16, map_20, map_22, map_23
+      - [0xAFDA0, vtx, vtx_2abb0]  # read by map_13, map_15, map_17, map_20
+      - [0xAFE20, vtx, vtx_2ac30]  # read by map_13, map_15, map_17, map_20
+      - [0xAFEA0, vtx, vtx_2acb0]  # read by map_13, map_15, map_17, map_20
+      - [0xAFFA0, vtx, vtx_2adb0]  # read by map_13, map_15, map_17, map_20
+      - [0xB0060, gfx, dl_2ae70]  # read by map_13, map_15, map_17, map_20
+      - [0xB0190, vtx, vtx_2afa0]  # read by map_18, map_22, map_23
+      - [0xB0260, vtx, vtx_2b070]  # read by map_18, map_22, map_23
+      - [0xB02A0, vtx, vtx_2b0b0]  # read by map_18, map_22, map_23
+      - [0xB02E0, vtx, vtx_2b0f0]  # read by map_18, map_22, map_23
+      - [0xB0320, vtx, vtx_2b130]  # read by map_18, map_22, map_23
+      - [0xB0360, vtx, vtx_2b170]  # read by map_18, map_22, map_23
+      - [0xB03A0, vtx, vtx_2b1b0]  # read by map_18, map_22, map_23
+      - [0xB03E0, gfx, dl_2b1f0]  # read by map_18, map_22, map_23
+      - [0xB0530, vtx, vtx_2b340]  # read by map_16, map_18, map_20, map_22, map_23
+      - [0xB0630, vtx, vtx_2b440]  # read by map_16, map_18, map_20, map_22, map_23
+      - [0xB0730, gfx, dl_2b540]  # read by map_16, map_18, map_20, map_22, map_23
+      - [0xB0850, vtx, vtx_2b660]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xB09B0, vtx, vtx_2b7c0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xB0B10, gfx, dl_2b920]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xB0C60, vtx, vtx_2ba70]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xB0D20, vtx, vtx_2bb30]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xB0DA0, vtx, vtx_2bbb0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xB0EA0, gfx, dl_2bcb0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
+      - [0xB0FA0, bin, raw_2bdb0]  # not read by any map
+      - [0xB1940, vtx, vtx_2c750]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB19C0, vtx, vtx_2c7d0]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1A40, vtx, vtx_2c850]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1B20, vtx, vtx_2c930]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1BA0, vtx, vtx_2c9b0]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1C20, vtx, vtx_2ca30]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1CA0, vtx, vtx_2cab0]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1D80, vtx, vtx_2cb90]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1E80, vtx, vtx_2cc90]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB1F00, vtx, vtx_2cd10]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB2000, vtx, vtx_2ce10]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB2100, vtx, vtx_2cf10]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB2200, vtx, vtx_2d010]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB2300, gfx, dl_2d110]  # read by map_13, map_14, map_15, map_16, map_18, map_22
+      - [0xB25D0, vtx, vtx_2d3e0]  # read by map_22
+      - [0xB2650, vtx, vtx_2d460]  # read by map_22
+      - [0xB2750, vtx, vtx_2d560]  # read by map_22
+      - [0xB2850, vtx, vtx_2d660]  # read by map_22
+      - [0xB2950, vtx, vtx_2d760]  # read by map_22
+      - [0xB2A50, vtx, vtx_2d860]  # read by map_22
+      - [0xB2B50, vtx, vtx_2d960]  # read by map_22
+      - [0xB2C10, vtx, vtx_2da20]  # read by map_22
+      - [0xB2D90, vtx, vtx_2dba0]  # read by map_22
+      - [0xB2E50, vtx, vtx_2dc60]  # read by map_22
+      - [0xB2ED0, vtx, vtx_2dce0]  # read by map_22
+      - [0xB2FA0, gfx, dl_2ddb0]  # read by map_22
+      - [0xB32B0, vtx, vtx_2e0c0]  # read by map_14, map_19, map_22
+      - [0xB3330, vtx, vtx_2e140]  # read by map_14, map_19, map_22
+      - [0xB3370, vtx, vtx_2e180]  # read by map_14, map_19, map_22
+      - [0xB33B0, vtx, vtx_2e1c0]  # read by map_14, map_19, map_22
+      - [0xB33F0, vtx, vtx_2e200]  # read by map_14, map_19, map_22
+      - [0xB3430, gfx, dl_2e240]  # read by map_14, map_19, map_22
+      - [0xB3510, vtx, vtx_2e320]  # read by map_15, map_20, map_23
+      - [0xB35B0, vtx, vtx_2e3c0]  # read by map_15, map_20, map_23
+      - [0xB36B0, gfx, dl_2e4c0]  # read by map_15, map_20, map_23
+      - [0xB37A0, vtx, vtx_2e5b0]  # read by map_13
+      - [0xB39A0, gfx, dl_2e7b0]  # read by map_13
+      - [0xB3AF0, bin, raw_2e900]  # not read by any map
+      - [0xB4380, vtx, vtx_2f190]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB4580, gfx, dl_2f390]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB46D0, vtx, vtx_2f4e0]  # read by map_15
+      - [0xB4710, vtx, vtx_2f520]  # read by map_15
+      - [0xB4750, vtx, vtx_2f560]  # read by map_15
+      - [0xB4790, vtx, vtx_2f5a0]  # read by map_15
+      - [0xB4810, gfx, dl_2f620]  # read by map_15
+      - [0xB4900, vtx, vtx_2f710]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4940, vtx, vtx_2f750]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4980, vtx, vtx_2f790]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB49E0, vtx, vtx_2f7f0]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4A40, vtx, vtx_2f850]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4A80, vtx, vtx_2f890]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4AC0, vtx, vtx_2f8d0]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4B00, vtx, vtx_2f910]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4B40, vtx, vtx_2f950]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4C80, vtx, vtx_2fa90]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4E00, gfx, dl_2fc10]  # read by map_15, map_18, map_20, map_22, map_23
+      - [0xB4FD0, vtx, vtx_2fde0]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB5050, vtx, vtx_2fe60]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB5150, vtx, vtx_2ff60]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB51D0, vtx, vtx_2ffe0]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB5250, vtx, vtx_30060]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB52D0, vtx, vtx_300e0]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB5350, vtx, vtx_30160]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB53D0, gfx, dl_301e0]  # read by map_14, map_16, map_18, map_20, map_22, map_23
+      - [0xB54F0, vtx, vtx_30300]  # read by map_13, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB5530, vtx, vtx_30340]  # read by map_13, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB5570, vtx, vtx_30380]  # read by map_13, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB55B0, vtx, vtx_303c0]  # read by map_13, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB5630, gfx, dl_30440]  # read by map_13, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB5720, vtx, vtx_30530]  # read by map_13
+      - [0xB5760, vtx, vtx_30570]  # read by map_13
+      - [0xB57A0, vtx, vtx_305b0]  # read by map_13
+      - [0xB57E0, vtx, vtx_305f0]  # read by map_13
+      - [0xB5860, gfx, dl_30670]  # read by map_13
+      - [0xB5950, vtx, vtx_30760]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5A10, vtx, vtx_30820]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5A50, vtx, vtx_30860]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5BB0, vtx, vtx_309c0]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5BF0, vtx, vtx_30a00]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5C30, vtx, vtx_30a40]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5D30, vtx, vtx_30b40]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB5EB0, gfx, dl_30cc0]  # read by map_13, map_14, map_15, map_16, map_18, map_22, map_23
+      - [0xB6080, vtx, vtx_30e90]  # read by map_14, map_16, map_17, map_20, map_22
+      - [0xB60C0, vtx, vtx_30ed0]  # read by map_14, map_16, map_17, map_20, map_22
+      - [0xB6140, vtx, vtx_30f50]  # read by map_14, map_16, map_17, map_20, map_22
+      - [0xB6180, vtx, vtx_30f90]  # read by map_14, map_16, map_17, map_20, map_22
+      - [0xB61C0, gfx, dl_30fd0]  # read by map_14, map_16, map_17, map_20, map_22
+      - [0xB62B0, vtx, vtx_310c0]  # read by map_16, map_17, map_22
+      - [0xB62F0, vtx, vtx_31100]  # read by map_16, map_17, map_22
+      - [0xB6370, vtx, vtx_31180]  # read by map_16, map_17, map_22
+      - [0xB63B0, vtx, vtx_311c0]  # read by map_16, map_17, map_22
+      - [0xB63F0, gfx, dl_31200]  # read by map_16, map_17, map_22
+      - [0xB64E0, vtx, vtx_312f0]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0xB6540, vtx, vtx_31350]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0xB6640, vtx, vtx_31450]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0xB6740, vtx, vtx_31550]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0xB6840, gfx, dl_31650]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
+      - [0xB69A0, vtx, vtx_317b0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0xB6A60, vtx, vtx_31870]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0xB6B60, vtx, vtx_31970]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0xB6C60, vtx, vtx_31a70]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0xB6D60, vtx, vtx_31b70]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0xB6DC0, gfx, dl_31bd0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_22, map_23
+      - [0xB6F70, vtx, vtx_31d80]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB7030, vtx, vtx_31e40]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB70B0, vtx, vtx_31ec0]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB7130, vtx, vtx_31f40]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB71B0, vtx, vtx_31fc0]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB7230, vtx, vtx_32040]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB7330, gfx, dl_32140]  # read by map_13, map_15, map_16, map_18, map_19, map_22, map_23
+      - [0xB74B0, vtx, vtx_322c0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_23
+      - [0xB7630, gfx, dl_32440]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_21, map_23
+      - [0xB7730, vtx, vtx_32540]  # read by map_16, map_21
+      - [0xB77F0, vtx, vtx_32600]  # read by map_16, map_21
+      - [0xB7830, vtx, vtx_32640]  # read by map_16, map_21
+      - [0xB7870, vtx, vtx_32680]  # read by map_16, map_21
+      - [0xB78B0, vtx, vtx_326c0]  # read by map_16, map_21
+      - [0xB78F0, vtx, vtx_32700]  # read by map_16, map_21
+      - [0xB7930, vtx, vtx_32740]  # read by map_16, map_21
+      - [0xB7970, vtx, vtx_32780]  # read by map_16, map_21
+      - [0xB79D0, vtx, vtx_327e0]  # read by map_16, map_21
+      - [0xB7A10, vtx, vtx_32820]  # read by map_16, map_21
+      - [0xB7A50, vtx, vtx_32860]  # read by map_16, map_21
+      - [0xB7A90, vtx, vtx_328a0]  # read by map_16, map_21
+      - [0xB7AD0, vtx, vtx_328e0]  # read by map_16, map_21
+      - [0xB7B10, vtx, vtx_32920]  # read by map_16, map_21
+      - [0xB7B50, gfx, dl_32960]  # read by map_16, map_21
+      - [0xB7D00, bin, raw_32b10]  # not read by any map
+      - [0xB8180, vtx, vtx_32f90]  # read by map_13, map_15, map_17, map_18, map_23
+      - [0xB8240, vtx, vtx_33050]  # read by map_13, map_15, map_17, map_18, map_23
+      - [0xB8340, vtx, vtx_33150]  # read by map_13, map_15, map_17, map_18, map_23
+      - [0xB83C0, gfx, dl_331d0]  # read by map_13, map_15, map_17, map_18, map_23
+      - [0xB84F0, vtx, vtx_33300]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8670, vtx, vtx_33480]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8730, vtx, vtx_33540]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8790, vtx, vtx_335a0]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8850, vtx, vtx_33660]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8910, vtx, vtx_33720]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8990, gfx, dl_337a0]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xB8B50, bin, raw_33960]  # not read by any map
+      - [0xB90A0, vtx, vtx_33eb0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9120, vtx, vtx_33f30]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB91C0, vtx, vtx_33fd0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9200, vtx, vtx_34010]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9240, vtx, vtx_34050]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB92C0, vtx, vtx_340d0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9300, vtx, vtx_34110]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9400, vtx, vtx_34210]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9480, vtx, vtx_34290]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB95A0, vtx, vtx_343b0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9620, vtx, vtx_34430]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB96A0, gfx, dl_344b0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
+      - [0xB9890, vtx, vtx_346a0]  # read by map_13, map_14, map_16
+      - [0xB9910, vtx, vtx_34720]  # read by map_13, map_14, map_16
+      - [0xB9980, vtx, vtx_34790]  # read by map_13, map_14, map_16
+      - [0xB99E0, vtx, vtx_347f0]  # read by map_13, map_14, map_16
+      - [0xB9A20, vtx, vtx_34830]  # read by map_13, map_14, map_16
+      - [0xB9AA0, vtx, vtx_348b0]  # read by map_13, map_14, map_16
+      - [0xB9B10, gfx, dl_34920]  # read by map_13, map_14, map_16
+      - [0xB9CB0, vtx, vtx_34ac0]  # read by map_13
+      - [0xB9D30, vtx, vtx_34b40]  # read by map_13
+      - [0xB9DA0, vtx, vtx_34bb0]  # read by map_13
+      - [0xB9E10, vtx, vtx_34c20]  # read by map_13
+      - [0xB9E90, gfx, dl_34ca0]  # read by map_13
+      - [0xB9FE0, vtx, vtx_34df0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0xBA070, vtx, vtx_34e80]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0xBA0F0, vtx, vtx_34f00]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0xBA170, vtx, vtx_34f80]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0xBA1F0, vtx, vtx_35000]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0xBA270, gfx, dl_35080]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23
+      - [0xBA3A0, vtx, vtx_351b0]  # read by map_15, map_20, map_22, map_25
+      - [0xBA3E0, vtx, vtx_351f0]  # read by map_15, map_20, map_22, map_25
+      - [0xBA5E0, vtx, vtx_353f0]  # read by map_15, map_20, map_22, map_25
+      - [0xBA740, vtx, vtx_35550]  # read by map_15, map_20, map_22, map_25
+      - [0xBA940, gfx, dl_35750]  # read by map_15, map_20, map_22, map_25
+      - [0xBAAE0, vtx, vtx_358f0]  # read by map_13, map_14
+      - [0xBABA0, vtx, vtx_359b0]  # read by map_13, map_14
+      - [0xBAD20, vtx, vtx_35b30]  # read by map_13, map_14
+      - [0xBADE0, vtx, vtx_35bf0]  # read by map_13, map_14
+      - [0xBAE60, vtx, vtx_35c70]  # read by map_13, map_14
+      - [0xBAEA0, vtx, vtx_35cb0]  # read by map_13, map_14
+      - [0xBAF20, vtx, vtx_35d30]  # read by map_13, map_14
+      - [0xBAFA0, gfx, dl_35db0]  # read by map_13, map_14
+      - [0xBB1D0, vtx, vtx_35fe0]  # read by map_14, map_21
+      - [0xBB250, vtx, vtx_36060]  # read by map_14, map_21
+      - [0xBB2D0, vtx, vtx_360e0]  # read by map_14, map_21
+      - [0xBB3D0, vtx, vtx_361e0]  # read by map_14, map_21
+      - [0xBB510, vtx, vtx_36320]  # read by map_14, map_21
+      - [0xBB710, vtx, vtx_36520]  # read by map_14, map_21
+      - [0xBB810, gfx, dl_36620]  # read by map_14, map_21
+      - [0xBBA40, vtx, vtx_36850]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBBB40, vtx, vtx_36950]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBBB80, vtx, vtx_36990]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBBC00, vtx, vtx_36a10]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBBC80, vtx, vtx_36a90]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBBE80, vtx, vtx_36c90]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBBF80, gfx, dl_36d90]  # read by map_13, map_14, map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC180, vtx, vtx_36f90]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC200, vtx, vtx_37010]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC280, vtx, vtx_37090]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC300, vtx, vtx_37110]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC380, vtx, vtx_37190]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC400, vtx, vtx_37210]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC500, gfx, dl_37310]  # read by map_15, map_16, map_17, map_20, map_22, map_23
+      - [0xBC6A0, vtx, vtx_374b0]  # read by map_13
+      - [0xBC720, vtx, vtx_37530]  # read by map_13
+      - [0xBC7A0, vtx, vtx_375b0]  # read by map_13
+      - [0xBC820, vtx, vtx_37630]  # read by map_13
+      - [0xBC8A0, vtx, vtx_376b0]  # read by map_13
+      - [0xBC8E0, vtx, vtx_376f0]  # read by map_13
+      - [0xBC960, vtx, vtx_37770]  # read by map_13
+      - [0xBC9E0, vtx, vtx_377f0]  # read by map_13
+      - [0xBCA10, vtx, vtx_37820]  # read by map_13
+      - [0xBCA40, vtx, vtx_37850]  # read by map_13
+      - [0xBCA70, vtx, vtx_37880]  # read by map_13
+      - [0xBCAA0, vtx, vtx_378b0]  # read by map_13
+      - [0xBCB20, vtx, vtx_37930]  # read by map_13
+      - [0xBCBA0, vtx, vtx_379b0]  # read by map_13
+      - [0xBCC20, vtx, vtx_37a30]  # read by map_13
+      - [0xBCCA0, vtx, vtx_37ab0]  # read by map_13
+      - [0xBCD20, gfx, dl_37b30]  # read by map_13
+      - [0xBCFD0, vtx, vtx_37de0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xBD010, vtx, vtx_37e20]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xBD050, vtx, vtx_37e60]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xBD110, vtx, vtx_37f20]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xBD1D0, gfx, dl_37fe0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xBD2E0, vtx, vtx_380f0]  # read by map_13, map_18, map_25
+      - [0xBD360, vtx, vtx_38170]  # read by map_13, map_18, map_25
+      - [0xBD3A0, vtx, vtx_381b0]  # read by map_13, map_18, map_25
+      - [0xBD3E0, vtx, vtx_381f0]  # read by map_13, map_18, map_25
+      - [0xBD460, gfx, dl_38270]  # read by map_13, map_18, map_25
+      - [0xBD570, vtx, vtx_38380]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_21, map_22, map_23, map_25
+      - [0xBD5B0, vtx, vtx_383c0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_21, map_22, map_23, map_25
+      - [0xBD630, vtx, vtx_38440]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_21, map_22, map_23, map_25
+      - [0xBD6B0, gfx, dl_384c0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_21, map_22, map_23, map_25
+      - [0xBD760, vtx, vtx_38570]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBD8B0, vtx, vtx_386c0]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBD930, gfx, dl_38740]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBDA80, vtx, vtx_38890]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDB40, vtx, vtx_38950]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDB80, vtx, vtx_38990]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDC20, vtx, vtx_38a30]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDCA0, vtx, vtx_38ab0]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDD20, vtx, vtx_38b30]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDDA0, vtx, vtx_38bb0]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDE20, gfx, dl_38c30]  # read by map_15, map_16, map_18, map_22, map_23, map_25
+      - [0xBDFF0, vtx, vtx_38e00]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE040, vtx, vtx_38e50]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE0A0, vtx, vtx_38eb0]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE0F0, vtx, vtx_38f00]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE120, vtx, vtx_38f30]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE150, vtx, vtx_38f60]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE180, vtx, vtx_38f90]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE1B0, vtx, vtx_38fc0]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE1E0, gfx, dl_38ff0]  # read by map_13, map_18, map_19, map_20, map_22, map_23, map_25
+      - [0xBE370, vtx, vtx_39180]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE470, vtx, vtx_39280]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE570, vtx, vtx_39380]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE670, vtx, vtx_39480]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE770, vtx, vtx_39580]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE7B0, vtx, vtx_395c0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE830, vtx, vtx_39640]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE8B0, vtx, vtx_396c0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE8F0, vtx, vtx_39700]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBE9D0, vtx, vtx_397e0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBEA90, gfx, dl_398a0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
+      - [0xBECB0, bin, raw_39ac0]  # not read by any map
+      - [0xBFFE0, vtx, vtx_3adf0]  # read by map_14, map_16, map_21
+      - [0xC0040, vtx, vtx_3ae50]  # read by map_14, map_16, map_21
+      - [0xC0090, vtx, vtx_3aea0]  # read by map_14, map_16, map_21
+      - [0xC00F0, vtx, vtx_3af00]  # read by map_14, map_16, map_21
+      - [0xC0210, vtx, vtx_3b020]  # read by map_14, map_16, map_21
+      - [0xC03A0, vtx, vtx_3b1b0]  # read by map_14, map_16, map_21
+      - [0xC0420, vtx, vtx_3b230]  # read by map_14, map_16, map_21
+      - [0xC0620, vtx, vtx_3b430]  # read by map_14, map_16, map_21
+      - [0xC0820, gfx, dl_3b630]  # read by map_14, map_16, map_21
+      - [0xC0A40, vtx, vtx_3b850]  # read by map_14, map_18, map_20, map_22, map_23
+      - [0xC0AC0, vtx, vtx_3b8d0]  # read by map_14, map_18, map_20, map_22, map_23
+      - [0xC0BC0, vtx, vtx_3b9d0]  # read by map_14, map_18, map_20, map_22, map_23
+      - [0xC0CC0, vtx, vtx_3bad0]  # read by map_14, map_18, map_20, map_22, map_23
+      - [0xC0E40, vtx, vtx_3bc50]  # read by map_14, map_18, map_20, map_22, map_23
+      - [0xC0E80, gfx, dl_3bc90]  # read by map_14, map_18, map_20, map_22, map_23
+      - [0xC1020, vtx, vtx_3be30]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0xC10A0, vtx, vtx_3beb0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0xC1120, vtx, vtx_3bf30]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0xC11A0, vtx, vtx_3bfb0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0xC1220, vtx, vtx_3c030]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0xC12A0, gfx, dl_3c0b0]  # read by map_13, map_14, map_15, map_16, map_18, map_20, map_22, map_25
+      - [0xC13D0, vtx, vtx_3c1e0]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1440, vtx, vtx_3c250]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1480, vtx, vtx_3c290]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC14C0, vtx, vtx_3c2d0]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1500, vtx, vtx_3c310]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1540, vtx, vtx_3c350]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1580, vtx, vtx_3c390]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC15C0, vtx, vtx_3c3d0]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1600, vtx, vtx_3c410]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1640, vtx, vtx_3c450]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1680, vtx, vtx_3c490]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC16C0, vtx, vtx_3c4d0]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1700, vtx, vtx_3c510]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC1740, gfx, dl_3c550]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
+      - [0xC18C0, vtx, vtx_3c6d0]  # read by map_18
+      - [0xC1960, vtx, vtx_3c770]  # read by map_18
+      - [0xC19A0, vtx, vtx_3c7b0]  # read by map_18
+      - [0xC1B00, vtx, vtx_3c910]  # read by map_18
+      - [0xC1D00, vtx, vtx_3cb10]  # read by map_18
+      - [0xC1F00, gfx, dl_3cd10]  # read by map_18
+      - [0xC2110, vtx, vtx_3cf20]  # read by map_14, map_16
+      - [0xC2190, vtx, vtx_3cfa0]  # read by map_14, map_16
+      - [0xC2210, vtx, vtx_3d020]  # read by map_14, map_16
+      - [0xC2310, gfx, dl_3d120]  # read by map_14, map_16
+      - [0xC2440, vtx, vtx_3d250]  # read by map_13, map_15, map_16, map_17, map_18, map_20, map_23
+      - [0xC2500, vtx, vtx_3d310]  # read by map_13, map_15, map_16, map_17, map_18, map_20, map_23
+      - [0xC2580, vtx, vtx_3d390]  # read by map_13, map_15, map_16, map_17, map_18, map_20, map_23
+      - [0xC2680, gfx, dl_3d490]  # read by map_13, map_15, map_16, map_17, map_18, map_20, map_23
+      - [0xC2780, vtx, vtx_3d590]  # read by map_18, map_22, map_23
+      - [0xC2840, vtx, vtx_3d650]  # read by map_18, map_22, map_23
+      - [0xC28C0, vtx, vtx_3d6d0]  # read by map_18, map_22, map_23
+      - [0xC29C0, gfx, dl_3d7d0]  # read by map_18, map_22, map_23
+      - [0xC2AC0, bin, raw_3d8d0]  # not read by any map
+      - [0xC2F40, vtx, vtx_3dd50]  # read by map_15, map_16, map_22
+      - [0xC2FA0, vtx, vtx_3ddb0]  # read by map_15, map_16, map_22
+      - [0xC3060, vtx, vtx_3de70]  # read by map_15, map_16, map_22
+      - [0xC3140, vtx, vtx_3df50]  # read by map_15, map_16, map_22
+      - [0xC31A0, vtx, vtx_3dfb0]  # read by map_15, map_16, map_22
+      - [0xC3220, vtx, vtx_3e030]  # read by map_15, map_16, map_22
+      - [0xC32E0, vtx, vtx_3e0f0]  # read by map_15, map_16, map_22
+      - [0xC33C0, vtx, vtx_3e1d0]  # read by map_15, map_16, map_22
+      - [0xC35C0, vtx, vtx_3e3d0]  # read by map_15, map_16, map_22
+      - [0xC36C0, vtx, vtx_3e4d0]  # read by map_15, map_16, map_22
+      - [0xC37C0, vtx, vtx_3e5d0]  # read by map_15, map_16, map_22
+      - [0xC38C0, vtx, vtx_3e6d0]  # read by map_15, map_16, map_22
+      - [0xC39C0, gfx, dl_3e7d0]  # read by map_15, map_16, map_22
+      - [0xC3C60, vtx, vtx_3ea70]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3CA0, vtx, vtx_3eab0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3CE0, vtx, vtx_3eaf0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3D20, vtx, vtx_3eb30]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3D60, vtx, vtx_3eb70]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3DA0, vtx, vtx_3ebb0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3DE0, vtx, vtx_3ebf0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3E40, vtx, vtx_3ec50]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3EC0, vtx, vtx_3ecd0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3F40, vtx, vtx_3ed50]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC3FC0, vtx, vtx_3edd0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC4040, vtx, vtx_3ee50]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC40C0, vtx, vtx_3eed0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC4140, gfx, dl_3ef50]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC42F0, vtx, vtx_3f100]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC4340, vtx, vtx_3f150]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC4390, vtx, vtx_3f1a0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC4430, vtx, vtx_3f240]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC4470, vtx, vtx_3f280]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC44B0, gfx, dl_3f2c0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_20, map_22, map_23
+      - [0xC45A0, vtx, vtx_3f3b0]  # read by map_14, map_15, map_16, map_18, map_20, map_22
+      - [0xC4720, vtx, vtx_3f530]  # read by map_14, map_15, map_16, map_18, map_20, map_22
+      - [0xC4920, gfx, dl_3f730]  # read by map_14, map_15, map_16, map_18, map_20, map_22
+      - [0xC4A70, vtx, vtx_3f880]  # read by map_16, map_22, map_23
+      - [0xC4B30, vtx, vtx_3f940]  # read by map_16, map_22, map_23
+      - [0xC4B90, vtx, vtx_3f9a0]  # read by map_16, map_22, map_23
+      - [0xC4C90, vtx, vtx_3faa0]  # read by map_16, map_22, map_23
+      - [0xC4D90, vtx, vtx_3fba0]  # read by map_16, map_22, map_23
+      - [0xC4E90, gfx, dl_3fca0]  # read by map_16, map_22, map_23
+      - [0xC5000, vtx, vtx_3fe10]  # read by map_14
+      - [0xC5080, vtx, vtx_3fe90]  # read by map_14
+      - [0xC5200, vtx, vtx_40010]  # read by map_14
+      - [0xC5280, vtx, vtx_40090]  # read by map_14
+      - [0xC5300, gfx, dl_40110]  # read by map_14
+      - [0xC5490, vtx, vtx_402a0]  # read by map_16, map_22
+      - [0xC54F0, vtx, vtx_40300]  # read by map_16, map_22
+      - [0xC5550, gfx, dl_40360]  # read by map_16, map_22
+      - [0xC55E0, vtx, vtx_403f0]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xC5620, vtx, vtx_40430]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xC5660, vtx, vtx_40470]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xC56A0, vtx, vtx_404b0]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xC5720, gfx, dl_40530]  # read by map_15, map_16, map_18, map_20, map_22, map_23
+      - [0xC5810, vtx, vtx_40620]  # read by map_14
+      - [0xC5850, vtx, vtx_40660]  # read by map_14
+      - [0xC5890, vtx, vtx_406a0]  # read by map_14
+      - [0xC58D0, vtx, vtx_406e0]  # read by map_14
+      - [0xC5950, gfx, dl_40760]  # read by map_14
+      - [0xC5A40, vtx, vtx_40850]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5BC0, vtx, vtx_409d0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5C00, vtx, vtx_40a10]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5C40, vtx, vtx_40a50]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5C80, vtx, vtx_40a90]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5CC0, vtx, vtx_40ad0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5EA0, vtx, vtx_40cb0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5FA0, vtx, vtx_40db0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC5FE0, vtx, vtx_40df0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC6020, vtx, vtx_40e30]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC61E0, vtx, vtx_40ff0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC63E0, vtx, vtx_411f0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC64E0, gfx, dl_412f0]  # read by map_15, map_16, map_18, map_20, map_22
+      - [0xC6840, vtx, vtx_41650]  # read by map_15, map_22
+      - [0xC6880, vtx, vtx_41690]  # read by map_15, map_22
+      - [0xC6980, vtx, vtx_41790]  # read by map_15, map_22
+      - [0xC6A40, vtx, vtx_41850]  # read by map_15, map_22
+      - [0xC6A80, vtx, vtx_41890]  # read by map_15, map_22
+      - [0xC6BC0, vtx, vtx_419d0]  # read by map_15, map_22
+      - [0xC6D40, gfx, dl_41b50]  # read by map_15, map_22
+      - [0xC6EF0, vtx, vtx_41d00]  # read by map_18
+      - [0xC6F30, vtx, vtx_41d40]  # read by map_18
+      - [0xC6F70, vtx, vtx_41d80]  # read by map_18
+      - [0xC6FB0, vtx, vtx_41dc0]  # read by map_18
+      - [0xC7030, gfx, dl_41e40]  # read by map_18
+      - [0xC7120, vtx, vtx_41f30]  # read by map_14, map_22
+      - [0xC7160, vtx, vtx_41f70]  # read by map_14, map_22
+      - [0xC71A0, vtx, vtx_41fb0]  # read by map_14, map_22
+      - [0xC71E0, vtx, vtx_41ff0]  # read by map_14, map_22
+      - [0xC7260, gfx, dl_42070]  # read by map_14, map_22
+      - [0xC7350, vtx, vtx_42160]  # read by map_16, map_17
+      - [0xC7390, vtx, vtx_421a0]  # read by map_16, map_17
+      - [0xC73D0, vtx, vtx_421e0]  # read by map_16, map_17
+      - [0xC7410, vtx, vtx_42220]  # read by map_16, map_17
+      - [0xC75F0, vtx, vtx_42400]  # read by map_16, map_17
+      - [0xC7670, vtx, vtx_42480]  # read by map_16, map_17
+      - [0xC76B0, vtx, vtx_424c0]  # read by map_16, map_17
+      - [0xC76F0, vtx, vtx_42500]  # read by map_16, map_17
+      - [0xC7870, vtx, vtx_42680]  # read by map_16, map_17
+      - [0xC7A70, vtx, vtx_42880]  # read by map_16, map_17
+      - [0xC7AF0, gfx, dl_42900]  # read by map_16, map_17
+      - [0xC7DC0, vtx, vtx_42bd0]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_22, map_23, map_25
+      - [0xC7E20, vtx, vtx_42c30]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_22, map_23, map_25
+      - [0xC7F20, vtx, vtx_42d30]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_22, map_23, map_25
+      - [0xC8020, vtx, vtx_42e30]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_22, map_23, map_25
+      - [0xC8120, gfx, dl_42f30]  # read by map_13, map_14, map_15, map_16, map_18, map_19, map_22, map_23, map_25
+      - [0xC8280, vtx, vtx_43090]  # read by map_14, map_16, map_22
+      - [0xC82E0, vtx, vtx_430f0]  # read by map_14, map_16, map_22
+      - [0xC83A0, vtx, vtx_431b0]  # read by map_14, map_16, map_22
+      - [0xC84A0, vtx, vtx_432b0]  # read by map_14, map_16, map_22
+      - [0xC85A0, vtx, vtx_433b0]  # read by map_14, map_16, map_22
+      - [0xC86A0, gfx, dl_434b0]  # read by map_14, map_16, map_22
+      - [0xC8870, vtx, vtx_43680]  # read by map_14, map_16, map_18, map_20, map_23
+      - [0xC88D0, vtx, vtx_436e0]  # read by map_14, map_16, map_18, map_20, map_23
+      - [0xC89D0, vtx, vtx_437e0]  # read by map_14, map_16, map_18, map_20, map_23
+      - [0xC8B10, vtx, vtx_43920]  # read by map_14, map_16, map_18, map_20, map_23
+      - [0xC8C70, gfx, dl_43a80]  # read by map_14, map_16, map_18, map_20, map_23
   # region_blocks: 6 region blocks
-  - name: region_0  # 0xC8DE0-0xD0570 (LoadMap loads it for maps 0, 13 and 15: gRegionBlocks' row 0)
+  - name: region_0  # 0xC8DE0-0xD0570 (LoadMap loads it for maps 0, 13 and 15: gRegionBlocks' row 0), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xC8DE0
-    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it (the lock)
+    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it
     exclusive_ram_id: region_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: region_0
     subsegments:
-      - [0xC8DE0, bin, region_0]  # one binary piece: the maps that load it name addresses inside it
-  - name: region_1  # 0xD0570-0xD7FE0 (LoadMap loads it for maps 1, 2, 3, 14 and 16: gRegionBlocks' row 1)
+      - [0xC8DE0, bin, raw_00000]  # not read by any map
+      - [0xC9490, rgba16, tex_006b0.rgba16, 32, 64]  # read by map_00, map_13, map_15
+      - [0xCA490, rgba16, tex_016b0.rgba16, 32, 64]  # read by map_00, map_13, map_15
+      - [0xCB490, rgba16, tex_026b0.rgba16, 32, 64]  # read by map_00, map_15
+      - [0xCC490, bin, raw_036b0]  # not read by any map
+      - [0xCD490, rgba16, tex_046b0.rgba16, 32, 64]  # read by map_00, map_13
+      - [0xCE490, rgba16, tex_056b0.rgba16, 32, 64]  # read by map_00, map_13
+      - [0xCF490, vtx, vtx_066b0]  # read by map_00, map_15
+      - [0xCF510, gfx, dl_06730]  # read by map_00, map_15
+      - [0xCF5B0, vtx, vtx_067d0]  # read by map_00, map_13, map_15
+      - [0xCF630, gfx, dl_06850]  # read by map_00, map_13, map_15
+      - [0xCF6D0, vtx, vtx_068f0]  # read by map_00, map_15
+      - [0xCF750, gfx, dl_06970]  # read by map_00, map_15
+      - [0xCF7F0, bin, raw_06a10]  # not read by any map
+      - [0xCF910, vtx, vtx_06b30]  # read by map_00, map_13
+      - [0xCF990, gfx, dl_06bb0]  # read by map_00, map_13
+      - [0xCFA30, vtx, vtx_06c50]  # read by map_00, map_13
+      - [0xCFAB0, gfx, dl_06cd0]  # read by map_00, map_13
+      - [0xCFB50, vtx, vtx_06d70]  # read by map_13
+      - [0xCFBF0, gfx, dl_06e10]  # read by map_13
+      - [0xCFCA0, vtx, vtx_06ec0]  # read by map_13
+      - [0xCFD40, gfx, dl_06f60]  # read by map_13
+      - [0xCFDF0, vtx, vtx_07010]  # read by map_13
+      - [0xCFE90, gfx, dl_070b0]  # read by map_13
+      - [0xCFF40, vtx, vtx_07160]  # read by map_13
+      - [0xD0020, gfx, dl_07240]  # read by map_13
+      - [0xD00F0, vtx, vtx_07310]  # read by map_00
+      - [0xD0170, gfx, dl_07390]  # read by map_00
+      - [0xD0210, vtx, vtx_07430]  # read by map_00
+      - [0xD0290, gfx, dl_074b0]  # read by map_00
+      - [0xD0330, vtx, vtx_07550]  # read by map_00
+      - [0xD03B0, gfx, dl_075d0]  # read by map_00
+      - [0xD0450, vtx, vtx_07670]  # read by map_00
+      - [0xD04D0, gfx, dl_076f0]  # read by map_00
+  - name: region_1  # 0xD0570-0xD7FE0 (LoadMap loads it for maps 1, 2, 3, 14 and 16: gRegionBlocks' row 1), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xD0570
-    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it (the lock)
+    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it
     exclusive_ram_id: region_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: region_1
     subsegments:
-      - [0xD0570, bin, region_1]  # one binary piece: the maps that load it name addresses inside it
-  - name: region_2  # 0xD7FE0-0xDD790 (LoadMap loads it for maps 4, 5, 6, 17, 18, 19 and 20: gRegionBlocks' row 2)
+      - [0xD0570, bin, raw_00000]  # not read by any map
+      - [0xD0C90, rgba16, tex_00720.rgba16, 32, 64]  # read by map_01, map_14
+      - [0xD1C90, rgba16, tex_01720.rgba16, 32, 64]  # read by map_01, map_02, map_14, map_16
+      - [0xD2C90, rgba16, tex_02720.rgba16, 32, 64]  # read by map_01, map_02, map_14
+      - [0xD3C90, rgba16, tex_03720.rgba16, 32, 64]  # read by map_01, map_02, map_16
+      - [0xD4C90, rgba16, tex_04720.rgba16, 32, 64]  # read by map_01, map_03, map_16
+      - [0xD5C90, rgba16, tex_05720.rgba16, 32, 64]  # read by map_02, map_16
+      - [0xD6C90, vtx, vtx_06720]  # read by map_01, map_14
+      - [0xD6D10, gfx, dl_067a0]  # read by map_01, map_14
+      - [0xD6DB0, vtx, vtx_06840]  # read by map_01, map_14
+      - [0xD6E30, gfx, dl_068c0]  # read by map_01, map_14
+      - [0xD6ED0, vtx, vtx_06960]  # read by map_14
+      - [0xD6F50, gfx, dl_069e0]  # read by map_14
+      - [0xD6FF0, vtx, vtx_06a80]  # read by map_14
+      - [0xD7070, gfx, dl_06b00]  # read by map_14
+      - [0xD7110, vtx, vtx_06ba0]  # read by map_14
+      - [0xD7190, gfx, dl_06c20]  # read by map_14
+      - [0xD7230, vtx, vtx_06cc0]  # read by map_14
+      - [0xD72B0, gfx, dl_06d40]  # read by map_14
+      - [0xD7350, vtx, vtx_06de0]  # read by map_14
+      - [0xD73D0, gfx, dl_06e60]  # read by map_14
+      - [0xD7470, vtx, vtx_06f00]  # read by map_14
+      - [0xD74F0, gfx, dl_06f80]  # read by map_14
+      - [0xD7590, bin, raw_07020]  # not read by any map
+      - [0xD76E0, vtx, vtx_07170]  # read by map_01, map_16
+      - [0xD7760, gfx, dl_071f0]  # read by map_01, map_16
+      - [0xD7800, vtx, vtx_07290]  # read by map_01, map_02, map_14, map_16
+      - [0xD7880, gfx, dl_07310]  # read by map_01, map_02, map_14, map_16
+      - [0xD7920, vtx, vtx_073b0]  # read by map_01, map_03, map_16
+      - [0xD79A0, gfx, dl_07430]  # read by map_01, map_03, map_16
+      - [0xD7A40, vtx, vtx_074d0]  # read by map_02, map_16
+      - [0xD7AC0, gfx, dl_07550]  # read by map_02, map_16
+      - [0xD7B60, vtx, vtx_075f0]  # read by map_01, map_02
+      - [0xD7BE0, gfx, dl_07670]  # read by map_01, map_02
+      - [0xD7C80, vtx, vtx_07710]  # read by map_01, map_02
+      - [0xD7D00, gfx, dl_07790]  # read by map_01, map_02
+      - [0xD7DA0, vtx, vtx_07830]  # read by map_02
+      - [0xD7E20, gfx, dl_078b0]  # read by map_02
+      - [0xD7EC0, vtx, vtx_07950]  # read by map_02
+      - [0xD7F40, gfx, dl_079d0]  # read by map_02
+  - name: region_2  # 0xD7FE0-0xDD790 (LoadMap loads it for maps 4, 5, 6, 17, 18, 19 and 20: gRegionBlocks' row 2), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xD7FE0
-    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it (the lock)
+    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it
     exclusive_ram_id: region_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: region_2
     subsegments:
-      - [0xD7FE0, bin, region_2]  # one binary piece: the maps that load it name addresses inside it
-  - name: region_3  # 0xDD790-0xE4D00 (LoadMap loads it for maps 7, 8, 21 and 22: gRegionBlocks' row 3)
+      - [0xD7FE0, bin, raw_00000]  # not read by any map
+      - [0xD81F0, rgba16, tex_00210.rgba16, 32, 64]  # read by map_04, map_05, map_06, map_17, map_18, map_20
+      - [0xD91F0, rgba16, tex_01210.rgba16, 32, 64]  # read by map_17, map_20
+      - [0xDA1F0, rgba16, tex_02210.rgba16, 32, 64]  # read by map_04, map_05, map_06, map_18, map_20
+      - [0xDB1F0, rgba16, tex_03210.rgba16, 32, 64]  # read by map_04, map_05, map_06, map_17, map_18, map_20
+      - [0xDC1F0, rgba16, tex_04210.rgba16, 32, 64]  # read by map_04, map_05, map_06, map_17, map_18, map_19
+      - [0xDD1F0, vtx, vtx_05210]  # read by map_04, map_05, map_06, map_17, map_18, map_20
+      - [0xDD270, gfx, dl_05290]  # read by map_04, map_05, map_06, map_17, map_18, map_20
+      - [0xDD310, vtx, vtx_05330]  # read by map_17, map_20
+      - [0xDD390, gfx, dl_053b0]  # read by map_17, map_20
+      - [0xDD430, vtx, vtx_05450]  # read by map_04, map_06, map_18, map_20
+      - [0xDD4B0, gfx, dl_054d0]  # read by map_04, map_06, map_18, map_20
+      - [0xDD550, vtx, vtx_05570]  # read by map_04, map_05, map_06, map_17, map_18, map_20
+      - [0xDD5D0, gfx, dl_055f0]  # read by map_04, map_05, map_06, map_17, map_18, map_20
+      - [0xDD670, vtx, vtx_05690]  # read by map_05, map_06, map_17, map_18, map_19
+      - [0xDD6F0, gfx, dl_05710]  # read by map_05, map_06, map_17, map_18, map_19
+  - name: region_3  # 0xDD790-0xE4D00 (LoadMap loads it for maps 7, 8, 21 and 22: gRegionBlocks' row 3), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xDD790
-    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it (the lock)
+    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it
     exclusive_ram_id: region_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: region_3
     subsegments:
-      - [0xDD790, bin, region_3]  # one binary piece: the maps that load it name addresses inside it
-  - name: region_4  # 0xE4D00-0xEBDE0 (LoadMap loads it for maps 9, 10, 11, 23 and 24: gRegionBlocks' row 4)
+      - [0xDD790, bin, raw_00000]  # not read by any map
+      - [0xDDD60, rgba16, tex_005d0.rgba16, 32, 64]  # read by map_08, map_22
+      - [0xDED60, rgba16, tex_015d0.rgba16, 32, 64]  # read by map_07, map_08, map_22
+      - [0xDFD60, rgba16, tex_025d0.rgba16, 32, 64]  # read by map_07, map_08, map_21
+      - [0xE0D60, rgba16, tex_035d0.rgba16, 32, 64]  # read by map_08
+      - [0xE1D60, rgba16, tex_045d0.rgba16, 32, 64]  # read by map_21
+      - [0xE2D60, rgba16, tex_055d0.rgba16, 32, 64]  # read by map_21
+      - [0xE3D60, vtx, vtx_065d0]  # read by map_08, map_22
+      - [0xE3DE0, gfx, dl_06650]  # read by map_08, map_22
+      - [0xE3E80, vtx, vtx_066f0]  # read by map_07, map_08, map_22
+      - [0xE3F00, gfx, dl_06770]  # read by map_07, map_08, map_22
+      - [0xE3FA0, vtx, vtx_06810]  # read by map_07, map_08
+      - [0xE4020, gfx, dl_06890]  # read by map_07, map_08
+      - [0xE40C0, vtx, vtx_06930]  # read by map_07, map_08
+      - [0xE4140, gfx, dl_069b0]  # read by map_07, map_08
+      - [0xE41E0, vtx, vtx_06a50]  # read by map_08
+      - [0xE4220, vtx, vtx_06a90]  # read by map_08
+      - [0xE4320, gfx, dl_06b90]  # read by map_08
+      - [0xE4410, vtx, vtx_06c80]  # read by map_08
+      - [0xE4450, vtx, vtx_06cc0]  # read by map_08
+      - [0xE4550, gfx, dl_06dc0]  # read by map_08
+      - [0xE4640, vtx, vtx_06eb0]  # read by map_08, map_21
+      - [0xE46C0, gfx, dl_06f30]  # read by map_08, map_21
+      - [0xE4760, vtx, vtx_06fd0]  # read by map_08, map_21
+      - [0xE47E0, gfx, dl_07050]  # read by map_08, map_21
+      - [0xE4880, vtx, vtx_070f0]  # read by map_21
+      - [0xE4900, gfx, dl_07170]  # read by map_21
+      - [0xE49A0, vtx, vtx_07210]  # read by map_21
+      - [0xE4A20, gfx, dl_07290]  # read by map_21
+      - [0xE4AC0, vtx, vtx_07330]  # read by map_21
+      - [0xE4B40, gfx, dl_073b0]  # read by map_21
+      - [0xE4BE0, vtx, vtx_07450]  # read by map_21
+      - [0xE4C60, gfx, dl_074d0]  # read by map_21
+  - name: region_4  # 0xE4D00-0xEBDE0 (LoadMap loads it for maps 9, 10, 11, 23 and 24: gRegionBlocks' row 4), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xE4D00
-    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it (the lock)
+    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it
     exclusive_ram_id: region_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: region_4
     subsegments:
-      - [0xE4D00, bin, region_4]  # one binary piece: the maps that load it name addresses inside it
-  - name: region_5  # 0xEBDE0-0xEF280 (LoadMap loads it for maps 12 and 25: gRegionBlocks' row 5)
+      - [0xE4D00, bin, raw_00000]  # not read by any map
+      - [0xE5180, rgba16, tex_00480.rgba16, 32, 64]  # read by map_11
+      - [0xE6180, rgba16, tex_01480.rgba16, 32, 64]  # read by map_09, map_11, map_23
+      - [0xE7180, rgba16, tex_02480.rgba16, 32, 64]  # read by map_09, map_23
+      - [0xE8180, bin, raw_03480]  # not read by any map
+      - [0xE9180, rgba16, tex_04480.rgba16, 32, 64]  # read by map_09, map_11, map_23
+      - [0xEA180, rgba16, tex_05480.rgba16, 32, 64]  # read by map_23
+      - [0xEB180, vtx, vtx_06480]  # read by map_11
+      - [0xEB200, gfx, dl_06500]  # read by map_11
+      - [0xEB2A0, vtx, vtx_065a0]  # read by map_09, map_11, map_23
+      - [0xEB320, gfx, dl_06620]  # read by map_09, map_11, map_23
+      - [0xEB3C0, vtx, vtx_066c0]  # read by map_09, map_23
+      - [0xEB440, gfx, dl_06740]  # read by map_09, map_23
+      - [0xEB4E0, bin, raw_067e0]  # not read by any map
+      - [0xEB720, vtx, vtx_06a20]  # read by map_11
+      - [0xEB7A0, gfx, dl_06aa0]  # read by map_11
+      - [0xEB840, vtx, vtx_06b40]  # read by map_11
+      - [0xEB8C0, gfx, dl_06bc0]  # read by map_11
+      - [0xEB960, vtx, vtx_06c60]  # read by map_11
+      - [0xEB9E0, gfx, dl_06ce0]  # read by map_11
+      - [0xEBA80, vtx, vtx_06d80]  # read by map_09, map_11, map_23
+      - [0xEBB00, gfx, dl_06e00]  # read by map_09, map_11, map_23
+      - [0xEBBA0, bin, raw_06ea0]  # not read by any map
+  - name: region_5  # 0xEBDE0-0xEF280 (LoadMap loads it for maps 12 and 25: gRegionBlocks' row 5), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xEBDE0
-    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it (the lock)
+    vram: 0x801F8000  # where LoadMap loads every region block (gRegionBlocks); the linker asserts it
     exclusive_ram_id: region_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: region_5
     subsegments:
-      - [0xEBDE0, bin, region_5]  # one binary piece: the maps that load it name addresses inside it
+      - [0xEBDE0, bin, raw_00000]  # not read by any map
+      - [0xEBF20, rgba16, tex_00140.rgba16, 32, 64]  # read by map_12, map_25
+      - [0xECF20, rgba16, tex_01140.rgba16, 32, 64]  # read by map_25
+      - [0xEDF20, rgba16, tex_02140.rgba16, 32, 64]  # read by map_25
+      - [0xEEF20, vtx, vtx_03140]  # read by map_12, map_25
+      - [0xEEFA0, gfx, dl_031c0]  # read by map_12, map_25
+      - [0xEF040, vtx, vtx_03260]  # read by map_25
+      - [0xEF0C0, gfx, dl_032e0]  # read by map_25
+      - [0xEF160, vtx, vtx_03380]  # read by map_25
+      - [0xEF1E0, gfx, dl_03400]  # read by map_25
   # maps_outdoor: map blobs 0-12
   - name: map_00  # 0xEF280-0x133F20: Melrode, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xEF280
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -823,6 +1812,7 @@ segments:
     type: code
     start: 0x133F20
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -930,6 +1920,7 @@ segments:
     type: code
     start: 0x165E70
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1029,6 +2020,7 @@ segments:
     type: code
     start: 0x19C1D0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1116,6 +2108,7 @@ segments:
     type: code
     start: 0x1CA8C0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1229,6 +2222,7 @@ segments:
     type: code
     start: 0x206D70
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1376,6 +2370,7 @@ segments:
     type: code
     start: 0x251D30
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1473,6 +2468,7 @@ segments:
     type: code
     start: 0x2768B0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1563,6 +2559,7 @@ segments:
     type: code
     start: 0x2A8510
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1715,6 +2712,7 @@ segments:
     type: code
     start: 0x2F63B0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1873,6 +2871,7 @@ segments:
     type: code
     start: 0x3457F0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -1952,6 +2951,7 @@ segments:
     type: code
     start: 0x36B800
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2107,6 +3107,7 @@ segments:
     type: code
     start: 0x3C9490
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2173,20 +3174,131 @@ segments:
       - [0x3DFE70, maprecords, records_169E0]  # ActorNavmesh, RoomNActorNavGroups, RoomNActorNavIndices, RoomNActorNavVertices
       - [0x3E0E90, maprecords, records_17A00]  # CameraNavmesh, EncounterSets, EncounterZones, RoomNCircles, RoomNPackNSpawns, RoomNPacks ...
       - [0x3E1020, maprecords, records_17B90]  # NpcList, Npcs, RoomNSpirits
-  - name: field_shared  # 0x3E1090-0x3F1BA0: shared field block for maps 3 / 5 / 7 / 12 (LoadMap loads it for them)
+  - name: field_shared  # 0x3E1090-0x3F1BA0 (shared field block: LoadMap loads it for maps 3, 5, 7 and 12), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x3E1090
-    vram: 0x801E0000  # D_801E0000, where LoadMap loads it; the linker asserts it (undefined_syms.jp.txt: the lock)
-    exclusive_ram_id: field_block  # its own: a code segment without one joins splat's global range, which then reaches
-                                   # down over the outdoor maps' RAM and makes their windows' labels names of no segment
+    vram: 0x801E0000  # D_801E0000, where LoadMap loads it; the linker asserts it
+    exclusive_ram_id: field_block
     symbol_name_format: $VRAM_$ROM
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
+    dir: field_shared
     subsegments:
-      - [0x3E1090, bin, field_shared]  # one binary piece: the maps that load it name addresses inside it
+      - [0x3E1090, maprecords, records_00000]  # gFieldSharedColVtx_00000, gFieldSharedRaw_00248, gFieldSharedFaces_00260, gFieldSharedRaw_00558, gFieldSharedColVtx_005A0, gFieldSharedFaces_00798, gFieldSharedColVtx_00B80, gFieldSharedFaces_00DA0, gFieldSharedColVtx_00FD0, gFieldSharedRaw_01220, gFieldSharedFaces_01268, gFieldSharedColVtx_01560, gFieldSharedFaces_01580, gFieldSharedColVtx_015A8, gFieldSharedFaces_015C8
+      - [0x3E2680, bin, raw_015f0]  # not read by any map
+      - [0x3E26F0, rgba16, tex_01660.rgba16, 8, 128]  # read by map_03, map_05, map_07, map_12
+      - [0x3E2EF0, rgba16, tex_01e60.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3E3EF0, rgba16, tex_02e60.rgba16, 8, 128]  # read by map_03, map_05, map_07, map_12
+      - [0x3E46F0, rgba16, tex_03660.rgba16, 16, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3E4EF0, rgba16, tex_03e60.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3E5EF0, rgba16, tex_04e60.rgba16, 16, 32]  # read by map_03, map_05, map_07, map_12
+      - [0x3E62F0, rgba16, tex_05260.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3E72F0, rgba16, tex_06260.rgba16, 16, 16]  # read by map_03, map_05, map_07, map_12
+      - [0x3E74F0, rgba16, tex_06460.rgba16, 16, 32]  # read by map_03, map_05, map_07, map_12
+      - [0x3E78F0, rgba16, tex_06860.rgba16, 8, 32]  # read by map_03, map_05, map_07, map_12
+      - [0x3E7AF0, rgba16, tex_06a60.rgba16, 32, 32]  # read by map_03, map_05, map_07, map_12
+      - [0x3E82F0, rgba16, tex_07260.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3E92F0, rgba16, tex_08260.rgba16, 64, 32]  # read by map_03, map_05, map_07, map_12
+      - [0x3EA2F0, rgba16, tex_09260.rgba16, 16, 32]  # read by map_03, map_05, map_07, map_12
+      - [0x3EA6F0, rgba16, tex_09660.rgba16, 16, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3EAEF0, rgba16, tex_09e60.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3EBEF0, rgba16, tex_0ae60.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
+      - [0x3ECEF0, vtx, vtx_0be60]  # read by map_03, map_05, map_07, map_12
+      - [0x3ECF90, vtx, vtx_0bf00]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED030, vtx, vtx_0bfa0]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED170, vtx, vtx_0c0e0]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED270, vtx, vtx_0c1e0]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED370, vtx, vtx_0c2e0]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED4B0, vtx, vtx_0c420]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED530, vtx, vtx_0c4a0]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED5A0, vtx, vtx_0c510]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED6A0, vtx, vtx_0c610]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED7A0, vtx, vtx_0c710]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED8A0, vtx, vtx_0c810]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED900, vtx, vtx_0c870]  # read by map_03, map_05, map_07, map_12
+      - [0x3ED980, vtx, vtx_0c8f0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDA00, vtx, vtx_0c970]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDA60, vtx, vtx_0c9d0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDB20, vtx, vtx_0ca90]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDBE0, vtx, vtx_0cb50]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDC20, vtx, vtx_0cb90]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDC70, vtx, vtx_0cbe0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDCC0, vtx, vtx_0cc30]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDD10, vtx, vtx_0cc80]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDD90, vtx, vtx_0cd00]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDE10, vtx, vtx_0cd80]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDE40, vtx, vtx_0cdb0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDEC0, vtx, vtx_0ce30]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDF00, vtx, vtx_0ce70]  # read by map_03, map_05, map_07, map_12
+      - [0x3EDF80, vtx, vtx_0cef0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE080, vtx, vtx_0cff0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE0E0, vtx, vtx_0d050]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE1A0, vtx, vtx_0d110]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE240, vtx, vtx_0d1b0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE300, vtx, vtx_0d270]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE340, vtx, vtx_0d2b0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE3A0, vtx, vtx_0d310]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE440, vtx, vtx_0d3b0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE5C0, vtx, vtx_0d530]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE680, vtx, vtx_0d5f0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE6E0, vtx, vtx_0d650]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE760, vtx, vtx_0d6d0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EE7E0, gfx, dl_0d750]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF030, bin, raw_0dfa0]  # not read by any map
+      - [0x3EF1F0, vtx, vtx_0e160]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF230, vtx, vtx_0e1a0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF2B0, vtx, vtx_0e220]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF2F0, vtx, vtx_0e260]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF370, vtx, vtx_0e2e0]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF410, vtx, vtx_0e380]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF590, vtx, vtx_0e500]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF6A0, vtx, vtx_0e610]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF6E0, gfx, dl_0e650]  # read by map_03, map_05, map_07, map_12
+      - [0x3EF980, vtx, vtx_0e8f0]  # read by map_03, map_05, map_07
+      - [0x3EFB80, vtx, vtx_0eaf0]  # read by map_03, map_05, map_07
+      - [0x3EFD80, vtx, vtx_0ecf0]  # read by map_03, map_05, map_07
+      - [0x3EFF00, vtx, vtx_0ee70]  # read by map_03, map_05, map_07
+      - [0x3F0100, vtx, vtx_0f070]  # read by map_03, map_05, map_07
+      - [0x3F0140, gfx, dl_0f0b0]  # read by map_03, map_05, map_07
+      - [0x3F0370, vtx, vtx_0f2e0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F03F0, vtx, vtx_0f360]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0430, vtx, vtx_0f3a0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F04B0, vtx, vtx_0f420]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0530, vtx, vtx_0f4a0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F05B0, vtx, vtx_0f520]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0610, vtx, vtx_0f580]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0750, vtx, vtx_0f6c0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0850, vtx, vtx_0f7c0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0950, vtx, vtx_0f8c0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0A50, vtx, vtx_0f9c0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0AA0, vtx, vtx_0fa10]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0AE0, vtx, vtx_0fa50]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0B20, vtx, vtx_0fa90]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0BA0, vtx, vtx_0fb10]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0BE0, vtx, vtx_0fb50]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0C60, vtx, vtx_0fbd0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0CE0, vtx, vtx_0fc50]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0DE0, vtx, vtx_0fd50]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0E60, vtx, vtx_0fdd0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0F20, vtx, vtx_0fe90]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0F60, vtx, vtx_0fed0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F0FE0, vtx, vtx_0ff50]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1060, vtx, vtx_0ffd0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F10E0, vtx, vtx_10050]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1160, vtx, vtx_100d0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F11C0, vtx, vtx_10130]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1220, gfx, dl_10190]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1810, vtx, vtx_10780]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1890, gfx, dl_10800]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1920, vtx, vtx_10890]  # read by map_03, map_05, map_07, map_12
+      - [0x3F19E0, gfx, dl_10950]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1A80, vtx, vtx_109f0]  # read by map_03, map_05, map_07, map_12
+      - [0x3F1B00, gfx, dl_10a70]  # read by map_03, map_05, map_07, map_12
   # maps_interiors_dungeons: map blobs 13-35
   - name: map_13  # 0x3F1BA0-0x4374F0: Melrode Monastery, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x3F1BA0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2330,6 +3442,7 @@ segments:
     type: code
     start: 0x4374F0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2513,6 +3626,7 @@ segments:
     type: code
     start: 0x487890
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2575,6 +3689,7 @@ segments:
     type: code
     start: 0x49D830
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2698,6 +3813,7 @@ segments:
     type: code
     start: 0x4CD2E0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2764,6 +3880,7 @@ segments:
     type: code
     start: 0x4E44A0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2817,6 +3934,7 @@ segments:
     type: code
     start: 0x4F4E70
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2858,6 +3976,7 @@ segments:
     type: code
     start: 0x4FFFE0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -2931,6 +4050,7 @@ segments:
     type: code
     start: 0x51A6C0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -3103,6 +4223,7 @@ segments:
     type: code
     start: 0x56DB40
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -3215,6 +4336,7 @@ segments:
     type: code
     start: 0x59D6F0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -3358,6 +4480,7 @@ segments:
     type: code
     start: 0x5D6D20
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -3401,6 +4524,7 @@ segments:
     type: code
     start: 0x5E99E0
     vram: 0x801539F0
+    follows_vram: interiors_common  # linked at its end: the interior maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps at 0x8010FE00, the interiors here
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -3483,6 +4607,7 @@ segments:
     type: code
     start: 0x6078D0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -3722,6 +4847,7 @@ segments:
     type: code
     start: 0x665670
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -4158,6 +5284,7 @@ segments:
     type: code
     start: 0x6C4880
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -4543,6 +5670,7 @@ segments:
     type: code
     start: 0x71EB90
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -4721,6 +5849,7 @@ segments:
     type: code
     start: 0x7428A0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -4867,6 +5996,7 @@ segments:
     type: code
     start: 0x785690
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -5030,6 +6160,7 @@ segments:
     type: code
     start: 0x7C1CE0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -5161,6 +6292,7 @@ segments:
     type: code
     start: 0x7EF930
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -5284,6 +6416,7 @@ segments:
     type: code
     start: 0x8231F0
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -5382,6 +6515,7 @@ segments:
     type: code
     start: 0x851240
     vram: 0x8010FE00
+    follows_vram: gameplay_common  # linked at its end: the outdoor maps load right after it
     exclusive_ram_id: map_blob  # the map blobs share RAM: the outdoor maps here, the interiors at 0x801539F0
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -12558,30 +13692,154 @@ segments:
     type: bin
     start: 0xD86770
   # sky_records: 8 sky records: 0x800 B of palettes
-  - name: sky_0  # 0xD86970-0xD8B170
-    type: bin
+  - name: sky_0  # 0xD86970-0xD8B170: a sky: four palettes, then the textures gSegment1DL_01300 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD86970
-  - name: sky_1  # 0xD8B170-0xD8F970
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_0
+    subsegments:
+      - [0xD86970, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD86B70, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD86D70, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD86F70, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD87170, ci8tex, tex_0.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD87970, ci8tex, tex_1.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD88170, ci8tex, tex_2.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD88970, ci8tex, tex_3.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD89170, ci8tex, tex_4.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD89970, ci8tex, tex_5.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8A170, ci8tex, tex_6.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8A970, ci8tex, tex_7.ci8, 64, 32, 0xD86970]  # 64 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_1  # 0xD8B170-0xD8F970: a sky: four palettes, then the textures gSegment1DL_01300 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD8B170
-  - name: sky_2  # 0xD8F970-0xD92D70
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_1
+    subsegments:
+      - [0xD8B170, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD8B370, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD8B570, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD8B770, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD8B970, ci8tex, tex_0.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8C170, ci8tex, tex_1.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8C970, ci8tex, tex_2.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8D170, ci8tex, tex_3.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8D970, ci8tex, tex_4.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8E170, ci8tex, tex_5.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8E970, ci8tex, tex_6.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD8F170, ci8tex, tex_7.ci8, 64, 32, 0xD8B170]  # 64 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_2  # 0xD8F970-0xD92D70: a sky: four palettes, then the textures gSegment1DL_02410 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD8F970
-  - name: sky_3  # 0xD92D70-0xD96570
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_2
+    subsegments:
+      - [0xD8F970, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD8FB70, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD8FD70, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD8FF70, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD90170, ci8tex, tex_0.ci8, 32, 64, 0xD8F970]  # 32 x 64, CI8 (gFadingPalette in the game)
+      - [0xD90970, ci8tex, tex_1.ci8, 64, 32, 0xD8F970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD91170, ci8tex, tex_2.ci8, 64, 32, 0xD8F970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD91970, ci8tex, tex_3.ci8, 64, 32, 0xD8F970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD92170, ci8tex, tex_4.ci8, 64, 32, 0xD8F970]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD92970, ci8tex, tex_5.ci8, 32, 32, 0xD8F970]  # 32 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_3  # 0xD92D70-0xD96570: a sky: four palettes, then the textures gSegment1DL_03630 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD92D70
-  - name: sky_4  # 0xD96570-0xD99D70
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_3
+    subsegments:
+      - [0xD92D70, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD92F70, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD93170, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD93370, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD93570, ci8tex, tex_0.ci8, 64, 32, 0xD92D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD93D70, ci8tex, tex_1.ci8, 64, 32, 0xD92D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD94570, ci8tex, tex_2.ci8, 64, 32, 0xD92D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD94D70, ci8tex, tex_3.ci8, 64, 32, 0xD92D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD95570, ci8tex, tex_4.ci8, 64, 32, 0xD92D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD95D70, ci8tex, tex_5.ci8, 64, 32, 0xD92D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_4  # 0xD96570-0xD99D70: a sky: four palettes, then the textures gSegment1DL_03630 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD96570
-  - name: sky_5  # 0xD99D70-0xD9D570
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_4
+    subsegments:
+      - [0xD96570, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD96770, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD96970, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD96B70, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD96D70, ci8tex, tex_0.ci8, 64, 32, 0xD96570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD97570, ci8tex, tex_1.ci8, 64, 32, 0xD96570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD97D70, ci8tex, tex_2.ci8, 64, 32, 0xD96570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD98570, ci8tex, tex_3.ci8, 64, 32, 0xD96570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD98D70, ci8tex, tex_4.ci8, 64, 32, 0xD96570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD99570, ci8tex, tex_5.ci8, 64, 32, 0xD96570]  # 64 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_5  # 0xD99D70-0xD9D570: a sky: four palettes, then the textures gSegment1DL_03630 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD99D70
-  - name: sky_6  # 0xD9D570-0xDA0D70
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_5
+    subsegments:
+      - [0xD99D70, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD99F70, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD9A170, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD9A370, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD9A570, ci8tex, tex_0.ci8, 64, 32, 0xD99D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9AD70, ci8tex, tex_1.ci8, 64, 32, 0xD99D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9B570, ci8tex, tex_2.ci8, 64, 32, 0xD99D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9BD70, ci8tex, tex_3.ci8, 64, 32, 0xD99D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9C570, ci8tex, tex_4.ci8, 64, 32, 0xD99D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9CD70, ci8tex, tex_5.ci8, 64, 32, 0xD99D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_6  # 0xD9D570-0xDA0D70: a sky: four palettes, then the textures gSegment1DL_03630 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xD9D570
-  - name: sky_7  # 0xDA0D70-0xDA4570
-    type: bin
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_6
+    subsegments:
+      - [0xD9D570, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xD9D770, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xD9D970, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xD9DB70, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xD9DD70, ci8tex, tex_0.ci8, 64, 32, 0xD9D570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9E570, ci8tex, tex_1.ci8, 64, 32, 0xD9D570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9ED70, ci8tex, tex_2.ci8, 64, 32, 0xD9D570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9F570, ci8tex, tex_3.ci8, 64, 32, 0xD9D570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xD9FD70, ci8tex, tex_4.ci8, 64, 32, 0xD9D570]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xDA0570, ci8tex, tex_5.ci8, 64, 32, 0xD9D570]  # 64 x 32, CI8 (gFadingPalette in the game)
+  - name: sky_7  # 0xDA0D70-0xDA4570: a sky: four palettes, then the textures gSegment1DL_03630 draws (LoadMap reads 0x800 B to gSkyPalettes and 0x4000 B to gSkyTexture); built from typed sources
+    type: code
     start: 0xDA0D70
+    vram: 0x8007BEB0  # the textures at the addresses LoadMap reads them to (gSkyTexture); nothing links to it
+    exclusive_ram_id: sky_file  # the eight sky files share these addresses
+    symbol_name_format: $VRAM_$ROM
+    dir: sky_7
+    subsegments:
+      - [0xDA0D70, rgba16, pal_0.tlut.rgba16, 16, 16]  # palette 0 of 4 (a time-of-day period's)
+      - [0xDA0F70, rgba16, pal_1.tlut.rgba16, 16, 16]  # palette 1 of 4 (a time-of-day period's)
+      - [0xDA1170, rgba16, pal_2.tlut.rgba16, 16, 16]  # palette 2 of 4 (a time-of-day period's)
+      - [0xDA1370, rgba16, pal_3.tlut.rgba16, 16, 16]  # palette 3 of 4 (a time-of-day period's)
+      - [0xDA1570, ci8tex, tex_0.ci8, 64, 32, 0xDA0D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xDA1D70, ci8tex, tex_1.ci8, 64, 32, 0xDA0D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xDA2570, ci8tex, tex_2.ci8, 64, 32, 0xDA0D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xDA2D70, ci8tex, tex_3.ci8, 64, 32, 0xDA0D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xDA3570, ci8tex, tex_4.ci8, 64, 32, 0xDA0D70]  # 64 x 32, CI8 (gFadingPalette in the game)
+      - [0xDA3D70, ci8tex, tex_5.ci8, 64, 32, 0xDA0D70]  # 64 x 32, CI8 (gFadingPalette in the game)
   - name: pak_menu_module  # 0xDA4570-0xDAB5F0: the boot-time Controller Pak manager (mainproc runs it before the scheduler)
     type: code
     start: 0xDA4570
@@ -12965,37 +14223,107 @@ segments:
     subsegments:
       - [0xF2E9F0, anim, anim_14]  # its keys by part, then its part table
   # map_images: the six region map images
-  - name: map_image_0  # 0xF2FB70-0xF3ADD0: Holy Plains
-    type: bin
+  - name: map_image_0  # 0xF2FB70-0xF3ADD0: a region image, 244 x 185 CI8 (DrawMapPage: 24 strips of 8 rows, the last 1) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF2FB70
-  - name: map_image_1  # 0xF3ADD0-0xF46030: Dondoran Flats
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_image_0
+    subsegments:
+      - [0xF2FB70, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF2FD70, ci8tex, image.ci8, 244, 185, 0xF2FB70]  # 244 x 185, CI8, its palette the file's first
+  - name: map_image_1  # 0xF3ADD0-0xF46030: a region image, 244 x 185 CI8 (DrawMapPage: 24 strips of 8 rows, the last 1) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF3ADD0
-  - name: map_image_2  # 0xF46030-0xF51290: West Carmagh
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_image_1
+    subsegments:
+      - [0xF3ADD0, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF3AFD0, ci8tex, image.ci8, 244, 185, 0xF3ADD0]  # 244 x 185, CI8, its palette the file's first
+  - name: map_image_2  # 0xF46030-0xF51290: a region image, 244 x 185 CI8 (DrawMapPage: 24 strips of 8 rows, the last 1) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF46030
-  - name: map_image_3  # 0xF51290-0xF5C4F0: East Limelin
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_image_2
+    subsegments:
+      - [0xF46030, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF46230, ci8tex, image.ci8, 244, 185, 0xF46030]  # 244 x 185, CI8, its palette the file's first
+  - name: map_image_3  # 0xF51290-0xF5C4F0: a region image, 244 x 185 CI8 (DrawMapPage: 24 strips of 8 rows, the last 1) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF51290
-  - name: map_image_4  # 0xF5C4F0-0xF67750: Dindom Dries
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_image_3
+    subsegments:
+      - [0xF51290, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF51490, ci8tex, image.ci8, 244, 185, 0xF51290]  # 244 x 185, CI8, its palette the file's first
+  - name: map_image_4  # 0xF5C4F0-0xF67750: a region image, 244 x 185 CI8 (DrawMapPage: 24 strips of 8 rows, the last 1) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF5C4F0
-  - name: map_image_5  # 0xF67750-0xF729B0: Baragoon Moor
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_image_4
+    subsegments:
+      - [0xF5C4F0, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF5C6F0, ci8tex, image.ci8, 244, 185, 0xF5C4F0]  # 244 x 185, CI8, its palette the file's first
+  - name: map_image_5  # 0xF67750-0xF729B0: a region image, 244 x 185 CI8 (DrawMapPage: 24 strips of 8 rows, the last 1) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF67750
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_image_5
+    subsegments:
+      - [0xF67750, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF67950, ci8tex, image.ci8, 244, 185, 0xF67750]  # 244 x 185, CI8, its palette the file's first
   # map_cards_jp: the four Map page cards of the JP release
-  - name: map_card_jp_6  # 0xF729B0-0xF73050: word card
-    type: bin
+  - name: map_card_jp_6  # 0xF729B0-0xF73050: a word card, 65 x 18 CI8 (gMapCardSizes: 65 wide, halves of 18 and 0 rows) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF729B0
-  - name: map_card_jp_7  # 0xF73050-0xF73730: word card
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_card_jp_6
+    subsegments:
+      - [0xF729B0, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF72BB0, ci8tex, image.ci8, 65, 18, 0xF729B0]  # 65 x 18, CI8, its palette the file's first
+  - name: map_card_jp_7  # 0xF73050-0xF73730: a word card, 65 x 19 CI8 (gMapCardSizes: 65 wide, halves of 19 and 0 rows) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF73050
-  - name: map_card_jp_8  # 0xF73730-0xF73F90: word card
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_card_jp_7
+    subsegments:
+      - [0xF73050, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF73250, ci8tex, image.ci8, 65, 19, 0xF73050]  # 65 x 19, CI8, its palette the file's first
+  - name: map_card_jp_8  # 0xF73730-0xF73F90: a word card, 96 x 17 CI8 (gMapCardSizes: 96 wide, halves of 17 and 0 rows) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF73730
-  - name: map_card_jp_9  # 0xF73F90-0xF74890: word card
-    type: bin
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_card_jp_8
+    subsegments:
+      - [0xF73730, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF73930, ci8tex, image.ci8, 96, 17, 0xF73730]  # 96 x 17, CI8, its palette the file's first
+  - name: map_card_jp_9  # 0xF73F90-0xF74890: a word card, 99 x 18 CI8 (gMapCardSizes: 99 wide, halves of 18 and 0 rows) after its palette; DrawMapPage loads the file whole to its link address (gMapPageImages), built from typed sources
+    type: code
     start: 0xF73F90
+    vram: 0x801C0000  # the Map page's buffer, free while the Start menu is open: the linker asserts it lies above every map (gEventBlob) and below field_shared (D_801E0000)
+    exclusive_ram_id: event_blob  # the ten files share the buffer; the ending's data loads there at other times
+    symbol_name_format: $VRAM_$ROM
+    dir: map_card_jp_9
+    subsegments:
+      - [0xF73F90, rgba16, pal.tlut.rgba16, 16, 16]  # its palette, 256 colours (gDPLoadTLUT_pal256)
+      - [0xF74190, ci8tex, image.ci8, 99, 18, 0xF73F90]  # 99 x 18, CI8, its palette the file's first
   - name: rom_padding  # 0xF74890-0x1000000: all 0xFF in the JP ROM
     type: bin
     start: 0xF74890

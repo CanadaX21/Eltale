@@ -118,7 +118,7 @@ battle:
   (`PLAYER_OUTSIDE_CIRCLE`).
 - **Otherwise**: the actor's movement ring, centred where it stands. Its radius is the enemy's movement bound (or
   Brian's movement radius) times its `moveScale`, plus its model radius times its scale.
-  - During his turn Brian moves only inside that ring (`BrianBattleMovement`). An enemy is held to it by `MoveEnemy`,
+  - During his turn Brian moves only inside that ring (`MoveBrian`). An enemy is held to it by `MoveEnemy`,
     which sets `ENEMY_FLAG_AT_LEASH` at the edge.
   - Everyone stays inside the battle circle, except Brian outside a boss battle: he may walk out of it, and that is
     the escape.

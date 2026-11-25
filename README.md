@@ -45,7 +45,7 @@ This is not a PC port.
 | Built ROM | byte-identical to the original (SHA-1 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) |
 | Kept as assembly, outside the C figures | the hand-written boot entry (80 bytes) and the SDK library code (libultra, its audio library and the gu math routines): 83,664 bytes in 121 segments, **27.1%** of the 308,608 bytes of CPU code in the main image (ROM 0x1000-0x4C580) |
 | Game code loaded at run time, counted apart | the title screen overlay: 7 of its 8 functions in C (3,704 of 12,552 bytes of function code); the boot-time Controller Pak manager: 14 of its 16 functions in C (2,540 of 8,096 bytes); the splash and intro overlay: its data, tables and structure in C, its 32 functions still assembly; the epilogue overlay (its segment keeps the historical name `credits_overlay`): assembly |
-| The game's data | built from typed sources the build writes from your ROM: the 36 maps, the NPC files, the monster sets and boss files, the spell bank, Brian's model and animations, the dialogue bank as editable text, the dialogue font's sheet, the interface's art, the item records and the menus' texts (editable text), the sound banks and the songs ([docs/ASSETS.md](docs/ASSETS.md)); a few blocks stay binary pieces of your ROM ([docs/ROM_MAP.md](docs/ROM_MAP.md)) |
+| The game's data | built from typed sources the build writes from your ROM: the 36 maps and the shared world blocks and skies they use, the NPC files, the monster sets and boss files, the spell bank, Brian's model and animations, the dialogue bank as editable text, the dialogue font's sheet, the interface's art and the Start menu's Map page, the item records and the menus' texts (editable text), the sound banks and the songs ([docs/ASSETS.md](docs/ASSETS.md)); a few blocks stay binary pieces of your ROM ([docs/ROM_MAP.md](docs/ROM_MAP.md)) |
 
 "Tracked compiled C functions" means every function in the 40 C translation units of the main image (`src/game/`,
 `src/sched/`, `src/libultra/`): the game's own code and six libultra modules that are written in C here as well. The
@@ -201,7 +201,8 @@ header) and `python3 tools/bss_order.py check` (IDO 5.3's `.bss` order, [docs/DE
 each system lives, and the words the source uses. [docs/GAME_FLOW.md](docs/GAME_FLOW.md) follows the game from mode to
 mode. The system pages go deeper: [battles](docs/BATTLE.md), [maps](docs/MAPS.md), [NPCs](docs/NPCS.md),
 [Brian](docs/PLAYER.md), [saving](docs/SAVE.md), [text](docs/TEXT.md), [the interface](docs/INTERFACE.md),
-[sound and music](docs/AUDIO.md), [the camera and the frame](docs/VIEW.md).
+[sound and music](docs/AUDIO.md), [the camera and the frame](docs/VIEW.md), [movement and the world
+collision](docs/MOVEMENT.md).
 
 ## Changing the game
 
@@ -210,7 +211,8 @@ dialogue) and keep the change across `./configure`, how to build the changed ROM
 checksum with `tools/n64crc.py`. A change to the C is built the same way. A changed ROM fails the original's checksum
 comparison by design: that comparison is for the original build. `tools/eltale_save.py` reads and edits saves in a
 Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song into a standard MIDI file and back
-([docs/AUDIO.md](docs/AUDIO.md)).
+([docs/AUDIO.md](docs/AUDIO.md)). [docs/MOVEMENT.md](docs/MOVEMENT.md) says where Brian's speeds are set and how to change a collision face's
+flags or a wall.
 
 ## Exploring the code
 
@@ -227,6 +229,7 @@ Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song
 | The menus, the HUD, the message windows and the items | [docs/INTERFACE.md](docs/INTERFACE.md), `include/interface_data.h` |
 | The sounds and songs | [docs/AUDIO.md](docs/AUDIO.md), `include/game/sound_ids.h` |
 | The camera, the lights and how a frame is drawn | [docs/VIEW.md](docs/VIEW.md), `tools/gfx_census.py` |
+| How Brian and the actors move, and what the maps' collision data means | [docs/MOVEMENT.md](docs/MOVEMENT.md), `include/game/collision.h` |
 | What the game needs from the N64's system software (for a port) | [docs/PLATFORM.md](docs/PLATFORM.md) |
 | Why some code is written the way it is | the comments at the code, and the documented exceptions in [docs/METHODOLOGY.md](docs/METHODOLOGY.md) |
 
@@ -250,6 +253,7 @@ Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song
 | `tools/text_codec.py`, `tools/text_build.py`, `tools/test_hud_text.py` | the two text encodings; the build's text encoder; the HUD font's test over every HUD string |
 | `tools/cmf.py`, `tools/test_cmf.py` | the songs to and from standard MIDI files, and its test |
 | `tools/gfx_census.py` | what the game's display lists use: from the typed data, from the C, or from captured frames |
+| `tools/shared_assets.py` | the shared world blocks' records and what uses each (the maps, the C, the skies) |
 | `tools/bss_order.py`, `tools/check_decls.py`, `tools/make_bss_order_h.py`, `tools/check_storage.py` | IDO 5.3's `.bss` order, the declaration rules, the padding header's generator, the storage check the build runs |
 | `tools/save_format.py`, `tools/save_format.json`, `tools/eltale_save.py`, `tools/test_eltale_save.py` | the save format (checked by the build), the save tool and its tests |
 | `tools/n64crc.py` | a changed ROM's boot checksum |
@@ -310,6 +314,7 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/INTERFACE.md](docs/INTERFACE.md) | the Start menu, the save pages, the message windows, the HUD, the items and how the 2D layer draws |
 | [docs/AUDIO.md](docs/AUDIO.md) | the sound driver, the sounds and songs, the sound scripts and banks, and how to change a song or a sound |
 | [docs/VIEW.md](docs/VIEW.md) | the camera, the projection, the lights and the time of day, how a frame is built, the graphics census, notes for a port |
+| [docs/MOVEMENT.md](docs/MOVEMENT.md) | the collision service and its callers, the maps' collision data, Brian's step frame by frame, the doors, how to change them, notes for a port |
 | [docs/TEXT.md](docs/TEXT.md) | the game's two text encodings, how their glyph tables were established, and the monsters', bosses' and spells' names as the game spells them |
 | [docs/ASSETS.md](docs/ASSETS.md) | the typed data: what `./configure` writes, how to change it and keep the change, the boot checksum, the limits |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | where every declaration lives, and how IDO 5.3's `.bss` order is kept |

@@ -197,7 +197,7 @@ void SpawnSpell(MonsterBattleData* caster, u32 spell, s32 shot, u16 flags) {
     if (slot->target != NULL) {
         gSpellOriginHandlers[def->originType](slot, caster);
         if (def->groundMode == 2) {
-            PollWorldCollision(slot->x, slot->y, slot->z, 0xA00, &gGroundSample);
+            PollWorldCollision(slot->x, slot->y, slot->z, POLL_MASK_OBJECTS, &gGroundSample);
             slot->y = gGroundSample.y;
         }
         StartSpellVisual(slot, slot->caster);
@@ -542,7 +542,7 @@ void SpellMovement0(SpellSlot* spell) {
         spell->y += spell->vy;
         spell->z += spell->vz;
         if (spell->def->groundMode != 0) {
-            PollWorldCollision(spell->x, spell->y, spell->z, 0xA00, &gGroundSample);
+            PollWorldCollision(spell->x, spell->y, spell->z, POLL_MASK_OBJECTS, &gGroundSample);
             switch (spell->def->groundMode) {
                 case 1:
                     if (spell->y < gGroundSample.y) {
@@ -580,7 +580,7 @@ void SpellMovement1(SpellSlot* spell) {
         spell->y = spell->y + spell->vy;
 
         if (spell->def->groundMode == 1) {
-            PollWorldCollision(spell->x, spell->y, spell->z, 0xA00, &gGroundSample);
+            PollWorldCollision(spell->x, spell->y, spell->z, POLL_MASK_OBJECTS, &gGroundSample);
 
             if (spell->y < gGroundSample.y) {
                 fx = spell->fx;

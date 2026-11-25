@@ -706,8 +706,8 @@ s32 SpawnBattleRing(u16 type, f32 x, f32 y, f32 z, f32 radius) {
         rotateCoordinatesByAngle(angle, &gRotatedOffset);
         point->x = gRotatedOffset.x + x;
         point->z = gRotatedOffset.y + z;
-        PollWorldCollision(point->x, gPlayerState.brian.transform.pos.y, point->z, 0xA00, &gBattleRingFloorPoll);
-        if (gBattleRingFloorPoll.flags & 0x8000) {
+        PollWorldCollision(point->x, gPlayerState.brian.transform.pos.y, point->z, POLL_MASK_OBJECTS, &gBattleRingFloorPoll);
+        if (gBattleRingFloorPoll.flags & POLL_NO_FLOOR) {
             point->y = y;
             normal->x = 0.0f;
             normal->y = 1.0f;

@@ -72,7 +72,7 @@ void InitRoomCamera(void) {
     if (gPendingWarp.entrance < 0) {
         cam->arrivalYaw = 3.1415927f;
     }
-    gCameraSetupIndex = (gPlayerState.brian.transform.floorFlags >> 1) & 7;
+    gCameraSetupIndex = FACE_CAMERA_SETUP(gPlayerState.brian.transform.floorFlags);
     map = gMapHeader;
     cams = map->cameras;
     if (cams != NULL) {
@@ -153,7 +153,7 @@ void UpdateCamera(FrameDynamic* dyn) {
 
     cam = &gCamera;
     if ((gSubmapHeader->flags & SUBMAP_FLOOR_CAMERAS) && !(gBattleState & BATTLE_ACTIVE) && cam->mode != CAMERA_SCRIPTED) {
-        next = (gPlayerState.brian.transform.floorFlags >> 1) & 7;
+        next = FACE_CAMERA_SETUP(gPlayerState.brian.transform.floorFlags);
         if (next != gCameraSetupIndex) {
             LoadCameraSetup(next);
         }
@@ -267,10 +267,10 @@ void CameraMode_Field(Camera* cam) {
     }
     CameraTurnToAngle(cam, &target->pos);
     gCameraFloorPoll.x = 4.0f;
-    PollWorldCollision(cam->cam_x, cam->cam_y, cam->cam_z, 0x602, &gCameraFloorPoll);
+    PollWorldCollision(cam->cam_x, cam->cam_y, cam->cam_z, POLL_MASK_CAMERA, &gCameraFloorPoll);
     cam->cam_x = gCameraFloorPoll.x;
     cam->cam_z = gCameraFloorPoll.z;
-    if (gCameraFloorPoll.flags & 0x8000) {
+    if (gCameraFloorPoll.flags & POLL_NO_FLOOR) {
         dy = target->pos.y;
     } else {
         dy = gCameraFloorPoll.y;

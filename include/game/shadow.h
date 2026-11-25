@@ -6,7 +6,7 @@
 #include "common.h"
 
 void ResetShadows(void);
-void AddShadow(f32 x, f32 y, f32 z, f32 xrot, f32 yrot, f32 zrot, f32 size);   /* the shadow */
+void AddShadow(f32 x, f32 y, f32 z, f32 normalX, f32 normalY, f32 normalZ, f32 size);   /* the shadow */
 void DrawShadows(mkst* dyn);
 
 /* The state src/game/shadow.c defines (.bss), in its storage order: the order of these declarations is the

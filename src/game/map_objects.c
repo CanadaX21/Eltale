@@ -85,11 +85,11 @@ void SpawnMapObjects(void) {
             obj->transform.xrot = 0.0f;
             obj->transform.zrot = 0.0f;
             obj->transform.yrot = rec->yrot;
-            PollWorldCollision(obj->transform.pos.x, 0.0f, obj->transform.pos.z, 0xA00, &gMapObjectPoll);
+            PollWorldCollision(obj->transform.pos.x, 0.0f, obj->transform.pos.z, POLL_MASK_OBJECTS, &gMapObjectPoll);
             obj->transform.pos.y = gMapObjectPoll.y;
-            obj->transform.shadowXRot = gMapObjectPoll.sn_x;
-            obj->transform.shadowYRot = gMapObjectPoll.sn_y;
-            obj->transform.shadowZRot = gMapObjectPoll.sn_z;
+            obj->transform.floorNormalX = gMapObjectPoll.sn_x;
+            obj->transform.floorNormalY = gMapObjectPoll.sn_y;
+            obj->transform.floorNormalZ = gMapObjectPoll.sn_z;
             obj->transform.yspeed = rec->useYaw;
             obj->transform.xspeed = rec->useHalfWidth;
             obj->transform.zspeed = rec->useHalfDepth;
@@ -129,8 +129,8 @@ void DrawMapObjects(Mtx* mtxList) {
         }
         DrawModel(0, &obj->transform, &gMapObjectAnims[obj->transform.animID], mtxList);
         AdvanceAnimation(obj->transform.animFramerate, &obj->transform, &gMapObjectAnims[obj->transform.animID]);
-        AddShadow(obj->transform.pos.x, obj->transform.pos.y, obj->transform.pos.z, obj->transform.shadowXRot,
-                      obj->transform.shadowYRot, obj->transform.shadowZRot, 6.0f);
+        AddShadow(obj->transform.pos.x, obj->transform.pos.y, obj->transform.pos.z, obj->transform.floorNormalX,
+                      obj->transform.floorNormalY, obj->transform.floorNormalZ, 6.0f);
         i--;
         obj++;
     }

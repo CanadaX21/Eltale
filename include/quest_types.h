@@ -196,9 +196,9 @@ typedef struct {                /* an actor's place, motion, model and animation
      f32 zspeed;
      f32 scale;             /* 0x24 */
      f32 collisionScale;    /* 0x28: entity-to-entity collision size (times scale; enemy.c), also the shadow size; was shadowScale */
-     f32 shadowXRot;
-     f32 shadowYRot;
-     f32 shadowZRot;
+     f32 floorNormalX;
+     f32 floorNormalY;
+     f32 floorNormalZ;
      f32 rootX;             /* 0x38: the root part's key position this frame, times the scale (ApplyRootMotion) */
      f32 rootY;
      f32 rootZ;
@@ -217,7 +217,8 @@ typedef struct {                /* an actor's place, motion, model and animation
      u16 actorFlags;         /* 0x5E: 1 = an enemy (not Brian), 4 = the last boss */
      u16 stateFlags;         /* 0x60: the actor's state bits (ACTOR_, ANIM_ and NPC_, below); a map object keeps its
                                 opening countdown here instead (MAPOBJ_OPENING) */
-     u16 floorFlags;         /* 0x62: the floor poll's flags (Brian, enemies; bits 6-8 = the floor kind); a map object
+     u16 floorFlags;         /* 0x62: the floor poll's flags (Brian, enemies): the face's FACE_ flags, or
+                                POLL_NO_FLOOR; a map object
                                 keeps its opened-flag id here (IsMapObjectOpened) */
      union {
          MonsterBaseData* monster;   /* an enemy's: its entry in the monster table */
@@ -413,7 +414,8 @@ typedef struct PlayerState {        /* Brian's state block (gPlayerState; Quest'
     u16 spellId;                    /* 0x122: the spell being cast: element << 8 | index into gSpellDefs */
     u16 subTimer;
     char unk126[2];
-    u16 floorTimer;                 /* 0x128: frames to the next hit from a damaging floor (ApplyFloorEffect) */
+    u16 floorTimer;                 /* 0x128: frames to the next hit from a damaging floor (FLOOR_KIND_DAMAGE;
+                                       ApplyFloorEffect) */
     char unk12A[2];
     f32 stepX;
     f32 stepZ;
@@ -1020,9 +1022,9 @@ typedef struct unk_Shadow_s{
     f32 x;
     f32 y;
     f32 z;
-    f32 xrot;
-    f32 yrot;
-    f32 zrot;
+    f32 normalX;
+    f32 normalY;
+    f32 normalZ;
     f32 size;
 }ShadowRec;
 /* initialize.c */
@@ -1137,11 +1139,37 @@ typedef struct {
     s16 a;                          /* vertex indices */
     s16 b;
     s16 c;
-    u16 flags;                      /* tested against the poll's face mask; returned in CollisionPollingResult.flags */
+    u16 flags;                      /* FACE_ (below): which polls see the face, its camera setup and floor kind;
+                                       returned in CollisionPollingResult.flags */
     f32 nx;                         /* the face's plane normal */
     f32 ny;
     f32 nz;
 } GeometryFace;                     /* 0x14 */
+/* GeometryFace.flags. A poll's mask (its flags, include/game/collision.h) is tested against the whole value: the face
+   counts if they share a bit. The first face whose triangle holds the sample's x and z wins (PollModelFaces); its
+   flags become the poll's result and, for Brian and the enemies, their ActorTransform.floorFlags. */
+#define FACE_FOR_MOVEMENT   0x0001   /* seen only by the movement polls (POLL_MASK_MOVE: the steps of Brian, the
+                                       NPCs and the acting ground enemies); shadows, objects and the camera ignore
+                                       them. In the data: steep banks between floor levels, flat tops, and vertical
+                                       faces with no area in x and z (taken only at a vertex) */
+#define FACE_CAMERA_SETUP(flags) (((flags) >> 1) & 7)   /* bits 1-3: an index into the submap's camera setups
+                                       (gCameraSetups), taken from Brian's floor when he arrives (InitRoomCamera)
+                                       and, in a submap flagged SUBMAP_FLOOR_CAMERAS, while he walks (outside
+                                       battle, the camera not scripted); not checked against the setup count. Bit 1
+                                       is also COLLISION_CAMERA_WALLS: the camera's poll sees an odd setup's face */
+#define FACE_FLOOR_KIND(flags)   (((flags) >> 6) & 7)   /* bits 6-8: the floor's effect on Brian (ApplyFloorEffect,
+                                       FLOOR_KIND_); no face in the original's data has one */
+#define FACE_FOR_ALL        0x0200   /* seen by every poll: actors, objects, shadows and the camera */
+#define FACE_FOR_CAMERA     0x0400   /* seen by the camera's poll only */
+#define FACE_FOR_ACTORS     0x0800   /* seen by the actors' and objects' polls, not the camera's */
+/* FACE_FLOOR_KIND: what ApplyFloorEffect does while Brian stands on the face */
+#define FLOOR_KIND_NONE      0
+#define FLOOR_KIND_DAMAGE    1   /* DamageBrian(1, 4, Brian) when PlayerState.floorTimer is 0, then the timer counts
+                                    down from 0xFFFF; it is reset only when Brian is placed, so the floor hits on his
+                                    first frame on it, then only after 65,536 frames there. ApplyFloorEffect runs in
+                                    states 0-2 only (BrianFieldMovement) */
+#define FLOOR_KIND_DOWNHILL  2   /* each frame Brian's position and speed move by twice the floor normal's x and z:
+                                    down the slope (after MoveBrian: the walls check it in the next frame's step) */
 typedef struct {
     s16 x;
     s16 y;

@@ -345,16 +345,15 @@ sent in the frames captured, and nothing beyond them. Neither shows that a rende
 - **Graphics: F3DEX 1.23.** `InitFrameTask` points every graphics task at it, and the build defines `F3DEX_GBI`.
 - **Audio:** `aspMain` ([AUDIO.md](AUDIO.md)). The platform report lists both.
 
-**Statically** (counted). The census decodes the 3,539 display lists of the typed `gfx` files (the maps 1,358, the
-NPC files 1,269, the monster sets 739, the bosses 152, Brian's model 21) and segment 1's five named lists, each
-counted once.
+**Statically** (counted). The census decodes the 3,705 display lists of the typed `gfx` files (the maps 1,358, the
+NPC files 1,269, the monster sets 739, the shared blocks 163: interiors_common 90, the region blocks 56,
+gameplay_common 10, field_shared 7; the bosses 152, Brian's model 21, segment 1's three sky lists) and segment 1's
+five named lists, each counted once.
 - **Not decoded:**
   - the 122 display lists typed inside record files: the maps' 66 (their props' lists among them, with 21 CI4
     textures), the spell bank's 52 (its effects) and Brian's model's 4;
   - the 61 lists the NPC files keep as raw data (`RawGfx`);
-  - segment 1's three sky lists (typed as data);
-  - the lists in the untyped shared blocks (`gameplay_common`, `interiors_common`, `field_shared`, `region_0` to
-    `region_5`).
+  - the lists of models no map draws that the shared blocks keep as raw pieces.
 
   What the census says of the static data is said of the decoded lists only.
 - **Never used in the decoded lists:** a matrix load, a call or a branch to another list, a branch on depth

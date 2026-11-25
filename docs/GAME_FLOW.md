@@ -169,7 +169,10 @@ message state holds until every window has closed, and no one can be talked to m
    on, fades out in the last scene and stops at its end. On the original ROM `BuildFrame` ran 3,571 times in the
    epilogue and 9,571 times in the staff credits. After the last scene, `EndSequenceScene` sets `MODE_NONE` with
    `GAME_STATE_RESTART`, `GAME_STATE_STOP_MUSIC` and `GAME_STATE_LOAD_NEXT`, and the loop sets `GAME_STATE_CLEARED`.
-6. `mainproc` starts a new game from the splash screen, and `InitNewGame` keeps `GAME_STATE_CLEARED`.
+6. `mainproc` starts a new game from the splash screen, and `InitNewGame` keeps `GAME_STATE_CLEARED`. The ending's
+   data was loaded over the Map page's buffer and `DrawMapPage`'s record of the file it loaded is not reset, so a Map
+   page of the new game that shows the file shown last before the ending draws what the ending left there
+   ([INTERFACE.md](INTERFACE.md), The Map page).
 
 An NPC with `NPC_TALK_BOSS_FLAG` whose flag is `LAST_BOSS` would also set `GAME_STATE_RESTART`, through a branch of
 `StartNPCTalk`. None of the 169 NPC records has that flag, so the branch never runs.

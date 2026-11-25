@@ -68,7 +68,8 @@ asset_patches = _load("asset_patches")
 TYPE_HEADERS = ('include/structs.h', 'include/quest_types.h', 'include/map_format.h', 'include/spell_burst.h',
                 'include/proj_material.h', 'include/game/save_menu.h')
 DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
-                'include/npcs.h', 'include/brian.h', 'include/interface_data.h')
+                'include/npcs.h', 'include/brian.h', 'include/interface_data.h',
+                'include/variables.h')   # main's names for segment 1's lists (records of its first units)
 # count fields the game's code reads as the length of a sibling pointer's array: DrawModel loops over anim->count
 # parts; SampleSpline reads keyCount keys (1: a still pose); DrawModelPart indexes dlistFrames by frame;
 # PickEnemyAIOption picks among aiScriptNumber options

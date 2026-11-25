@@ -29,6 +29,7 @@ The data, all built from typed sources (`./configure` writes them from your ROM;
 | the HUD's records and lists (cutscene bank) | 0x803A86F8-0x803AAA40 | a binary piece (not typed) |
 | the item records, names and descriptions (cutscene bank) | 0x803AAA40-0x803AB390 | one C unit `assets/items.textrecords.inc.c`, its texts in `assets/items.strings.txt` |
 | the item icons and their two palettes | ROM 0xD384B0-0xD3A8B0 (read by DMA) | `assets/item_icons/` |
+| the Map page's region maps and word cards | ROM 0xF2FB70-0xF74890, one file at a time loaded to its link address (0x801C0000) | `assets/map_image_<n>/`, `assets/map_card_jp_<n>/` ([The Map page](#the-map-page)) |
 
 The names are declared in `include/interface_data.h` (the typed units') and the units' own headers.
 
@@ -90,6 +91,68 @@ title; a delete to the title; a save to play.
 | `MENU_TURNING_PAGE` 0x2000 | a page turns |
 | `MENU_SAVE` 0x4000 | the save pages, with the save mode (`SAVE_MODE_`) |
 | `MENU_OPEN` 0x8000 | the menu stays open |
+
+## The Map page
+
+`DrawMapPage` shows one of ten files: a region map (`map_image_0` to `map_image_5`, 244 x 185 pixels) or a word card,
+the name of a place no region map shows (`map_card_jp_6` to `map_card_jp_9`: アクア島, レノス湖, シェルウッド,
+浮かぶ精霊院). `MapCursorToWorld` picks it whenever a map loads: it walks `gMapLocationTable`'s (map, submap) pairs, -1
+starting the next file and -2 the file's next marker, to the pair of the map and room Brian is in, and sets
+`gMapPageImageId` and `gMapPageMarker`; a place the table does not list gets the last file, card 9. On a region map a
+blinking mark shows Brian's place: a town's marker (`gMapPageMarkers`), or his own position (through `gMapPageScale`
+and `gMapPageOrigin`) where the table gives him none. There a cursor is drawn too: A takes it up to move freely
+(`gMapFreeCursor`), and the compass points at it (`gCompassTargetX`, `gCompassTargetZ`).
+
+Each file is a 256-colour RGBA16 palette and then its CI8 pixels, built from typed sources: `assets/map_image_<n>/` and
+`assets/map_card_jp_<n>/`, each a `pal.tlut.rgba16.png` and an `image.ci8.png` ([ASSETS.md](ASSETS.md)). DrawMapPage
+loads the file it shows whole, by DMA, to the RAM its `gMapPageImages` row holds, and loads it again only when another
+file is shown: it keeps the number of the file it loaded (`sLoadedMapImage`, a static nothing else reads or resets).
+The ending loads its data over the same buffer, so in a game started after the staff credits, a Map page that shows
+the file shown last before the ending trusts the number and draws what the ending left there, until another file is
+shown: the original game's behaviour (reproduced in ares on the original ROM, where the new game's first Map page
+showed region map 0, as the last one before the ending had; Memory hazards below). The row holds the file's link address (`map_image_0_VRAM` ...), and the tables name
+the file's pieces (`gMapPageImage<n>Palette`, `gMapPageImage<n>Pixels`, `gMapPageCard<n>Palette`,
+`gMapPageCard<n>Pixels`; `include/game/start_menu.h`), so a file is loaded and drawn where it is linked.
+
+| | A region map | A word card |
+|---|---|---|
+| its palette | `gMapPagePalettes[n]` | `gMapCardPalettes[n - 6]` |
+| its pixels | 24 strips of 8 rows (`gMapPageStrips[n]`, `MAP_PAGE_IMAGE_STRIPS`), the last the 185th row alone: one strip is one texture load, and 8 rows of 244 pixels (each padded to 248 bytes) are 1,984 bytes of TMEM, inside the 2 KB a CI8 load has beside its palette | two halves, each one load (`gMapCardImages[n - 6][0]` and `[1]`), their sizes in `gMapCardSizes` (the width, the rows of each half) |
+| its size | `MAP_PAGE_IMAGE_WIDTH` x `MAP_PAGE_IMAGE_HEIGHT`: constants of DrawMapPage's loads, shared by the six | data: 65 x 18, 65 x 19, 96 x 17, 99 x 18; no card uses its second half, and the game points `[1]` at the first |
+| where | at 39, 29 | `gMapCardPositions` |
+
+**The buffer.** The ten files share one buffer, linked at 0x801C0000 (`exclusive_ram_id: event_blob`), where the
+ending's data (`gEventBlob`, [GAME_FLOW.md](GAME_FLOW.md)) loads at other times. The Start menu opens over a loaded
+map, so the buffer must reach neither the map nor what is loaded above it: the linker asserts that each file lies at or
+above `gEventBlob` (every map's RAM ceiling) and ends at or below `D_801E0000` (field_shared's RAM, which maps 3, 5, 7
+and 12 keep loaded; the region blocks and Brian's animation lie above it). Nothing else the game loads lies between.
+
+**Changing it:**
+- **A file's pixels:** edit its `image.ci8.png` at the same size, with the palette's indices (the PNG's colours are a
+  copy for viewing; the colours are the palette's, `pal.tlut.rgba16.png`), and keep it ([ASSETS.md](ASSETS.md)).
+- **A card's size:** draw its PNG at the new size and set its row of `gMapCardSizes` (the width; the first half's rows,
+  the second's), its second half's address in `gMapCardImages` (the pixels plus the width times the first half's rows)
+  and its place in `gMapCardPositions` (`src/game/start_menu.c`). Each half is one texture load: its rows, each padded to a
+  multiple of 8 bytes, must fit 2,048 bytes; keep the second half's address 8-byte aligned (the width times the first
+  half's rows a multiple of 8), as every image address the game sets is. Keep the PNG as an edited image
+  ([ASSETS.md](ASSETS.md); a kept image may change size). The file grows in ROM, what follows it moves, and
+  `gMapPageImages`' ROM words follow.
+- **A region map's size:** the six share DrawMapPage's constants (`MAP_PAGE_IMAGE_WIDTH`, `MAP_PAGE_IMAGE_HEIGHT`,
+  `MAP_PAGE_STRIP_ROWS`): a new size needs all six images and these changed together, `MAP_PAGE_IMAGE_STRIPS` for
+  another strip count (a check in `src/game/start_menu.c` stops the build while `MAP_PAGE_STRIPS` is not its 24), and the page's
+  frame (DrawMapPage's `DrawMenuSprite` calls); the cursor's limits (6 to 236, 6 to 178) are numbers in DrawMapPage
+  too.
+- **The buffer's address:** the ten files' `vram` in `eltail.jp.yaml`; every reference follows, and the asserts check
+  the window and a 16-byte boundary for each file. The boundary matters: splat names each piece where the piece
+  before it ends and then aligns the piece's bytes to 16, so a file linked at 0x801D0004 had its palette's name at
+  0x801D0004 and its bytes at 0x801D0010 (the DMA and the texture loads also need 8-byte alignment).
+
+**What was tested.** Two modified builds, each compared byte for byte with the original build (every changed byte
+explained by the edit or by a reference that followed it) and run in the ares emulator. Card 6 resized to 81 x 26,
+the word inside a frame, drawn in halves of 16 and 10 rows (its file grew by 0x3A0 bytes and the cards after it
+moved in ROM): the Map page at map 12 shows the larger card, and every other screen is the original's. The ten
+files linked at 0x801D0000: every reference followed, DrawMapPage loaded each of the ten there (each shown in turn),
+and the Map page's screens were the original's pixel for pixel. A region map of another size was not built (above).
 
 ## Message windows
 
@@ -171,7 +234,7 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
   prompt tables' entry 2 read the new text, the 66 names after it moved, every table entry still starts a text). In
   the cutscene bank's item tail, only as long as the unit keeps its size (below).
 - **Images**: edit the PNG (same size; a CI8 or CI4 image keeps its palette's indices, the PNG's colours are for
-  viewing) and keep it the same way.
+  viewing) and keep it the same way. The Map page's word cards can change size too ([The Map page](#the-map-page)).
 - **Records**: edit the textrecords C file (an item's use bits, type, arguments; a box; a table entry) and keep it.
 - **Tables in C** (`src/game/hud.c`, `src/game/message.c`, `src/game/start_menu.c`, ...): ordinary source.
 
@@ -188,6 +251,8 @@ What does not follow:
 - **The HUD's records and lists** are a binary piece: their pointers to the art are numbers, so an image of the art
   must keep its size.
 - **Item 25** has no record (below).
+- **The Map page's region maps** keep one size, DrawMapPage's; its cards can change size and its files can move
+  ([The Map page](#the-map-page)).
 
 ## Memory hazards
 
@@ -199,6 +264,7 @@ Verified in this source (leads from Acranon/eltale-decomp's list of retail overr
 | item 25 (闇の牢獄のカギ, given by `gMap34Npcs[0]`) has no `ItemData` record | `gItemData[25]` reads the first item name's bytes: `canBeUsed` 0xA0C0, the name's `{pal 0}{font 0}`, has no use bit, so the item is never usable and the handler tables are never indexed with its `type` (0x9119) | a first name opening with other codes can make it usable and call through `gItemCheckHandlers[0x9119]`. A port can add the record; an N64 build has no room for one (the bank cannot grow): make room inside the unit (the texts' 4-byte spans must give up at least 8 bytes: the record's 12 less the unit's 4 bytes of pad; nothing after the records needs more than 4-byte alignment) or keep the first name's opening codes |
 | `gFontMetrics` has one entry; `{font N}` sets `gFont` to any N below 16 | every font code in the game is `{font 0}` | a text with another font code reads its glyph sizes from what follows the table (16 bytes a font): fonts 1 to 7 from `gMenuRenderDL`, 8 from its end and `D_800617E8`, 9 and 10 from `D_800617E8` and the unit's pad, 11 to 14 from controller.c's note templates, 15 from `gQuillPalette` |
 | ten sprite kinds point at 8-byte blocks | no `DrawMenuSprite` call passes them, nor `DrawMenuNumber` and `DrawMenuNumberZeros` (kinds 10 to 19 and 72 to 81) | drawing one reads the following blocks as pixels |
+| `DrawMapPage` keeps the number of the Map page file it loaded (`sLoadedMapImage`); the ending loads its data over the same buffer, and nothing resets the number | in a game started after the staff credits, a Map page showing the file shown last before the ending draws what the ending left in the buffer (noise where the map should be), until another file is shown | reset the number when the ending loads its data (or load the file each time the Map page opens), or give the Map page a buffer the ending does not use |
 | the save parts are written 0x18 bytes past their variables | as [SAVE.md](SAVE.md) states; the loads never read the tails | write the tails as zeros |
 
 ## For a port

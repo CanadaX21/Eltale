@@ -3,6 +3,51 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The world's shared art, movement and the world collision, and the assembly functions typed
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The world's shared art from typed sources.** The build writes these from your ROM as it does the maps (textures,
+  vertex runs, display lists and records):
+  - the shared world blocks: gameplay_common, interiors_common, field_shared and the six region blocks;
+  - the eight skies, with segment 1's sky lists;
+  - the Start menu's Map page: its six region images and four word cards.
+
+  Every map's reference into a shared block is that block's own record name. The maps that follow gameplay_common
+  and interiors_common in RAM are linked where those blocks end, so a shared block can grow and the maps move with it.
+  The game's C names the 174 addresses it used to write as numbers into these blocks and the Map page. Two tools help:
+  - `tools/shared_assets.py` lists each shared record and what uses it;
+  - `tools/gfx_census.py` also reads the shared blocks.
+
+  [docs/MAPS.md](docs/MAPS.md) and [docs/ASSETS.md](docs/ASSETS.md) describe the shared blocks and how to change and
+  grow them, and [docs/INTERFACE.md](docs/INTERFACE.md) the Map page.
+- **Movement and the world collision.** The collision service every mover calls (`PollWorldCollision`), the maps'
+  collision faces and Brian's step are named:
+  - the faces' flags (`FACE_FOR_`, `FACE_CAMERA_SETUP`, `FACE_FLOOR_KIND`, `FLOOR_KIND_`);
+  - the polls' masks (`POLL_MASK_`, `COLLISION_`, `POLL_NO_FLOOR`);
+  - Brian's step (`MoveBrian`), the floor normal, the shadow's direction and the props' floor normals;
+  - the state handlers' type (`BrianStateHandler`).
+
+  [docs/MOVEMENT.md](docs/MOVEMENT.md) covers:
+  - the service's contract for every caller, and the collision data;
+  - Brian's step frame by frame (measured in an emulator on the original ROM, or read from the code), and the doors;
+  - how to change movement and collision, and what a port that steps the logic more often must scale.
+- **The assembly functions typed and sized.** The splat configuration writes an end label after every function it
+  disassembles, and `include/macro.inc`'s `endlabel` gives the function its type and size; the boot entry has one by
+  hand.
+  - The linked ELF now describes every assembly function as it does the C ones, so a tool that reads it needs no sizes
+    of its own. Checked with N64Recomp 598ce20: given only the entrypoint, it recompiles the build's ELF as it is.
+  - `configure.py` keeps the end labels out of the assembly that asm-processor compiles into C units.
+  - The libultra exception-handler routine at 0x8003F594 is `send_mesg`.
+- **Renamed since the last snapshot** (old → new, at the same addresses), for code written against it:
+  - functions: `BrianBattleMovement` → `MoveBrian`, `func_8003F594` → `send_mesg`;
+  - variables: `gShadowSizes` → `gPropFloorNormals` (it holds the props' floor normals);
+  - struct members: `ActorTransform`'s `shadowXRot`, `shadowYRot` and `shadowZRot` → `floorNormalX`, `floorNormalY`
+    and `floorNormalZ`; `ShadowRec`'s `xrot`, `yrot` and `zrot` → `normalX`, `normalY` and `normalZ`;
+  - constants and types: none was removed from the headers. New: the collision's flags and masks (`FACE_`,
+    `FLOOR_KIND_`, `COLLISION_`, `POLL_`), `BrianStateHandler`, and the Map page's image constants (`MAP_PAGE_`).
+- **New page:** [MOVEMENT.md](docs/MOVEMENT.md).
+
 ## The interface, the audio and the view
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

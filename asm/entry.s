@@ -35,3 +35,4 @@ glabel entrypoint
     nop
     nop
     nop
+endlabel entrypoint

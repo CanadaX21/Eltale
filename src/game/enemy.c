@@ -167,7 +167,7 @@ void DrawNPCs(Mtx* mtx) {
             anims = obj->record->anims;
             DrawModel(0, t, &anims[t->animID], mtx);
             AdvanceAnimation(t->animFramerate, t, &anims[t->animID]);
-            AddShadow(t->pos.x, t->pos.y, t->pos.z, t->shadowXRot, t->shadowYRot, t->shadowZRot, 5.0f);
+            AddShadow(t->pos.x, t->pos.y, t->pos.z, t->floorNormalX, t->floorNormalY, t->floorNormalZ, 5.0f);
             *list++ = t;
             gNpcsDrawn++;
         }
@@ -200,11 +200,11 @@ void SpawnNPCs(NpcRecord* rec, s32 count) {
             obj->transform.zrot = 0.0f;
             obj->transform.scale = rec->scale;
             obj->transform.collisionScale = 50.0f;
-            PollWorldCollision(obj->transform.pos.x, obj->transform.pos.y, obj->transform.pos.z, 0xA00, &floor);
+            PollWorldCollision(obj->transform.pos.x, obj->transform.pos.y, obj->transform.pos.z, POLL_MASK_OBJECTS, &floor);
             obj->transform.pos.y = floor.y;
-            obj->transform.shadowXRot = floor.sn_x;
-            obj->transform.shadowYRot = floor.sn_y;
-            obj->transform.shadowZRot = floor.sn_z;
+            obj->transform.floorNormalX = floor.sn_x;
+            obj->transform.floorNormalY = floor.sn_y;
+            obj->transform.floorNormalZ = floor.sn_z;
             SetAnimation(&obj->transform, 0, 1, 0, 1, 1);
             obj->spawnX = rec->x;
             obj->spawnZ = rec->z;
@@ -226,13 +226,13 @@ void MoveActorWithCollision(f32 dx, f32 dz, ActorTransform* actor) {
     actor->pos.x += dx;
     actor->pos.z += dz;
     gActorMovePoll.x = 4.0f;
-    PollWorldCollision(actor->pos.x, actor->pos.y, actor->pos.z, 0xA01, &gActorMovePoll);
+    PollWorldCollision(actor->pos.x, actor->pos.y, actor->pos.z, POLL_MASK_MOVE, &gActorMovePoll);
     actor->pos.x = gActorMovePoll.x;
     actor->pos.y = gActorMovePoll.y;
     actor->pos.z = gActorMovePoll.z;
-    actor->shadowXRot = gActorMovePoll.sn_x;
-    actor->shadowYRot = gActorMovePoll.sn_y;
-    actor->shadowZRot = gActorMovePoll.sn_z;
+    actor->floorNormalX = gActorMovePoll.sn_x;
+    actor->floorNormalY = gActorMovePoll.sn_y;
+    actor->floorNormalZ = gActorMovePoll.sn_z;
 }
 void PushNPCOutOfBrian(f32* dx, f32* dz, ActorTransform* actor) {
     f32 x;
@@ -503,8 +503,8 @@ void DrawEnemies(Mtx* mtx) {
             DrawModel(1, &m->transform, &anims[m->transform.animID], mtx);
             AdvanceAnimation(m->transform.animFramerate, &m->transform, &anims[m->transform.animID]);
             m->transform.pos.y = y;
-            if (m->transform.base.monster->monsterType != MAMMON && !(m->transform.floorFlags & 0x8000)) {
-                AddShadow(m->transform.pos.x, m->transform.pos.y, m->transform.pos.z, m->transform.shadowXRot, m->transform.shadowYRot, m->transform.shadowZRot,
+            if (m->transform.base.monster->monsterType != MAMMON && !(m->transform.floorFlags & POLL_NO_FLOOR)) {
+                AddShadow(m->transform.pos.x, m->transform.pos.y, m->transform.pos.z, m->transform.floorNormalX, m->transform.floorNormalY, m->transform.floorNormalZ,
                               m->transform.collisionScale * m->transform.scale);
             }
             *list++ = m;
@@ -566,12 +566,12 @@ void SpawnEnemy(s32 id, f32 x, f32 z, f32 yrot, MonsterBattleData* m, EnemyActio
     e->pushZ = 0.0;
     e->pushX = 0.0;
     gEnemyFloorPoll.x = m->transform.base.monster->radius * m->transform.base.monster->modelScale;
-    mask = 0xA01;
+    mask = POLL_MASK_MOVE;
     PollWorldCollision(x, 0.0f, z, mask, &gEnemyFloorPoll);
-    if (gEnemyFloorPoll.flags & 0x8000) {
+    if (gEnemyFloorPoll.flags & POLL_NO_FLOOR) {
         if (m->transform.base.monster->monsterType == ON_GROUND) {
             PollWorldCollision(x + 0.5, 0.0f, z + 0.5, mask, &gEnemyFloorPoll);
-            if (gEnemyFloorPoll.flags & 0x8000) {
+            if (gEnemyFloorPoll.flags & POLL_NO_FLOOR) {
                 gEnemyFloorPoll.y = gPlayerState.brian.transform.pos.y;
             }
         } else {
@@ -582,9 +582,9 @@ void SpawnEnemy(s32 id, f32 x, f32 z, f32 yrot, MonsterBattleData* m, EnemyActio
     m->transform.pos.y = gEnemyFloorPoll.y;
     m->transform.pos.z = gEnemyFloorPoll.z;
     m->transform.yrot = yrot;
-    m->transform.shadowXRot = gEnemyFloorPoll.sn_x;
-    m->transform.shadowYRot = gEnemyFloorPoll.sn_y;
-    m->transform.shadowZRot = gEnemyFloorPoll.sn_z;
+    m->transform.floorNormalX = gEnemyFloorPoll.sn_x;
+    m->transform.floorNormalY = gEnemyFloorPoll.sn_y;
+    m->transform.floorNormalZ = gEnemyFloorPoll.sn_z;
     m->transform.floorFlags = gEnemyFloorPoll.flags;
     m->transform.actorFlags = 1;
     m->transform.stateFlags = 0;
@@ -1079,12 +1079,12 @@ void MoveEnemy(s32 leash, f32 dx, f32 dz, MonsterBattleData* m, EnemyAction* e) 
     PushEnemyOut(&dx, &dz, m);
     base = m->transform.base.monster;
     m->transform.xspeed = dx;
-    mask = 0xA00;
+    mask = POLL_MASK_OBJECTS;
     m->transform.zspeed = dz;
     m->transform.pos.x += dx;
     m->transform.pos.z += dz;
     if (base->monsterType == ON_GROUND && e->actionID != ENEMY_ACTION_IDLE) {
-        mask = 0xA01;
+        mask = POLL_MASK_MOVE;
     }
     gEnemyFloorPoll.x = base->radius * base->modelScale;
     PollWorldCollision(m->transform.pos.x, m->transform.pos.y, m->transform.pos.z, mask, &gEnemyFloorPoll);
@@ -1094,9 +1094,9 @@ void MoveEnemy(s32 leash, f32 dx, f32 dz, MonsterBattleData* m, EnemyAction* e) 
     if (e->flags & ENEMY_FLAG_SUNK) {
         m->transform.pos.y -= 30.0;
     }
-    m->transform.shadowXRot = gEnemyFloorPoll.sn_x;
-    m->transform.shadowYRot = gEnemyFloorPoll.sn_y;
-    m->transform.shadowZRot = gEnemyFloorPoll.sn_z;
+    m->transform.floorNormalX = gEnemyFloorPoll.sn_x;
+    m->transform.floorNormalY = gEnemyFloorPoll.sn_y;
+    m->transform.floorNormalZ = gEnemyFloorPoll.sn_z;
     m->transform.floorFlags = gEnemyFloorPoll.flags;
 }
 void GetRootMotionOffset(MonsterBattleData* actor, Coordinates2D* offset) {

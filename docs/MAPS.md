@@ -11,18 +11,23 @@ LoadMap (`src/game/map.c`) loads, for the map `gCurrentMap` names:
 
 | What | RAM | When |
 |---|---|---|
-| gameplay_common (shared block, binary) | 0x80100000 | every map (the Controller Pak menu module loads there instead) |
+| gameplay_common (shared block, typed) | 0x80100000 | every map (the Controller Pak menu module loads there instead) |
 | an outdoor map (0-12, 26-35) | 0x8010FE00 | its gMapTable row's load address |
-| interiors_common (shared block, binary) | 0x8010FE00 | the interiors, 13-25 (row flags & MAP_INTERIOR) |
+| interiors_common (shared block, typed) | 0x8010FE00 | the interiors, 13-25 (row flags & MAP_INTERIOR) |
 | an interior map (13-25) | 0x801539F0 | its row's load address |
 | the ending's data (gEventBlob) | 0x801C0000 | kept resident by the ending beside the map a scene loads: every map's RAM ceiling |
-| field_shared (shared block, binary) | 0x801E0000 | maps 3, 5, 7, 12 |
-| region_0 .. region_5 (shared blocks, binary) | 0x801F8000 | the row's regionBlock, through gRegionBlocks, when flags & (MAP_TOWN \| MAP_INTERIOR \| MAP_FIELD) |
+| field_shared (shared block, typed) | 0x801E0000 | maps 3, 5, 7, 12 |
+| region_0 .. region_5 (shared blocks, typed) | 0x801F8000 | the row's regionBlock, through gRegionBlocks, when flags & (MAP_TOWN \| MAP_INTERIOR \| MAP_FIELD) |
 
-The maps share RAM, one at a time. The shared blocks are one binary piece each; the maps name addresses inside them
-(display lists, textures, vertices, collision), so the linker asserts each block's RAM and size (`undefined_syms.jp.txt`:
-the locks), and each map's end against gEventBlob (its ceiling). A name inside a block is the block's label and the
-offset (`gRegion2Tex_02210 = region_2_VRAM + 0x2210`). NPC records name their models and names in the NPC files, which
+The maps share RAM, one at a time. The shared blocks are built from typed sources too: their textures, vertex runs,
+display lists, collision records and (gameplay_common's) the map objects' model and animation table. A map names the
+block records it uses, and each record is the block's own symbol, so a record that changes size moves the records
+after it and every reference follows. A name's suffix is the record's offset in the original block
+(`gRegion2Tex_02210`): an identifier, which stays when the block changes. The linker asserts each block's RAM (where
+LoadMap loads it) and a ceiling (what is loaded above it), and each map's end against gEventBlob (its ceiling). The
+outdoor maps and interiors_common are linked where gameplay_common ends, the interior maps where interiors_common
+ends (splat's `follows_vram`; configure.py rounds the address up to 16, as the ROM is), so those two blocks can grow and their maps move with them. `tools/shared_assets.py`
+lists every record of the blocks and what uses it (maps, main's C, skies). NPC records name their models and names in the NPC files, which
 are built from typed sources too (`gNpcArea6Chr058D0Anims`, `gNpcArea6Name_5C148`, `gShannonAnims`; `docs/NPCS.md`):
 each follows its record.
 
@@ -75,7 +80,7 @@ tables and that palette, and otherwise text bytes, the shared blocks' own pointe
   only for its props.
   The table is typed over the largest type a prop uses + 1, and further entries that pass the structural test
   (maps 13, 16, 23, 25: types no prop has; marked "drawn by no prop" with the lists only they reach).
-- **Collision**: PollWorldCollision polls the models of the sample's tile, then the set's non-tiled list, and stops at
+- **Collision** ([MOVEMENT.md](MOVEMENT.md) has the service, the faces' flags and the movers): PollWorldCollision polls the models of the sample's tile, then the set's non-tiled list, and stops at
   the first model whose faces give a floor (terrain height); PollModelInstance polls a model only if `flags & 0xFF` is
   below 0x10 (props, flames, billboards and the other special kinds give no floor; a path-following model's low byte
   is its frame). A geometry entry's collision vertices are in the model's
@@ -119,7 +124,7 @@ with what it holds. A raw word that points inside a record is written as the rec
 The definitions were generated from the project's ROM map (a research tool that is not part of this repository),
 a walk of the ROM's data from the code's own roots, which
 also checks them (every typed map's subsegments, names, types, inferred marks, textures, main's references and the
-locks against the walk). `./configure` refuses a name a file takes from another map
+shared blocks' asserts against the walk). `./configure` refuses a name a file takes from another map
 (`tools/check_asset_names.py`): the maps share RAM.
 
 ## Changing a map
@@ -140,7 +145,13 @@ draws, a floor raised by 40 under a spirit spot, and a prop of a type no prop ha
 
 ## Not typed, and known limits
 
-- The shared blocks (gameplay_common, interiors_common, field_shared, region_0-5) are locked binary pieces: their
-  contents are named only where a map points into them.
+- The shared blocks' bytes no reader reaches stay raw pieces (gameplay_common 13,456 B in four pieces,
+  interiors_common 45,568 B, the others 320-6,400 B each). Some of them are lists of models no map draws, whose
+  texture and vertex addresses point into their own block: they do not follow a change before them (nothing reads
+  them). They are gameplay_common's raw_0b980; interiors_common's raw_242c0, raw_25a40, raw_27090, raw_2bdb0,
+  raw_2e900, raw_32b10, raw_33960, raw_39ac0 and raw_3d8d0; region_0's raw_06a10, region_1's raw_07020, region_4's
+  raw_067e0 and raw_06ea0, and field_shared's raw_0dfa0. Type one before drawing it. Room to grow: a region block up to Brian's animation buffer (0x80200000; 1,424-19,296 B today),
+  field_shared up to the region block (29,936 B), gameplay_common and interiors_common through the maps above them
+  (about 100 KB, bounded by map 21 under gEventBlob).
 - The NPC files are built from typed sources (`docs/NPCS.md`); the maps' NPC records name their records.
 - Inferred lengths stay inferred (each marked); a runtime check covers only what it ran.

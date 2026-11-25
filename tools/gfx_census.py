@@ -5,12 +5,12 @@ census").
   .venv/bin/python3 tools/gfx_census.py static . OUT.tsv
       (PyYAML reads the splat configuration: the build's .venv has it; the other two modes need only the standard
       library.) What part of the ROM holds: every `gfx` subsegment of eltail.jp.yaml (the typed display-list files of the
-      maps, the NPC files, the monster sets, the bosses and Brian's model), each decoded from its start in
+      maps, the shared world blocks, the NPC files, the monster sets, the bosses, Brian's model and segment 1's sky lists), each decoded from its start in
       baserom.jp.z64 to its G_ENDDL, and the segment-1 lists include/variables.h names (extern Gfx D_1xxxxxx[]),
       decoded from segment 1's ROM start. Each list counts once, however often the game draws it, and a list is not
       followed into the lists it calls or branches to. Not decoded: the Gfx arrays typed inside record files
       (`gfxrecords`, `spellrecords`, `maprecords`: Brian's branching lists, the spell bank's effect lists, the maps'
-      prop lists), segment 1's sky lists (typed as data), and the lists in the untyped shared blocks.
+      prop lists), and the lists the shared blocks keep as raw pieces (models no map draws).
   python3 tools/gfx_census.py code . OUT.tsv
       The commands the game's C builds: every gSP*/gDP* macro in src/ (the six libultra units excepted), per unit and
       function, and how many sites pass a value the code computes.

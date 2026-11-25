@@ -80,7 +80,8 @@ extern ModelTransform* gFlameProps[256];   /* the flames (gFlameCount, DrawFlame
 extern ModelTransform* gScrollingProps[256];   /* the scrolling ones (gScrollingCount) */
 extern SpinningProp gSpinningProps1[8];
 extern SpinningProp gSpinningProps0[8];
-extern f32 gShadowSizes[256][3];   /* shadow sizes */
+extern f32 gPropFloorNormals[256][3];   /* the floor normal under each prop (model kind 0x10), one row per prop in model order: LoadMap stores its
+   poll's normal and sets the prop's ModelTransform.angle to the row; DrawMapProps draws the shadow along it */
 extern DoorAnimData gDoorAnims[4];
 extern u16 gLavaFrames;
 extern f32 gMusicSourceDistance;   /* the nearest music source's distance */

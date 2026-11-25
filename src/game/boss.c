@@ -76,8 +76,8 @@ void DrawBoss(Mtx* mtxList) {
         DrawModel(1, &actor->transform, &anims[actor->transform.animID], mtxList);
         AdvanceAnimation(actor->transform.animFramerate, &actor->transform, &anims[actor->transform.animID]);
         if (actor->transform.base.monster->monsterType != MAMMON) {
-            AddShadow(actor->transform.pos.x, actor->transform.pos.y, actor->transform.pos.z, actor->transform.shadowXRot, actor->transform.shadowYRot,
-                          actor->transform.shadowZRot, actor->transform.collisionScale * actor->transform.scale);
+            AddShadow(actor->transform.pos.x, actor->transform.pos.y, actor->transform.pos.z, actor->transform.floorNormalX, actor->transform.floorNormalY,
+                          actor->transform.floorNormalZ, actor->transform.collisionScale * actor->transform.scale);
         }
     }
 }
@@ -120,7 +120,7 @@ void SpawnBoss(s32 id, f32 x, f32 z, f32 yrot, EnemyAction* e) {
     e->battleData.statsBuf.agi = m->transform.base.monster->agi;
     e->battleData.statsBuf.def = m->transform.base.monster->def;
     e->battleData.statsBuf.moveScale = 1.0f;
-    PollWorldCollision(x, 0.0f, z, 0xA00, &gBossFloorPoll);
+    PollWorldCollision(x, 0.0f, z, POLL_MASK_OBJECTS, &gBossFloorPoll);
     m->transform.pos.x = gBossFloorPoll.x;
     m->transform.pos.y = gBossFloorPoll.y;
     m->transform.pos.z = gBossFloorPoll.z;
@@ -129,9 +129,9 @@ void SpawnBoss(s32 id, f32 x, f32 z, f32 yrot, EnemyAction* e) {
         m->transform.pos.y -= 30.0;
     }
     m->transform.yrot = yrot;
-    m->transform.shadowXRot = gBossFloorPoll.sn_x;
-    m->transform.shadowYRot = gBossFloorPoll.sn_y;
-    m->transform.shadowZRot = gBossFloorPoll.sn_z;
+    m->transform.floorNormalX = gBossFloorPoll.sn_x;
+    m->transform.floorNormalY = gBossFloorPoll.sn_y;
+    m->transform.floorNormalZ = gBossFloorPoll.sn_z;
     m->transform.actorFlags = 1;
     m->transform.stateFlags = 0;
     if (base == &gMammonBaseData) {
