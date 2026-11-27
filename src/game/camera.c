@@ -46,9 +46,8 @@ CameraSetup gDefaultCameraSetups[] = {
     { 0, 0.0f, 0.0f, 0.0f, 11.0f, 72.0f, 144.0f, 0.0f, 0.0f, 0.0f, 0.0f, { 25.0f, 15.0f, 2500.0f } },
     { 0, 0.0f, 0.0f, 0.0f, 11.0f, 20.0f, 55.0f, 0.0f, 0.0f, 0.0f, 0.0f, { 25.0f, 15.0f, 2500.0f } },
 };
-/* the camera mode handlers, by mode (UpdateCamera). Declared without a prototype (an empty parameter
-   list); every handler takes the Camera. */
-void (*gCameraModeHandlers[])() = {
+/* the camera mode handlers, by mode (UpdateCamera): every handler takes the Camera */
+void (*gCameraModeHandlers[])(Camera*) = {
     CameraMode_Field, CameraMode_Fixed, CameraMode_Field, AimFixedCamera, CameraMode_Battle, CameraMode_AfterBattle,
 };
 /* the submaps whose camera starts with gCameraBob set (InitRoomCamera) */

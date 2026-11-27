@@ -254,6 +254,9 @@ handler per state. `UpdateBrian` calls the current one each frame. States 0-2 sh
 
 ## For a port
 
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
+
 - **Every figure here is per frame of game logic.** In the field the logic steps at most 30 times a second, once per
   frame, whatever the frame's length ([VIEW.md](VIEW.md)). A port that steps it more often must scale:
   - the speeds, and Walk's clamped turn of π/8 a frame (halve them at 60);

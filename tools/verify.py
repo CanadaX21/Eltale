@@ -11,7 +11,8 @@ outputs (the ROM, the linker map and the compiled objects). It checks that:
      assembly: no GLOBAL_ASM pragma, no INCLUDE_ASM / INCLUDE_RODATA macro, no asm statement, and a GLOBAL_ASM block
      holds only data included from your ROM (.section .data or .rodata, glabel, .incbin of baserom.jp.z64, alignment:
      no instruction), counted in the report. Comments are ignored; the SDK headers in include/2.0I are not project
-     code and are not scanned. The overlays' C files (src/title_overlay, src/intro_overlay, src/pak_menu_module) may
+     code and are not scanned. The overlays' C files (src/title_overlay, src/intro_overlay, src/epilogue_overlay,
+     src/pak_menu_module, and src/scene2d, the 2D scene engine the intro's and the epilogue's units each include) may
      also include a function still in assembly with a GLOBAL_ASM pragma: they are game code outside the main code
      region, counted on their own at the end;
   3. the splat config (eltail.jp.yaml) splits the code region into C translation units and assembly as stated:
@@ -31,7 +32,8 @@ EXPECTED = dict(
     entry_bytes=80, sdk_asm_segments=121, sdk_asm_bytes=83_664,
     # the game code outside the main code region, by folder: (functions compiled from C, functions in all); a folder
     # whose objects hold no code (Brian's model's tables) is data and is not counted
-    overlays={'title_overlay': (7, 8), 'intro_overlay': (0, 32), 'pak_menu_module': (14, 16)},
+    overlays={'title_overlay': (7, 8), 'intro_overlay': (17, 32), 'epilogue_overlay': (14, 23),
+              'pak_menu_module': (14, 16)},
 )
 MAIN_DIRS = ('src/game/', 'src/sched/', 'src/libultra/')
 ROM_BASE, VRAM_BASE = 0x1000, 0x80000400          # the main code segment: ROM offset 0x1000 runs at 0x80000400

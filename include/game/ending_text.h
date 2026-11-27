@@ -14,7 +14,8 @@ typedef struct {
     u8* text;                       /* MESSAGE_TEXT_SIZE bytes for gTextBuffer */
     u8* name;                       /* 0x20 bytes for gSpeakerName */
     u8 window;                      /* message window to open (OpenMessageWindow) */
-} TimedTextPage;                     /* 0xC: one timed text page */
+} TimedTextPage;                     /* 0xC: one text record: on screen one message window, its text shown a
+                                      * screenful at a time (docs/PRESENTATION.md) */
 
 /* The state src/game/ending_text.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
@@ -43,7 +44,11 @@ typedef struct {
     s16 music;              /* music; FadeSceneMusic fades it out when it changes between neighbours */
 } EndingScene;             /* 0x40; 7 of them at gEndingScenes (LoadEndingScene loads one) */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern EndingScene gEndingScenes[7];   /* in the ending's data, event_blob_a: a link name (undefined_syms.jp.txt) */
+/* The ending's scenes: EndingLoop and FadeSceneMusic step through ENDING_SCENE_COUNT of them. The table is in the
+ * ending's data (event_blob_a, typed: assets/event_blob_a/ending.textrecords.inc.c; its other records are
+ * declared in ending_data.h), declared here without a size: that file checks its rows against the count when it
+ * builds, so a scene added or removed changes the count with it. */
+#define ENDING_SCENE_COUNT 7
+extern EndingScene gEndingScenes[];
 
 #endif

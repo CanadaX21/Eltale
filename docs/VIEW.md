@@ -412,6 +412,9 @@ Each list was walked with its segments (`tools/gfx_census.py runtime`):
 
 ## For a port
 
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
+
 - **Widescreen.** Three places assume 4:3:
   - the projection's aspect (`UpdateCamera`);
   - `WorldToScreen`'s 0.75;

@@ -87,7 +87,7 @@ s32 StepEndingText(void) {
 void FadeSceneMusic(u32 index) {
     s16* music;
 
-    if (index >= 7) {
+    if (index >= ENDING_SCENE_COUNT) {
         StartMusicFadeOut(0x40);
     } else {
         music = &gEndingScenes[index].music;
@@ -106,7 +106,7 @@ void CopyEndingSpeakerName(u8* text, u8* name) {
         *dst++ = *text++;
     }
     dst = gSpeakerName;
-    for (i = 0x20; i != 0; i--) {
+    for (i = SPEAKER_NAME_SIZE; i != 0; i--) {
         *dst++ = *name++;
     }
 }

@@ -425,7 +425,7 @@ s32 WorldToScreen(f32 x, f32 y, f32 z, s32* screenX, s32* screenY) {
     f32 oy;
     f32 oz;
 
-    guMtxXFMF(&gViewMtxF, x, y, z, &ox, &oy, &oz);
+    guMtxXFMF(gViewMtxF.mf, x, y, z, &ox, &oy, &oz);
     if (oz < -gNearPlane) {
         w = oz * gTanHalfFieldOfView;
         *screenX = 160 - (s32)(160.0 * ox / w * 0.75);

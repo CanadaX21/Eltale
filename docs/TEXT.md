@@ -29,14 +29,20 @@ selects. Every tool that reads or writes the game's text goes through the one co
 | 0xC0-0xCF, 0xD0-0xDF | the font, the spacing |
 | 0xE0 | a new line |
 | 0xE1-0xE8 | a text speed |
-| 0xF0 | wait for a button, then a new page |
+| 0xF0 | after a character, the end of a screenful: the window waits for A or Z, then clears and the text goes on ([INTERFACE.md](INTERFACE.md#message-windows)) |
 | 0xF2 | the save prompt (the inns) |
 | 0xFE | a menu |
 | 0xFF | the end of the string |
 
-**The row-select rule** (every original string follows it): a glyph is preceded by a row select when no glyph came
-directly before it, or when the glyph before it is in another row. The encoder writes those selects itself; a select
-the rule would not write is kept in the source text as `{row N}`.
+**The row-select rule** (every original string follows it but four of the title's prompts): a glyph is preceded by a
+row select when no glyph came directly before it, or when the glyph before it is in another row. The encoder writes
+those selects itself; a select the rule would not write is kept in the source text as `{row N}`, and a row so stated
+carries over codes to the next glyph in it, which follows without another select: a row select is DrawString's load
+of that strip of the font sheet into the RDP's texture memory, and the glyphs are drawn from what is loaded, across
+codes and new lines. Four of the title's Controller Pak prompts select the row before a new line and draw the next
+line's first glyph so. `{row N}`, codes and a glyph of row N encode with one select. The encoder's earlier
+versions wrote a second one there, so such a source text kept from then builds a byte shorter now (drawn the same
+where nothing loads another texture between the two).
 
 **The source text** (the dialogue bank's `assets/dialogue_bank/*.dialogue.txt`, the NPC files' name pools): a
 character of the glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2;

@@ -1,0 +1,402 @@
+# Porting: what this source gives a port, and what a port must supply
+
+What this source offers anyone who runs the game outside the N64:
+- the two routes, recompiling the machine code and compiling the source for another host, as far as each has been
+  tested;
+- what a recompiler's runtime or a native port must supply;
+- the findings a port must handle, sorted by kind: defects of the original game, assumptions about the platform, forms
+  the matching build keeps for the compiler's sake, and hazards that appear only on a host;
+- what is still open.
+
+Each system page's "For a port" section gives that system's details: [AUDIO.md](AUDIO.md), [BATTLE.md](BATTLE.md),
+[INTERFACE.md](INTERFACE.md), [MOVEMENT.md](MOVEMENT.md), [PLAYER.md](PLAYER.md), [PRESENTATION.md](PRESENTATION.md),
+[SAVE.md](SAVE.md), [VIEW.md](VIEW.md). [NPCS.md](NPCS.md) records the text copies' reads. This page collects what
+crosses them.
+- The platform report (`PLATFORM.md`) lists the libultra functions the game calls, by service.
+- [ARCHITECTURE.md](ARCHITECTURE.md) gives the RAM layout and what is not in C.
+- [DECLARATIONS.md](DECLARATIONS.md) records the matching exceptions this page refers to.
+
+Each statement says how it is known:
+- **read from the code** (the default): from the C this source builds;
+- **compiled**: Clang's front end over this source (How this was checked, below);
+- **recompiled**: N64Recomp over the ELF this source builds;
+- **seen**: in the ares emulator, on the original ROM or a modified build, where the page named says so.
+
+Nothing here has run on a host: neither the recompiled C nor a native build has been linked or run.
+
+## The two routes
+
+| | Recompiling the machine code | Compiling the source |
+|---|---|---|
+| Input | the linked ELF (`build/eltail.jp.elf`) | the C units in `src/` and the typed asset sources `./configure` writes |
+| What it covers | every function of the game's code, the assembly ones included: 794 functions, translated instruction by instruction | all of main's game code; the overlays' code but for 27 functions kept as assembly (47,440 bytes) |
+| What it is | translated machine code, not source | the reconstructed source |
+| What a port supplies | a runtime: the libultra functions the recompiler reimplements, five it leaves undefined, a renderer, the audio | a platform layer: libultra's services, a renderer, the audio, a GBI whose display lists hold host pointers, the game's data in host form, and C for what is still assembly |
+| Tested | the recompiler's run, and a compiler's parse of its output | a compiler's parse of every C unit and every typed asset source, for 32- and 64-bit hosts |
+
+## Recompiling the machine code
+
+`tools/n64recomp.toml` gives N64Recomp the entrypoint (0x80000400), the ELF and an output folder; the ELF needs nothing
+more. Every function in it is typed and sized, the assembly ones included. The five code sections carry their ROM
+addresses: main at 0x1000, the Controller Pak manager at 0xDA4570, the title at 0xDAB5F0, the splash and intro at
+0xDC62B0 and the epilogue at 0xE22690.
+
+**What it produces** (recompiled). N64Recomp exits 0 and writes C for 794 functions into 16 files:
+- 715 of main's 853 functions (275,604 of its 308,360 bytes of code);
+- all 16 of the Controller Pak manager, 8 of the title, 32 of the splash and intro, and 23 of the epilogue.
+
+The three overlays share 0x8020C0D0. N64Recomp keeps them apart by their ROM addresses, and resolves the three calls
+into the slot (`TitleLoop`, `IntroLoop`, `EpilogueLoop`) by a lookup at run time. No section needs relocation.
+
+**What it leaves to the runtime.** Main's other 138 functions are libultra's, which N64Recomp does not translate:
+- 60 it expects its runtime to reimplement:
+  - threads and messages: `osCreateThread`, `osStartThread`, `osDestroyThread`, `osSetThreadPri`, `osGetThreadPri`,
+    `osCreateMesgQueue`, `osSendMesg`, `osRecvMesg`, `osJamMesg`, `osSetEventMesg`;
+  - time: `osGetCount`, `osGetTime`, `osSetTimer`;
+  - the CPU and its caches: `osInitialize`, `__osDisableInt`, `__osRestoreInt`, `osSetIntMask`, `__osSetFpcCsr`,
+    `osInvalDCache`, `osInvalICache`, `osWritebackDCache`, `osWritebackDCacheAll`, `osVirtualToPhysical`;
+  - the cartridge bus: `osCreatePiManager`, `osPiStartDma`, `osEPiRawStartDma`;
+  - video: `osCreateViManager`, `osViSetMode`, `osViSetEvent`, `osViSetSpecialFeatures`, `osViBlack`,
+    `osViSwapBuffer`, `osViGetCurrentFramebuffer`;
+  - audio output: `osAiSetFrequency`, `osAiSetNextBuffer`, `osAiGetLength`;
+  - RSP tasks: `osSpTaskLoad`, `osSpTaskStartGo`, `osSpTaskYield`, `osSpTaskYielded`, `__osSpSetPc`;
+  - controllers: `osContInit`, `osContStartQuery`, `osContGetQuery`, `osContStartReadData`, `osContGetReadData`,
+    `osContSetCh`;
+  - the Rumble Pak: `osMotorInit`, `__osMotorAccess`;
+  - the Controller Pak's file system: `osPfsInitPak`, `osPfsAllocateFile`, `osPfsDeleteFile`, `osPfsFileState`,
+    `osPfsFindFile`, `osPfsFreeBlocks`, `osPfsReadWriteFile`;
+  - 64-bit arithmetic: `__ll_div`, `__ll_mul`, `__ull_div`, `__ull_rem`.
+- 78 on its own list of functions it skips, among them `send_mesg` and `__osExceptionPreamble`, parts of libultra's
+  exception handler.
+
+**Five it leaves undefined** (compiled: 12 of the 16 output files parse with N64Recomp's `recomp.h`; the other 4 call
+functions N64Recomp skips without providing them):
+- `osPfsNumFiles` (called by `ControllerPakMenu` and `CountPakFiles`) and `osPfsRepairId` (by `ControllerPakMenu` and
+  `RepairPak`): game code calls them, so the runtime supplies them;
+- `__osContRamRead` and `__osContRamWrite`: `osGbpakInit` calls them, and N64Recomp translates `osGbpakInit`, which
+  game code calls (`OpenSaveMenu`, `ScanControllerPak` and `RepairPak`; `src/game/save_menu.c`, `src/game/controller.c`). A runtime
+  replaces `osGbpakInit` or supplies the two;
+- `__osContAddressCrc`: in the output only `__osMakeMotorData` calls it (in the ELF `__osContRamRead` and
+  `__osContRamWrite` do too), and only the Rumble Pak functions the runtime reimplements call `__osMakeMotorData`.
+
+A link needs all five defined.
+
+**The rest of a runtime:** a renderer for F3DEX 1.23 and the RDP features the game uses ([VIEW.md](VIEW.md), "the
+renderer's contract"), the audio microcode or a host synthesizer ([AUDIO.md](AUDIO.md)), and the Controller Pak as
+files ([SAVE.md](SAVE.md)). Not tested: running the output, recompiling the RSP microcodes.
+
+## Compiling the source for a host
+
+### The dialect
+
+The source is C89 with GNU extensions (`-std=gnu89`), as the original's compiler took it:
+- `src/game/spells.c` calls `DamageBrian`, `DamageEnemy` and `GetEnemyIndex` with no declaration in scope;
+- `SpellCollision0` has an old-style definition (its parameters' types after the list);
+- six functions are declared with empty parameter lists, and called with arguments their definitions do not take or,
+  for `SpellCollision0`, with none.
+
+Clang 16 and later and GCC 14 and later reject implicit declarations in C99 and later by default. C23, GCC 15's
+default, also rejects the old-style definition and those calls. Build the game's units as gnu89.
+
+### What a compiler reports
+
+Clang's front end checks every game C unit (50) and every typed asset source (8,880) as a host compiler would see them:
+the full parse and type check, no code generation. The build's switches for builds that need no original layout are
+on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
+- **A**: a 32-bit host (i686);
+- **B**: a 64-bit host (x86_64 Linux), the SDK's headers as they are;
+- **C**: the same 64-bit host with one stub, the SDK's `PR/ultratypes.h` declaring `u32` and `s32` as `int` where it
+  has `long`.
+
+| | A | B | C |
+|---|---|---|---|
+| Game C units that pass (of 50) | 45 | 37 | 43 |
+| Typed asset sources that pass (of 8,880) | 8,880 | not run | 4,899 |
+
+**The SDK's integer types.** The SDK declares `u32` and `s32` as `long`. That is 64 bits on 64-bit Linux and macOS
+(LP64), and stays 32 bits on 64-bit Windows (LLP64); only x86_64 Linux was tested. The source's own size assertions
+catch the change: the save structures' assertions fail (`include/game/save_menu.h`, `src/game/save_menu.c`). With the stub (C),
+six game units fewer fail than without it (B).
+
+**The 7 game units that still fail with the stub** (compiled) fail for three reasons, none of them the game's logic:
+- data included from the ROM in assembly blocks (`GLOBAL_ASM` with `.incbin`): the intro's images in its two units,
+  and main's raw-data blocks in `src/game/sound.c` (4), `src/game/boss_anims.c` (2) and `src/game/spirits.c` (1);
+- the SDK's static display lists, whose commands hold addresses in 32-bit words and so cannot be constant on a 64-bit
+  host: `src/game/sound.c`, `src/title_overlay/title_menu.c`, `src/game/spirits.c` (11 lists);
+- a table of ROM addresses from linker symbols: the boss files' bounds (`src/game/boss_tables.c`).
+
+The 27 functions kept as assembly are `#pragma GLOBAL_ASM` lines, which a host compiler ignores. They stop no unit,
+but a link would find them undefined. So would the data defined only in assembly, and the binary pieces the C reads
+would link only as the ROM's bytes (The code and data not in C, below).
+
+**The typed asset sources.** On a 32-bit host all 8,880 pass; their only warnings are the SDK header's three
+redeclarations of `bcopy`, `bcmp` and `bzero`. On a 64-bit host 3,981 fail, every one with "initializer element is
+not a compile-time constant": an address cast into a 32-bit word in a static initializer. That covers:
+- every display list (3,706 files), through the GBI's command macros, which put vertex, texture, palette and display
+  list addresses in 32-bit words (about 24,900 such casts);
+- 275 record files: animations (173), map records (44), spell records (34), other records (24). They hold display
+  lists inside them, or the source's raw words (`RawWord`) that carry a relocated address (about 1,700).
+
+The vertex lists (4,314 files), the other record files and the text and audio files compile as they are. A GBI whose
+commands hold host pointers, as native ports of other N64 games use, and a pointer-sized word for raw data that
+carries an address would let the rest compile. This source provides neither.
+
+**The diagnostics that stop no unit** (compiled, target C, 351 unique diagnostics over the game's units):
+
+| Diagnostics | Count | Kind (below) |
+|---|---|---|
+| the GBI's display-list macros storing pointers in 32-bit words | 163 | platform |
+| assembly blocks: the kept functions' pragmas and the included data | 54 | matching, and not yet in C |
+| legacy declarations: the six functions declared with empty parameter lists, 13 calls with no declaration in scope (`src/game/spells.c`: `GetEnemyIndex` 8, `DamageBrian` 3, `DamageEnemy` 2), and 16 from the assembly blocks, which a host compiler reads as old-style declarations | 35 | matching; the 16 from assembly blocks are also not yet in C |
+| addresses and sizes in 32-bit integers: ROM offsets from linker symbols (24), pointer differences and sizes (13), message values and device or DMA addresses (10), the Pak manager's framebuffer arithmetic (5), the RSP boot code's size, a thread's entry and a boss file's ROM address (3) | 55 | platform; the differences and sizes host only (in range) |
+| static display lists | 11 | platform |
+| calls that do not match the callee's definition | 10 | matching |
+| function-pointer casts between incompatible types | 8 | matching |
+| possibly uninitialized reads | 6 | defect (1), false positives (5) |
+| the SDK header's redeclarations | 3 | platform |
+| one assignment through a pointer to a layout-compatible struct (the camera's target) | 1 | platform |
+| style: double parentheses, an unused expression, a signedness mismatch, a braced scalar, a self-assignment the Pak manager's match keeps | 5 | none |
+
+The three declarations that held pointers to the game's own data in integers are pointer types now: the map table's
+encounter zones, the item use handlers' arguments and the spell collision's result. The game's own data still keeps
+addresses as integers in three places:
+- the Controller Pak manager's frame, draw-buffer and text-cursor variables;
+- the typed assets' raw words;
+- the raw pieces whose records keep pointers as numbers, the cutscene bank's HUD records and lists among them.
+
+The platform's idioms keep ROM offsets and device and DMA addresses as integers too (the table above).
+
+### What no compiler shows
+
+- **Byte order.** All data is big-endian, and the game reads its files in place through its structs after loading them
+  from the ROM (the save format too: [SAVE.md](SAVE.md)). A port converts each record as it loads, or builds the typed
+  sources for the host and loads those instead of the ROM's bytes.
+- **The ROM reads.** The game loads its files by ROM offset into fixed buffers (`dma_write` and its kin, at the ROM
+  offsets above). A port puts an asset layer there.
+- **The fixed RAM layout.** Buffers at fixed addresses (the framebuffers, the depth buffer, the audio heap, Brian's
+  animation buffer), each file's home, and the overlay slot that the title, the splash and intro, the epilogue and the
+  NPCs' held objects share ([ARCHITECTURE.md](ARCHITECTURE.md)). The display lists carry RDRAM addresses; segment 0
+  is physical.
+- **The microcodes:** F3DEX 1.23 and the audio microcode, `aspMain` ([VIEW.md](VIEW.md), [AUDIO.md](AUDIO.md)).
+- **Timing and order.** The game's logic steps once a frame, at most 30 times a second ([MOVEMENT.md](MOVEMENT.md),
+  [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order ([BATTLE.md](BATTLE.md)).
+- **Arithmetic.** Single precision with double constants, and 16-bit values that wrap ([BATTLE.md](BATTLE.md),
+  [MOVEMENT.md](MOVEMENT.md)). A host's floating point or maths library that rounds differently can change results the
+  original computes.
+- **Capacities.** The frame's pool of 550 matrices and its list of 2,560 display-list commands ([VIEW.md](VIEW.md)).
+  Nothing bounds them (latent, below).
+
+### The code and data not in C
+
+The functions kept as assembly, disassembled from the ROM during the build:
+- the title's `TitleScreen_DrawMenu` (8,848 bytes);
+- 15 of the splash and intro's 32 functions (21,548 bytes);
+- 9 of the epilogue's 23 (11,488 bytes);
+- 2 of the Controller Pak manager's 16 (5,556 bytes).
+
+Five of those in the intro and the epilogue are the same functions of the 2D scene engine, kept in both
+([PRESENTATION.md](PRESENTATION.md)).
+
+The data defined only in assembly (`asm/data/`, 22,688 bytes; declared in `include/variables.h`, "Storage defined by
+assembly", and in `include/game/spells.h`):
+- main's handler tables: `gEnemyActionHandlers`, and the spells' `gSpellOriginHandlers`, `gSpellTargetHandlers`,
+  `gSpellMovementHandlers`, `gSpellCollisionHandlers`, `gSpellEffectHandlers` and `gApplyStatusHandlers`;
+- `gElementMasks` and `gHitMaskBits`;
+- two commands of the screen fade's display list (`D_8004F530`), kept in assembly as a window over a pointer;
+- six doubles of `src/game/math.c`;
+- libultra's own data and jump tables;
+- the Controller Pak manager's data (20,656 bytes) and its `.bss` (0x280 bytes).
+
+The binary pieces the C reads by name, kept as the ROM's bytes (`include/variables.h`: main's data not yet in C, and
+the cutscene bank's records). A host build can link them as they are, but they hold the N64's big-endian values and
+addresses.
+
+Besides these: the data included from the ROM in assembly blocks (above), and the SDK library code (83,664 bytes),
+which a port replaces.
+
+**What the data is in this source** (counted over the build's configuration, the whole 16 MiB ROM):
+
+| Form | Bytes | Share |
+|---|---|---|
+| C records `./configure` writes: animations, vertex lists, map records, display lists, spell records and others | 8,632,736 | 51.46% |
+| images and palettes, as PNG | 5,888,892 | 35.10% |
+| the C units' code and data; this includes the 27 functions kept as assembly inside them and the data some units include from the ROM | 721,888 | 4.30% |
+| padding | 573,008 | 3.42% |
+| the audio samples, copied from the ROM in their original form | 385,776 | 2.30% |
+| the songs, as their own files (compressed MIDI) | 210,048 | 1.25% |
+| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to; some the code reads (the cutscene bank's HUD records and lists among them) | 202,212 | 1.21% |
+| assembly: the SDK library code and the boot entry | 83,744 | 0.50% |
+| text, as source text: the dialogue bank and the NPC files' name pools | 43,120 | 0.26% |
+| data defined only in assembly | 22,688 | 0.14% |
+| the RSP microcodes' text, copied from the ROM | 9,008 | 0.05% |
+| the boot code | 4,032 | 0.02% |
+| the ROM header | 64 | 0.00% |
+
+## The findings, by kind
+
+**Defects of the original game.** These are faults in the original's own code. A port that aims to play as the
+original keeps their effect, and makes sure the memory ones stay harmless on its host. Each was read from the code
+unless the source says otherwise. Several were first reported in the list of retail overruns in Acranon's
+eltale-pc-port (`docs/MEMORY_SAFETY.md`) and re-derived in this source; the system pages credit them.
+
+| Finding | Where | On the N64 | For a port |
+|---|---|---|---|
+| the opening speech (`gOpeningSpeechText`, 0x2F8 bytes) is copied as a whole message (0x4B0 bytes) | [NPCS.md](NPCS.md) | reads the 0x1B8 bytes of the maps' tables after it; only the text up to its end mark is shown | a read past the object: copy to the end mark |
+| `OnBossDefeated` copies 0x4B0 bytes from the last boss's defeat text, 0xD0 bytes before `gBossNames` | [NPCS.md](NPCS.md), `include/variables.h` | reads on through the bank's boss tables and 0x378 bytes past the resident bank's end into `gInventoryPalette`; only the text up to its end mark is shown | as above |
+| a speaker's name is copied as 0x20 bytes | [NPCS.md](NPCS.md) | for a name pool's last names, reads 0x8 to 0x18 bytes past the NPC file's end, into whatever RAM follows; only the name up to its end mark is shown | as above, or copy by length |
+| `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are 8 bytes | [INTERFACE.md](INTERFACE.md), Memory hazards | reads 16 bytes past each; nothing after a text's end mark is drawn | copy to the end mark, or pad the texts |
+| `CopyEndingSpeakerName`'s copies are fixed-length | [PRESENTATION.md](PRESENTATION.md) | read past a short text or name | as above |
+| item 25, which an NPC gives, has no `ItemData` record | [INTERFACE.md](INTERFACE.md), Memory hazards; `CheckIfItemUsable` (`src/game/hud.c`) | `gItemData[25]` reads past the 25 records, into the first item name's bytes; their codes give no use bit, so the item is never usable | add the record (a port has room for it) |
+| a save note's parts are written from smaller variables | [SAVE.md](SAVE.md) | each carries the 0x18 bytes of RAM after its variable (seen in ares: another save's stats in a record); the loads never read them | write the tails as zeros |
+| `DrawMapProps` reads the prop table's entry for each of the types 0 to 3 every frame, before it knows a prop has that type | `src/game/map.c` | past a shorter table it reads the next record's bytes and uses nothing | bound the read by the table's length |
+| the Controller Pak manager's `.bss` is neither copied nor cleared | [SAVE.md](SAVE.md) | on a damaged pak at power-on, a scroll above 10 left in RAM would make `PakMenu_DrawNoteRow` read past its 16-entry arrays (zero in ares) | clear the module's state |
+| the save list's name test compares a stack byte `osPfsFileState` never writes | [SAVE.md](SAVE.md) | zero in ares; hardware not checked | compare the 16 bytes of the name |
+| Brian's door arrival passes an unset local (`door`) | `src/game/player.c`, `SpawnBrian` (marked `BUG`); [MOVEMENT.md](MOVEMENT.md) | uses whatever the register held | decide the value, or keep the arrival's other paths |
+
+Not taken to be a defect: the last sky's fixed 0x4000-byte read (`LoadMap`) copies the Controller Pak manager's first
+0x1000 bytes into the sky buffer, and no reader of them was found.
+
+Latent: reached by no data or path in the game as shipped, but a modified game or a port can reach them.
+- A full inventory: `AddItemToInventory` writes the 151st byte of `gInventory`, the `0xFF` end mark, which only
+  `RemoveKeyItem` relies on, and no code calls it (`src/game/hud.c`).
+- Item 25's use: if its first name's codes gave it a use bit, the item handlers would be indexed with its type (0x9119)
+  ([INTERFACE.md](INTERFACE.md)).
+- One font table entry for sixteen font codes; ten sprite kinds pointing at 8-byte blocks ([INTERFACE.md](INTERFACE.md),
+  Memory hazards).
+- `SpellEffect_DrainMP`'s branch for a drain on Brian writes `gEnemies[6]`, past the table ([BATTLE.md](BATTLE.md)).
+- `gPartPositions` has four entries and no bound on its index ([PLAYER.md](PLAYER.md)).
+- A scrolling texture of kind 0x45 would read past `DrawMapBillboards`' five textures ([MAPS.md](MAPS.md)).
+- The frame's pool of 550 matrices and its list of 2,560 commands have no bound in the code. The game's own frames
+  stay well inside them (at most 196 and 1,195 measured), but a modification that draws more can overrun them
+  ([VIEW.md](VIEW.md)).
+
+Behaviour, with no memory effect, which a faithful port keeps:
+- the wall push's second end and the damage floor's timer ([MOVEMENT.md](MOVEMENT.md));
+- the Map page's stale file after the ending (seen in ares: [INTERFACE.md](INTERFACE.md));
+- the healing check's test for "not equal to the maximum" (`src/game/hud.c`);
+- the NPC walk count an interrupted walk never counts down (`src/game/enemy.c`);
+- the staff state's arm that never runs (`src/game/player.c`);
+- the save page's error code kept from the wrong result (`src/game/save_menu.c`);
+- `FindNoteExtension`, which no code calls (`src/game/controller.c`). It returns -1 as soon as a note's extension equals a
+  candidate letter, and otherwise does not stop.
+
+**Assumptions about the platform.** Right on the N64; a port supplies what each assumes.
+- **Addresses in 32-bit words:**
+  - the GBI's display lists;
+  - the source's raw words that carry addresses, and the raw pieces whose records keep pointers as numbers;
+  - message values, device and DMA addresses held as integers (the scheduler, the audio, `dma_write`);
+  - ROM offsets from linker symbols;
+  - the Pak manager's framebuffer arithmetic and its address variables.
+- **The SDK's integer types** (`long` for 32 bits).
+- **Big-endian data read in place,** and the fixed RAM layout and its overlay slot (above).
+- **Structs laid out to match others.** On the N64, and on i686 and x86_64 hosts with the stub, the fields agree
+  (compiled: `offsetof` compared for `CameraTarget` against `MonsterBattleData` and for the base union's two members).
+  - `CameraTarget` is 0x6C bytes laid out like the head of `MonsterBattleData`; the battle camera reads its position,
+    `monster` and `stats` through a `MonsterBattleData*`.
+  - `MonsterBattleData` begins with `ActorTransform`.
+  - The base union's two members agree up to 0x24.
+
+  A host whose alignment differs must keep these layouts.
+- **Loaders that do not clear `.bss`:** the title's, the splash and intro's, the epilogue's and the Controller Pak
+  manager's. Their state starts as RAM left it; a port clears it.
+- **The hardware:**
+  - F3DEX 1.23 and `aspMain`;
+  - the RDP's modes ([VIEW.md](VIEW.md));
+  - a 4:3 screen;
+  - 4 MB of RAM (the game's C never reads `osMemSize`);
+  - the Controller Pak, and the Rumble and Transfer Pak probes at start-up ([PRESENTATION.md](PRESENTATION.md)).
+
+**What the matching build keeps for the compiler's sake.** Forms the original compiler needs to produce the original
+code. They are documented and kept: changing them changes the ROM.
+- **Calls that do not match the callee's definition** ([DECLARATIONS.md](DECLARATIONS.md), RULE-EXCEPTION R25). Each
+  callee is declared in the calling file without a prototype, or not declared there at all:
+
+  | Call | What happens | On a host |
+  |---|---|---|
+  | `SpellCollision2` calls `SpellCollision0()` with no arguments; `SpellCollision0` reads two, the spell and its slot | on the N64 they arrive because `SpellCollision2`'s own two arguments, the same spell and slot from `gSpellCollisionHandlers`, are still in the argument registers | **it matters:** a host must pass them. `SpellCollision2` then needs the slot too: it receives it but declares only the spell |
+  | `SpellEffect_Damage` tests `DamageEnemy`'s result (a `u16`) through an implicit `int` | the result arrives zero-extended | **it can matter:** the high bits of a 16-bit return are not defined on x86_64, so the test may see them |
+  | `SpellEffect_InstantKill` calls `DamageBrian` with four arguments, and it takes three | the extra one is ignored | harmless on common hosts |
+  | `ClearHitMaskBit` is called with four arguments and takes one | the extra ones are ignored | harmless |
+  | `StartBrianDodge` is called with the caster and takes nothing | ignored | harmless |
+  | `UpdateLightDirections` is called with the lights, left in place for `SetupLights`, and takes nothing | ignored | harmless |
+  | `StepLightAnim` is called with a second argument it does not take | ignored | harmless |
+  | `SwitchMusic(bgm)` is called with no argument by `ChangeMusicIfIdle` | nothing calls `ChangeMusicIfIdle`, and no path reaches `SwitchMusic` | not reached |
+
+- **Table entries whose functions take other parameters than the table's type,** in C with a cast in the table or in an
+  assembly table:
+  - the item use handlers take two of the four arguments `UseItem` passes (C);
+  - `SpellCollision2` takes one of the two that `gSpellCollisionHandlers` passes (assembly);
+  - three of Brian's state handlers take the `MonsterBattleData` that begins with the transform (`StaffSwing`, `Cast`,
+    `UseItem`; C);
+  - the scheduler's thread entries take an `NNSched*` for the `void*` (C).
+
+  Harmless on the N64 and on common hosts, though undefined in C. A target that checks an indirect call's signature,
+  such as WebAssembly, traps on the entries whose argument counts differ (the item use handlers, `SpellCollision2`),
+  not on those that differ only in pointer types. WebAssembly's linker also turns a direct call with the wrong number
+  of arguments (the calls above) into a stub that traps. These follow from WebAssembly's rules and were not tried.
+- **The `.bss` order pads** (`BSS_ORDER_PAD`; off with `NO_BSS_ORDER_PADS`; [DECLARATIONS.md](DECLARATIONS.md)) and
+  **four matching hacks** (off with `NO_MATCHING_HACKS`: in `PollModelInstance`, `ScanControllerPak`,
+  `StaffCreditsLoop`, `UpdateStatusVisuals`).
+
+**Hazards only on a host.** Not faults on the N64.
+- **Calls through mismatched function types,** and the two calls whose behaviour a host can change, above.
+- **Pointer differences and sizes narrowed to 32 bits** (13): in range for this game's data.
+- **Static display lists** cannot be constant on a 64-bit host (above).
+
+Not hazards: five reads a compiler flags as possibly uninitialized are false positives, since no path reaches them
+unset:
+- `dir` in Brian's spell input (the enclosing test guarantees one of the four buttons);
+- `err` in `OpenSaveMenu` (every way into the save menu sets the flag that sets it);
+- `t` in `src/game/lighting.c` (its condition always holds);
+- `pushX` and `pushZ` in the camera's push (the two branches cover every value but NaN, which would leave them unset
+  on the N64 too).
+
+## Another decompilation of this game
+
+- **The code is the same.** Acranon/eltale-decomp (CC0) has C for every function of this game. Compiled with IDO 5.3
+  and its own flags, its C gives this ROM's code function for function (877 functions), and its stated data matches
+  this ROM's (checked at its commit 2f24c69).
+- **The ROM files differ.**
+  - Its build expects a ROM whose SHA-1 is `50ea6c3d4de4b68b3c9b77524d8177066b9f36e7`, and so does its PC port,
+    Acranon/eltale-pc-port, which carries no licence.
+  - This source's ROM is `4161b5c100ec82b0241b20ca8f81366e23564ccb`, the No-Intro dump of Eltale Monsters (Japan).
+  - Both are 16 MiB. None of the variants tried turns one into the other: the three byte orders, the ROM trimmed or
+    re-padded (with zeros, the open-bus pattern or a mirror), and five common header edits. Neither project publishes
+    which bytes differ.
+- **So the two projects' code is known to match; their ROM images are not.** Both builds take the header, the boot
+  code, the assets and the padding from the user's ROM, and each refuses the other's dump unless its checksum is
+  edited. Check data taken from the other project's extraction against this ROM.
+
+## Open, and known limits
+
+- Nothing has run on a host. The recompiled C and the source have been parsed by a compiler; neither has been linked
+  or run.
+- Two calls whose behaviour a host build can change: `SpellCollision0`'s arguments and `DamageEnemy`'s result read
+  through an implicit `int`. They are documented, not changed.
+- The 27 assembly functions have no C here. Some data is defined only in assembly or included from the ROM in assembly
+  blocks. The recompiled output translates the functions; the other decompilation's CC0 C covers them.
+- On a 64-bit host the typed asset sources need a GBI with host pointers and wider raw words.
+- The findings above are listed, not fixed. The latent ones are reached by no shipped data or path.
+- libultra's layer (`PLATFORM.md`) and the two microcodes are replaced, not described here.
+- Paths no run has seen: the system pages' known limits name them.
+- The ROM difference with the other decompilation is not localised.
+
+## How this was checked
+
+- **The recompiler:** N64Recomp 598ce20 (MIT) over the ELF this source builds, its ROM the original (SHA-1
+  `4161b5c1...`). The run takes `tools/n64recomp.toml` only. Its output was compared function by function between
+  runs, and parsed by Clang with N64Recomp's `include/recomp.h`. The counts of main's functions are the ELF's (its
+  function symbols in `.main`).
+- **The compiler:** Clang 19.1.7 on Debian 13.
+  - Each unit: `clang -fsyntax-only -std=gnu89 --target=<i686|x86_64>-linux-gnu -ferror-limit=0`.
+  - With the build's defines, `-D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI -DWIN32 -DNDEBUG -DNO_MATCHING_HACKS
+    -DNO_BSS_ORDER_PADS`, and its include paths, `-I . -I include -I include/2.0I -I include/2.0I/PR -I build/include`.
+  - With warnings for portability: `-Wall -Wextra`, the pointer and integer conversions, the uninitialized reads, the
+    prototypes, and the function-type casts.
+  - The game's units are `src/**/*.c`. The shared `src/scene2d/scene2d.inc.c` is compiled as part of the units that
+    include it. The asset sources are `assets/**/*.inc.c`, after `./configure`.
+  - Diagnostics counted once per file, line and message.
+  - The layouts: `_Static_assert` over `offsetof` for each target.
+- **The census:** the build's splat configuration, each span sorted by its type, the whole ROM counted once (where
+  several entries share a start, the one that holds the bytes).
+- **The defects:** read in the source at the places named. The system pages say which were also seen in ares.

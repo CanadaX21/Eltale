@@ -3,6 +3,70 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The presentation's data and code, and the porting reference
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The presentation's data from typed sources.** The build writes these from your ROM, and each may change size:
+  - the ending's scenes: the scene table, the text pages, the NPC records, and the texts and speakers' names as
+    editable text (`assets/event_blob_a/ending.strings.txt`);
+  - the staff credits: the camera paths, the credit images and palettes, the image lists and the fourteen scenes;
+  - the epilogue's 2D scene tables, and its painting and narration as images;
+  - the title's art, and its Controller Pak prompts as editable text (`assets/title_overlay/title_texts.strings.txt`).
+
+  Each data file checks its scene table against its count (`ENDING_SCENE_COUNT`, `CREDIT_SCENE_COUNT`) when it
+  builds, and the link checks each file against the RAM it may use. [docs/PRESENTATION.md](docs/PRESENTATION.md)
+  describes them and how far each may change.
+- **The presentation overlays' code in C:**
+  - the epilogue overlay is a C unit, `src/epilogue_overlay/epilogue.c`: 14 of its 23 functions in C;
+  - the 2D scene engine, which the intro and the epilogue hold word for word, is one source,
+    `src/scene2d/scene2d.inc.c`, that each overlay's unit compiles as its own copy: 13 of its 18 functions in C, the
+    other five named and still assembly;
+  - the splash and intro overlay: 17 of its 32 functions in C (its entry, its splash screens and the engine);
+  - `tools/verify.py` counts the epilogue overlay with the others.
+- **The porting reference.** [docs/PORTING.md](docs/PORTING.md) is for anyone taking this source to another platform:
+  - the two routes (a recompiler such as N64Recomp, or a native port) and what each must supply;
+  - what Clang reports on this C for 32- and 64-bit hosts, and what no compiler shows;
+  - the code and data still in assembly, and what form each part of the ROM takes in the source;
+  - the game's own defects a port must keep harmless, the platform's assumptions, the forms the matching build needs
+    and the hazards only a host has, kept apart;
+  - the other decompilation of this game: its C gives this ROM's code function for function, while the two projects'
+    ROM files are not shown to be the same.
+
+  `tools/n64recomp.toml` is N64Recomp's configuration for this build: with it and the build's ELF, N64Recomp 598ce20
+  recompiles 794 functions (checked locally; the clean rooms do not run N64Recomp).
+- **Types corrected**, each leaving the compiled code as it was:
+  - `sMapData.encounters` is an `EncounterZoneList*` (was `s32`);
+  - `ItemUseHandler` takes a `MonsterBattleData*` first and last (was `s32`);
+  - `SpellCollision2` returns a `MonsterBattleData*` (was `s32`), and `CheckIfSpellItemUsable` an `s32` (was `u8`);
+  - `gCameraModeHandlers`' entries take the `Camera*`, and `gApplyStatusHandlers`' an `s32` level (was `u8`);
+  - three calls pass `MtxF`'s array, as the SDK's prototypes name it;
+  - the staff credits' camera paths are `CameraPath` (was `ModelPart`): `SceneEntry.path`, `gCameraPath`,
+    `StepCameraPath`.
+- **The text encoder** writes one row select where a stated `{row N}` comes before codes and a glyph of row N, as the
+  game's data does. Its earlier versions wrote two, so a source text of that form kept from them builds a byte shorter
+  ([docs/TEXT.md](docs/TEXT.md)).
+- **Credits:** the list of retail overruns that the system pages credit is in Acranon/eltale-pc-port
+  (`docs/MEMORY_SAFETY.md`), not in Acranon/eltale-decomp; the pages and CREDITS.md say so.
+- **Renamed since the last snapshot** (old → new, at the same addresses), for code written against it:
+  - functions: none renamed. The intro's and the epilogue's functions, which carried splat's default names
+    (`func_<address>_<ROM offset>`), have names (`Intro_*`, `Epilogue_*`, declared in `include/game/intro.h` and
+    `include/game/epilogue.h`), all but one of the epilogue's (`func_8020E9C8_E24F88`);
+  - the title overlay's 24 images, palettes and texts, named by address until now (`D_8020F510_DAEA30` to
+    `D_80226D18_DC6238`), are named for what they show (`gTitleLogo`, `gTitlePushStart`, `gTitleMenuWords`,
+    `gTitleYesText` among them);
+  - the intro overlay's 12 variables and buffers (`D_80212230_DCC410` to `D_80276F40_E31120`) are named
+    (`gIntroTimer`, `gIntroStep`, `gIntroSlots`, `gIntroDisplayLists` among them);
+  - the ending's data: `gEventBlobARaw_00000` → `gEndingScene0Page0Name`, `gEventBlobARaw_013E8` →
+    `gEndingScene0Pages` (the piece is typed: `include/ending_data.h`);
+  - struct members, the 2D scene format's, named from the code: `Scene2DCue`'s `unk00`, `unk04` and `unk08` are
+    `flags`, `x` and `y`, and `frames`; `Scene2DSprite`'s `unk00`, `unk02`, `unk20`, `unk22` and `unk24` are
+    `cueList`, `delay`, `cue`, `slot` and `anchor`; `Scene2DHeader` holds its sprite lists as `Scene2DSpriteList`
+    records; `Scene2DSlot`, a byte array until now, is typed member by member;
+  - constants and types: none was removed from the headers. New: `CameraPath`, `Scene2DSpriteList`, `Scene2DRect`,
+    the 2D scene's flags (`SCENE2D_`), `ENDING_SCENE_COUNT`, `CREDIT_SCENE_COUNT`, `SPEAKER_NAME_SIZE`.
+- **New pages:** [PRESENTATION.md](docs/PRESENTATION.md), [PORTING.md](docs/PORTING.md).
+
 ## The world's shared art, movement and the world collision, and the assembly functions typed
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

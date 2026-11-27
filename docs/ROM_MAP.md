@@ -46,8 +46,8 @@ checked against the C.
 | 0xDAB5F0-0xDC62B0 | 109,760 | `title_overlay` | title screen overlay | `LoadOvl_TitleScreen` (`src/game/overlay.c`) | 0x8020C0D0 |
 | 0xDC62B0-0xE22690 | 377,824 | `intro_overlay` | splash and intro overlay | `LoadOvl_Splash_and_Intro` (`src/game/overlay.c`) | 0x8020C0D0 |
 | 0xE22690-0xE420D0 | 129,600 | `credits_overlay` | epilogue overlay (the segment keeps its historical name) | `LoadOvl_Epilogue` (`src/game/overlay.c`) | 0x8020C0D0 |
-| 0xE420D0-0xE43780 | 5,808 | `event_blob_a` | event blob A | `EndingLoop` (`src/game/main.c`) | 0x801C0000 (`gEventBlob`) |
-| 0xE43780-0xE5BF60 | 100,320 | `event_blob_b` | event blob B | `StaffCreditsLoop` (`src/game/main.c`) | 0x801C0000 (`gEventBlob`) |
+| 0xE420D0-0xE43780 | 5,808 | `event_blob_a` | event blob A: the ending's scenes, their text pages, texts, speakers' names and NPC records | `EndingLoop` (`src/game/main.c`) | 0x801C0000 (`gEventBlob`) |
+| 0xE43780-0xE5BF60 | 100,320 | `event_blob_b` | event blob B: the staff credits' camera paths, credit images and palettes, image lists and 14 scenes | `StaffCreditsLoop` (`src/game/main.c`) | 0x801C0000 (`gEventBlob`) |
 | 0xE5BF60-0xE5ED70 | 11,792 | `instrument_ctl` | instrument bank, `.ctl` (libaudio B1: 1 bank, 47 waves) | `InitMusicPlayer` (`src/game/audio.c`), given the address by `mainproc` | the audio heap |
 | 0xE5ED70-0xE98330 | 234,944 | `instrument_tbl` | instrument samples, `.tbl` | `__amDma` (`src/game/audio.c`), streamed in 0x500-byte chunks | streamed |
 | 0xE98330-0xECB7B0 | 210,048 | `sequence_bank` | sequence bank (S1: 44 songs, compressed MIDI) | `LoadSequence` (`src/game/audio.c`), one song at a time; `InitMusicPlayer` reads the song table | a music slot's 0x8000-byte buffer (audio heap) |
@@ -85,13 +85,14 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 - **Blocks the game loads at run time.** The title, intro and epilogue overlays share the overlay area at 0x8020C0D0
   (`LoadOvl_TitleScreen`, `LoadOvl_Splash_and_Intro` and `LoadOvl_Epilogue` in `src/game/overlay.c` load them; the
   epilogue overlay's segment keeps its historical name, `credits_overlay`), and `src/game/main.c` calls into them
-  through `func_8020C0D0`, the loaded overlay's entry. The title and the intro overlays are C units
-  (`src/title_overlay/`, `src/intro_overlay/`), counted apart from the README's main figures; their functions not
-  yet in C, and the whole epilogue overlay, are assembly that splat disassembles from your ROM during the build, with
-  every reference by name. The Controller Pak manager loads to 0x80100000, where `gameplay_common` goes later, and
+  through `func_8020C0D0`, the loaded overlay's entry. The three overlays are C units (`src/title_overlay/`,
+  `src/intro_overlay/`, `src/epilogue_overlay/`; the intro's and the epilogue's units each compile `src/scene2d/`),
+  counted apart from the README's main figures; their functions not yet in C are assembly that splat disassembles
+  from your ROM during the build, with every reference by name. The Controller Pak manager loads to 0x80100000,
+  where `gameplay_common` goes later, and
   `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/pak_menu_module/`), two of its 16 functions still
-  assembly. The event blobs and the spell and cutscene banks may hold code too; nothing in the C calls into them,
-  and they are extracted as data.
+  assembly. The spell and cutscene banks may hold code too; nothing in the C calls into them, and they are extracted
+  as data. The event blobs hold the ending's and the staff credits' data, typed.
 - **In the main image,** the RSP microcode text after the CPU code (from 0x4C580), binary data.
 - **In `boot`,** the cartridge's IPL3.
 
@@ -135,10 +136,8 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 ## Open questions
 
 - **Unreached bytes.** Some ranges in the data blocks are reached by no record that the code's tables lead to: about
-  49 KB over the 36 map blobs, about 103 KB in the NPC blobs and about 1.4 KB in the monster sets. They include single
-  end-of-display-list commands right after textures, palette-sized ranges, and, in NPC blobs 4 and 5,
-  self-contained animation data for models that the map headers' NPC lists do not place. This map does not follow the
-  ending scenes' NPC records (`LoadEndingScene`) or the event blobs' contents.
+  44 KB over the 36 map blobs, about 19 KB in the NPC blobs and about 1.4 KB in the monster sets. They include single
+  end-of-display-list commands right after textures and palette-sized ranges.
 - **Animations the C does not play.** The C plays a model's animations 0 and 1, its hit animation and the ones its AI
   options name. About a third of the monster models' animation entries, and two of the bosses', are none of these;
   whether the event code plays them is not established.

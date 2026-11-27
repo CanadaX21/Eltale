@@ -51,7 +51,7 @@ void ItemMenu(void);
 
 /* by ItemData.type: can the item be used now, and its use (hud.c's gItemCheckHandlers, gItemUseHandlers) */
 typedef s32 (*ItemCheckHandler)(ActorTransform*, ItemData*);
-typedef void (*ItemUseHandler)(s32, ItemData*, u8, s32);
+typedef void (*ItemUseHandler)(MonsterBattleData*, ItemData*, u8, MonsterBattleData*);
 
 /* The data src/game/hud.c defines (.data, 0x8004F2C0-0x8004F4D0) */
 extern s32 D_8004F2C0;   /* unreferenced */
@@ -72,7 +72,7 @@ extern u16 D_8004F4C0;   /* ItemMenu's */
 s32 NoEffectItem(ActorTransform* pos, ItemData* item);
 s32 CheckIfHealingNeeded(ActorTransform* brian, ItemData* item);
 s32 CheckIfTeleportPossible(ActorTransform* brian, ItemData* item);
-u8 CheckIfSpellItemUsable(ActorTransform* brian, ItemData* item);
+s32 CheckIfSpellItemUsable(ActorTransform* brian, ItemData* item);
 void UseNoEffectItem(MonsterBattleData* user, ItemData* item);
 void UseHealingItem(MonsterBattleData* BrianData, ItemData* item);
 void UseWings(ActorTransform* brian, ItemData* item);

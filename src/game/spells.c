@@ -713,10 +713,10 @@ MonsterBattleData* SpellCollision1(SpellSlot* spell, s32 slot) {
     }
     return enemy_hit;
 }
-s32 SpellCollision2(SpellSlot* spell) {
-    s32 hit;
+MonsterBattleData* SpellCollision2(SpellSlot* spell) {
+    MonsterBattleData* hit;
 
-    hit = 0;
+    hit = NULL;
     if ((spell->flags & SPELLSLOT_LANDED) != 0) {
         hit = SpellCollision0();
     }

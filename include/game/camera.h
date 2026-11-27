@@ -101,7 +101,7 @@ extern u16 gPerspNorm;
 
 /* The data src/game/camera.c defines. */
 extern CameraSetup gDefaultCameraSetups[];
-extern void (*gCameraModeHandlers[])();
+extern void (*gCameraModeHandlers[])(Camera*);
 extern MapRef gCameraBobRooms[];
 extern f32 gCameraShakeOffsets[];   /* pairs of floats (StartCameraShake) */
 

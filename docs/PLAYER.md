@@ -173,6 +173,9 @@ frame.
 
 ## For a port
 
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
+
 - The model is resident; one animation file is resident at a time, reloaded on a change of ID (at most twice a frame).
   A port can keep all thirty in memory and drop the streaming: nothing reads the buffer but the current animation.
 - The buffer's address is an immediate in `LoadBrianAnimation`; the link's asserts tie the animation files to it.
@@ -187,8 +190,8 @@ frame.
     one: this covers every part array the ROM map's readers walk, and the map objects' table.
   - A model given a fifth such part writes its position over `gPartPositionCount`, and the next ones through a wild
     index. Keep a model to four, and bound the index in a port.
-  - This is a lead from Acranon/eltale-decomp's list of retail overruns, which reports this array overrunning in battles
-    in their native build. It does not overrun with this game's code and data.
+  - This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`), which
+    reports this array overrunning in battles in that native build. It does not overrun with this game's code and data.
 
 ## Not typed, and known limits
 

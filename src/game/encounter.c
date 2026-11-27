@@ -64,7 +64,7 @@ void InitEncounters(void) {
     gEncounterChance = 0;
     if (gSubmapFlags & SUBMAP_ENCOUNTERS) {
         if (gMapHeader->encounters != 0) {
-            gSubmapEncounterZones = (EncounterZoneList*)gMapHeader->encounters + gCurrentSubmap;
+            gSubmapEncounterZones = gMapHeader->encounters + gCurrentSubmap;
             gSubmapEncounterSet = gMapHeader->encounterSets + gCurrentSubmap;
             return;
         }

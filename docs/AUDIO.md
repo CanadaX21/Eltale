@@ -367,6 +367,9 @@ Read from the code; not observed running.
 
 ## For a port
 
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
+
 The game's own audio code is portable C: the requests, the queue, the scripts and the music change. What a port must
 supply is libultra's audio library and the audio microcode. In this source the library is SDK assembly and `aspMain`
 is a binary.

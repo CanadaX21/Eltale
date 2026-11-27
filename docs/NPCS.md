@@ -37,8 +37,8 @@ pool), the animation it plays when talked to (`talkAnim`), its position, angle a
   Shannon's block, which every area loads);
 - the ending's seven scenes (`gEndingScenes` in the ending's data, `event_blob_a`, loaded by `EndingLoop`):
   `LoadEndingScene` loads a map and submap and spawns the scene's list (`gEndingScene0Npcs` ... `gEndingScene6Npcs`, 12
-  records). The ending's data stays binary, but for these records, which are typed in place (an `npcrecords` window), so
-  they name their models, names and strings and follow any change; its size and RAM are locked by the link.
+  records). The ending's data is typed whole ([PRESENTATION.md](PRESENTATION.md)), so these records name their models,
+  names and strings and follow any change, and the file may change size within its room.
 
 157 map records and the 12 ending records place 141 distinct models: 140 in the area files and Shannon's one. A record's
 model pointer is the split: a model is exactly what its animation table reaches.
@@ -94,8 +94,8 @@ generator reads `NPC_TALK_ITEM` and `NPC_TALK_BOSS_FLAG` from there to know whic
 - The message system stops at a text's end mark, so the original never draws the extra bytes. A port that gives each
   text exactly its size must allow the read, or copy only up to the end mark.
 
-This is a lead from Acranon/eltale-decomp's list of retail overruns (their M1, the opening speech), verified in this
-source.
+This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`, its M1, the
+opening speech), verified in this source.
 
 ## A model
 
@@ -220,8 +220,6 @@ trimmed: the test's ROM is 0x30 bytes over 16 MiB).
   game ever shows them (a scripted scene, a cut feature) is not known: a runtime log of what is drawn would settle it.
 - **Brian's model** is built from typed sources (`docs/PLAYER.md`): the one texture an NPC list takes from it
   (`gBrianModelTex_01F60`, Auden's and Gylmyne's) is the model's own record, so it follows the model.
-- **The ending's data** is binary but for its NPC records: its text, text pages and scene table hold addresses inside
-  it, so its size and RAM are locked.
 - **The held objects and Shannon's block** cannot grow without moving a fixed load address in main (the overlay slot,
   `gMonsterFileBuffer`, `gShannonActorData`, `gBossVAddr`).
 - **Record fields.** `NpcRecord.unkC` and `unk1A` (zero in every record), and `kind` values other than 2, have no use

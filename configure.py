@@ -26,12 +26,14 @@ optO2_files = ['pimgr.c']  # libultra pimgr.o: -O2 without -g
 
 optO1_files = ['initialize.c', 'createthread.c', 'startthread.c', 'createmesgqueue.c', 'visetevent.c']  # libultra os/ objects built -O1 (Quest's build has createthread, startthread, pimgr, createmesgqueue and visetevent -O1; pimgr is -O2 here, above)
 
-optg0_files = ['title_screen.c', 'title_menu.c', 'title_fade.c', 'brian_model.c']  # the title overlay's files (Quest 64's build compiles its title overlay -O2 -g0) and brian_model.c, Brian's model tables
+optg0_files = ['title_screen.c', 'title_menu.c', 'title_fade.c', 'brian_model.c', 'intro.c', 'intro_screens.c', 'epilogue.c']  # the title overlay's files (Quest 64's build compiles its title overlay -O2 -g0), brian_model.c, Brian's model tables, and the intro's two files and the epilogue's first (the 2D scene engine's FindSprite matches in both overlays only at -g0, as the intro's splash screens do)
 
 c_files = []
 for root, dirs, files in os.walk(dir_path):
     for file in files:
-        if file.endswith('.c'):
+        # an .inc.c file is source a unit includes (src/scene2d/scene2d.inc.c, which both 2D-scene overlays include),
+        # not a unit of its own
+        if file.endswith('.c') and not file.endswith('.inc.c'):
             c_files.append(os.path.join(root, file))
 
 # the typed assets splat writes as C (the boss files' and monster sets' display lists, vertices, animation records

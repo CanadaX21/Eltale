@@ -544,6 +544,9 @@ The byte-identical build stays the reference: a changed build has its own checks
 
 ## For a port
 
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
+
 - The generator and the order of its calls decide every result. Any change to what calls `getRandomNumber` changes
   later battles, the presentation's calls included (the battle intro's camera, an enemy's first animation frame at
   spawn). A port that keeps this generator, its rule that `getRandomNumber(0)` leaves the seed alone, and the call

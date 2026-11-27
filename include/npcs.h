@@ -6990,15 +6990,7 @@ extern Vtx gShannonVtx_20[];
 extern Gfx gShannonDL_20[];
 extern u8 gShannonName[];
 
-/* event_blob_a: the ending's data; its NPC records typed in place (an npcrecords window) */
-extern RawWord gEventBlobARaw_00000[];   /* the binary piece the text pages' pointers point into */
-extern NpcRecord gEndingScene0Npcs[];
-extern NpcRecord gEndingScene1Npcs[];
-extern NpcRecord gEndingScene2Npcs[];
-extern NpcRecord gEndingScene3Npcs[];
-extern NpcRecord gEndingScene4Npcs[];
-extern NpcRecord gEndingScene5Npcs[];
-extern NpcRecord gEndingScene6Npcs[];
+/* event_blob_a: the ending's data, its NPC records among them: include/ending_data.h */
 
 /* brian_model: the texture NPC area 0's lists take from Brian's model (declared with the model's records in brian.h too) */
 

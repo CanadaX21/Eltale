@@ -148,6 +148,9 @@ them. What a modified build must keep for its saves to stay compatible:
 
 ## For a port
 
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
+
 A save is 0x130 meaningful bytes (0x68 of record, 0xC8 of data), big-endian, written as 0x160 bytes of a
 0x200-byte note; the list is up to 16 notes. A port that stores
 notes as files can keep the note layout unchanged and replace `ScanControllerPak`, `AllocateSaveNote`,

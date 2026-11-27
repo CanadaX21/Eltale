@@ -510,11 +510,11 @@ sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers in
     /*  2 */ { MAP_FIELD, { 0, 0 }, map_02_ROM_START, map_02_ROM_END, map_02_VRAM,   /* Holy Plains: typed sources */
              gMap02Geometry, gMap02ModelSets, gMap02Submaps, gMap02Lights,
              gMap02PropGfx, gMap02Cameras, gMap02CameraNavmesh, gMap02ActorNavmesh,
-             (s32)gMap02EncounterZones, gMap02EncounterSets, NULL, 1, { 0, 0, 0, 1 } },
+             gMap02EncounterZones, gMap02EncounterSets, NULL, 1, { 0, 0, 0, 1 } },
     /*  3 */ { MAP_FIELD, { 0, 0 }, map_03_ROM_START, map_03_ROM_END, map_03_VRAM,   /* Dondoran Flats: typed sources */
              gMap03Geometry, gMap03ModelSets, gMap03Submaps, gMap03Lights,
              gMap03PropGfx, gMap03Cameras, gMap03CameraNavmesh, gMap03ActorNavmesh,
-             (s32)gMap03EncounterZones, gMap03EncounterSets, gMap03NpcList, 1, { 0, 0, 0, 2 } },
+             gMap03EncounterZones, gMap03EncounterSets, gMap03NpcList, 1, { 0, 0, 0, 2 } },
     /*  4 */ { MAP_TOWN, { 0, 0 }, map_04_ROM_START, map_04_ROM_END, map_04_VRAM,   /* Larapool: typed sources */
              gMap04Geometry, gMap04ModelSets, gMap04Submaps, gMap04Lights,
              gMap04PropGfx, gMap04Cameras, gMap04CameraNavmesh, gMap04ActorNavmesh,
@@ -522,7 +522,7 @@ sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers in
     /*  5 */ { MAP_FIELD, { 0, 0 }, map_05_ROM_START, map_05_ROM_END, map_05_VRAM,   /* West Carmagh: typed sources */
              gMap05Geometry, gMap05ModelSets, gMap05Submaps, gMap05Lights,
              gMap05PropGfx, gMap05Cameras, gMap05CameraNavmesh, gMap05ActorNavmesh,
-             (s32)gMap05EncounterZones, gMap05EncounterSets, gMap05NpcList, 2, { 0, 0, 0, 2 } },
+             gMap05EncounterZones, gMap05EncounterSets, gMap05NpcList, 2, { 0, 0, 0, 2 } },
     /*  6 */ { MAP_TOWN, { 0, 0 }, map_06_ROM_START, map_06_ROM_END, map_06_VRAM,   /* Normoon: typed sources */
              gMap06Geometry, gMap06ModelSets, gMap06Submaps, gMap06Lights,
              gMap06PropGfx, gMap06Cameras, gMap06CameraNavmesh, gMap06ActorNavmesh,
@@ -530,7 +530,7 @@ sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers in
     /*  7 */ { MAP_FIELD, { 0, 0 }, map_07_ROM_START, map_07_ROM_END, map_07_VRAM,   /* East Limelin: typed sources */
              gMap07Geometry, gMap07ModelSets, gMap07Submaps, gMap07Lights,
              gMap07PropGfx, gMap07Cameras, gMap07CameraNavmesh, gMap07ActorNavmesh,
-             (s32)gMap07EncounterZones, gMap07EncounterSets, gMap07NpcList, 3, { 0, 0, 0, 2 } },
+             gMap07EncounterZones, gMap07EncounterSets, gMap07NpcList, 3, { 0, 0, 0, 2 } },
     /*  8 */ { MAP_TOWN, { 0, 0 }, map_08_ROM_START, map_08_ROM_END, map_08_VRAM,   /* Limelin: typed sources */
              gMap08Geometry, gMap08ModelSets, gMap08Submaps, gMap08Lights,
              gMap08PropGfx, gMap08Cameras, gMap08CameraNavmesh, gMap08ActorNavmesh,
@@ -538,7 +538,7 @@ sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers in
     /*  9 */ { MAP_FIELD, { 0, 0 }, map_09_ROM_START, map_09_ROM_END, map_09_VRAM,   /* Dindom Dries: typed sources */
              gMap09Geometry, gMap09ModelSets, gMap09Submaps, gMap09Lights,
              gMap09PropGfx, gMap09Cameras, gMap09CameraNavmesh, gMap09ActorNavmesh,
-             (s32)gMap09EncounterZones, gMap09EncounterSets, NULL, 4, { 0, 0, 0, 1 } },
+             gMap09EncounterZones, gMap09EncounterSets, NULL, 4, { 0, 0, 0, 1 } },
     /* 10 */ { MAP_FIELD, { 0, 0 }, map_10_ROM_START, map_10_ROM_END, map_10_VRAM,   /* Shamwood: typed sources */
              gMap10Geometry, gMap10ModelSets, gMap10Submaps, gMap10Lights,
              gMap10PropGfx, gMap10Cameras, gMap10CameraNavmesh, gMap10ActorNavmesh,
@@ -546,11 +546,11 @@ sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers in
     /* 11 */ { MAP_FIELD, { 0, 0 }, map_11_ROM_START, map_11_ROM_END, map_11_VRAM,   /* Baragoon Moor: typed sources */
              gMap11Geometry, gMap11ModelSets, gMap11Submaps, gMap11Lights,
              NULL, gMap11Cameras, gMap11CameraNavmesh, gMap11ActorNavmesh,
-             (s32)gMap11EncounterZones, gMap11EncounterSets, gMap11NpcList, 4, { 0, 0, 0, 8 } },
+             gMap11EncounterZones, gMap11EncounterSets, gMap11NpcList, 4, { 0, 0, 0, 8 } },
     /* 12 */ { MAP_FIELD, { 0, 0 }, map_12_ROM_START, map_12_ROM_END, map_12_VRAM,   /* Isle of Skye: typed sources */
              gMap12Geometry, gMap12ModelSets, gMap12Submaps, gMap12Lights,
              gMap12PropGfx, gMap12Cameras, gMap12CameraNavmesh, gMap12ActorNavmesh,
-             (s32)gMap12EncounterZones, gMap12EncounterSets, gMap12NpcList, 5, { 0, 0, 0, 3 } },
+             gMap12EncounterZones, gMap12EncounterSets, gMap12NpcList, 5, { 0, 0, 0, 3 } },
     /* 13 */ { MAP_INTERIOR, { 0, 0 }, map_13_ROM_START, map_13_ROM_END, map_13_VRAM,   /* Melrode Monastery: typed sources */
              gMap13Geometry, gMap13ModelSets, gMap13Submaps, gMap13Lights,
              gMap13PropGfx, gMap13Cameras, gMap13CameraNavmesh, gMap13ActorNavmesh,
@@ -606,39 +606,39 @@ sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers in
     /* 26 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_26_ROM_START, map_26_ROM_END, map_26_VRAM,   /* Blue Cave (room 2 Crystal Valley, 3-4 Epona's Cottage: typed sources */
              gMap26Geometry, gMap26ModelSets, gMap26Submaps, gMap26Lights,
              NULL, gMap26Cameras, gMap26CameraNavmesh, gMap26ActorNavmesh,
-             (s32)gMap26EncounterZones, gMap26EncounterSets, gMap26NpcList, 0, { 0, 0, 0, 5 } },
+             gMap26EncounterZones, gMap26EncounterSets, gMap26NpcList, 0, { 0, 0, 0, 5 } },
     /* 27 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_27_ROM_START, map_27_ROM_END, map_27_VRAM,   /* Cull Hazard: typed sources */
              gMap27Geometry, gMap27ModelSets, gMap27Submaps, gMap27Lights,
              NULL, gMap27Cameras, gMap27CameraNavmesh, gMap27ActorNavmesh,
-             (s32)gMap27EncounterZones, gMap27EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
+             gMap27EncounterZones, gMap27EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
     /* 28 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_28_ROM_START, map_28_ROM_END, map_28_VRAM,   /* Baragoon Tunnel (Shilf): typed sources */
              gMap28Geometry, gMap28ModelSets, gMap28Submaps, gMap28Lights,
              NULL, gMap28Cameras, gMap28CameraNavmesh, gMap28ActorNavmesh,
-             (s32)gMap28EncounterZones, gMap28EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
+             gMap28EncounterZones, gMap28EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
     /* 29 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_29_ROM_START, map_29_ROM_END, map_29_VRAM,   /* Boil Hole (Fargo): typed sources */
              gMap29Geometry, gMap29ModelSets, gMap29Submaps, gMap29Lights,
              NULL, gMap29Cameras, gMap29CameraNavmesh, gMap29ActorNavmesh,
-             (s32)gMap29EncounterZones, gMap29EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
+             gMap29EncounterZones, gMap29EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
     /* 30 */ { MAP_DUNGEON, { 0, 0 }, map_30_ROM_START, map_30_ROM_END, map_30_VRAM,   /* Brannoch Castle: typed sources */
              gMap30Geometry, gMap30ModelSets, gMap30Submaps, gMap30Lights,
              NULL, gMap30Cameras, gMap30CameraNavmesh, gMap30ActorNavmesh,
-             (s32)gMap30EncounterZones, gMap30EncounterSets, gMap30NpcList, 0, { 0, 0, 0, 16 } },
+             gMap30EncounterZones, gMap30EncounterSets, gMap30NpcList, 0, { 0, 0, 0, 16 } },
     /* 31 */ { MAP_DUNGEON, { 0, 0 }, map_31_ROM_START, map_31_ROM_END, map_31_VRAM,   /* Connor Forest: typed sources */
              gMap31Geometry, gMap31ModelSets, gMap31Submaps, gMap31Lights,
              NULL, gMap31Cameras, gMap31CameraNavmesh, gMap31ActorNavmesh,
-             (s32)gMap31EncounterZones, gMap31EncounterSets, NULL, 0, { 0, 0, 0, 3 } },
+             gMap31EncounterZones, gMap31EncounterSets, NULL, 0, { 0, 0, 0, 3 } },
     /* 32 */ { MAP_DUNGEON, { 0, 0 }, map_32_ROM_START, map_32_ROM_END, map_32_VRAM,   /* Glencoe Forest: typed sources */
              gMap32Geometry, gMap32ModelSets, gMap32Submaps, gMap32Lights,
              NULL, gMap32Cameras, gMap32CameraNavmesh, gMap32ActorNavmesh,
-             (s32)gMap32EncounterZones, gMap32EncounterSets, gMap32NpcList, 0, { 0, 0, 0, 3 } },
+             gMap32EncounterZones, gMap32EncounterSets, gMap32NpcList, 0, { 0, 0, 0, 3 } },
     /* 33 */ { MAP_DUNGEON, { 0, 0 }, map_33_ROM_START, map_33_ROM_END, map_33_VRAM,   /* Windward Forest: typed sources */
              gMap33Geometry, gMap33ModelSets, gMap33Submaps, gMap33Lights,
              NULL, gMap33Cameras, gMap33CameraNavmesh, gMap33ActorNavmesh,
-             (s32)gMap33EncounterZones, gMap33EncounterSets, NULL, 0, { 0, 0, 0, 3 } },
+             gMap33EncounterZones, gMap33EncounterSets, NULL, 0, { 0, 0, 0, 3 } },
     /* 34 */ { MAP_DUNGEON, { 0, 0 }, map_34_ROM_START, map_34_ROM_END, map_34_VRAM,   /* World of Mammon: typed sources */
              gMap34Geometry, gMap34ModelSets, gMap34Submaps, gMap34Lights,
              NULL, gMap34Cameras, gMap34CameraNavmesh, gMap34ActorNavmesh,
-             (s32)gMap34EncounterZones, gMap34EncounterSets, gMap34NpcList, 0, { 0, 0, 0, 11 } },
+             gMap34EncounterZones, gMap34EncounterSets, gMap34NpcList, 0, { 0, 0, 0, 11 } },
     /* 35 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_35_ROM_START, map_35_ROM_END, map_35_VRAM,   /* Nepty's lair (underwater: typed sources */
              gMap35Geometry, gMap35ModelSets, gMap35Submaps, gMap35Lights,
              NULL, gMap35Cameras, gMap35CameraNavmesh, gMap35ActorNavmesh,

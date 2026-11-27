@@ -166,6 +166,17 @@ The window's character delay starts at `D_80061660[0] + gMessageSpeed` (`D_80061
 animates the "more text" quill (`gQuillLift`, `gQuillWidth`, `gQuillShift`). An inn's Yes / No (enemy.c,
 `NPC_TALK_INN`) points the two lines at `gSaveChoiceYes` and `gSaveChoiceNo` and sets `GAME_STATE_INN_CHOICE`.
 
+On screen a message is one window. It opens with a short animation at its place, with the "Name" label and the
+speaker's name at its top when the message has a name (`gSpeakerName`, copied into the window; the text then starts
+lower), and its text is typed in a character at a time, with a typing sound. The window shows its text a screenful
+at a time: `PageMessage` fills the window's `page` buffer with up to (height - 20) / 13 rows of up to
+(width - 20) / 10 + 1 characters, 3 rows of 24 at the dialogue's two places. A screenful ends at an 0xF0 that
+follows a character, or when its rows are full; a quill then moves at the window's lower right until A or Z is
+pressed, and the window clears and the text goes on in it. A or Z while a screenful is typing shows the rest of it
+at once (at message speed 0 each screenful shows whole). After the text's end, A or Z, or the stick held, closes
+the window with a short animation. The ending opens one window for each of its text records
+([PRESENTATION.md](PRESENTATION.md#the-endings-scenes)).
+
 ## The save pages
 
 The texts and their tables (the textrecords unit; every text named by what it says):
@@ -256,7 +267,8 @@ What does not follow:
 
 ## Memory hazards
 
-Verified in this source (leads from Acranon/eltale-decomp's list of retail overruns, their M2 and M3-M5):
+Verified in this source (leads from the list of retail overruns in Acranon/eltale-pc-port, `docs/MEMORY_SAFETY.md`,
+its M2 and M3-M5):
 
 | Hazard | The original | A modder or a port |
 |---|---|---|
@@ -268,6 +280,9 @@ Verified in this source (leads from Acranon/eltale-decomp's list of retail overr
 | the save parts are written 0x18 bytes past their variables | as [SAVE.md](SAVE.md) states; the loads never read the tails | write the tails as zeros |
 
 ## For a port
+
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
+supply, and the findings a port must handle.
 
 - The 2D layer is texture rectangles on a 320 x 240 screen with colour-indexed art: a renderer needs TLUT lookup (CI8
   with 256 colours, CI4 with 16), the RDP's rectangle sampling (the window frame and the menu background tile; the HUD

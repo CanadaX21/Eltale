@@ -74,8 +74,8 @@ extern s32 gTitleFadeKind;   /* the fade's kind: 0 none, 1 to black, 2 from blac
 extern s32 gTitleFadeFrames;   /* the fade's length in frames */
 
 /* The overlay's data the C uses, still assembly or binary in its image. */
-extern u8 D_8020FE10_DAF330[];   /* the push-start image's palette (256 RGBA16 entries) */
-extern u8 D_80210010_DAF530[];   /* the push-start image (CI8, 100 wide) */
-extern u8 D_80210D20_DB0240[];   /* the menu words' image (CI4, 176 wide, three words side by side) */
+extern u8 gTitlePushStartPalette[];   /* the push-start image's palette (256 RGBA16 entries) */
+extern u8 gTitlePushStart[];   /* the push-start image (CI8, 100 wide) */
+extern u8 gTitleMenuWords[];   /* the menu words' image (CI4, 176 wide, three words side by side) */
 
 #endif

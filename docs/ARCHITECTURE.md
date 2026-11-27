@@ -14,6 +14,7 @@ A map of the source for a developer who has not worked on it before. It covers:
   and Brian's step;
 - [NPCS.md](NPCS.md): NPCs and their talk;
 - [PLAYER.md](PLAYER.md): Brian's model and animations;
+- [PRESENTATION.md](PRESENTATION.md): the title, the ending's scenes, the epilogue and the staff credits: their data and how to change it;
 - [SAVE.md](SAVE.md): saving;
 - [TEXT.md](TEXT.md): the game's two text encodings, the glyph tables and the names as the game spells them;
 - [VIEW.md](VIEW.md): the frame, the camera, the projection and its culls, lights and the time of day, and the
@@ -21,7 +22,8 @@ A map of the source for a developer who has not worked on it before. It covers:
 
 [ASSETS.md](ASSETS.md) says what `./configure` writes from the ROM and how to change it and keep the change.
 [DECLARATIONS.md](DECLARATIONS.md) says where every declaration lives. [METHODOLOGY.md](METHODOLOGY.md) says what
-counts as a match, what the figures cover and what a byte match does not prove.
+counts as a match, what the figures cover and what a byte match does not prove. [PORTING.md](PORTING.md) says what the
+source gives a port and what a port must supply.
 
 ## How the game runs
 
@@ -101,18 +103,20 @@ it declares the unit's functions, types and state ([DECLARATIONS.md](DECLARATION
 | `src/game/staff_credits.c` | `game/staff_credits` | the staff credits' scenes (`gSceneSequence`: `StartSequenceScene`, `StepSequenceScene`, `EndSequenceScene`), camera paths, the credit images |
 | `src/game/boss_tables.c`, `src/game/boss_anims.c` | `game/boss_tables`, `game/boss_anims` | data in the cutscene bank: the boss files' ROM bounds and placements, the bosses' animation tables and names |
 | `src/title_overlay/` | `title_overlay/` | the title screen, three files (`game/title.h`) |
-| `src/intro_overlay/` | `intro_overlay/` | the splash and intro, two files (`game/intro.h`); its 32 functions are still assembly |
+| `src/intro_overlay/` | `intro_overlay/` | the splash and intro, two files (`game/intro.h`); 15 of its 32 functions are still assembly |
+| `src/epilogue_overlay/epilogue.c` | `epilogue_overlay/` | the epilogue, one file (`game/epilogue.h`; its segment keeps the historical name `credits_overlay`); 9 of its 23 functions are still assembly |
+| `src/scene2d/scene2d.inc.c` | `scene2d/` | the 2D scene engine: the functions the intro and the epilogue hold word for word, one source each overlay's first file includes and compiles as its own (`Intro_<name>`, `Epilogue_<name>`; `include/scene2d.h`); 13 of the 18 in C, 5 still assembly in both |
 | `src/pak_menu_module/pak_menu.c` | `pak_menu_module/pak_menu` | the boot-time Controller Pak manager (`game/pak_menu.h`) |
 | `src/brian_model/brian_model.c` | `brian_model/brian_model` | Brian's model's tables (`include/brian.h`) |
 | `src/libultra/initialize.c` to `src/libultra/visetevent.c` | `libultra/` | six libultra modules written in C |
 
-The epilogue overlay (segment `credits_overlay`) is assembly, disassembled at build time. The SDK library code is assembly too; the platform report (`PLATFORM.md`) says
+The epilogue overlay's data is typed ([PRESENTATION.md](PRESENTATION.md)). The SDK library code is assembly too; the platform report (`PLATFORM.md`) says
 what the game takes from it.
 
 **Cuts the code does not settle.** IDO pads each object's code to 16 bytes, so zero words after a function's return
 mark the end of a unit, unless its last function happens to end on a 16-byte boundary. Six cuts fall where no such
-words are. Another public decompilation of this ROM (Acranon/eltale-decomp) places them differently, and both build the
-ROM byte for byte:
+words are. Another public decompilation of this game (Acranon/eltale-decomp) places them differently, and its C compiles to
+this ROM's code, function for function (the two projects' ROM files differ: [PORTING.md](PORTING.md)):
 
 | ROM offset | There | Here |
 |---|---|---|
@@ -142,7 +146,7 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 | Menus and the HUD | `src/game/start_menu.c`, `src/game/save_menu.c`, `src/game/message.c`, `src/game/hud.c` | main's interface block (the window art, the menu sheet, the background, the gauges; the save pages' texts and tables), the HUD art (cutscene bank) | [INTERFACE.md](INTERFACE.md) |
 | Audio | `src/game/audio.c`, `src/game/sound.c` (the requests) | the two sound banks and the sequence bank (`assets/audio/`), the sound scripts (`src/game/audio.c`), `gMapBgmTable`; the names in `include/game/sound_ids.h` | [AUDIO.md](AUDIO.md) |
 | The view: the frame, the camera, lights and the time of day | `src/game/main.c` (`BuildFrame`), `src/game/camera.c`, `src/game/lighting.c`, `src/game/map.c` (the map's drawing, its palette), `src/game/math.c` (`WorldToScreen`), `src/game/shadow.c` | the maps' camera setups and light records, segment 1's display lists, the frame blocks (`gFrames`); the names in `include/game/camera.h`, `include/game/lighting.h` | [VIEW.md](VIEW.md) |
-| The ending's scenes, the epilogue, the staff credits | `src/game/ending_text.c`, the epilogue overlay, `src/game/staff_credits.c` | `gEventBlob` (two pieces), `gEndingScenes`, `gSceneSequence` | [GAME_FLOW.md](GAME_FLOW.md) |
+| The title, the ending's scenes, the epilogue, the staff credits | `src/title_overlay/`, `src/game/ending_text.c`, the epilogue overlay, `src/game/staff_credits.c` | the title's art and prompts; `gEventBlob`'s two files (`gEndingScenes`, `gSceneSequence`); the epilogue's 2D scene: all typed | [PRESENTATION.md](PRESENTATION.md), [GAME_FLOW.md](GAME_FLOW.md) |
 
 ## Words the source uses
 
@@ -179,8 +183,8 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
   `include/variables.h` where the code reads them.
 - **the overlay slot.** RAM at 0x8020C0D0 that the title, splash and intro, and epilogue overlays share with the NPCs'
   held objects.
-- **event blobs.** The two pieces of the ending's data (`event_blob_a` for the ending's scenes, `event_blob_b` for the
-  staff credits' scenes and their credit images), loaded at `gEventBlob`.
+- **event blobs.** The two files loaded at `gEventBlob`, one at a time: the ending's data (`event_blob_a`: its scenes,
+  their texts and NPC records) and the staff credits' (`event_blob_b`: their scenes, camera paths and credit images).
 - **the ending, the epilogue, the staff credits.** The game's end, in order: the ending's seven scenes (`MODE_ENDING`,
   `EndingLoop`, `gEndingScenes`), the epilogue (`MODE_EPILOGUE`, `EpilogueLoop`: a narration over a painting of the
   castle in the clouds, with no credits), the staff credits (`MODE_STAFF_CREDITS`, `StaffCreditsLoop`,
@@ -202,11 +206,16 @@ code contradicts is replaced, with the Quest name in the comment: for example `M
 
 ## Not in C yet
 
-- the intro overlay's 32 functions;
+- 15 of the intro overlay's 32 functions, five of them the 2D scene engine's, kept in the epilogue too;
 - the title's menu drawing;
-- the epilogue overlay (segment `credits_overlay`);
+- 9 of the epilogue overlay's 23 functions (segment `credits_overlay`; its data is typed);
 - two functions of the Controller Pak manager;
 - the SDK library code;
-- the binary pieces of main's data and the cutscene bank, named by address in `include/variables.h`.
+- data defined only in assembly (`asm/data/`): main's handler and mask tables and six doubles (`include/variables.h`,
+  "Storage defined by assembly"), libultra's own data, and the Controller Pak manager's data and `.bss`;
+- the binary pieces of main's data and the cutscene bank, named by address in `include/variables.h`;
+- the intro overlay's images and palettes, spans of the ROM its code and tables name.
+
+[PORTING.md](PORTING.md) says what these mean for a port.
 
 The repository's README gives the current figures.

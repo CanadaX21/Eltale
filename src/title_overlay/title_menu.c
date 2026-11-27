@@ -45,21 +45,21 @@ Gfx gTitleTranslucentModeDL[] = {
 
 /* the three menu words, one slice of the image each */
 Gfx gTitleMenuWord0DL[] = {
-    gsDPLoadTextureTile_4b(D_80210D20_DB0240, G_IM_FMT_CI, 176, 0, 0, 0, 53, 11, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadTextureTile_4b(gTitleMenuWords, G_IM_FMT_CI, 176, 0, 0, 0, 53, 11, 0, G_TX_NOMIRROR | G_TX_WRAP,
                            G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD),
     gsSPTextureRectangle(0x00D4, 0x0280, 0x01AC, 0x02B0, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400),
     gsSPEndDisplayList(),
 };
 
 Gfx gTitleMenuWord1DL[] = {
-    gsDPLoadTextureTile_4b(D_80210D20_DB0240, G_IM_FMT_CI, 176, 0, 54, 0, 108, 11, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadTextureTile_4b(gTitleMenuWords, G_IM_FMT_CI, 176, 0, 54, 0, 108, 11, 0, G_TX_NOMIRROR | G_TX_WRAP,
                            G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD),
     gsSPTextureRectangle(0x0204, 0x0280, 0x02E0, 0x02B0, G_TX_RENDERTILE, 0x06C0, 0, 0x0400, 0x0400),
     gsSPEndDisplayList(),
 };
 
 Gfx gTitleMenuWord2DL[] = {
-    gsDPLoadTextureTile_4b(D_80210D20_DB0240, G_IM_FMT_CI, 176, 0, 109, 0, 174, 11, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadTextureTile_4b(gTitleMenuWords, G_IM_FMT_CI, 176, 0, 109, 0, 174, 11, 0, G_TX_NOMIRROR | G_TX_WRAP,
                            G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD),
     gsSPTextureRectangle(0x032C, 0x0280, 0x0434, 0x02B0, G_TX_RENDERTILE, 0x0DA0, 0, 0x0400, 0x0400),
     gsSPEndDisplayList(),
@@ -71,8 +71,8 @@ Gfx gTitlePushStartDL[] = {
     gsDPSetRenderMode(G_RM_XLU_SURF, G_RM_XLU_SURF2),
     gsDPSetCombineLERP(0, 0, 0, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0),
     gsDPSetTextureLUT(G_TT_RGBA16),
-    gsDPLoadTLUT_pal256(D_8020FE10_DAF330),
-    gsDPLoadTextureTile(D_80210010_DAF530, G_IM_FMT_CI, G_IM_SIZ_8b, 100, 0, 0, 0, 90, 14, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadTLUT_pal256(gTitlePushStartPalette),
+    gsDPLoadTextureTile(gTitlePushStart, G_IM_FMT_CI, G_IM_SIZ_8b, 100, 0, 0, 0, 90, 14, 0, G_TX_NOMIRROR | G_TX_WRAP,
                         G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD),
     gsSPTextureRectangle(0x01C8, 0x0280, 0x0334, 0x02BC, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400),
     gsSPEndDisplayList(),

@@ -18,7 +18,8 @@ code reads (0x20: StartNPCText copies that many into gSpeakerName), an empty one
 A textrecords type's texts (assets/<dir>/<name>.strings.txt, tools/splat_ext/textrecords.py; the definition's
 `interface` bank), IN.strings.txt OUT.h: OUT.h defines each NAME_TEXT as its text's bytes, the end mark included, the
 initializer of the array NAME the type's C file defines (the compiler lays the arrays out). It stops on a text that
-does not encode or a NAME that is no C identifier; the header is rewritten only when it changes.
+does not encode, a NAME that is no C identifier, or a text longer than a fixed-length copy the code makes of it
+(COPY_LIMITS: the ending's texts and names); the header is rewritten only when it changes.
 """
 import os
 import re
@@ -27,6 +28,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import text_codec                                       # noqa: E402
+
+# the fixed-length copies a textrecords file's texts go through, by the file's stem: (a pattern on the
+# text's NAME, the C constant the copy's length is). CopyEndingSpeakerName copies MESSAGE_TEXT_SIZE bytes of an ending
+# page's text and SPEAKER_NAME_SIZE of its speaker's name, whatever their length: a longer one would lose its end.
+COPY_LIMITS = {'ending': ((r'Text$', 'MESSAGE_TEXT_SIZE'), (r'Name$', 'SPEAKER_NAME_SIZE'))}
 
 
 def c_define(root, name):
@@ -153,6 +159,14 @@ def strings(src, out_h):
             b = enc.encode(body)
         except text_codec.TextError as ex:
             sys.exit('text_build: %s: @%s: %s' % (src, name, ex))
+        for pat, sym in COPY_LIMITS.get(stem, ()):
+            if re.search(pat, name):
+                cap = c_define(root, sym)
+                if cap is None:
+                    sys.exit('text_build: %s: @%s: no #define %s in include/' % (src, name, sym))
+                if len(b) > cap:
+                    sys.exit('text_build: %s: @%s is 0x%X bytes with its end mark; the code copies 0x%X of it (%s) '
+                             'and would lose its end: shorten it' % (src, name, len(b), cap, sym))
         rows = [', '.join('0x%02X' % x for x in b[k:k + 16]) for k in range(0, len(b), 16)]
         h.append('#define %s_TEXT { \\' % name)
         h += ['    %s, \\' % r for r in rows[:-1]] + ['    %s }' % rows[-1]]

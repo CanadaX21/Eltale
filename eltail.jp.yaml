@@ -13861,6 +13861,7 @@ segments:
     vram: 0x8020C0D0
     bss_size: 0x34
     dir: title_overlay
+    subalign: 4  # PUSH START's 1,500 bytes end on a 4-byte boundary
     exclusive_ram_id: mode_overlay
     symbol_name_format: $VRAM_$ROM
     subsegments:
@@ -13870,7 +13871,35 @@ segments:
       - [0xDAE700, .data, title_screen]
       - [0xDAE720, .data, title_menu]
       - [0xDAEA10, .data, title_fade]
-      - [0xDAEA30, bin, art]  # its art: palettes, textures and the menu's encoded text (ROM spans)
+      - [0xDAEA30, rgba16, PromptIconsPalette.tlut.rgba16, 16, 16]  # gTitlePromptIconsPalette: 256 colours, TitleScreen_DrawMenu loads all
+      - [0xDAEC30, ci8tex, PromptIcons.ci8, 128, 14, 0xDAEA30]  # gTitlePromptIcons: the prompts' pointer, a 128 x 14 CI8 sheet
+      - [0xDAF330, rgba16, PushStartPalette.tlut.rgba16, 16, 16]  # gTitlePushStartPalette: 256 colours, gTitlePushStartDL loads all
+      - [0xDAF530, ci8tex, PushStart.ci8, 100, 15, 0xDAF330]  # gTitlePushStart: PUSH START, 100 x 15 CI8
+      - [0xDAFB0C, bin]  # 4 bytes of padding and the asset tool's end command after PUSH START
+      - [0xDAFB18, ci4tex, Copyright.ci4, 160, 16, 0xDB0020]  # gTitleCopyright: the copyright line, CI4 stored 160 x 16, 147 drawn
+      - [0xDB0018, bin]  # the asset tool's end command after the copyright line
+      - [0xDB0020, rgba16, CopyrightPalette.tlut.rgba16, 16, 1]  # gTitleCopyrightPalette: 16 colours, all the title loads of its table
+      - [0xDB0040, bin]  # the rest of the copyright line's 256-colour table (unread)
+      - [0xDB0220, rgba16, MenuWordsPalette.tlut.rgba16, 16, 1]  # gTitleMenuWordsPalette: 16 colours
+      - [0xDB0240, ci4tex, MenuWords.ci4, 176, 12, 0xDB0220]  # gTitleMenuWords: the menu's three words, 176 x 12 CI4
+      - [0xDB0660, bin]  # the asset tool's end command after the menu words
+      - [0xDB0668, ci4tex, Cursor.ci4, 16, 11, 0xDB06C8]  # gTitleCursor: the cursor, 16 x 11 CI4
+      - [0xDB06C0, bin]  # the asset tool's end command after the cursor
+      - [0xDB06C8, rgba16, CursorPalette.tlut.rgba16, 16, 1]  # gTitleCursorPalette: 16 colours, all the title loads of its table
+      - [0xDB06E8, bin]  # the rest of the cursor's 256-colour table (unread), but for its last 8 bytes
+      - [0xDB08C0, textrecords, title_texts, title_data.h]  # one C unit: the cursor's table's last 8 bytes, then the seven prompt texts (texts in assets/title_overlay/title_texts.strings.txt)
+      - [0xDB0A70, rgba16, LogoPalette.tlut.rgba16, 16, 16]  # gTitleLogoPalette: 256 colours
+      - [0xDB0C70, ci8tex, Logo.ci8, 194, 76, 0xDB0A70]  # gTitleLogo: the logo, 194 x 76 CI8
+      - [0xDB4608, bin]  # 8 bytes after the logo
+      - [0xDB4610, rgba16, BackgroundPalette.tlut.rgba16, 16, 16]  # gTitleBackgroundPalette: 256 colours
+      - [0xDB4810, ci8tex, Background.ci8, 320, 224, 0xDB4610]  # gTitleBackground: the background, 320 x 224 CI8
+      - [0xDC6010, bin]  # the asset tool's end command after the background
+      - [0xDC6018, rgba16, WindowTilePalette.tlut.rgba16, 16, 16]  # gTitleWindowTilePalette: 256 colours
+      - [0xDC6218, bin]  # the asset tool's end command after the window tiles' palette
+      - [0xDC6220, ci8tex, WindowTile0.ci8, 4, 4, 0xDC6018]  # gTitleWindowTile0: a prompt window tile, 4 x 4 CI8
+      - [0xDC6230, bin]  # the asset tool's end command after the first window tile
+      - [0xDC6238, ci8tex, WindowTile1.ci8, 4, 4, 0xDC6018]  # gTitleWindowTile1: a prompt window tile, 4 x 4 CI8
+      - [0xDC6248, bin]  # 8 bytes after the second window tile
       - [0xDC6250, .rodata, title_screen]  # TitleScreen_Step's jump table
       - [0xDC6270, .rodata, title_menu]  # TitleScreen_DrawMenu's jump table
       - [0xDC62B0, .rodata, title_fade]  # empty
@@ -13898,26 +13927,291 @@ segments:
     type: code
     start: 0xE22690
     vram: 0x8020C0D0
+    bss_size: 0xCB50
+    subalign: 8  # the narration's palette and end commands lie on 8-byte boundaries
     exclusive_ram_id: mode_overlay
     symbol_name_format: $VRAM_$ROM
     subsegments:
-      - [0xE22690, asm, credits_overlay]  # its code, disassembled from the ROM at build time (not decompiled)
-      - [0xE25C50, bin, credits_overlay_data]  # its data
-  - name: event_blob_a  # 0xE420D0-0xE43780: the ending's data (EndingLoop loads it to gEventBlob): binary, but for its NPC records, typed in place
+      - [0xE22690, c, epilogue_overlay/epilogue]  # its code: one source file in src/epilogue_overlay/ (the segment takes no dir:, so its assets stay in assets/)
+      - [0xE25C50, .data, epilogue_overlay/epilogue]  # its initialised variables: none in the original (one added to the unit loads here, before the records)
+      - [0xE25C50, records, epilogue_tables, epilogue_data.h]  # one C unit: the variables, the display lists, the cues, the cue lists, the sprites, the header (include/scene2d.h)
+      - [0xE26DD0, rgba16, epilogue_PaintingPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingPalette: the painting's 256 colours (33 sprites)
+      - [0xE26FD0, ci8tex, epilogue_Painting.ci8, 304, 224, 0xE26DD0]  # gEpiloguePainting: the painting, 304 x 224 CI8
+      - [0xE379D0, rgba16, epilogue_PaintingSepiaPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingSepiaPalette: the painting's sepia colours (33 sprites: the picture turns sepia)
+      - [0xE37BD0, bin]  # the asset tool's end command after the sepia colours
+      - [0xE37BD8, ci4tex, epilogue_Narration.ci4, 272, 310, 0xE42090]  # gEpilogueNarration: the narration, CI4 stored 272 x 310 (its sprites draw 267 wide)
+      - [0xE42088, bin]  # the asset tool's end command after the narration
+      - [0xE42090, rgba16, epilogue_NarrationPalette.tlut.rgba16, 16, 1]  # gEpilogueNarrationPalette: the narration's 16 colours
+      - [0xE420B0, .rodata, epilogue_overlay/epilogue]  # its floating-point constants (splat migrates each into the function that uses it)
+      - { start: 0xE420D0, type: .bss, vram: 0x8022BB10, name: epilogue_overlay/epilogue }
+  - name: event_blob_a  # 0xE420D0-0xE43780: the ending's data (EndingLoop loads it to gEventBlob), built from typed sources: its texts, NPC records, timed text pages and seven scenes
     type: code
     start: 0xE420D0
-    vram: 0x801C0000  # gEventBlob; the linker asserts it and the file's size (the lock)
+    vram: 0x801C0000  # gEventBlob; the linker asserts it, and the file's end below field_shared (the envelope)
     exclusive_ram_id: event_blob  # event blob B and the Map page images load here instead
     symbol_name_format: $VRAM_$ROM
     subalign: 8
     dir: event_blob_a
     subsegments:
-      - [0xE420D0, bin, raw_00000]  # the ending's text and text pages (binary)
-      - {start: 0xE432A8, type: npcrecords, name: npcs}  # the 7 scenes' NPC records, typed (LoadEndingScene -> SpawnNPCs)
-      - [0xE434B8, bin, raw_013E8]  # the text pages and the scene table (binary)
-  - name: event_blob_b  # 0xE43780-0xE5BF60: event blob B
-    type: bin
+      - [0xE420D0, textrecords, ending, ending_data.h]  # one C unit: the texts and speakers' names (assets/event_blob_a/ending.strings.txt), the NPC records, the timed text pages, gEndingScenes
+  - name: event_blob_b  # 0xE43780-0xE5BF60: the staff credits' data (StaffCreditsLoop loads it to gEventBlob), built from typed sources: the camera paths, the credit images and their palettes, the image lists, the scenes
+    type: code
     start: 0xE43780
+    vram: 0x801C0000  # gEventBlob; the linker asserts it, and the file's end below field_shared (the envelope)
+    exclusive_ram_id: event_blob  # the ending's data and the Map page images load here at other times
+    symbol_name_format: $VRAM_$ROM
+    subalign: 8
+    dir: event_blob_b
+    subsegments:
+      - [0xE43780, records, paths, staff_credits_data.h]  # the fourteen camera paths, each its keys and its header (CameraPath): one C unit
+      - [0xE44590, bin]  # the asset tool's end command after the camera paths (gsSPEndDisplayList)
+      - [0xE44598, bin]  # 576 bytes no record names and no code reads (raw; they look like a 4-bit image)
+      - [0xE447D8, bin]  # the asset tool's end command after it (gsSPEndDisplayList)
+      - [0xE447E0, bin]  # 32 bytes no record names and no code reads (raw; they look like 16 colours)
+      - [0xE44800, rgba16, Scene13Image0Palette.tlut.rgba16, 16, 1]  # scene 13, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE44820, ci4tex, Scene13Image0.ci4, 80, 33, 0xE44800]  # scene 13, image 0, 80 x 33, stored 80 wide, CI4, its palette gCreditScene13Image0Palette
+      - [0xE44D48, bin]  # the asset tool's end command after gCreditScene13Image0 (gsSPEndDisplayList)
+      - [0xE44D50, ci4tex, Scene0Image0.ci4, 144, 12, 0xE450B8]  # scene 0, image 0, 144 x 12, stored 144 wide, CI4, its palette gCreditScene0Image0Palette
+      - [0xE450B0, bin]  # the asset tool's end command after gCreditScene0Image0 (gsSPEndDisplayList)
+      - [0xE450B8, rgba16, Scene0Image0Palette.tlut.rgba16, 16, 1]  # scene 0, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE450D8, bin]  # the rest of gCreditScene0Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE452C0, ci4tex, Scene0Image1.ci4, 192, 14, 0xE45808]  # scene 0, image 1, 188 x 14, stored 192 wide, CI4, its palette gCreditScene0Image1Palette
+      - [0xE45800, bin]  # the asset tool's end command after gCreditScene0Image1 (gsSPEndDisplayList)
+      - [0xE45808, rgba16, Scene0Image1Palette.tlut.rgba16, 16, 1]  # scene 0, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE45828, bin]  # the rest of gCreditScene0Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE45A10, ci4tex, Scene0Image2.ci4, 96, 12, 0xE45C58]  # scene 0, image 2, 84 x 12, stored 96 wide, CI4, its palette gCreditScene0Image2Palette
+      - [0xE45C50, bin]  # the asset tool's end command after gCreditScene0Image2 (gsSPEndDisplayList)
+      - [0xE45C58, rgba16, Scene0Image2Palette.tlut.rgba16, 16, 1]  # scene 0, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE45C78, bin]  # the rest of gCreditScene0Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE45E60, ci4tex, Scene0Image3.ci4, 128, 14, 0xE461E8]  # scene 0, image 3, 124 x 14, stored 128 wide, CI4, its palette gCreditScene0Image3Palette
+      - [0xE461E0, bin]  # the asset tool's end command after gCreditScene0Image3 (gsSPEndDisplayList)
+      - [0xE461E8, rgba16, Scene0Image3Palette.tlut.rgba16, 16, 1]  # scene 0, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE46208, bin]  # the rest of gCreditScene0Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE463F0, ci4tex, Scene1Image0.ci4, 128, 12, 0xE466F8]  # scene 1, image 0, 127 x 12, stored 128 wide, CI4, its palette gCreditScene1Image0Palette
+      - [0xE466F0, bin]  # the asset tool's end command after gCreditScene1Image0 (gsSPEndDisplayList)
+      - [0xE466F8, rgba16, Scene1Image0Palette.tlut.rgba16, 16, 1]  # scene 1, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE46718, bin]  # the rest of gCreditScene1Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE46900, ci4tex, Scene1Image1.ci4, 80, 17, 0xE46BB0]  # scene 1, image 1, 68 x 17, stored 80 wide, CI4, its palette gCreditScene1Image1Palette
+      - [0xE46BA8, bin]  # the asset tool's end command after gCreditScene1Image1 (gsSPEndDisplayList)
+      - [0xE46BB0, rgba16, Scene1Image1Palette.tlut.rgba16, 16, 1]  # scene 1, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE46BD0, bin]  # the rest of gCreditScene1Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE46DB8, ci4tex, Scene1Image2.ci4, 144, 14, 0xE471B0]  # scene 1, image 2, 142 x 14, stored 144 wide, CI4, its palette gCreditScene1Image2Palette
+      - [0xE471A8, bin]  # the asset tool's end command after gCreditScene1Image2 (gsSPEndDisplayList)
+      - [0xE471B0, rgba16, Scene1Image2Palette.tlut.rgba16, 16, 1]  # scene 1, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE471D0, bin]  # the rest of gCreditScene1Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE473B8, ci4tex, Scene1Image3.ci4, 112, 14, 0xE476D0]  # scene 1, image 3, 107 x 14, stored 112 wide, CI4, its palette gCreditScene1Image3Palette
+      - [0xE476C8, bin]  # the asset tool's end command after gCreditScene1Image3 (gsSPEndDisplayList)
+      - [0xE476D0, rgba16, Scene1Image3Palette.tlut.rgba16, 16, 1]  # scene 1, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE476F0, bin]  # the rest of gCreditScene1Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE478D8, ci4tex, Scene1Image4.ci4, 80, 12, 0xE47AC0]  # scene 1, image 4, 69 x 12, stored 80 wide, CI4, its palette gCreditScene1Image4Palette
+      - [0xE47AB8, bin]  # the asset tool's end command after gCreditScene1Image4 (gsSPEndDisplayList)
+      - [0xE47AC0, rgba16, Scene1Image4Palette.tlut.rgba16, 16, 1]  # scene 1, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE47AE0, bin]  # the rest of gCreditScene1Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE47CC8, ci4tex, Scene1Image5.ci4, 160, 14, 0xE48130]  # scene 1, image 5, 149 x 14, stored 160 wide, CI4, its palette gCreditScene1Image5Palette
+      - [0xE48128, bin]  # the asset tool's end command after gCreditScene1Image5 (gsSPEndDisplayList)
+      - [0xE48130, rgba16, Scene1Image5Palette.tlut.rgba16, 16, 1]  # scene 1, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE48150, bin]  # the rest of gCreditScene1Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE48338, ci4tex, Scene1Image6.ci4, 192, 14, 0xE48880]  # scene 1, image 6, 191 x 14, stored 192 wide, CI4, its palette gCreditScene1Image6Palette
+      - [0xE48878, bin]  # the asset tool's end command after gCreditScene1Image6 (gsSPEndDisplayList)
+      - [0xE48880, rgba16, Scene1Image6Palette.tlut.rgba16, 16, 1]  # scene 1, image 6's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE488A0, bin]  # the rest of gCreditScene1Image6Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE48A88, ci4tex, Scene2Image0.ci4, 80, 12, 0xE48C70]  # scene 2, image 0, 80 x 12, stored 80 wide, CI4, its palette gCreditScene2Image0Palette
+      - [0xE48C68, bin]  # the asset tool's end command after gCreditScene2Image0 (gsSPEndDisplayList)
+      - [0xE48C70, rgba16, Scene2Image0Palette.tlut.rgba16, 16, 1]  # scene 2, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE48C90, bin]  # the rest of gCreditScene2Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE48E78, ci4tex, Scene2Image1.ci4, 176, 14, 0xE49350]  # scene 2, image 1, 166 x 14, stored 176 wide, CI4, its palette gCreditScene2Image1Palette
+      - [0xE49348, bin]  # the asset tool's end command after gCreditScene2Image1 (gsSPEndDisplayList)
+      - [0xE49350, rgba16, Scene2Image1Palette.tlut.rgba16, 16, 1]  # scene 2, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE49370, bin]  # the rest of gCreditScene2Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE49558, ci4tex, Scene2Image2.ci4, 208, 14, 0xE49B10]  # scene 2, image 2, 193 x 14, stored 208 wide, CI4, its palette gCreditScene2Image2Palette
+      - [0xE49B08, bin]  # the asset tool's end command after gCreditScene2Image2 (gsSPEndDisplayList)
+      - [0xE49B10, rgba16, Scene2Image2Palette.tlut.rgba16, 16, 1]  # scene 2, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE49B30, bin]  # the rest of gCreditScene2Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE49D18, ci4tex, Scene2Image3.ci4, 208, 14, 0xE4A2D0]  # scene 2, image 3, 195 x 14, stored 208 wide, CI4, its palette gCreditScene2Image3Palette
+      - [0xE4A2C8, bin]  # the asset tool's end command after gCreditScene2Image3 (gsSPEndDisplayList)
+      - [0xE4A2D0, rgba16, Scene2Image3Palette.tlut.rgba16, 16, 1]  # scene 2, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4A2F0, bin]  # the rest of gCreditScene2Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4A4D8, ci4tex, Scene2Image4.ci4, 192, 14, 0xE4AA20]  # scene 2, image 4, 185 x 14, stored 192 wide, CI4, its palette gCreditScene2Image4Palette
+      - [0xE4AA18, bin]  # the asset tool's end command after gCreditScene2Image4 (gsSPEndDisplayList)
+      - [0xE4AA20, rgba16, Scene2Image4Palette.tlut.rgba16, 16, 1]  # scene 2, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4AA40, bin]  # the rest of gCreditScene2Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4AC28, ci4tex, Scene2Image5.ci4, 176, 14, 0xE4B100]  # scene 2, image 5, 162 x 14, stored 176 wide, CI4, its palette gCreditScene2Image5Palette
+      - [0xE4B0F8, bin]  # the asset tool's end command after gCreditScene2Image5 (gsSPEndDisplayList)
+      - [0xE4B100, rgba16, Scene2Image5Palette.tlut.rgba16, 16, 1]  # scene 2, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4B120, bin]  # the rest of gCreditScene2Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4B308, ci4tex, Scene2Image6.ci4, 144, 12, 0xE4B670]  # scene 2, image 6, 135 x 12, stored 144 wide, CI4, its palette gCreditScene2Image6Palette
+      - [0xE4B668, bin]  # the asset tool's end command after gCreditScene2Image6 (gsSPEndDisplayList)
+      - [0xE4B670, rgba16, Scene2Image6Palette.tlut.rgba16, 16, 1]  # scene 2, image 6's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4B690, bin]  # the rest of gCreditScene2Image6Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4B878, ci4tex, Scene2Image7.ci4, 160, 14, 0xE4BCE0]  # scene 2, image 7, 157 x 14, stored 160 wide, CI4, its palette gCreditScene2Image7Palette
+      - [0xE4BCD8, bin]  # the asset tool's end command after gCreditScene2Image7 (gsSPEndDisplayList)
+      - [0xE4BCE0, rgba16, Scene2Image7Palette.tlut.rgba16, 16, 1]  # scene 2, image 7's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4BD00, bin]  # the rest of gCreditScene2Image7Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4BEE8, ci4tex, Scene3Image0.ci4, 80, 12, 0xE4C0D0]  # scene 3, image 0, 66 x 12, stored 80 wide, CI4, its palette gCreditScene3Image0Palette
+      - [0xE4C0C8, bin]  # the asset tool's end command after gCreditScene3Image0 (gsSPEndDisplayList)
+      - [0xE4C0D0, rgba16, Scene3Image0Palette.tlut.rgba16, 16, 1]  # scene 3, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4C0F0, bin]  # the rest of gCreditScene3Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4C2D8, ci4tex, Scene3Image1.ci4, 144, 14, 0xE4C6D0]  # scene 3, image 1, 144 x 14, stored 144 wide, CI4, its palette gCreditScene3Image1Palette
+      - [0xE4C6C8, bin]  # the asset tool's end command after gCreditScene3Image1 (gsSPEndDisplayList)
+      - [0xE4C6D0, rgba16, Scene3Image1Palette.tlut.rgba16, 16, 1]  # scene 3, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4C6F0, bin]  # the rest of gCreditScene3Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4C8D8, ci4tex, Scene3Image2.ci4, 160, 14, 0xE4CD40]  # scene 3, image 2, 149 x 14, stored 160 wide, CI4, its palette gCreditScene3Image2Palette
+      - [0xE4CD38, bin]  # the asset tool's end command after gCreditScene3Image2 (gsSPEndDisplayList)
+      - [0xE4CD40, rgba16, Scene3Image2Palette.tlut.rgba16, 16, 1]  # scene 3, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4CD60, bin]  # the rest of gCreditScene3Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4CF48, ci4tex, Scene3Image3.ci4, 160, 14, 0xE4D3B0]  # scene 3, image 3, 155 x 14, stored 160 wide, CI4, its palette gCreditScene3Image3Palette
+      - [0xE4D3A8, bin]  # the asset tool's end command after gCreditScene3Image3 (gsSPEndDisplayList)
+      - [0xE4D3B0, rgba16, Scene3Image3Palette.tlut.rgba16, 16, 1]  # scene 3, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4D3D0, bin]  # the rest of gCreditScene3Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4D5B8, ci4tex, Scene4Image0.ci4, 112, 12, 0xE4D860]  # scene 4, image 0, 107 x 12, stored 112 wide, CI4, its palette gCreditScene4Image0Palette
+      - [0xE4D858, bin]  # the asset tool's end command after gCreditScene4Image0 (gsSPEndDisplayList)
+      - [0xE4D860, rgba16, Scene4Image0Palette.tlut.rgba16, 16, 1]  # scene 4, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4D880, bin]  # the rest of gCreditScene4Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4DA68, ci4tex, Scene4Image1.ci4, 112, 14, 0xE4DD80]  # scene 4, image 1, 112 x 14, stored 112 wide, CI4, its palette gCreditScene4Image1Palette
+      - [0xE4DD78, bin]  # the asset tool's end command after gCreditScene4Image1 (gsSPEndDisplayList)
+      - [0xE4DD80, rgba16, Scene4Image1Palette.tlut.rgba16, 16, 1]  # scene 4, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4DDA0, bin]  # the rest of gCreditScene4Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4DF88, ci4tex, Scene4Image2.ci4, 160, 14, 0xE4E3F0]  # scene 4, image 2, 154 x 14, stored 160 wide, CI4, its palette gCreditScene4Image2Palette
+      - [0xE4E3E8, bin]  # the asset tool's end command after gCreditScene4Image2 (gsSPEndDisplayList)
+      - [0xE4E3F0, rgba16, Scene4Image2Palette.tlut.rgba16, 16, 1]  # scene 4, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4E410, bin]  # the rest of gCreditScene4Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4E5F8, ci4tex, Scene4Image3.ci4, 192, 14, 0xE4EB40]  # scene 4, image 3, 184 x 14, stored 192 wide, CI4, its palette gCreditScene4Image3Palette
+      - [0xE4EB38, bin]  # the asset tool's end command after gCreditScene4Image3 (gsSPEndDisplayList)
+      - [0xE4EB40, rgba16, Scene4Image3Palette.tlut.rgba16, 16, 1]  # scene 4, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4EB60, bin]  # the rest of gCreditScene4Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4ED48, ci4tex, Scene5Image0.ci4, 96, 12, 0xE4EF90]  # scene 5, image 0, 85 x 12, stored 96 wide, CI4, its palette gCreditScene5Image0Palette
+      - [0xE4EF88, bin]  # the asset tool's end command after gCreditScene5Image0 (gsSPEndDisplayList)
+      - [0xE4EF90, rgba16, Scene5Image0Palette.tlut.rgba16, 16, 1]  # scene 5, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4EFB0, bin]  # the rest of gCreditScene5Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4F198, ci4tex, Scene5Image1.ci4, 128, 14, 0xE4F520]  # scene 5, image 1, 125 x 14, stored 128 wide, CI4, its palette gCreditScene5Image1Palette
+      - [0xE4F518, bin]  # the asset tool's end command after gCreditScene5Image1 (gsSPEndDisplayList)
+      - [0xE4F520, rgba16, Scene5Image1Palette.tlut.rgba16, 16, 1]  # scene 5, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4F540, bin]  # the rest of gCreditScene5Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4F728, ci4tex, Scene5Image2.ci4, 192, 14, 0xE4FC70]  # scene 5, image 2, 186 x 14, stored 192 wide, CI4, its palette gCreditScene5Image2Palette
+      - [0xE4FC68, bin]  # the asset tool's end command after gCreditScene5Image2 (gsSPEndDisplayList)
+      - [0xE4FC70, rgba16, Scene5Image2Palette.tlut.rgba16, 16, 1]  # scene 5, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE4FC90, bin]  # the rest of gCreditScene5Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4FE78, ci4tex, Scene5Image3.ci4, 160, 14, 0xE502E0]  # scene 5, image 3, 159 x 14, stored 160 wide, CI4, its palette gCreditScene5Image3Palette
+      - [0xE502D8, bin]  # the asset tool's end command after gCreditScene5Image3 (gsSPEndDisplayList)
+      - [0xE502E0, rgba16, Scene5Image3Palette.tlut.rgba16, 16, 1]  # scene 5, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE50300, bin]  # the rest of gCreditScene5Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE504E8, ci4tex, Scene5Image4.ci4, 144, 14, 0xE508E0]  # scene 5, image 4, 137 x 14, stored 144 wide, CI4, its palette gCreditScene5Image4Palette
+      - [0xE508D8, bin]  # the asset tool's end command after gCreditScene5Image4 (gsSPEndDisplayList)
+      - [0xE508E0, rgba16, Scene5Image4Palette.tlut.rgba16, 16, 1]  # scene 5, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE50900, bin]  # the rest of gCreditScene5Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE50AE8, ci4tex, Scene5Image5.ci4, 128, 14, 0xE50E70]  # scene 5, image 5, 127 x 14, stored 128 wide, CI4, its palette gCreditScene5Image5Palette
+      - [0xE50E68, bin]  # the asset tool's end command after gCreditScene5Image5 (gsSPEndDisplayList)
+      - [0xE50E70, rgba16, Scene5Image5Palette.tlut.rgba16, 16, 1]  # scene 5, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE50E90, bin]  # the rest of gCreditScene5Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE51078, ci4tex, Scene5Image6.ci4, 144, 14, 0xE51470]  # scene 5, image 6, 139 x 14, stored 144 wide, CI4, its palette gCreditScene5Image6Palette
+      - [0xE51468, bin]  # the asset tool's end command after gCreditScene5Image6 (gsSPEndDisplayList)
+      - [0xE51470, rgba16, Scene5Image6Palette.tlut.rgba16, 16, 1]  # scene 5, image 6's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE51490, bin]  # the rest of gCreditScene5Image6Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE51678, ci4tex, Scene6Image0.ci4, 144, 12, 0xE519E0]  # scene 6, image 0, 129 x 12, stored 144 wide, CI4, its palette gCreditScene6Image0Palette
+      - [0xE519D8, bin]  # the asset tool's end command after gCreditScene6Image0 (gsSPEndDisplayList)
+      - [0xE519E0, rgba16, Scene6Image0Palette.tlut.rgba16, 16, 1]  # scene 6, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE51A00, bin]  # the rest of gCreditScene6Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE51BE8, ci4tex, Scene6Image1.ci4, 192, 14, 0xE52130]  # scene 6, image 1, 191 x 14, stored 192 wide, CI4, its palette gCreditScene6Image1Palette
+      - [0xE52128, bin]  # the asset tool's end command after gCreditScene6Image1 (gsSPEndDisplayList)
+      - [0xE52130, rgba16, Scene6Image1Palette.tlut.rgba16, 16, 1]  # scene 6, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE52150, bin]  # the rest of gCreditScene6Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE52338, ci4tex, Scene7Image0.ci4, 176, 12, 0xE52760]  # scene 7, image 0, 168 x 12, stored 176 wide, CI4, its palette gCreditScene7Image0Palette
+      - [0xE52758, bin]  # the asset tool's end command after gCreditScene7Image0 (gsSPEndDisplayList)
+      - [0xE52760, rgba16, Scene7Image0Palette.tlut.rgba16, 16, 1]  # scene 7, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE52780, bin]  # the rest of gCreditScene7Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE52968, ci4tex, Scene7Image1.ci4, 208, 14, 0xE52F20]  # scene 7, image 1, 197 x 14, stored 208 wide, CI4, its palette gCreditScene7Image1Palette
+      - [0xE52F18, bin]  # the asset tool's end command after gCreditScene7Image1 (gsSPEndDisplayList)
+      - [0xE52F20, rgba16, Scene7Image1Palette.tlut.rgba16, 16, 1]  # scene 7, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE52F40, bin]  # the rest of gCreditScene7Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE53128, ci4tex, Scene7Image2.ci4, 192, 14, 0xE53670]  # scene 7, image 2, 183 x 14, stored 192 wide, CI4, its palette gCreditScene7Image2Palette
+      - [0xE53668, bin]  # the asset tool's end command after gCreditScene7Image2 (gsSPEndDisplayList)
+      - [0xE53670, rgba16, Scene7Image2Palette.tlut.rgba16, 16, 1]  # scene 7, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE53690, bin]  # the rest of gCreditScene7Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE53878, ci4tex, Scene7Image3.ci4, 144, 12, 0xE53BE0]  # scene 7, image 3, 138 x 12, stored 144 wide, CI4, its palette gCreditScene7Image3Palette
+      - [0xE53BD8, bin]  # the asset tool's end command after gCreditScene7Image3 (gsSPEndDisplayList)
+      - [0xE53BE0, rgba16, Scene7Image3Palette.tlut.rgba16, 16, 1]  # scene 7, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE53C00, bin]  # the rest of gCreditScene7Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE53DE8, ci4tex, Scene7Image4.ci4, 160, 14, 0xE54250]  # scene 7, image 4, 157 x 14, stored 160 wide, CI4, its palette gCreditScene7Image4Palette
+      - [0xE54248, bin]  # the asset tool's end command after gCreditScene7Image4 (gsSPEndDisplayList)
+      - [0xE54250, rgba16, Scene7Image4Palette.tlut.rgba16, 16, 1]  # scene 7, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE54270, bin]  # the rest of gCreditScene7Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE54458, ci4tex, Scene8Image0.ci4, 144, 10, 0xE54730]  # scene 8, image 0, 140 x 10, stored 144 wide, CI4, its palette gCreditScene8Image0Palette
+      - [0xE54728, bin]  # the asset tool's end command after gCreditScene8Image0 (gsSPEndDisplayList)
+      - [0xE54730, rgba16, Scene8Image0Palette.tlut.rgba16, 16, 1]  # scene 8, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE54750, bin]  # the rest of gCreditScene8Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE54938, ci4tex, Scene8Image1.ci4, 176, 14, 0xE54E10]  # scene 8, image 1, 167 x 14, stored 176 wide, CI4, its palette gCreditScene8Image1Palette
+      - [0xE54E08, bin]  # the asset tool's end command after gCreditScene8Image1 (gsSPEndDisplayList)
+      - [0xE54E10, rgba16, Scene8Image1Palette.tlut.rgba16, 16, 1]  # scene 8, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE54E30, bin]  # the rest of gCreditScene8Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE55018, ci4tex, Scene8Image2.ci4, 160, 14, 0xE55480]  # scene 8, image 2, 157 x 14, stored 160 wide, CI4, its palette gCreditScene8Image2Palette
+      - [0xE55478, bin]  # the asset tool's end command after gCreditScene8Image2 (gsSPEndDisplayList)
+      - [0xE55480, rgba16, Scene8Image2Palette.tlut.rgba16, 16, 1]  # scene 8, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE554A0, bin]  # the rest of gCreditScene8Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE55688, ci4tex, Scene8Image3.ci4, 112, 14, 0xE559A0]  # scene 8, image 3, 109 x 14, stored 112 wide, CI4, its palette gCreditScene8Image3Palette
+      - [0xE55998, bin]  # the asset tool's end command after gCreditScene8Image3 (gsSPEndDisplayList)
+      - [0xE559A0, rgba16, Scene8Image3Palette.tlut.rgba16, 16, 1]  # scene 8, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE559C0, bin]  # the rest of gCreditScene8Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE55BA8, ci4tex, Scene8Image4.ci4, 160, 12, 0xE55F70]  # scene 8, image 4, 148 x 12, stored 160 wide, CI4, its palette gCreditScene8Image4Palette
+      - [0xE55F68, bin]  # the asset tool's end command after gCreditScene8Image4 (gsSPEndDisplayList)
+      - [0xE55F70, rgba16, Scene8Image4Palette.tlut.rgba16, 16, 1]  # scene 8, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE55F90, bin]  # the rest of gCreditScene8Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE56178, ci4tex, Scene8Image5.ci4, 176, 14, 0xE56650]  # scene 8, image 5, 173 x 14, stored 176 wide, CI4, its palette gCreditScene8Image5Palette
+      - [0xE56648, bin]  # the asset tool's end command after gCreditScene8Image5 (gsSPEndDisplayList)
+      - [0xE56650, rgba16, Scene8Image5Palette.tlut.rgba16, 16, 1]  # scene 8, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE56670, bin]  # the rest of gCreditScene8Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE56858, ci4tex, Scene9Image0.ci4, 208, 12, 0xE56D40]  # scene 9, image 0, 200 x 12, stored 208 wide, CI4, its palette gCreditScene9Image0Palette
+      - [0xE56D38, bin]  # the asset tool's end command after gCreditScene9Image0 (gsSPEndDisplayList)
+      - [0xE56D40, rgba16, Scene9Image0Palette.tlut.rgba16, 16, 1]  # scene 9, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE56D60, bin]  # the rest of gCreditScene9Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE56F48, ci4tex, Scene9Image1.ci4, 160, 14, 0xE573B0]  # scene 9, image 1, 147 x 14, stored 160 wide, CI4, its palette gCreditScene9Image1Palette
+      - [0xE573A8, bin]  # the asset tool's end command after gCreditScene9Image1 (gsSPEndDisplayList)
+      - [0xE573B0, rgba16, Scene9Image1Palette.tlut.rgba16, 16, 1]  # scene 9, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE573D0, bin]  # the rest of gCreditScene9Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE575B8, ci4tex, Scene9Image2.ci4, 80, 12, 0xE577A0]  # scene 9, image 2, 68 x 12, stored 80 wide, CI4, its palette gCreditScene9Image2Palette
+      - [0xE57798, bin]  # the asset tool's end command after gCreditScene9Image2 (gsSPEndDisplayList)
+      - [0xE577A0, rgba16, Scene9Image2Palette.tlut.rgba16, 16, 1]  # scene 9, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE577C0, bin]  # the rest of gCreditScene9Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE579A8, ci4tex, Scene9Image3.ci4, 160, 14, 0xE57E10]  # scene 9, image 3, 159 x 14, stored 160 wide, CI4, its palette gCreditScene9Image3Palette
+      - [0xE57E08, bin]  # the asset tool's end command after gCreditScene9Image3 (gsSPEndDisplayList)
+      - [0xE57E10, rgba16, Scene9Image3Palette.tlut.rgba16, 16, 1]  # scene 9, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE57E30, bin]  # the rest of gCreditScene9Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE58018, ci4tex, Scene10Image0.ci4, 144, 12, 0xE58380]  # scene 10, image 0, 130 x 12, stored 144 wide, CI4, its palette gCreditScene10Image0Palette
+      - [0xE58378, bin]  # the asset tool's end command after gCreditScene10Image0 (gsSPEndDisplayList)
+      - [0xE58380, rgba16, Scene10Image0Palette.tlut.rgba16, 16, 1]  # scene 10, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE583A0, bin]  # the rest of gCreditScene10Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE58588, ci4tex, Scene10Image1.ci4, 160, 14, 0xE589F0]  # scene 10, image 1, 145 x 14, stored 160 wide, CI4, its palette gCreditScene10Image1Palette
+      - [0xE589E8, bin]  # the asset tool's end command after gCreditScene10Image1 (gsSPEndDisplayList)
+      - [0xE589F0, rgba16, Scene10Image1Palette.tlut.rgba16, 16, 1]  # scene 10, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE58A10, bin]  # the rest of gCreditScene10Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE58BF8, ci4tex, Scene10Image2.ci4, 128, 12, 0xE58F00]  # scene 10, image 2, 113 x 12, stored 128 wide, CI4, its palette gCreditScene10Image2Palette
+      - [0xE58EF8, bin]  # the asset tool's end command after gCreditScene10Image2 (gsSPEndDisplayList)
+      - [0xE58F00, rgba16, Scene10Image2Palette.tlut.rgba16, 16, 1]  # scene 10, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE58F20, bin]  # the rest of gCreditScene10Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE59108, ci4tex, Scene10Image3.ci4, 160, 14, 0xE59570]  # scene 10, image 3, 160 x 14, stored 160 wide, CI4, its palette gCreditScene10Image3Palette
+      - [0xE59568, bin]  # the asset tool's end command after gCreditScene10Image3 (gsSPEndDisplayList)
+      - [0xE59570, rgba16, Scene10Image3Palette.tlut.rgba16, 16, 1]  # scene 10, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE59590, bin]  # the rest of gCreditScene10Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE59778, ci4tex, Scene11Image0.ci4, 128, 12, 0xE59A80]  # scene 11, image 0, 121 x 12, stored 128 wide, CI4, its palette gCreditScene11Image0Palette
+      - [0xE59A78, bin]  # the asset tool's end command after gCreditScene11Image0 (gsSPEndDisplayList)
+      - [0xE59A80, rgba16, Scene11Image0Palette.tlut.rgba16, 16, 1]  # scene 11, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE59AA0, bin]  # the rest of gCreditScene11Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE59C88, ci4tex, Scene11Image1.ci4, 176, 14, 0xE5A160]  # scene 11, image 1, 169 x 14, stored 176 wide, CI4, its palette gCreditScene11Image1Palette
+      - [0xE5A158, bin]  # the asset tool's end command after gCreditScene11Image1 (gsSPEndDisplayList)
+      - [0xE5A160, rgba16, Scene11Image1Palette.tlut.rgba16, 16, 1]  # scene 11, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE5A180, bin]  # the rest of gCreditScene11Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE5A368, ci4tex, Scene11Image2.ci4, 256, 14, 0xE5AA70]  # scene 11, image 2, 245 x 14, stored 256 wide, CI4, its palette gCreditScene11Image2Palette
+      - [0xE5AA68, bin]  # the asset tool's end command after gCreditScene11Image2 (gsSPEndDisplayList)
+      - [0xE5AA70, rgba16, Scene11Image2Palette.tlut.rgba16, 16, 1]  # scene 11, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE5AA90, bin]  # the rest of gCreditScene11Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE5AC78, ci4tex, Scene12Image0.ci4, 80, 12, 0xE5AE60]  # scene 12, image 0, 66 x 12, stored 80 wide, CI4, its palette gCreditScene12Image0Palette
+      - [0xE5AE58, bin]  # the asset tool's end command after gCreditScene12Image0 (gsSPEndDisplayList)
+      - [0xE5AE60, rgba16, Scene12Image0Palette.tlut.rgba16, 16, 1]  # scene 12, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE5AE80, bin]  # the rest of gCreditScene12Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE5B068, ci4tex, Scene12Image1.ci4, 192, 14, 0xE5B5B0]  # scene 12, image 1, 177 x 14, stored 192 wide, CI4, its palette gCreditScene12Image1Palette
+      - [0xE5B5A8, bin]  # the asset tool's end command after gCreditScene12Image1 (gsSPEndDisplayList)
+      - [0xE5B5B0, rgba16, Scene12Image1Palette.tlut.rgba16, 16, 1]  # scene 12, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
+      - [0xE5B5D0, bin]  # the rest of gCreditScene12Image1Palette's 256-colour table (zeros; no code reads it)
+      - [0xE5B7B0, records, lists, staff_credits_data.h]  # the fourteen image lists and gSceneSequence: one C unit
   - name: instrument_ctl  # 0xE5BF60-0xE5ED70: the music bank's .ctl, built from typed records (tools/splat_ext/audiobank.py); linked at address 0: a pointer or label in it is its offset in the file, as the game's loader expects
     type: code
     start: 0xE5BF60

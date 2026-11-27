@@ -228,31 +228,24 @@ gMammonTex_10 = boss_mammon_tex_10_rgba16_rgba16__png;
 gMammonTex_11 = boss_mammon_tex_11_rgba16_rgba16__png;
 ASSERT(boss_mammon_VRAM + (boss_mammon_ROM_END - boss_mammon_ROM_START) <= gDepthBuffer,
        "boss_mammon has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
-/* the title overlay's art piece (ROM 0xDAEA30-0xDC6250): names into it, defined from its start so they follow a layout change */
-D_8020F510_DAEA30 = title_overlay_art_bin + 0x0; /* 0x8020F510 as built */
-D_8020F710_DAEC30 = title_overlay_art_bin + 0x200; /* 0x8020F710 as built */
-D_8020FE10_DAF330 = title_overlay_art_bin + 0x900; /* 0x8020FE10 as built */
-D_80210010_DAF530 = title_overlay_art_bin + 0xB00; /* 0x80210010 as built */
-D_802105F8_DAFB18 = title_overlay_art_bin + 0x10E8; /* 0x802105F8 as built */
-D_80210B00_DB0020 = title_overlay_art_bin + 0x15F0; /* 0x80210B00 as built */
-D_80210D00_DB0220 = title_overlay_art_bin + 0x17F0; /* 0x80210D00 as built */
-D_80210D20_DB0240 = title_overlay_art_bin + 0x1810; /* 0x80210D20 as built */
-D_80211148_DB0668 = title_overlay_art_bin + 0x1C38; /* 0x80211148 as built */
-D_802111A8_DB06C8 = title_overlay_art_bin + 0x1C98; /* 0x802111A8 as built */
-D_802113A8_DB08C8 = title_overlay_art_bin + 0x1E98; /* 0x802113A8 as built */
-D_80211428_DB0948 = title_overlay_art_bin + 0x1F18; /* 0x80211428 as built */
-D_80211464_DB0984 = title_overlay_art_bin + 0x1F54; /* 0x80211464 as built */
-D_802114E0_DB0A00 = title_overlay_art_bin + 0x1FD0; /* 0x802114E0 as built */
-D_8021150C_DB0A2C = title_overlay_art_bin + 0x1FFC; /* 0x8021150C as built */
-D_80211540_DB0A60 = title_overlay_art_bin + 0x2030; /* 0x80211540 as built */
-D_80211548_DB0A68 = title_overlay_art_bin + 0x2038; /* 0x80211548 as built */
-D_80211550_DB0A70 = title_overlay_art_bin + 0x2040; /* 0x80211550 as built */
-D_80211750_DB0C70 = title_overlay_art_bin + 0x2240; /* 0x80211750 as built */
-D_802150F0_DB4610 = title_overlay_art_bin + 0x5BE0; /* 0x802150F0 as built */
-D_802152F0_DB4810 = title_overlay_art_bin + 0x5DE0; /* 0x802152F0 as built */
-D_80226AF8_DC6018 = title_overlay_art_bin + 0x175E8; /* 0x80226AF8 as built */
-D_80226D00_DC6220 = title_overlay_art_bin + 0x177F0; /* 0x80226D00 as built */
-D_80226D18_DC6238 = title_overlay_art_bin + 0x17808; /* 0x80226D18 as built */
+/* title_overlay: the title's art from typed sources, each image's and palette's name at its image */
+gTitlePromptIconsPalette = title_overlay_PromptIconsPalette_tlut_rgba16_tlut__rgba16__png;
+gTitlePromptIcons = title_overlay_PromptIcons_ci8_ci8__png;
+gTitlePushStartPalette = title_overlay_PushStartPalette_tlut_rgba16_tlut__rgba16__png;
+gTitlePushStart = title_overlay_PushStart_ci8_ci8__png;
+gTitleCopyright = title_overlay_Copyright_ci4_ci4__png;
+gTitleCopyrightPalette = title_overlay_CopyrightPalette_tlut_rgba16_tlut__rgba16__png;
+gTitleMenuWordsPalette = title_overlay_MenuWordsPalette_tlut_rgba16_tlut__rgba16__png;
+gTitleMenuWords = title_overlay_MenuWords_ci4_ci4__png;
+gTitleCursor = title_overlay_Cursor_ci4_ci4__png;
+gTitleCursorPalette = title_overlay_CursorPalette_tlut_rgba16_tlut__rgba16__png;
+gTitleLogoPalette = title_overlay_LogoPalette_tlut_rgba16_tlut__rgba16__png;
+gTitleLogo = title_overlay_Logo_ci8_ci8__png;
+gTitleBackgroundPalette = title_overlay_BackgroundPalette_tlut_rgba16_tlut__rgba16__png;
+gTitleBackground = title_overlay_Background_ci8_ci8__png;
+gTitleWindowTilePalette = title_overlay_WindowTilePalette_tlut_rgba16_tlut__rgba16__png;
+gTitleWindowTile0 = title_overlay_WindowTile0_ci8_ci8__png;
+gTitleWindowTile1 = title_overlay_WindowTile1_ci8_ci8__png;
 func_8020C0D0 = title_overlay_VRAM; /* the overlay slot, 0x8020C0D0: the title, intro and epilogue overlays and the NPC areas' held objects load there, and main calls the loaded mode overlay's first function as its entry (main's name; splat no longer defines it once the title's first function has its own) */
 gOverlaySlot = title_overlay_VRAM; /* the overlay slot as the bytes a DMA fills (LoadOverlay_*, LoadNPCArea): the same address as func_8020C0D0, the code main.c calls */
 /* the title overlay, image and .bss, while it runs (game mode 3): main forms no fixed address between its end and
@@ -3501,14 +3494,144 @@ gShannonTex_008 = shannon_actor_tex_008_rgba16_rgba16__png;
 ASSERT(shannon_actor_VRAM == gShannonActorData, "shannon_actor: LoadNPCArea loads it to gShannonActorData");
 ASSERT(shannon_actor_VRAM + (shannon_actor_ROM_END - shannon_actor_ROM_START) <= gBossVAddr,
        "shannon_actor has outgrown its room: it would reach the boss file buffer (gBossVAddr)");
-/* event_blob_a: its raw pieces at their bytes; its RAM and size locked: the binary text pages and scene table
-   hold the NPC records' addresses and the text's */
-gEventBlobARaw_00000 = event_blob_a_raw_00000_bin;
-gEventBlobARaw_013E8 = event_blob_a_raw_013E8_bin;
-gEndingScenes = gEventBlobARaw_013E8 + 0xFC;   /* the ending's seven scenes (EndingScene, 0x40 each): LoadEndingScene, FadeSceneMusic */
+/* event_blob_a: the ending's data, built from typed sources (every pointer in it a name): EndingLoop loads it to
+   gEventBlob, and its scenes on maps 7 and 12 load field_shared, so it must end below field_shared's link address
+   (the envelope; it may change size within it) */
 ASSERT(event_blob_a_VRAM == gEventBlob, "event_blob_a: the ending loads its data to gEventBlob");
-ASSERT(event_blob_a_ROM_END - event_blob_a_ROM_START == 0x16B0, "event_blob_a: its binary parts hold addresses inside it: its size is locked");
-ASSERT(gEndingScene0Npcs == 0x801C11D8, "event_blob_a: the scene table (binary) holds the NPC records' addresses");
+ASSERT(event_blob_a_VRAM + (event_blob_a_ROM_END - event_blob_a_ROM_START) <= field_shared_VRAM,
+       "event_blob_a has outgrown its room: it would reach field_shared, which the ending's scenes on maps 7 and 12 load");
+ASSERT(event_blob_b_ROM_START == event_blob_a_ROM_END,
+       "event_blob_a: EndingLoop copies from its start to event_blob_b's, so nothing may lie between the two");
+/* event_blob_b: the staff credits' data, built from typed sources (every pointer in it a name): each image's and
+   palette's name at its image; StaffCreditsLoop loads the file to gEventBlob, and its scenes fly over maps 3 and 12,
+   which load field_shared, so it must end below field_shared's link address (the envelope) */
+gCreditScene13Image0Palette = event_blob_b_Scene13Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene13Image0 = event_blob_b_Scene13Image0_ci4_ci4__png;
+gCreditScene0Image0 = event_blob_b_Scene0Image0_ci4_ci4__png;
+gCreditScene0Image0Palette = event_blob_b_Scene0Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene0Image1 = event_blob_b_Scene0Image1_ci4_ci4__png;
+gCreditScene0Image1Palette = event_blob_b_Scene0Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene0Image2 = event_blob_b_Scene0Image2_ci4_ci4__png;
+gCreditScene0Image2Palette = event_blob_b_Scene0Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene0Image3 = event_blob_b_Scene0Image3_ci4_ci4__png;
+gCreditScene0Image3Palette = event_blob_b_Scene0Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image0 = event_blob_b_Scene1Image0_ci4_ci4__png;
+gCreditScene1Image0Palette = event_blob_b_Scene1Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image1 = event_blob_b_Scene1Image1_ci4_ci4__png;
+gCreditScene1Image1Palette = event_blob_b_Scene1Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image2 = event_blob_b_Scene1Image2_ci4_ci4__png;
+gCreditScene1Image2Palette = event_blob_b_Scene1Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image3 = event_blob_b_Scene1Image3_ci4_ci4__png;
+gCreditScene1Image3Palette = event_blob_b_Scene1Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image4 = event_blob_b_Scene1Image4_ci4_ci4__png;
+gCreditScene1Image4Palette = event_blob_b_Scene1Image4Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image5 = event_blob_b_Scene1Image5_ci4_ci4__png;
+gCreditScene1Image5Palette = event_blob_b_Scene1Image5Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene1Image6 = event_blob_b_Scene1Image6_ci4_ci4__png;
+gCreditScene1Image6Palette = event_blob_b_Scene1Image6Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image0 = event_blob_b_Scene2Image0_ci4_ci4__png;
+gCreditScene2Image0Palette = event_blob_b_Scene2Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image1 = event_blob_b_Scene2Image1_ci4_ci4__png;
+gCreditScene2Image1Palette = event_blob_b_Scene2Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image2 = event_blob_b_Scene2Image2_ci4_ci4__png;
+gCreditScene2Image2Palette = event_blob_b_Scene2Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image3 = event_blob_b_Scene2Image3_ci4_ci4__png;
+gCreditScene2Image3Palette = event_blob_b_Scene2Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image4 = event_blob_b_Scene2Image4_ci4_ci4__png;
+gCreditScene2Image4Palette = event_blob_b_Scene2Image4Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image5 = event_blob_b_Scene2Image5_ci4_ci4__png;
+gCreditScene2Image5Palette = event_blob_b_Scene2Image5Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image6 = event_blob_b_Scene2Image6_ci4_ci4__png;
+gCreditScene2Image6Palette = event_blob_b_Scene2Image6Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene2Image7 = event_blob_b_Scene2Image7_ci4_ci4__png;
+gCreditScene2Image7Palette = event_blob_b_Scene2Image7Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene3Image0 = event_blob_b_Scene3Image0_ci4_ci4__png;
+gCreditScene3Image0Palette = event_blob_b_Scene3Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene3Image1 = event_blob_b_Scene3Image1_ci4_ci4__png;
+gCreditScene3Image1Palette = event_blob_b_Scene3Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene3Image2 = event_blob_b_Scene3Image2_ci4_ci4__png;
+gCreditScene3Image2Palette = event_blob_b_Scene3Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene3Image3 = event_blob_b_Scene3Image3_ci4_ci4__png;
+gCreditScene3Image3Palette = event_blob_b_Scene3Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene4Image0 = event_blob_b_Scene4Image0_ci4_ci4__png;
+gCreditScene4Image0Palette = event_blob_b_Scene4Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene4Image1 = event_blob_b_Scene4Image1_ci4_ci4__png;
+gCreditScene4Image1Palette = event_blob_b_Scene4Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene4Image2 = event_blob_b_Scene4Image2_ci4_ci4__png;
+gCreditScene4Image2Palette = event_blob_b_Scene4Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene4Image3 = event_blob_b_Scene4Image3_ci4_ci4__png;
+gCreditScene4Image3Palette = event_blob_b_Scene4Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image0 = event_blob_b_Scene5Image0_ci4_ci4__png;
+gCreditScene5Image0Palette = event_blob_b_Scene5Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image1 = event_blob_b_Scene5Image1_ci4_ci4__png;
+gCreditScene5Image1Palette = event_blob_b_Scene5Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image2 = event_blob_b_Scene5Image2_ci4_ci4__png;
+gCreditScene5Image2Palette = event_blob_b_Scene5Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image3 = event_blob_b_Scene5Image3_ci4_ci4__png;
+gCreditScene5Image3Palette = event_blob_b_Scene5Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image4 = event_blob_b_Scene5Image4_ci4_ci4__png;
+gCreditScene5Image4Palette = event_blob_b_Scene5Image4Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image5 = event_blob_b_Scene5Image5_ci4_ci4__png;
+gCreditScene5Image5Palette = event_blob_b_Scene5Image5Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene5Image6 = event_blob_b_Scene5Image6_ci4_ci4__png;
+gCreditScene5Image6Palette = event_blob_b_Scene5Image6Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene6Image0 = event_blob_b_Scene6Image0_ci4_ci4__png;
+gCreditScene6Image0Palette = event_blob_b_Scene6Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene6Image1 = event_blob_b_Scene6Image1_ci4_ci4__png;
+gCreditScene6Image1Palette = event_blob_b_Scene6Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene7Image0 = event_blob_b_Scene7Image0_ci4_ci4__png;
+gCreditScene7Image0Palette = event_blob_b_Scene7Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene7Image1 = event_blob_b_Scene7Image1_ci4_ci4__png;
+gCreditScene7Image1Palette = event_blob_b_Scene7Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene7Image2 = event_blob_b_Scene7Image2_ci4_ci4__png;
+gCreditScene7Image2Palette = event_blob_b_Scene7Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene7Image3 = event_blob_b_Scene7Image3_ci4_ci4__png;
+gCreditScene7Image3Palette = event_blob_b_Scene7Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene7Image4 = event_blob_b_Scene7Image4_ci4_ci4__png;
+gCreditScene7Image4Palette = event_blob_b_Scene7Image4Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene8Image0 = event_blob_b_Scene8Image0_ci4_ci4__png;
+gCreditScene8Image0Palette = event_blob_b_Scene8Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene8Image1 = event_blob_b_Scene8Image1_ci4_ci4__png;
+gCreditScene8Image1Palette = event_blob_b_Scene8Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene8Image2 = event_blob_b_Scene8Image2_ci4_ci4__png;
+gCreditScene8Image2Palette = event_blob_b_Scene8Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene8Image3 = event_blob_b_Scene8Image3_ci4_ci4__png;
+gCreditScene8Image3Palette = event_blob_b_Scene8Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene8Image4 = event_blob_b_Scene8Image4_ci4_ci4__png;
+gCreditScene8Image4Palette = event_blob_b_Scene8Image4Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene8Image5 = event_blob_b_Scene8Image5_ci4_ci4__png;
+gCreditScene8Image5Palette = event_blob_b_Scene8Image5Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene9Image0 = event_blob_b_Scene9Image0_ci4_ci4__png;
+gCreditScene9Image0Palette = event_blob_b_Scene9Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene9Image1 = event_blob_b_Scene9Image1_ci4_ci4__png;
+gCreditScene9Image1Palette = event_blob_b_Scene9Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene9Image2 = event_blob_b_Scene9Image2_ci4_ci4__png;
+gCreditScene9Image2Palette = event_blob_b_Scene9Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene9Image3 = event_blob_b_Scene9Image3_ci4_ci4__png;
+gCreditScene9Image3Palette = event_blob_b_Scene9Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene10Image0 = event_blob_b_Scene10Image0_ci4_ci4__png;
+gCreditScene10Image0Palette = event_blob_b_Scene10Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene10Image1 = event_blob_b_Scene10Image1_ci4_ci4__png;
+gCreditScene10Image1Palette = event_blob_b_Scene10Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene10Image2 = event_blob_b_Scene10Image2_ci4_ci4__png;
+gCreditScene10Image2Palette = event_blob_b_Scene10Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene10Image3 = event_blob_b_Scene10Image3_ci4_ci4__png;
+gCreditScene10Image3Palette = event_blob_b_Scene10Image3Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene11Image0 = event_blob_b_Scene11Image0_ci4_ci4__png;
+gCreditScene11Image0Palette = event_blob_b_Scene11Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene11Image1 = event_blob_b_Scene11Image1_ci4_ci4__png;
+gCreditScene11Image1Palette = event_blob_b_Scene11Image1Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene11Image2 = event_blob_b_Scene11Image2_ci4_ci4__png;
+gCreditScene11Image2Palette = event_blob_b_Scene11Image2Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene12Image0 = event_blob_b_Scene12Image0_ci4_ci4__png;
+gCreditScene12Image0Palette = event_blob_b_Scene12Image0Palette_tlut_rgba16_tlut__rgba16__png;
+gCreditScene12Image1 = event_blob_b_Scene12Image1_ci4_ci4__png;
+gCreditScene12Image1Palette = event_blob_b_Scene12Image1Palette_tlut_rgba16_tlut__rgba16__png;
+ASSERT(event_blob_b_VRAM == gEventBlob, "event_blob_b: the staff credits load their data to gEventBlob");
+ASSERT(event_blob_b_VRAM + (event_blob_b_ROM_END - event_blob_b_ROM_START) <= field_shared_VRAM,
+       "event_blob_b has outgrown its room: it would reach field_shared, which the credits' scenes on maps 3 and 12 load");
+ASSERT(instrument_ctl_ROM_START == event_blob_b_ROM_END,
+       "event_blob_b: StaffCreditsLoop copies from its start to instrument_ctl's, so nothing may lie between the two");
 /* brian_model: each texture's name at its image, linker symbols of the segment */
 gBrianModelTex_003B0 = brian_model_tex_003B0_rgba16_rgba16__png;
 gBrianModelTex_00430 = brian_model_tex_00430_i4_i4__png;
@@ -4037,3 +4160,159 @@ ASSERT(map_card_jp_6_VRAM % 16 == 0, "map_card_jp_6 is not linked on a 16-byte b
 ASSERT(map_card_jp_7_VRAM % 16 == 0, "map_card_jp_7 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 ASSERT(map_card_jp_8_VRAM % 16 == 0, "map_card_jp_8 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 ASSERT(map_card_jp_9_VRAM % 16 == 0, "map_card_jp_9 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
+/* credits_overlay (the epilogue overlay): its data from typed sources, each image's and palette's name at its
+   image, so every name follows a layout change; its code's unit (src/epilogue_overlay/epilogue.c) defines the
+   floating-point constants (.rodata) and the .bss, whose end lies below the depth buffer */
+gEpiloguePaintingPalette = epilogue_PaintingPalette_tlut_rgba16_tlut__rgba16__png;
+gEpiloguePainting = epilogue_Painting_ci8_ci8__png;
+gEpiloguePaintingSepiaPalette = epilogue_PaintingSepiaPalette_tlut_rgba16_tlut__rgba16__png;
+gEpilogueNarration = epilogue_Narration_ci4_ci4__png;
+gEpilogueNarrationPalette = epilogue_NarrationPalette_tlut_rgba16_tlut__rgba16__png;
+ASSERT(credits_overlay_BSS_END <= gDepthBuffer,
+       "credits_overlay has outgrown its room: its .bss would reach the depth buffer (gDepthBuffer)");
+/* the presentation's textures and palettes on 8-byte boundaries (the RDP loads them from 8-aligned
+   addresses): an edited image of another size must keep the pieces after it aligned */
+ASSERT(gTitlePromptIconsPalette % 8 == 0, "gTitlePromptIconsPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitlePromptIcons % 8 == 0, "gTitlePromptIcons (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitlePushStartPalette % 8 == 0, "gTitlePushStartPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitlePushStart % 8 == 0, "gTitlePushStart (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleCopyright % 8 == 0, "gTitleCopyright (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleCopyrightPalette % 8 == 0, "gTitleCopyrightPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleMenuWordsPalette % 8 == 0, "gTitleMenuWordsPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleMenuWords % 8 == 0, "gTitleMenuWords (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleCursor % 8 == 0, "gTitleCursor (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleCursorPalette % 8 == 0, "gTitleCursorPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleLogoPalette % 8 == 0, "gTitleLogoPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleLogo % 8 == 0, "gTitleLogo (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleBackgroundPalette % 8 == 0, "gTitleBackgroundPalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleBackground % 8 == 0, "gTitleBackground (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleWindowTilePalette % 8 == 0, "gTitleWindowTilePalette (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleWindowTile0 % 8 == 0, "gTitleWindowTile0 (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gTitleWindowTile1 % 8 == 0, "gTitleWindowTile1 (title_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene13Image0Palette % 8 == 0, "gCreditScene13Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene13Image0 % 8 == 0, "gCreditScene13Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image0 % 8 == 0, "gCreditScene0Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image0Palette % 8 == 0, "gCreditScene0Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image1 % 8 == 0, "gCreditScene0Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image1Palette % 8 == 0, "gCreditScene0Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image2 % 8 == 0, "gCreditScene0Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image2Palette % 8 == 0, "gCreditScene0Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image3 % 8 == 0, "gCreditScene0Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene0Image3Palette % 8 == 0, "gCreditScene0Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image0 % 8 == 0, "gCreditScene1Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image0Palette % 8 == 0, "gCreditScene1Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image1 % 8 == 0, "gCreditScene1Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image1Palette % 8 == 0, "gCreditScene1Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image2 % 8 == 0, "gCreditScene1Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image2Palette % 8 == 0, "gCreditScene1Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image3 % 8 == 0, "gCreditScene1Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image3Palette % 8 == 0, "gCreditScene1Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image4 % 8 == 0, "gCreditScene1Image4 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image4Palette % 8 == 0, "gCreditScene1Image4Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image5 % 8 == 0, "gCreditScene1Image5 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image5Palette % 8 == 0, "gCreditScene1Image5Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image6 % 8 == 0, "gCreditScene1Image6 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene1Image6Palette % 8 == 0, "gCreditScene1Image6Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image0 % 8 == 0, "gCreditScene2Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image0Palette % 8 == 0, "gCreditScene2Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image1 % 8 == 0, "gCreditScene2Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image1Palette % 8 == 0, "gCreditScene2Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image2 % 8 == 0, "gCreditScene2Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image2Palette % 8 == 0, "gCreditScene2Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image3 % 8 == 0, "gCreditScene2Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image3Palette % 8 == 0, "gCreditScene2Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image4 % 8 == 0, "gCreditScene2Image4 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image4Palette % 8 == 0, "gCreditScene2Image4Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image5 % 8 == 0, "gCreditScene2Image5 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image5Palette % 8 == 0, "gCreditScene2Image5Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image6 % 8 == 0, "gCreditScene2Image6 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image6Palette % 8 == 0, "gCreditScene2Image6Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image7 % 8 == 0, "gCreditScene2Image7 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene2Image7Palette % 8 == 0, "gCreditScene2Image7Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image0 % 8 == 0, "gCreditScene3Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image0Palette % 8 == 0, "gCreditScene3Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image1 % 8 == 0, "gCreditScene3Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image1Palette % 8 == 0, "gCreditScene3Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image2 % 8 == 0, "gCreditScene3Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image2Palette % 8 == 0, "gCreditScene3Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image3 % 8 == 0, "gCreditScene3Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene3Image3Palette % 8 == 0, "gCreditScene3Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image0 % 8 == 0, "gCreditScene4Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image0Palette % 8 == 0, "gCreditScene4Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image1 % 8 == 0, "gCreditScene4Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image1Palette % 8 == 0, "gCreditScene4Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image2 % 8 == 0, "gCreditScene4Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image2Palette % 8 == 0, "gCreditScene4Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image3 % 8 == 0, "gCreditScene4Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene4Image3Palette % 8 == 0, "gCreditScene4Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image0 % 8 == 0, "gCreditScene5Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image0Palette % 8 == 0, "gCreditScene5Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image1 % 8 == 0, "gCreditScene5Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image1Palette % 8 == 0, "gCreditScene5Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image2 % 8 == 0, "gCreditScene5Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image2Palette % 8 == 0, "gCreditScene5Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image3 % 8 == 0, "gCreditScene5Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image3Palette % 8 == 0, "gCreditScene5Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image4 % 8 == 0, "gCreditScene5Image4 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image4Palette % 8 == 0, "gCreditScene5Image4Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image5 % 8 == 0, "gCreditScene5Image5 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image5Palette % 8 == 0, "gCreditScene5Image5Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image6 % 8 == 0, "gCreditScene5Image6 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene5Image6Palette % 8 == 0, "gCreditScene5Image6Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene6Image0 % 8 == 0, "gCreditScene6Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene6Image0Palette % 8 == 0, "gCreditScene6Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene6Image1 % 8 == 0, "gCreditScene6Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene6Image1Palette % 8 == 0, "gCreditScene6Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image0 % 8 == 0, "gCreditScene7Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image0Palette % 8 == 0, "gCreditScene7Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image1 % 8 == 0, "gCreditScene7Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image1Palette % 8 == 0, "gCreditScene7Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image2 % 8 == 0, "gCreditScene7Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image2Palette % 8 == 0, "gCreditScene7Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image3 % 8 == 0, "gCreditScene7Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image3Palette % 8 == 0, "gCreditScene7Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image4 % 8 == 0, "gCreditScene7Image4 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene7Image4Palette % 8 == 0, "gCreditScene7Image4Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image0 % 8 == 0, "gCreditScene8Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image0Palette % 8 == 0, "gCreditScene8Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image1 % 8 == 0, "gCreditScene8Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image1Palette % 8 == 0, "gCreditScene8Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image2 % 8 == 0, "gCreditScene8Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image2Palette % 8 == 0, "gCreditScene8Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image3 % 8 == 0, "gCreditScene8Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image3Palette % 8 == 0, "gCreditScene8Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image4 % 8 == 0, "gCreditScene8Image4 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image4Palette % 8 == 0, "gCreditScene8Image4Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image5 % 8 == 0, "gCreditScene8Image5 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene8Image5Palette % 8 == 0, "gCreditScene8Image5Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image0 % 8 == 0, "gCreditScene9Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image0Palette % 8 == 0, "gCreditScene9Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image1 % 8 == 0, "gCreditScene9Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image1Palette % 8 == 0, "gCreditScene9Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image2 % 8 == 0, "gCreditScene9Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image2Palette % 8 == 0, "gCreditScene9Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image3 % 8 == 0, "gCreditScene9Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene9Image3Palette % 8 == 0, "gCreditScene9Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image0 % 8 == 0, "gCreditScene10Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image0Palette % 8 == 0, "gCreditScene10Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image1 % 8 == 0, "gCreditScene10Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image1Palette % 8 == 0, "gCreditScene10Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image2 % 8 == 0, "gCreditScene10Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image2Palette % 8 == 0, "gCreditScene10Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image3 % 8 == 0, "gCreditScene10Image3 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene10Image3Palette % 8 == 0, "gCreditScene10Image3Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene11Image0 % 8 == 0, "gCreditScene11Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene11Image0Palette % 8 == 0, "gCreditScene11Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene11Image1 % 8 == 0, "gCreditScene11Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene11Image1Palette % 8 == 0, "gCreditScene11Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene11Image2 % 8 == 0, "gCreditScene11Image2 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene11Image2Palette % 8 == 0, "gCreditScene11Image2Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene12Image0 % 8 == 0, "gCreditScene12Image0 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene12Image0Palette % 8 == 0, "gCreditScene12Image0Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene12Image1 % 8 == 0, "gCreditScene12Image1 (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gCreditScene12Image1Palette % 8 == 0, "gCreditScene12Image1Palette (event_blob_b) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gEpiloguePaintingPalette % 8 == 0, "gEpiloguePaintingPalette (credits_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gEpiloguePainting % 8 == 0, "gEpiloguePainting (credits_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gEpiloguePaintingSepiaPalette % 8 == 0, "gEpiloguePaintingSepiaPalette (credits_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gEpilogueNarration % 8 == 0, "gEpilogueNarration (credits_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");
+ASSERT(gEpilogueNarrationPalette % 8 == 0, "gEpilogueNarrationPalette (credits_overlay) is not on an 8-byte boundary: an image or palette before it changed size by a number of bytes that is not a multiple of 8");

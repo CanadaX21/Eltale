@@ -86,7 +86,7 @@ s32 AnySpellActive(void);
 void SpellMovement0(SpellSlot* spell);
 void SpellMovement1(SpellSlot* spell);
 MonsterBattleData* SpellCollision1(SpellSlot* spell, s32 slot);
-s32 SpellCollision2(SpellSlot* spell);
+MonsterBattleData* SpellCollision2(SpellSlot* spell);
 void SpellEffect_Damage(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_Heal(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_DrainMP(SpellSlot* spell, MonsterBattleData* hit);

@@ -1218,7 +1218,7 @@ typedef struct map_data_s{
     void* cameras;            /* the submaps' camera tables (camera.c's MapCameras[], InitRoomCamera); NULL = none */
     NavMeshData* cameraNavmesh;              /* wall navmesh, camera (gWallNavmeshCamera) */
     NavMeshData* actorNavmesh;              /* wall navmesh, actors (gWallNavmeshActors) */
-    s32 encounters;              /* encounter tables, 8 bytes per submap */
+    EncounterZoneList* encounters; /* the submaps' encounter zones, one EncounterZoneList (8 bytes) each */
     struct EncounterSet* encounterSets; /* the submaps' encounter sets, one EncounterSet each (include/map_format.h) */
     sMapList* npcList;      /* the NPC records and their count (SetupNPCs) */
     s32 regionBlock;        /* the region block loaded with the map (gRegionBlocks[]) */

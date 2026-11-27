@@ -26,4 +26,15 @@ class N64SegRecords(anim.N64SegAnim):
     SUFFIX = "records"
     WHAT = "data records"
     WRITER = "tools/splat_ext/records.py (the anim type's writer)"
-    TYPES = "MonsterBaseData, EnemyAIOption"
+    TYPES_HEADER = "the project's headers"
+
+    @property
+    def TYPES(self):
+        """the types the unit's records are written as (the file's comment names them; as textrecords)"""
+        return ", ".join(getattr(self, "types_seen", [])) or "none"
+
+    @property
+    def EXTRA_INCLUDES(self):
+        """the headers a records unit names after its name in the yaml (as textrecords): its records' declarations"""
+        heads = [a for a in (self.args or []) if isinstance(a, str)]
+        return "\n".join(f'#include "{h}"' for h in heads)

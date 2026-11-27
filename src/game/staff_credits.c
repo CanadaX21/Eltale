@@ -37,7 +37,7 @@ Gfx gCreditImageGfx[] = {           /* the render state for the credit images (D
 s32 gNextScene;                          /* the next scene */
 s32 gCameraPathFrame;                    /* the path frame */
 s32 gCameraPathFrames;
-ModelPart* gCameraPath;                  /* the camera path being played */
+CameraPath* gCameraPath;                 /* the camera path being played */
 s32 gCreditFrame;
 CreditImage* gNextCreditImage;           /* the next image to show */
 CreditImageSlots gCreditImageSlots[32];
@@ -88,7 +88,7 @@ void StepSequenceScene(void) {
     if (gCameraPathFrames - gCameraPathFrame == 0x31 && !(gGameState & GAME_STATE_MAP_CHANGE)) {
         gGameState |= GAME_STATE_MAP_CHANGE;
         gTransitionStyle = TRANSITION_BLACK_SLOW;
-        if (gNextScene >= 0xE) {
+        if (gNextScene >= CREDIT_SCENE_COUNT) {
             gModeCountdown = 0x14E;
             gFadeOutAt = 0x14C;
             StartMusicFadeOut(0x12C);
@@ -99,14 +99,14 @@ void StepSequenceScene(void) {
     }
 }
 void EndSequenceScene(void) {
-    if (gNextScene < 0xE) {
+    if (gNextScene < CREDIT_SCENE_COUNT) {
         gGameState |= GAME_STATE_FADE_IN | GAME_STATE_LOAD_NEXT;
         return;
     }
     gGameMode = MODE_NONE;
     gGameState |= GAME_STATE_LOAD_NEXT | GAME_STATE_STOP_MUSIC | GAME_STATE_RESTART;
 }
-void StepCameraPath(ModelPart* path, s32 frame) {
+void StepCameraPath(CameraPath* path, s32 frame) {
     ModelKey key;
     MtxF mtx;
     s32 last;
@@ -115,7 +115,8 @@ void StepCameraPath(ModelPart* path, s32 frame) {
     if (last < frame) {
         frame = last;
     }
-    SampleSpline(path, &key, frame);
+    SampleSpline((ModelPart*)path, &key, frame);   /* sampled as a part: SampleSpline reads only the head the two
+                                                     share (keys, keyCount, frames) */
     gCamera.cam_x = key.x;
     gCamera.cam_y = key.y;
     gCamera.cam_z = key.z;

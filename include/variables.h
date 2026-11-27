@@ -154,7 +154,7 @@ extern u64 gspF3DEXDataStart[];   /* link name: main_VRAM + (main_tail_ROM_START
 /* Storage defined by assembly. */
 extern void (*gEnemyActionHandlers[])(MonsterBattleData*, EnemyAction*, AnimEntry*);   // enemy action handlers (Quest D_8004C290)
 extern s32 gElementMasks[];   /* element bits per element */
-extern void (*gApplyStatusHandlers[])(u8, MonsterBattleData*);   /* assembly: asm/data/4F890.data.s */
+extern void (*gApplyStatusHandlers[])(s32, MonsterBattleData*);   /* assembly: asm/data/4F890.data.s; each entry takes the status level (ApplyStatusSlot0 ...) */
 extern u16 gHitMaskBits[];   /* assembly: asm/data/4F890.data.s */
 extern f64 D_8006F570;   /* assembly: asm/data/70170.rodata.s */
 extern f64 D_8006F578;   /* assembly: asm/data/70170.rodata.s */

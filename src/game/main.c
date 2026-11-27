@@ -15,6 +15,7 @@ BSS_ORDER_PAD(0)
 #include "game/enemy.h"
 #include "game/hud.h"
 #include "game/intro.h"
+#include "game/epilogue.h"
 #include "game/lighting.h"
 #include "game/map.h"
 #include "game/map_objects.h"
@@ -224,7 +225,6 @@ void InitFrameTask(GfxFrame* frame) {
     frame->task.framebuffer = frame->framebuffer;
 }
 /* building a frame's display list (BuildFrame; Quest func_800011DC) */
-s32 func_8020C15C(void);                           /* the epilogue overlay's frame: 0 once it has ended */
 void BuildFrame(GfxFrame* frame) {
     s32 len;                         /* also the epilogue overlay's result */
     FrameDynamic* dyn = &frame->dyn;
@@ -330,7 +330,7 @@ void BuildFrame(GfxFrame* frame) {
                 D_8006CC80 = 0;
         }
     } else if (gGameMode == MODE_EPILOGUE) {
-        len = func_8020C15C();
+        len = Epilogue_Update();
         DrawScreenFade(&dyn->mtx);
         if (len == 0) {
             gGameMode = MODE_STAFF_CREDITS;
@@ -550,7 +550,7 @@ void EndingLoop(void) {
         if (gGameState & GAME_STATE_MAP_CHANGE) {
             if (--gModeCountdown == 0) {
                 StopLoopingSounds();
-                if (scene >= 7) {
+                if (scene >= ENDING_SCENE_COUNT) {
                     gGameMode = MODE_EPILOGUE;
                     gGameState |= GAME_STATE_FADE_IN | GAME_STATE_LOAD_NEXT | GAME_STATE_MAP_MUSIC;
                 } else {

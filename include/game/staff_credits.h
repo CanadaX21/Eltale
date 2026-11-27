@@ -5,11 +5,18 @@
 
 #include "common.h"
 
+typedef struct {
+    ModelKeyFrame* keys;            /* the path's keys (SampleSpline) */
+    u16 keyCount;                   /* keys' length */
+    u16 frames;                     /* its frames: StepCameraPath samples it to there and holds the last */
+} CameraPath;                      /* 0x8: a scene's camera path (SceneEntry.path): the head of a ModelPart, all
+                                       SampleSpline and StepCameraPath read; the data holds no more */
+
 void ResetSceneSequence(void);   /* the staff credits' scene player (staff_credits.c) */
 void StartSequenceScene(void);
 void StepSequenceScene(void);
 void EndSequenceScene(void);
-void StepCameraPath(ModelPart* path, s32 frame);
+void StepCameraPath(CameraPath* path, s32 frame);
 void DrawCreditImages(void);
 
 typedef struct {
@@ -33,7 +40,7 @@ typedef struct {
 extern s32 gNextScene;   /* the next scene */
 extern s32 gCameraPathFrame;   /* the path frame */
 extern s32 gCameraPathFrames;
-extern ModelPart* gCameraPath;   /* the camera path being played */
+extern CameraPath* gCameraPath;   /* the camera path being played */
 extern s32 gCreditFrame;
 extern CreditImage* gNextCreditImage;   /* the next image to show */
 extern CreditImageSlots gCreditImageSlots[32];
@@ -45,14 +52,17 @@ typedef struct {
     f32 brianX;
     f32 brianZ;
     f32 brianYaw;
-    ModelPart* path;             /* 0x18: the camera path */
+    CameraPath* path;            /* 0x18: the camera path */
     CreditImage* images;           /* 0x1C: its credits images */
 } SceneEntry;                     /* 0x20: one scene of the sequence */
 
 /* The data src/game/staff_credits.c defines (.data). */
 extern Gfx gCreditImageGfx[];   /* the render state for the credit images */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern SceneEntry gSceneSequence[];   /* the staff credits' fourteen scenes (event_blob_b) */
+/* The staff credits' scenes: StepSequenceScene and EndSequenceScene step through CREDIT_SCENE_COUNT of them. The
+ * table is in their data (event_blob_b, typed: assets/event_blob_b/lists.records.inc.c; its other records are
+ * declared in staff_credits_data.h), which checks its rows against the count when it builds. */
+#define CREDIT_SCENE_COUNT 14
+extern SceneEntry gSceneSequence[];
 
 #endif

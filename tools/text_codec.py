@@ -26,10 +26,15 @@ The bytes (DrawString and the message window's code, which every string goes thr
 The encoder states only what the sheet has: a glyph or a row select past its 30 rows of 30 cells stops it (a byte the
 rules cannot state is still possible as {bytes ...} or {code XX}).
 
-The row-select rule (the original's, which rebuilds every original string byte for byte): a glyph is preceded by a
-row select when no glyph came directly before it in the string, or when the glyph before it is in another row. So
-every run of glyphs opens with a select, and inside a run a select appears only where the row changes. A select the
-rule would not write is kept in the source as {row N}.
+The row-select rule (the original's: it rebuilds every original string byte for byte but four of the title's
+prompts, which state a row): a glyph is preceded by a row select when no glyph came directly before it in the
+string, or when the glyph before it is in another row. So every run of glyphs opens with a select, and inside a run
+a select appears only where the row changes. A select the rule would not write is kept in the source as {row N},
+and a row so stated carries over codes to the next glyph in it, which follows without another select (a row select
+is DrawString's load of that strip of the sheet into the RDP's texture memory, and the glyphs are drawn from what is
+loaded, across codes and new lines): the title's Controller Pak prompts select the row before a new line and draw
+the next line's first glyph so. {row N}, codes and a glyph of row N encode with one select (the encoder's earlier versions wrote two;
+the two draw the same where nothing loads another texture in between).
 
 The source text (one string's body; newlines in the file are only layout):
   - a character of the glyph table (text/encoding.json, "char") is that glyph; ASCII stands for the fullwidth form too;
@@ -90,7 +95,11 @@ class Encoding(object):
         end = data.index(END, start) + 1
         raw = bytes(data[start:end])
         text = self._decode(raw)
-        if self.encode(text) != raw:
+        try:
+            same = self.encode(text) == raw
+        except TextError:               # a cell or a select past the sheet: the source text cannot state it
+            same = False
+        if not same:
             text = '{bytes ' + ' '.join('%02X' % b for b in raw[:-1]) + '}'
         return text, end
 
@@ -98,6 +107,7 @@ class Encoding(object):
         out = []
         row = None                      # the current row
         prev_glyph = False              # was the byte before a glyph? (as the encoder keeps it)
+        stated = None                   # a row stated as {row N}, no glyph since (as the encoder keeps it)
         i, n = 0, len(raw) - 1          # the 0xFF is implicit
         while i < n:
             b = raw[i]
@@ -106,9 +116,10 @@ class Encoding(object):
                 nxt = raw[i + 1] if i + 1 < n else None
                 # the encoder writes this select itself before the glyph that follows (the rule); otherwise it is
                 # stated, and the encoder then counts it as opening a run in that row
-                if not (nxt is not None and nxt < SPACE and (not prev_glyph or row != r)):
+                if not (nxt is not None and nxt < SPACE and ((not prev_glyph and stated != r) or row != r)):
                     out.append('{row %d}' % r)
                     prev_glyph = True
+                    stated = r
                 row = r
                 i += 1
                 continue
@@ -116,6 +127,7 @@ class Encoding(object):
                 ch = self.char_of.get((row, b)) if row is not None and b < self.cells else None
                 out.append(ch if ch else '{%s,%d}' % ('?' if row is None else row, b))
                 prev_glyph = True
+                stated = None
             elif b == SPACE:
                 out.append('　')
                 prev_glyph = False
@@ -146,18 +158,21 @@ class Encoding(object):
         out = bytearray()
         row = None
         prev_glyph = False
+        stated = None                   # the row a {row N} selected with no glyph drawn since: the next glyph in it
+                                        # needs no select, even after codes (a select before a new line)
         i, n = 0, len(text)
 
         def glyph(r, c):
-            nonlocal row, prev_glyph
+            nonlocal row, prev_glyph, stated
             if not (0 <= r < self.rows and 0 <= c < self.cells):
                 raise TextError('glyph {%d,%d} out of range: the sheet has %d rows of %d cells'
                                 % (r, c, self.rows, self.cells))
-            if not prev_glyph or row != r:
+            if (not prev_glyph and stated != r) or row != r:
                 out.append(0x80 | r)
                 row = r
             out.append(c)
             prev_glyph = True
+            stated = None
 
         def code(b):
             nonlocal prev_glyph
@@ -200,7 +215,7 @@ class Encoding(object):
                         code(0xE0 + num)                # 0xE1-0xE8 (0xE0 is a new line)
                     elif k == 'row' and num < self.rows:
                         out.append(0x80 | num)
-                        row = num
+                        row = stated = num
                         prev_glyph = True       # the next glyph in this row follows without another select
                     elif k == 'code' and 0x80 <= num <= 0xFE:
                         code(num)
@@ -217,7 +232,7 @@ class Encoding(object):
                 if m:
                     out.extend(int(x, 16) for x in m.group(1).split())
                     prev_glyph = False
-                    row = None
+                    row = stated = None
                     continue
                 raise TextError('unknown token {%s}' % tok)
             if ch in ' 　':
@@ -309,7 +324,11 @@ class HudEncoding(object):
         end = data.index(END, start) + 1
         raw = bytes(data[start:end])
         text = self._decode(raw)
-        if self.encode(text) != raw:
+        try:
+            same = self.encode(text) == raw
+        except TextError:               # a cell or a select past the sheet: the source text cannot state it
+            same = False
+        if not same:
             text = '{bytes ' + ' '.join('%02X' % b for b in raw[:-1]) + '}'
         return text, end
 

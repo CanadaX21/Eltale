@@ -66,9 +66,12 @@ asset_patches = _load("asset_patches")
 
 # the headers whose typedefs give the records' layouts, and the headers that declare each record with its type
 TYPE_HEADERS = ('include/structs.h', 'include/quest_types.h', 'include/map_format.h', 'include/spell_burst.h',
-                'include/proj_material.h', 'include/game/save_menu.h')
+                'include/proj_material.h', 'include/game/save_menu.h', 'include/game/ending_text.h',
+                'include/game/staff_credits.h', 'include/scene2d.h')
 DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
-                'include/npcs.h', 'include/brian.h', 'include/interface_data.h',
+                'include/npcs.h', 'include/brian.h', 'include/interface_data.h', 'include/ending_data.h',
+                'include/game/ending_text.h', 'include/staff_credits_data.h', 'include/game/staff_credits.h',
+                'include/title_data.h', 'include/epilogue_data.h',
                 'include/variables.h')   # main's names for segment 1's lists (records of its first units)
 # count fields the game's code reads as the length of a sibling pointer's array: DrawModel loops over anim->count
 # parts; SampleSpline reads keyCount keys (1: a still pose); DrawModelPart indexes dlistFrames by frame;
@@ -83,7 +86,20 @@ COUNTS = {('AnimEntry', 'count'): 'parts', ('ModelPart', 'keyCount'): 'keys',
           ('sMapList', 'count'): 'list', ('MapObjList', 'count'): 'recs',
           # the encounter records (InitEncounters, IsInEncounterCircle, CreateEncounter)
           ('EncounterZoneList', 'count'): 'zones', ('EncounterSet', 'circle_count'): 'circles',
-          ('EncounterPack', 'num_enemy_types'): 'spawn_data'}
+          ('EncounterPack', 'num_enemy_types'): 'spawn_data',
+          # the ending's scenes (LoadEndingScene: SpawnNPCs reads npcCount records, StepEndingText textPageCount pages)
+          ('EndingScene', 'npcCount'): 'npcs', ('EndingScene', 'textPageCount'): 'textPages',
+          # a camera path (StepCameraPath, SampleSpline: keyCount keys)
+          ('CameraPath', 'keyCount'): 'keys',
+          # the 2D scene (the epilogue's tables): a cue list's count, the header's sprite count
+          ('Scene2DCueList', 'count'): 'cues', ('Scene2DSpriteList', 'count'): 'sprites'}
+# arrays whose length the game's code takes from a named count, not from the array: EndingLoop and
+# FadeSceneMusic step through ENDING_SCENE_COUNT ending scenes, StepSequenceScene and EndSequenceScene through
+# CREDIT_SCENE_COUNT staff-credit scenes. The written file checks the array's rows against the count when it builds:
+# two extern declarations of one name, the second sized 1 when they agree and 2 when not, which IDO stops on as a
+# redeclaration (a negative array size is only its warning 654). No symbol, no data. A row added or removed
+# without the count, or the count changed without the rows, stops the build.
+COUNT_CHECKS = {'gEndingScenes': 'ENDING_SCENE_COUNT', 'gSceneSequence': 'CREDIT_SCENE_COUNT'}
 # fields the game's code reads as bit masks or as packed values, written in hex: an AI option's action_tag (bit 15
 # AI_ACTION_SPELL, below it the spell's element and index) and its move_flags
 HEX = {('EnemyAIOption', 'action_tag'), ('EnemyAIOption', 'move_flags'),
@@ -92,7 +108,11 @@ HEX = {('EnemyAIOption', 'action_tag'), ('EnemyAIOption', 'move_flags'),
        ('MapLight', 'flags'), ('NpcRecord', 'flags'), ('MapObjRec', 'flags'),
        # the spell bank's bit fields: a spell's hit and gravity bits, a stage's trail and hit flags, a material's
        ('SpellDef', 'on_hit'), ('SpellDef', 'gravity'), ('SpellAnimDef', 'trail_flags'), ('SpellAnimDef', 'hit_flags'),
-       ('ProjModelDef', 'flags')}
+       ('ProjModelDef', 'flags'),
+       # an ending scene's flags (bit 0: Brian appears)
+       ('EndingScene', 'flags'),
+       # a 2D scene sprite's flags (its image's format)
+       ('Scene2DSprite', 'flags'), ('Scene2DCue', 'flags')}
 # fields that hold a string's offset in the dialogue bank's NPC part, written as the string's name
 # (include/dialogue.h, DLG_NPC_<offset>: the build's offset, so the field follows a string that moves): an NPC
 # record's message, which StartNPCTalk reads for every talk type, and its altMessage where StartNPCTalk reads it
@@ -627,6 +647,13 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 for k in range(n):
                     lines.append(f"    {value_text(et, base + k * et.size, f'{s.name}[{k}]')},")
             lines.append("};")
+            if s.name in COUNT_CHECKS:
+                k = COUNT_CHECKS[s.name]
+                chk = f"{s.name}_rows_must_equal_{k}"
+                lines.append(f"/* the code steps through {k} of them: change the two together (the second "
+                             f"declaration below\n   differs from the first when they differ, and IDO stops on it) */")
+                lines.append(f"extern char {chk}[1];")
+                lines.append(f"extern char {chk}[(ARRAY_COUNT({s.name}) == {k}) ? 1 : 2];")
             counts[s.name] = n
             s.defined = True
         lines.append("")
@@ -643,6 +670,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
                  "# Each text: @NAME, then the text; a '#' line above it says what it is. NAME is the array's C symbol.",
                  "# The text (text/encoding.json, tools/text_codec.py): the glyph table's characters; {pal N} {font N} the",
                  "# codes a text starts with; {R,C} the cell in row R; \\n a new line; a line break in this file is only layout.",
+                 "# {row N}: a row select the rule would not write; the next glyph of row N follows it, after codes,",
+                 "# without another (tools/text_codec.py).",
                  "# A text may change length: the arrays after it move, and every pointer to one follows. To keep a change:",
                  "# python3 tools/asset_patches.py save <this file> (./configure rewrites the file from the ROM)."]
         for name, text, note in texts:

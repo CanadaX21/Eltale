@@ -59,6 +59,9 @@ extern s32 D_8007ABAC;   /* unreferenced */
 extern ActorTransform* gNpcsDrawnList[16];   /* their transforms */
 extern Npc gNpcs[16];   /* the submap's NPCs, 0x84 each */
 extern u8 gTextBuffer[MESSAGE_TEXT_SIZE];   /* one message's text: enemy.c, ending_text.c and boss.c fill it */
+/* gSpeakerName's size: CopyEndingSpeakerName copies this many bytes into it (the bound below stays a number, as
+ * its definition's: the declaration check compares the two as written) */
+#define SPEAKER_NAME_SIZE 0x20
 extern u8 gSpeakerName[0x20];   /* a 0x20-byte buffer */
 extern s32 gEnemyCount;   /* enemies in battle */
 extern EnemyAction gEnemies[6];   /* the enemies in battle, 0x130 each (Quest D_8007C998) */

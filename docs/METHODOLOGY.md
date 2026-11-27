@@ -87,13 +87,13 @@ units' data and read-only sections, compiler constants included, without the spa
 
 Code elsewhere in the ROM is outside these figures. The RSP microcode that follows the CPU code (from `0x4C580`) is
 copied from your ROM as binary data. Of the blocks the game loads at run time:
-- the title screen overlay, the splash and intro overlay and the Controller Pak manager are C units
-  (`src/title_overlay/`, `src/intro_overlay/`, `src/pak_menu_module/`);
-- their functions not yet in C (one of the title's 8, all 32 of the intro's, two of the Controller Pak manager's 16)
-  are disassembled from your ROM during the build;
-- `tools/verify.py` counts them apart;
-- the epilogue overlay (its segment keeps the historical name `credits_overlay`) is disassembled from your ROM during
-  the build, with every reference by name, and not decompiled.
+- the title screen overlay, the splash and intro overlay, the epilogue overlay (its segment keeps the historical name
+  `credits_overlay`) and the Controller Pak manager are C units (`src/title_overlay/`, `src/intro_overlay/`,
+  `src/epilogue_overlay/`, `src/pak_menu_module/`); the intro and the epilogue share the 2D scene engine's source
+  (`src/scene2d/`);
+- their functions not yet in C (one of the title's 8, 15 of the intro's 32, 9 of the epilogue's 23, two of the
+  Controller Pak manager's 16) are disassembled from your ROM during the build;
+- `tools/verify.py` counts them apart.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not in C.
 
@@ -112,8 +112,8 @@ bends a rule.
 ## Known limits
 
 - **What is still assembly.** The SDK library code (27.1% of the CPU code above) is assembly, regenerated from your
-  ROM, and the boot entry is assembly kept by hand; neither is decompiled. Of the code loaded at run time, the epilogue
-  overlay and the overlays' and the Controller Pak manager's functions not yet in C are assembly disassembled from your
+  ROM, and the boot entry is assembly kept by hand; neither is decompiled. Of the code loaded at run time, the
+  overlays' and the Controller Pak manager's functions not yet in C are assembly disassembled from your
   ROM. The RSP microcode is binary.
 - **The toolchain.** The build needs x86-64 Linux (or WSL 2) and the exact toolchain pinned by `tools/setup.sh` and
   `requirements.txt`. Other compiler builds, header versions or splat versions may not reproduce the ROM.

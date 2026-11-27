@@ -2,7 +2,7 @@
 
 A record-only window: the file stays a binary piece but for its NPC records (SetupNPCs reads a map's through the
 map's NPC list, LoadEndingScene the ending's through its scene table, both binary with the rest; now
-every map is typed whole, and the ending's data, event_blob_a, is the one window). The records are typed C so that each names its strings in the dialogue bank
+every map is typed whole, and the ending's data too: no file uses this type now). The records are typed C so that each names its strings in the dialogue bank
 (DLG_NPC_<offset>, include/dialogue.h): a string that changes length moves the strings after it, and the record
 follows, and so does a record's model and name in an NPC file. The window runs from the records to the next
 16-byte boundary (a C unit's .data is a multiple of 16; the

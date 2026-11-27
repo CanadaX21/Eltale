@@ -151,13 +151,12 @@ message state holds until every window has closed, and no one can be talked to m
 2. When the countdown ends, `FieldLoop` sets `MODE_ENDING`.
 3. `EndingLoop` loads the ending's data (`event_blob_a`, at `gEventBlob`) and plays its seven scenes (`gEndingScenes`,
    `LoadEndingScene`). Each scene gives a map and submap, the camera's place and angles, Brian's place, the NPCs, the
-   text pages and the music. Brian is hidden unless the scene's flag bit 0 says he appears. A scene's NPC
+   text records (`TimedTextPage`: on screen each one message window) and the music. Brian is hidden unless the
+   scene's flag bit 0 says he appears. A scene's NPC
    records must name the scene's submap (`SpawnNPCs` keeps only those), and their models must be in that submap's NPC
-   area file (`LoadNPCArea(gSubmapHeader->area)`). The scene table and the records sit in `event_blob_a`, whose size the
-   link locks: a scene can change its map, its places and its NPCs' places, but not gain NPCs. The scene table
-   itself is a binary piece (`gEventBlobARaw_013E8`): `tools/asset_patches.py` keeps changes to the generated records,
-   display lists, vertex runs and images, not to a binary piece, so a changed table needs a way of its own to survive
-   `./configure`.
+   area file (`LoadNPCArea(gSubmapHeader->area)`). The scenes, their text pages and texts and the NPC records are typed
+   in `event_blob_a` ([PRESENTATION.md](PRESENTATION.md)): a scene can change its map, its places, its NPCs and its
+   text records, and the file may grow up to `field_shared`'s link address.
 4. `MODE_EPILOGUE` follows, the epilogue: `EpilogueLoop` loads the overlay (`LoadOvl_Epilogue`; its segment keeps
    the historical name `credits_overlay`, though it shows no credits), queues the credits' song (20) and runs the
    overlay's 2D scene: a painting of the castle in the clouds, with a narration scrolling over it that closes the

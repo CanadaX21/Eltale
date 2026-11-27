@@ -1,12 +1,35 @@
 #ifndef GAME_INTRO_H
 #define GAME_INTRO_H
 
-/* The functions of the splash and intro overlay (src/intro_overlay/: intro.c, intro_screens.c), still assembly, declared once for every file that calls them. */
+/* The functions of the splash and intro overlay (src/intro_overlay/: intro.c, intro_screens.c) declared once for every file
+ * that calls them: those in C (the 2D scene engine's, src/scene2d/scene2d.inc.c, this overlay's copy as Intro_<name>)
+ * and those still assembly that C calls. */
 
 #include "common.h"
 #include "scene2d.h"
 
+void Intro_Init(void);
 s32 Intro_Update(void);   /* still assembly */
+s32 Intro_FindSprite(s32 slot, u32* list);
+void Intro_SpawnSlot(s16 slot, u32 flags, s16 x, s16 y, s16 s, s16 t, s16 w, s16 h, s16 imageWidth, s16 imageHeight,
+                     u8* image, u16* palette, s32 cueFrames, s32 spawnNumber);
+void Intro_ResetSlots(void);
+void Intro_ClearSlot(s32 slot);
+s32 Intro_CountFreeSlots(void);
+s32 Intro_CountUsedSlots(void);
+s16 Intro_FindFreeSlot(void);
+void Intro_SetSlotEdges(s32 slot);
+s32 Intro_StepFadeAlpha(s32 slot, s32 out);
+s32 Intro_StepFadeLight(s32 slot, s32 out);
+void Intro_SetSlotMove(s32 slot, s32 toX, s32 toY);
+s32 Intro_StepHold(s32 slot);
+void Intro_ClearHold(s32 slot);
+void Intro_PlayLicenseSplash(void);
+void Intro_PlayImagineerSplash(void);
+void Intro_PlayInteractiveSplash(void);
+void Intro_DrawLicenseText(void);   /* still assembly: "Licensed by NINTENDO" (CI4, 208 x 18) */
+void Intro_DrawImagineerLogo(void);   /* still assembly: the Imagineer logo (CI4, 176 x 92) */
+void Intro_DrawInteractiveLogo(void);   /* still assembly: "imagineer INTERACTIVE" (CI4, 176 x 40) */
 
 /* The state src/intro_overlay/intro.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
@@ -22,46 +45,46 @@ extern s32 D_802684D0_E226B0;
 extern s32 D_802684D4_E226B4;
 extern s32 D_802684D8_E226B8;
 extern s32 D_802684DC_E226BC;
-extern Scene2DSlot D_802684E0_E226C0[150];   /* the shared code indexes it by 0x50; 150 to the next object (inferred from the gap) */
-extern u8 D_8026B3C0_E255A0[0xBB80];   /* Intro_Update takes its address with the Controller Pak scan; its size is the gap (inferred) */
-extern s32 D_80276F40_E31120;
+extern Scene2DSlot gIntroSlots[150];   /* the shared code indexes it by 0x50; 150 to the next object (inferred from the gap) */
+extern Gfx gIntroDisplayLists[2][3000];   /* the scene's frames' two display lists, used in turn (Intro_Update) */
+extern Gfx* gIntroSavedListHead;   /* main's display-list head while the scene's frame builds its own */
 extern s32 D_80276F44_E31124;
 extern u8 D_80276F48_E31128[0x12C];   /* never addressed by the code; its size is the gap (inferred) */
 extern s32 D_80277074_E31254;
 extern u8 D_80277078_E31258;
 
 /* The data src/intro_overlay/intro.c defines. */
-extern s32 D_80212230_DCC410;   /* its address is passed (Intro_Init, Intro_Update, intro_screens.c) */
-extern s32 D_80212234_DCC414;
-extern u8 D_80212238_DCC418;
-extern u8 D_8021223C_DCC41C;
-extern s32 D_80212240_DCC420;
+extern s32 gIntroTimer;   /* the frames an intro step waits (the splash screens count it down, Intro_Update sets it) */
+extern s32 gIntroListIndex;   /* which of the two display lists the scene's frame builds (Intro_Update) */
+extern u8 gIntroPakCheck;   /* the Controller Pak check (0 the scan; then 1 no room, 2 no pak, 3 another accessory) */
+extern u8 gIntroSplashSkipped;   /* set when START ends a splash screen (Intro_Update then returns 1) */
+extern s32 gIntroStep;   /* the intro's step (0 to 2 the splash screens, 3 a pause, 4 the scene), 1 at the load */
 extern s32 D_80212244_DCC424[3];   /* never read or written by the code */
-extern s32 D_80212250_DCC430;   /* its address is passed */
-extern s32 D_80212254_DCC434;   /* its address is passed */
-extern u8 D_80212258_DCC438;   /* this and the next two: intro_screens.c's func_80210140 */
+extern s32 gIntroFadeAlpha;   /* a splash screen's alpha, 0 to 255 */
+extern s32 gIntroFadePhase;   /* a splash screen's fade (0 in, 1 held, 2 out) */
+extern u8 D_80212258_DCC438;   /* this and the next two: intro_screens.c's Intro_AskNoPak */
 extern s8 D_8021225C_DCC43C;
 extern s8 D_80212260_DCC440;
-extern u8 D_80212264_DCC444;   /* this and the next two: intro_screens.c's func_80211634 */
+extern u8 D_80212264_DCC444;   /* this and the next two: intro_screens.c's Intro_AskOtherPak */
 extern s8 D_80212268_DCC448;
 extern s8 D_8021226C_DCC44C;
-extern Gfx D_80212270_DCC450[];
+extern Gfx gIntroSetupDL[];   /* the set-up list every screen and the scene's frame call first */
 extern Gfx D_802122C8_DCC4A8[];
 extern Gfx D_802122E0_DCC4C0[];
 extern s32 D_802122F8_DCC4D8[2];
 extern Scene2DCue D_80212300_DCC4E0[108];
 extern Scene2DCueList D_80212810_DCC9F0[36];
 extern Scene2DSprite D_80212930_DCCB10[459];
-extern Scene2DHeader D_802170E8_DD12C8;
+extern Scene2DHeader gIntroScene;
 extern s32 D_802170F8_DD12D8[2];
 extern const char D_80268480_E22660[];
 
 /* The state src/intro_overlay/intro_screens.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
-extern s8 D_80277080_E31260;   /* this and the next two: func_80210140 */
+extern s8 D_80277080_E31260;   /* this and the next two: Intro_AskNoPak */
 extern s8 D_80277081_E31261;
 extern s8 D_80277082_E31262;
-extern s8 D_80277083_E31263;   /* this and the next two: func_80211634 */
+extern s8 D_80277083_E31263;   /* this and the next two: Intro_AskOtherPak */
 extern s8 D_80277084_E31264;
 extern s8 D_80277085_E31265;
 

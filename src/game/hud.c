@@ -95,7 +95,7 @@ u8 gSpellLabelColours[] = { 0, 1, 2, 2, 2, 2, 2, 2 };
 /* by ItemData.type: whether an item can be used now (CheckIfItemUsable), and its use (UseItem). UseItem calls a use
    handler with four arguments; each reads the ones its own prototype names. */
 ItemCheckHandler gItemCheckHandlers[] = {
-    NoEffectItem, CheckIfHealingNeeded, CheckIfTeleportPossible, (ItemCheckHandler) CheckIfSpellItemUsable,
+    NoEffectItem, CheckIfHealingNeeded, CheckIfTeleportPossible, CheckIfSpellItemUsable,
 };
 ItemUseHandler gItemUseHandlers[] = {
     (ItemUseHandler) UseNoEffectItem, (ItemUseHandler) UseHealingItem, (ItemUseHandler) UseWings,
@@ -1399,8 +1399,8 @@ s32 CheckIfTeleportPossible(ActorTransform* brian, ItemData* item) {
     }
     return usable;
 }
-u8 CheckIfSpellItemUsable(ActorTransform* brian, ItemData* item) {
-    u8 usable;
+s32 CheckIfSpellItemUsable(ActorTransform* brian, ItemData* item) {
+    s32 usable;
 
     usable = TRUE;
     if ((gBattleState & BATTLE_BOSS) && (item->canBeUsed & ITEM_NOT_BOSS)) {  /* 8: not in a boss battle */

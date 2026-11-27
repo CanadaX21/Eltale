@@ -1,0 +1,16 @@
+# N64Recomp's configuration for this repository's matching build (N64Recomp, github.com/N64Recomp/N64Recomp, MIT).
+#
+#   ./configure && ninja                  builds build/eltail.jp.elf and the original ROM
+#   N64Recomp tools/n64recomp.toml        the paths below are relative to this file
+#
+# The linked ELF is all N64Recomp needs. Every function in it, the assembly ones included, is typed and sized, and the
+# five code sections (main, the Controller Pak manager, the title, the splash and intro, the epilogue) carry their ROM
+# addresses, which keep the three overlays that share 0x8020C0D0 apart. N64Recomp writes C for 794 functions (main's
+# game and library code, the Pak manager, the three overlays) into build/recomp, and leaves out the libultra functions
+# its runtime reimplements and those on its own list of functions to skip. That C is a translation of the machine
+# code, not source. What a runtime must supply, five functions the output calls but N64Recomp does not provide among
+# it, is in docs/PORTING.md.
+[input]
+entrypoint = 0x80000400
+elf_path = "../build/eltail.jp.elf"
+output_func_path = "../build/recomp"

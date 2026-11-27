@@ -9,7 +9,7 @@ original layout anyway, and what a contributor does.
 
 | What | Declared in |
 |---|---|
-| A function the game defines in C, or still in assembly and called from C | the header of its module: `include/game/<module>.h` (`include/sched/nnsched.h`; the title's units share `game/title.h`, the intro's `game/intro.h`, the Controller Pak manager's `game/pak_menu.h`), with the module's prototypes in definition order; the types those prototypes name come before them, the module's variables after. A function still in assembly that no C names (the intro overlay's 31, called from its assembly) has no declaration |
+| A function the game defines in C, or still in assembly and called from C | the header of its module: `include/game/<module>.h` (`include/sched/nnsched.h`; the title's units share `game/title.h`, the intro's `game/intro.h`, the Controller Pak manager's `game/pak_menu.h`), with the module's prototypes in definition order; the types those prototypes name come before them, the module's variables after. A function still in assembly that no C names (the intro overlay's 11 and the epilogue overlay's 8, called from their assembly) has no declaration. The 2D scene engine's functions, one source both overlays include (`src/scene2d/scene2d.inc.c`), are declared in each overlay's header under that overlay's names (`Intro_<name>`, `Epilogue_<name>`) |
 | A variable a game C unit defines | the header of the unit that defines it. A unit's `.bss` variables are declared together, in their storage order (below); its initialised data follows |
 | A label of a unit's own assembly (data still written as assembly in its `.c`) | the unit's header |
 | A record the asset files define (maps, NPCs, monster sets, boss files, the spell bank, Brian) | its asset header: `include/maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h`, `brian.h` |
@@ -36,8 +36,8 @@ Each is stated where it stands.
     (`src/game/lighting.c`).
   - RULE-EXCEPTION R25, a unit that may not include a module's header declares what it calls from it: `src/game/spells.c`
     (`ShowEnemyMiss`, `EnemyAgilityCheck`, `StartBrianDodge`, `RollStaffHit`) and `src/game/player.c` (`StepLightAnim`).
-  - Functions no module of the game defines, declared where they are called: the loaded overlay's entry points at the
-    overlay slot (`func_8020C15C`, `func_8020C0D0`, in `src/game/main.c`), the compiler's runtime (`__ull_div`, in
+  - Functions no module of the game defines, declared where they are called: the loaded overlay's entry point at the
+    overlay slot (`func_8020C0D0`, in `src/game/main.c`), the compiler's runtime (`__ull_div`, in
     `src/game/start_menu.c`), and an SDK function the 2.0I headers leave out (`osGbpakInit`, in `src/game/save_menu.c` and
     `src/game/controller.c`).
 - **The SDK library units** (`src/libultra/initialize.c` to `src/libultra/visetevent.c`) keep the SDK's own conventions.
