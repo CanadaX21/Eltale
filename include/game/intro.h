@@ -9,7 +9,8 @@
 #include "scene2d.h"
 
 void Intro_Init(void);
-s32 Intro_Update(void);   /* still assembly */
+s32 Intro_Update(void);
+s32 Intro_PlayScene(void);   /* still assembly */
 s32 Intro_FindSprite(s32 slot, u32* list);
 void Intro_SpawnSlot(s16 slot, u32 flags, s16 x, s16 y, s16 s, s16 t, s16 w, s16 h, s16 imageWidth, s16 imageHeight,
                      u8* image, u16* palette, s32 cueFrames, s32 spawnNumber);
@@ -18,18 +19,28 @@ void Intro_ClearSlot(s32 slot);
 s32 Intro_CountFreeSlots(void);
 s32 Intro_CountUsedSlots(void);
 s16 Intro_FindFreeSlot(void);
+s32 Intro_StepGrow(s32 slot, s32 flags, Scene2DRect* rect);
+s32 Intro_StepShrink(s32 slot, s32 flags, Scene2DRect* rect);
 void Intro_SetSlotEdges(s32 slot);
 s32 Intro_StepFadeAlpha(s32 slot, s32 out);
 s32 Intro_StepFadeLight(s32 slot, s32 out);
+s32 Intro_StepMove(s32 slot, u32 flags);
 void Intro_SetSlotMove(s32 slot, s32 toX, s32 toY);
+s32 Intro_StepMoveX(s32 slot, u32 flags);
+s32 Intro_StepMoveY(s32 slot, u32 flags);
 s32 Intro_StepHold(s32 slot);
 void Intro_ClearHold(s32 slot);
+void Intro_DrawScene(s32 pass);
 void Intro_PlayLicenseSplash(void);
 void Intro_PlayImagineerSplash(void);
 void Intro_PlayInteractiveSplash(void);
-void Intro_DrawLicenseText(void);   /* still assembly: "Licensed by NINTENDO" (CI4, 208 x 18) */
-void Intro_DrawImagineerLogo(void);   /* still assembly: the Imagineer logo (CI4, 176 x 92) */
-void Intro_DrawInteractiveLogo(void);   /* still assembly: "imagineer INTERACTIVE" (CI4, 176 x 40) */
+void Intro_DrawLicenseText(void);   /* "Licensed by NINTENDO" (CI4, 208 x 18) */
+void Intro_DrawImagineerLogo(void);   /* the Imagineer logo (CI4, 176 x 92) */
+void Intro_DrawInteractiveLogo(void);   /* "imagineer INTERACTIVE" (CI4, 176 x 40) */
+s32 Intro_AskNoPak(void);   /* still assembly */
+void Intro_DrawNoController(void);
+s32 Intro_ShowPakFull(void);
+s32 Intro_AskOtherPak(void);   /* still assembly */
 
 /* The state src/intro_overlay/intro.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
@@ -55,11 +66,7 @@ extern u8 D_80277078_E31258;
 
 /* The data src/intro_overlay/intro.c defines. */
 extern s32 gIntroTimer;   /* the frames an intro step waits (the splash screens count it down, Intro_Update sets it) */
-extern s32 gIntroListIndex;   /* which of the two display lists the scene's frame builds (Intro_Update) */
-extern u8 gIntroPakCheck;   /* the Controller Pak check (0 the scan; then 1 no room, 2 no pak, 3 another accessory) */
-extern u8 gIntroSplashSkipped;   /* set when START ends a splash screen (Intro_Update then returns 1) */
-extern s32 gIntroStep;   /* the intro's step (0 to 2 the splash screens, 3 a pause, 4 the scene), 1 at the load */
-extern s32 D_80212244_DCC424[3];   /* never read or written by the code */
+/* The data src/intro_overlay/intro_screens.c defines. */
 extern s32 gIntroFadeAlpha;   /* a splash screen's alpha, 0 to 255 */
 extern s32 gIntroFadePhase;   /* a splash screen's fade (0 in, 1 held, 2 out) */
 extern u8 D_80212258_DCC438;   /* this and the next two: intro_screens.c's Intro_AskNoPak */
@@ -68,6 +75,7 @@ extern s8 D_80212260_DCC440;
 extern u8 D_80212264_DCC444;   /* this and the next two: intro_screens.c's Intro_AskOtherPak */
 extern s8 D_80212268_DCC448;
 extern s8 D_8021226C_DCC44C;
+/* The data src/intro_overlay/intro_data.c defines. */
 extern Gfx gIntroSetupDL[];   /* the set-up list every screen and the scene's frame call first */
 extern Gfx D_802122C8_DCC4A8[];
 extern Gfx D_802122E0_DCC4C0[];
@@ -77,7 +85,6 @@ extern Scene2DCueList D_80212810_DCC9F0[36];
 extern Scene2DSprite D_80212930_DCCB10[459];
 extern Scene2DHeader gIntroScene;
 extern s32 D_802170F8_DD12D8[2];
-extern const char D_80268480_E22660[];
 
 /* The state src/intro_overlay/intro_screens.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
@@ -88,51 +95,63 @@ extern s8 D_80277083_E31263;   /* this and the next two: Intro_AskOtherPak */
 extern s8 D_80277084_E31264;
 extern s8 D_80277085_E31265;
 
-/* Labels of the unit's own assembly (its data still written as assembly in the .c) that its C uses. */
-extern u16 D_80217100_DD12E0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80217300_DD14E0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80217A80_DD1C60[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80217C80_DD1E60[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80218400_DD25E0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80218600_DD27E0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80218800_DD29E0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8021C1A0_DD6380[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8021C3A0_DD6580[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8022CDA0_DE6F80[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8022CFA0_DE7180[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8022D330_DE7510[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8022D530_DE7710[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80232DE0_DECFC0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80232FE0_DED1C0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80238890_DF2A70[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80238A90_DF2C70[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8023D6D0_DF78B0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8023D8D0_DF7AB0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80243180_DFD360[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80243380_DFD560[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80248C30_E02E10[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80248E30_E03010[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8024B348_E05528[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8024BB30_E05D10[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8024BD38_E05F18[];   /* not referenced by the code or the sprites */
-extern u16 D_8024C2E0_E064C0[];   /* not referenced by the code or the sprites */
-extern u8 D_8024C4E8_E066C8[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8024CC70_E06E50[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8024CE78_E07058[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_8024E050_E08230[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_8024E258_E08438[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_802510B0_E0B290[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_802512B8_E0B498[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_802531B0_E0D390[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_802533B8_E0D598[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80254E90_E0F070[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80255098_E0F278[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_802566F8_E108D8[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80256900_E10AE0[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80257538_E11718[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80257740_E11920[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80258378_E12558[];   /* src/intro_overlay/intro.c's own assembly */
-extern u8 D_80258580_E12760[];   /* src/intro_overlay/intro.c's own assembly */
-extern u16 D_80259048_E13228[];   /* src/intro_overlay/intro.c's own assembly */
+/* The intro's images and palettes, typed pieces after src/intro_overlay/intro_data.c's data (eltail.jp.yaml): those the
+ * C names, the black strip the scene player's assembly draws, and the image nothing references. The question
+ * screens' images and the cursor, which only the assembly draws, are not declared here. */
+extern u16 gIntroWhiteStripPalette[];   /* 256 colours */
+extern u8 gIntroWhiteStrip[];   /* a white strip, 320 x 6 CI8, 40 sprites tile it into the white-out before the closing emblem */
+extern u16 gIntroBlackStripPalette[];   /* the black strip's 256 colours, all of which its load reads */
+extern u8 gIntroBlackStrip[];   /* a black strip, 320 x 6 CI8 (every pixel colour 1, black), the scene player draws it 40 times down the screen once START is pressed, over the fade to black */
+extern u16 gIntroStaffEmblemGreyPalette[];   /* the staff emblem's grey 256 colours, the intro opens on them */
+extern u16 gIntroLogoPalette[];   /* 256 colours */
+extern u8 gIntroLogo[];   /* the logo, 194 x 76 CI8 */
+extern u16 gIntroStaffEmblemPalette[];   /* the staff emblem's own 256 colours */
+extern u8 gIntroStaffEmblem[];   /* a staff over a round emblem, 304 x 224 CI8 */
+extern u16 gIntroMapFlagPalette[];   /* 256 colours */
+extern u8 gIntroMapFlag[];   /* a flag on a ring, 30 x 30 CI8, set on the island map at each kingdom */
+extern u16 gIntroIslandMapPalette[];   /* 256 colours */
+extern u8 gIntroIslandMap[];   /* the island, 176 x 129 CI8 */
+extern u16 gIntroNorthKingdomPalette[];   /* 256 colours */
+extern u8 gIntroNorthKingdom[];   /* the north kingdom's castle town, 176 x 129 CI8 */
+extern u16 gIntroHeroPalette[];   /* 256 colours */
+extern u8 gIntroHero[];   /* the hero holding a staff, 109 x 179 CI8 */
+extern u16 gIntroCentralKingdomPalette[];   /* 256 colours */
+extern u8 gIntroCentralKingdom[];   /* the central kingdom's palace above its town, 176 x 129 CI8 */
+extern u16 gIntroSouthKingdomPalette[];   /* 256 colours */
+extern u8 gIntroSouthKingdom[];   /* the south kingdom's city on its cliffs, 176 x 129 CI8 */
+extern u16 gIntroBookPalette[];   /* 256 colours */
+extern u8 gIntroBook[];   /* the stolen book, 92 x 103 CI8 */
+extern u8 gIntroOrbGlow[];   /* a glowing orb, 64 x 63 CI4 (its sprites give 64 x 64 and draw within 63 x 63, and 63 rows are stored) */
+extern u16 gIntroOrbGlowPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroHolyMagicCenturyText[];   /* the words "~ The Holy Magic Century ~", 192 x 15 CI4; no code, table or display list names it */
+extern u16 gIntroHolyMagicCenturyTextPalette[];   /* its 16 colours by their place and by the image's indices 0 to 13 (14 and 15 zero); nothing loads them */
+extern u8 gIntroFrameHorizontal[];   /* a frame's top and bottom, 160 x 24 CI4 */
+extern u16 gIntroFrameHorizontalPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroFrameVertical[];   /* a frame's side with its corners, 48 x 190 CI4 */
+extern u16 gIntroFrameVerticalPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroIslandText[];   /* the narration of the island, 208 x 114 CI4 */
+extern u16 gIntroIslandTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroNorthKingdomText[];   /* the narration of the north kingdom, 160 x 99 CI4 */
+extern u16 gIntroNorthKingdomTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroCentralKingdomText[];   /* the narration of the central kingdom, 176 x 78 CI4 */
+extern u16 gIntroCentralKingdomTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroSouthKingdomText[];   /* the narration of the south kingdom, 176 x 65 CI4 */
+extern u16 gIntroSouthKingdomTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroPeaceText[];   /* the narration of the three kingdoms' peace, 160 x 39 CI4 */
+extern u16 gIntroPeaceTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroTheftText[];   /* the narration of the book's theft, 160 x 39 CI4 */
+extern u16 gIntroTheftTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroCrisisText[];   /* the narration's last line, 128 x 43 CI4 */
+extern u16 gIntroCrisisTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroPakFullMessage[];   /* the Controller Pak has too little room (Intro_ShowPakFull), 208 x 112 CI4 */
+extern u16 gIntroPakFullMessagePalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroNoControllerMessage[];   /* turn the power off and connect a controller (Intro_DrawNoController), 208 x 42 CI4 */
+extern u16 gIntroNoControllerMessagePalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroLicenseText[];   /* the licence line, "Licensed by NINTENDO", 208 x 18 CI4 (Intro_DrawLicenseText) */
+extern u16 gIntroLicenseTextPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroImagineerLogo[];   /* the Imagineer logo, 176 x 92 CI4 (Intro_DrawImagineerLogo) */
+extern u16 gIntroImagineerLogoPalette[];   /* 16 colours, all its load reads of its table */
+extern u8 gIntroInteractiveLogo[];   /* the Imagineer Interactive logo, 176 x 40 CI4 (Intro_DrawInteractiveLogo) */
+extern u16 gIntroInteractiveLogoPalette[];   /* 16 colours, all its load reads of its table */
 
 #endif

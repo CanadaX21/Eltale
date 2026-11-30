@@ -91,8 +91,8 @@ copied from your ROM as binary data. Of the blocks the game loads at run time:
   `credits_overlay`) and the Controller Pak manager are C units (`src/title_overlay/`, `src/intro_overlay/`,
   `src/epilogue_overlay/`, `src/pak_menu_module/`); the intro and the epilogue share the 2D scene engine's source
   (`src/scene2d/`);
-- their functions not yet in C (one of the title's 8, 15 of the intro's 32, 9 of the epilogue's 23, two of the
-  Controller Pak manager's 16) are disassembled from your ROM during the build;
+- their functions not yet in C (3 of the intro's 32, 3 of the epilogue's 23, two of the Controller Pak manager's
+  16; the title's 8 are all C) are disassembled from your ROM during the build;
 - `tools/verify.py` counts them apart.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not in C.

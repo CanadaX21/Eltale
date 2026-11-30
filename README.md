@@ -46,7 +46,7 @@ harmless.
 | Their code | 224,616 of 224,616 bytes |
 | Built ROM | byte-identical to the original (SHA-1 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) |
 | Kept as assembly, outside the C figures | the hand-written boot entry (80 bytes) and the SDK library code (libultra, its audio library and the gu math routines): 83,664 bytes in 121 segments, **27.1%** of the 308,608 bytes of CPU code in the main image (ROM 0x1000-0x4C580) |
-| Game code loaded at run time, counted apart | the title screen overlay: 7 of its 8 functions in C (3,704 of 12,552 bytes of function code); the boot-time Controller Pak manager: 14 of its 16 functions in C (2,540 of 8,096 bytes); the splash and intro overlay: 17 of its 32 functions in C (3,380 of 24,928 bytes); the epilogue overlay (its segment keeps the historical name `credits_overlay`): 14 of its 23 functions in C (2,272 of 13,760 bytes). The intro and the epilogue each compile their own copy of one 2D scene engine, 13 of its 18 functions in C |
+| Game code loaded at run time, counted apart | the title screen overlay: all 8 of its functions in C (12,552 bytes of function code); the boot-time Controller Pak manager: 14 of its 16 functions in C (2,540 of 8,096 bytes); the splash and intro overlay: 29 of its 32 functions in C (16,276 of 24,920 bytes); the epilogue overlay (its segment keeps the historical name `credits_overlay`): 20 of its 23 functions in C (8,536 of 13,760 bytes). The intro and the epilogue each compile their own copy of one 2D scene engine, all 18 of its functions in C |
 | The game's data | built from typed sources the build writes from your ROM: the 36 maps and the shared world blocks and skies they use, the NPC files, the monster sets and boss files, the spell bank, Brian's model and animations, the dialogue bank as editable text, the dialogue font's sheet, the interface's art and the Start menu's Map page, the item records and the menus' texts (editable text), the sound banks and the songs, the ending's scenes and texts, the epilogue's scene and art, the staff credits, and the title's art and prompts ([docs/ASSETS.md](docs/ASSETS.md), [docs/PRESENTATION.md](docs/PRESENTATION.md)); a few blocks stay binary pieces of your ROM ([docs/ROM_MAP.md](docs/ROM_MAP.md)) |
 
 "Tracked compiled C functions" means every function in the 40 C translation units of the main image (`src/game/`,
@@ -219,6 +219,9 @@ Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song
 ([docs/AUDIO.md](docs/AUDIO.md)). [docs/MOVEMENT.md](docs/MOVEMENT.md) says where Brian's speeds are set and how to change a collision face's
 flags or a wall. [docs/PRESENTATION.md](docs/PRESENTATION.md) says how far the ending's, the epilogue's, the staff
 credits' and the title's data may change (a text's and a name's limits, the scene counts, what may grow).
+[docs/CATALOGUE.md](docs/CATALOGUE.md) describes the asset catalogue that `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes: every
+image and palette the build holds, each with a stable identity, its place in the original ROM and in this build,
+and what loads it. A tool reads it to find a changed build's images; the Eltale Texture Tool does.
 
 ## Exploring the code
 
@@ -237,6 +240,7 @@ credits' and the title's data may change (a text's and a name's limits, the scen
 | The camera, the lights and how a frame is drawn | [docs/VIEW.md](docs/VIEW.md), `tools/gfx_census.py` |
 | How Brian and the actors move, and what the maps' collision data means | [docs/MOVEMENT.md](docs/MOVEMENT.md), `include/game/collision.h` |
 | The splash and intro, the title, the ending's scenes, the epilogue and the staff credits | [docs/PRESENTATION.md](docs/PRESENTATION.md), `include/scene2d.h` (the 2D scene format the intro and the epilogue share) |
+| Every image and palette, with a stable identity and what loads it | [docs/CATALOGUE.md](docs/CATALOGUE.md); `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes it |
 | What the game needs from the N64's system software (for a port) | [docs/PLATFORM.md](docs/PLATFORM.md) |
 | What a port must supply, what a host compiler reports, and the game's defects a port must keep harmless | [docs/PORTING.md](docs/PORTING.md), `tools/n64recomp.toml` (N64Recomp's configuration for this build) |
 | Why some code is written the way it is | the comments at the code, and the documented exceptions in [docs/METHODOLOGY.md](docs/METHODOLOGY.md) |
@@ -263,6 +267,7 @@ credits' and the title's data may change (a text's and a name's limits, the scen
 | `tools/cmf.py`, `tools/test_cmf.py` | the songs to and from standard MIDI files, and its test |
 | `tools/gfx_census.py` | what the game's display lists use: from the typed data, from the C, or from captured frames |
 | `tools/shared_assets.py` | the shared world blocks' records and what uses each (the maps, the C, the skies) |
+| `tools/asset_catalogue.py`, `tools/asset_ids.tsv`, `tools/asset_constraints.tsv`, `tools/test_asset_catalogue.py` | the asset catalogue: its generator and checks, the identities (append-only) and the accepted constraints it reads, and its fault test |
 | `tools/bss_order.py`, `tools/check_decls.py`, `tools/make_bss_order_h.py`, `tools/check_storage.py` | IDO 5.3's `.bss` order, the declaration rules, the padding header's generator, the storage check the build runs |
 | `tools/save_format.py`, `tools/save_format.json`, `tools/eltale_save.py`, `tools/test_eltale_save.py` | the save format (checked by the build), the save tool and its tests |
 | `tools/n64crc.py` | a changed ROM's boot checksum |
@@ -305,6 +310,7 @@ code's offset name is 1000, although its code starts at 0x1050, after the boot e
 | `intro_overlay/intro.c` | 0xDC62B0 | | `title_overlay/title_fade.c` | 0xDAE420 |
 | `intro_overlay/intro_screens.c` | 0xDC9350 | | `pak_menu_module/pak_menu.c` | 0xDA4570 |
 | `brian_model/brian_model.c` | 0x869620 (data) | | `epilogue_overlay/epilogue.c` | 0xE22690 |
+| `intro_overlay/intro_data.c` | 0xDCC450 (data) | | | |
 
 Some files hold more than their name says, because one unit holds whatever its original file held: `game/enemy.c` also
 holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle's turns.
@@ -328,6 +334,7 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/PRESENTATION.md](docs/PRESENTATION.md) | the splash and intro, the title, the ending's scenes, the epilogue and the staff credits: their data, the 2D scene engine, how far they may change, notes for a port |
 | [docs/TEXT.md](docs/TEXT.md) | the game's two text encodings, how their glyph tables were established, and the monsters', bosses' and spells' names as the game spells them |
 | [docs/ASSETS.md](docs/ASSETS.md) | the typed data: what `./configure` writes, how to change it and keep the change, the boot checksum, the limits |
+| [docs/CATALOGUE.md](docs/CATALOGUE.md) | the asset catalogue: every image and palette the build holds, with stable identities, their uses, the checks, and what a changed build reports |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | where every declaration lives, and how IDO 5.3's `.bss` order is kept |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | what counts as a match, the documented exceptions, what the figures cover, and what a byte match does not prove |
 | [docs/ROM_MAP.md](docs/ROM_MAP.md) | the ROM block by block: what each block holds, the function that loads it and the RAM it goes to, the pointer tables, the open questions |

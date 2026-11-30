@@ -29,7 +29,7 @@ Nothing here has run on a host: neither the recompiled C nor a native build has 
 | | Recompiling the machine code | Compiling the source |
 |---|---|---|
 | Input | the linked ELF (`build/eltail.jp.elf`) | the C units in `src/` and the typed asset sources `./configure` writes |
-| What it covers | every function of the game's code, the assembly ones included: 794 functions, translated instruction by instruction | all of main's game code; the overlays' code but for 27 functions kept as assembly (47,440 bytes) |
+| What it covers | every function of the game's code, the assembly ones included: 794 functions, translated instruction by instruction | all of main's game code; the overlays' code but for 8 functions kept as assembly (19,424 bytes) |
 | What it is | translated machine code, not source | the reconstructed source |
 | What a port supplies | a runtime: the libultra functions the recompiler reimplements, five it leaves undefined, a renderer, the audio | a platform layer: libultra's services, a renderer, the audio, a GBI whose display lists hold host pointers, the game's data in host form, and C for what is still assembly |
 | Tested | the recompiler's run, and a compiler's parse of its output | a compiler's parse of every C unit and every typed asset source, for 32- and 64-bit hosts |
@@ -100,7 +100,7 @@ default, also rejects the old-style definition and those calls. Build the game's
 
 ### What a compiler reports
 
-Clang's front end checks every game C unit (50) and every typed asset source (8,880) as a host compiler would see them:
+Clang's front end checks every game C unit (51) and every typed asset source (8,879) as a host compiler would see them:
 the full parse and type check, no code generation. The build's switches for builds that need no original layout are
 on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
 - **A**: a 32-bit host (i686);
@@ -110,28 +110,30 @@ on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
 
 | | A | B | C |
 |---|---|---|---|
-| Game C units that pass (of 50) | 45 | 37 | 43 |
-| Typed asset sources that pass (of 8,880) | 8,880 | not run | 4,899 |
+| Game C units that pass (of 51) | 48 | 39 | 46 |
+| Typed asset sources that pass (the run at 903608b47da, of 8,880: one stale file more than a clean configure writes) | 8,880 | not run | 4,899 |
 
 **The SDK's integer types.** The SDK declares `u32` and `s32` as `long`. That is 64 bits on 64-bit Linux and macOS
 (LP64), and stays 32 bits on 64-bit Windows (LLP64); only x86_64 Linux was tested. The source's own size assertions
 catch the change: the save structures' assertions fail (`include/game/save_menu.h`, `src/game/save_menu.c`). With the stub (C),
-six game units fewer fail than without it (B).
+seven game units fewer fail than without it (B).
 
-**The 7 game units that still fail with the stub** (compiled) fail for three reasons, none of them the game's logic:
-- data included from the ROM in assembly blocks (`GLOBAL_ASM` with `.incbin`): the intro's images in its two units,
-  and main's raw-data blocks in `src/game/sound.c` (4), `src/game/boss_anims.c` (2) and `src/game/spirits.c` (1);
+**The 5 game units that still fail with the stub** (compiled) fail for three reasons, none of them the game's logic:
+- data included from the ROM in assembly blocks (`GLOBAL_ASM` with `.incbin`): main's raw-data blocks in
+  `src/game/sound.c` (4), `src/game/boss_anims.c` (2) and `src/game/spirits.c` (1);
 - the SDK's static display lists, whose commands hold addresses in 32-bit words and so cannot be constant on a 64-bit
   host: `src/game/sound.c`, `src/title_overlay/title_menu.c`, `src/game/spirits.c` (11 lists);
 - a table of ROM addresses from linker symbols: the boss files' bounds (`src/game/boss_tables.c`).
 
-The 27 functions kept as assembly are `#pragma GLOBAL_ASM` lines, which a host compiler ignores. They stop no unit,
+The 8 functions kept as assembly are `#pragma GLOBAL_ASM` lines, which a host compiler ignores. They stop no unit,
 but a link would find them undefined. So would the data defined only in assembly, and the binary pieces the C reads
 would link only as the ROM's bytes (The code and data not in C, below).
 
-**The typed asset sources.** On a 32-bit host all 8,880 pass; their only warnings are the SDK header's three
-redeclarations of `bcopy`, `bcmp` and `bzero`. On a 64-bit host 3,981 fail, every one with "initializer element is
-not a compile-time constant": an address cast into a 32-bit word in a static initializer. That covers:
+**The typed asset sources** (measured at the source's commit 903608b47da, before the overlays' last functions became C; its tree held 8,880, one of them a stale file no
+configuration writes, so a clean configure writes 8,879). On a 32-bit host all 8,880 pass; their only warnings are the
+SDK header's three redeclarations of `bcopy`, `bcmp` and `bzero`. On a 64-bit host 3,981 fail, every one with
+"initializer element is not a compile-time constant": an address cast into a 32-bit word in a static initializer. That
+covers:
 - every display list (3,706 files), through the GBI's command macros, which put vertex, texture, palette and display
   list addresses in 32-bit words (about 24,900 such casts);
 - 275 record files: animations (173), map records (44), spell records (34), other records (24). They hold display
@@ -141,13 +143,13 @@ The vertex lists (4,314 files), the other record files and the text and audio fi
 commands hold host pointers, as native ports of other N64 games use, and a pointer-sized word for raw data that
 carries an address would let the rest compile. This source provides neither.
 
-**The diagnostics that stop no unit** (compiled, target C, 351 unique diagnostics over the game's units):
+**The diagnostics that stop no unit** (compiled, target C, 386 unique diagnostics over the game's units):
 
 | Diagnostics | Count | Kind (below) |
 |---|---|---|
-| the GBI's display-list macros storing pointers in 32-bit words | 163 | platform |
-| assembly blocks: the kept functions' pragmas and the included data | 54 | matching, and not yet in C |
-| legacy declarations: the six functions declared with empty parameter lists, 13 calls with no declaration in scope (`src/game/spells.c`: `GetEnemyIndex` 8, `DamageBrian` 3, `DamageEnemy` 2), and 16 from the assembly blocks, which a host compiler reads as old-style declarations | 35 | matching; the 16 from assembly blocks are also not yet in C |
+| the GBI's display-list macros storing pointers in 32-bit words | 227 | platform |
+| assembly blocks: the kept functions' pragmas and the included data | 29 | matching, and not yet in C |
+| legacy declarations: the six functions declared with empty parameter lists, 13 calls with no declaration in scope (`src/game/spells.c`: `GetEnemyIndex` 8, `DamageBrian` 3, `DamageEnemy` 2), and 12 from the assembly blocks, which a host compiler reads as old-style declarations | 31 | matching; the 12 from assembly blocks are also not yet in C |
 | addresses and sizes in 32-bit integers: ROM offsets from linker symbols (24), pointer differences and sizes (13), message values and device or DMA addresses (10), the Pak manager's framebuffer arithmetic (5), the RSP boot code's size, a thread's entry and a boss file's ROM address (3) | 55 | platform; the differences and sizes host only (in range) |
 | static display lists | 11 | platform |
 | calls that do not match the callee's definition | 10 | matching |
@@ -188,14 +190,10 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
 
 ### The code and data not in C
 
-The functions kept as assembly, disassembled from the ROM during the build:
-- the title's `TitleScreen_DrawMenu` (8,848 bytes);
-- 15 of the splash and intro's 32 functions (21,548 bytes);
-- 9 of the epilogue's 23 (11,488 bytes);
+The functions kept as assembly, disassembled from the ROM during the build (the title's are all C):
+- 3 of the splash and intro's 32 functions (8,644 bytes): its scene player and its two Controller Pak questions;
+- 3 of the epilogue's 23 (5,224 bytes): its frame, its scene player and its scrolling backdrop;
 - 2 of the Controller Pak manager's 16 (5,556 bytes).
-
-Five of those in the intro and the epilogue are the same functions of the 2D scene engine, kept in both
-([PRESENTATION.md](PRESENTATION.md)).
 
 The data defined only in assembly (`asm/data/`, 22,688 bytes; declared in `include/variables.h`, "Storage defined by
 assembly", and in `include/game/spells.h`):
@@ -219,12 +217,12 @@ which a port replaces.
 | Form | Bytes | Share |
 |---|---|---|
 | C records `./configure` writes: animations, vertex lists, map records, display lists, spell records and others | 8,632,736 | 51.46% |
-| images and palettes, as PNG | 5,888,892 | 35.10% |
-| the C units' code and data; this includes the 27 functions kept as assembly inside them and the data some units include from the ROM | 721,888 | 4.30% |
-| padding | 573,008 | 3.42% |
+| images and palettes, as PNG | 6,211,612 | 37.02% |
+| padding | 573,512 | 3.42% |
+| the C units' code and data; this includes the 8 functions kept as assembly inside them and the data some units include from the ROM | 389,216 | 2.32% |
 | the audio samples, copied from the ROM in their original form | 385,776 | 2.30% |
+| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to; some the code reads (the cutscene bank's HUD records and lists among them) | 211,660 | 1.26% |
 | the songs, as their own files (compressed MIDI) | 210,048 | 1.25% |
-| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to; some the code reads (the cutscene bank's HUD records and lists among them) | 202,212 | 1.21% |
 | assembly: the SDK library code and the boot entry | 83,744 | 0.50% |
 | text, as source text: the dialogue bank and the NPC files' name pools | 43,120 | 0.26% |
 | data defined only in assembly | 22,688 | 0.14% |
@@ -373,7 +371,7 @@ unset:
   or run.
 - Two calls whose behaviour a host build can change: `SpellCollision0`'s arguments and `DamageEnemy`'s result read
   through an implicit `int`. They are documented, not changed.
-- The 27 assembly functions have no C here. Some data is defined only in assembly or included from the ROM in assembly
+- The 8 assembly functions have no C here. Some data is defined only in assembly or included from the ROM in assembly
   blocks. The recompiled output translates the functions; the other decompilation's CC0 C covers them.
 - On a 64-bit host the typed asset sources need a GBI with host pointers and wider raw words.
 - The findings above are listed, not fixed. The latent ones are reached by no shipped data or path.

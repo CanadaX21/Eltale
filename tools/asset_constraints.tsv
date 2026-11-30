@@ -1,0 +1,20 @@
+# tools/asset_constraints.tsv: the accepted constraints of the asset catalogue (docs/CATALOGUE.md).
+# A constraint is a use of an asset that its definition does not describe: a load that reads past the asset's end,
+# draws it in another format or depth, reads it with another row width, loads a palette from a texture or past a
+# palette's end, or loads a texture from a palette. Each is the game's own data, not an error, once someone has looked at it and said why. The build's
+# check fails on a constraint not listed here, on a count that differs and on a listed one it no longer finds.
+# `.venv/bin/python3 tools/asset_catalogue.py accept` rewrites the file from the build, keeping the notes of the rows it keeps.
+# Columns: id; constraint; value; count (the uses that show it); note.
+id	constraint	value	count	note
+asset-01096	row-width	32 bytes	1	gMap17Tex_04 (32x64): map 17's gMap17Geo16DL loads it with rows of 16 texels and draws it 16x128; its five other lists load it 32x64 as typed
+asset-01643	drawn-as	I8	1	gNpcHeldTex_01 (I4 16x1): npc_blob_5's gNpcArea5Chr0387CDL_00 draws its first 16 bytes as a 16x1 I8 strip; 240 loads draw it I4 as typed
+asset-01643	drawn-as	RGBA16	1	gNpcHeldTex_01 (I4 16x1): npc_blob_0's gNpcArea0Chr06984DL_00 draws 32 bytes from it as a 16x1 RGBA16 strip
+asset-01643	reads-past-end	0x18	1	gNpcHeldTex_01 is 8 bytes; the RGBA16 strip (gNpcArea0Chr06984DL_00) reads 32: 0x18 bytes of the next texture
+asset-01643	reads-past-end	0x8	1	gNpcHeldTex_01 is 8 bytes; the I8 strip (gNpcArea5Chr0387CDL_00) reads 16: 8 bytes of the next texture
+asset-01643	row-width	16 bytes	1	the I8 strip's row (16 texels of 8 bits); the typed row is 8 bytes
+asset-01643	row-width	32 bytes	1	the RGBA16 strip's row (16 texels of 16 bits); the typed row is 8 bytes
+asset-01652	reads-past-end	0xE0	2	gNpcHeldTex_10 (16x17): the held objects' gNpcHeldDL_01 and a raw list load 16x24: seven rows, 0xE0 bytes, of the next texture
+asset-01682	drawn-as	I4	1	gNpcArea0Tex_023 (RGBA16 8x16): gNpcArea0Chr049A4DL_01 draws its first 0x40 bytes as an 8x16 I4 image; six loads draw it RGBA16 as typed
+asset-01682	row-width	4 bytes	1	the I4 draw's row (8 texels of 4 bits); the typed row is 16 bytes
+asset-01726	reads-past-end	0x20	1	gNpcArea0Tex_067 (16x39): gNpcArea0Chr1C104DL_00 loads 16x40: one row, 0x20 bytes, of the next texture
+asset-02147	reads-past-end	0x340	1	gNpcArea5Tex_044 (16x6): gNpcArea5Chr0E314DL_00 loads 16x32: 26 rows, 0x340 bytes, through the next two textures

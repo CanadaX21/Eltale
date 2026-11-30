@@ -1,5 +1,13 @@
 #include "common.h"
 #include "game/title.h"
+#include "game/audio.h"
+#include "game/controller.h"
+#include "game/main.h"
+#include "game/message.h"
+#include "game/text.h"
+#include "game/sound_ids.h"
+#include "interface_data.h"
+#include "title_data.h"
 
 /*
  * The title screen's drawing, the second of the overlay's three source files (title_screen.c describes the overlay):
@@ -97,17 +105,290 @@ s32 D_8020F488_DAE9A8[3][6] = {
     { 0x81, 0xA0, 0x36, 0, 0x37, 0xC },
     { 0xCB, 0xA0, 0x6D, 0, 0x42, 0xC },
 };
-s32 D_8020F4D0_DAE9F0 = 0;
-s8 D_8020F4D4_DAE9F4 = 0;
-s8 D_8020F4D8_DAE9F8 = 0;
-s16 D_8020F4DC_DAE9FC[3][2] = { { 0x2A, 0xA0 }, { 0x77, 0xA1 }, { 0xBF, 0xA0 } };
 
 /* ---- .bss ---- */
 s8 gTitleOptionCursor;  /* the two-row choice's cursor (0 or 1), moved by the stick; TitleScreen_UpdateMenu reads it */
 s32 gTitleBlinkAlpha;   /* the text's pulsing alpha (TitleScreen_UpdateMenu sets it each frame): the chosen row blinks */
-s8 gTitleStickPrev;     /* last frame's stick directions: 1 up, 2 down, 4 left, 8 right */
-s8 gTitleStickStepY;    /* this frame's newly pushed direction: -1 up, 1 down, else 0 */
-s8 gTitleStickStepX;    /* -1 left, 1 right, else 0; nothing reads it */
-u8* gTitleMessageText;  /* the message drawn under the menu (encoded text in the art) */
 
-#pragma GLOBAL_ASM("asm/nonmatchings/title_overlay/title_menu/TitleScreen_DrawMenu.s")
+/* The title screen's frame (TitleScreen_Update calls it with gTitleMenuState): the background (CI8, in 37 strips of
+ * 6 rows and a last one of 2), the logo (7 strips of 10 rows and a last one of 6) and the copyright line; the stick read
+ * into this frame's steps (a direction counts once, on the frame it is first pushed); then, by the menu state:
+ *   0, 1    PUSH START (gTitlePushStartDL);
+ *   2       the menu: the stick moves the cursor over the three words (gTitleChoice's high nibble, TITLE_CHOICE_; the
+ *           cursor sound on a move) and a row no other code reads (sRow);
+ *   2, 7, 8 the two-row choice's cursor (gTitleOptionCursor, 0 or 1) moved too, with the cursor sound;
+ *   2 to 15 the three menu words and the cursor on the chosen one, blinking (sCursorFrame); 3 and 5 draw the cursor
+ *           through gTitleEnvAlphaModeDL (the environment's alpha);
+ *   6 to 14 a message window over them: the Controller Pak's messages (6 full, 7 damaged, 8 no pak, 9 insert, 10
+ *           repair; 11 to 14 keep the last), with the choice (Yes, No) and its pointer in 7, 8 and 11 to 14, the pointer
+ *           drawn at gTitleBlinkAlpha in 11 to 14. The game never enters 6 to 14 (title_data.h).
+ * The tests inside the cases (menuState < 2, == 2, != 6) are the original's: the code compiles them. Its state is its
+ * own statics, after the file's other .data and .bss as the original holds them. */
+void TitleScreen_DrawMenu(s32 menuState) {
+    static s32 sCursorFrame = 0;   /* 0x8020F4D0: the cursors' blink, 0 to 31 */
+    static s8 sRow = 0;            /* 0x8020F4D4: a row the stick moves (0 to 2) in state 2; nothing else reads it */
+    static s8 sWord = 0;           /* 0x8020F4D8: the menu word the cursor is on (0 to 2) */
+    static s16 sWordCursor[3][2] = { { 0x2A, 0xA0 }, { 0x77, 0xA1 }, { 0xBF, 0xA0 } };   /* 0x8020F4DC */
+    static s8 sStickPrev;          /* last frame's stick directions: 1 up, 2 down, 4 left, 8 right */
+    static s8 sStepY;              /* this frame's newly pushed direction: -1 up, 1 down, else 0 */
+    static s8 sStepX;              /* -1 left, 1 right, else 0 */
+    static u8* sMessage;           /* the message drawn in states 6 to 14 */
+    s32 i;
+    s32 blink;
+    s8 held;
+    s8 pressed;
+#ifdef MATCHING_HACK_IDO
+    s8 pad[3];   /* unused: frame space no value of the code holds (3 to 6 bytes here match) */
+#endif
+
+    if (D_8020F200_DAE720 == 0) {
+        sCursorFrame = 0;
+        gTitleOptionCursor = 0;
+        if (gTitleChoice & TITLE_CHOICE_MASK) {
+            sWord = ((gTitleChoice >> 4) & 0xF) - 1;
+        } else {
+            sWord = 0;
+        }
+        sMessage = gTitlePakFullText;
+        D_8020F200_DAE720 = 1;
+    }
+
+    gSPDisplayList(gDisplayListHead++, gTitleOpaqueModeDL);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPPipeSync(gDisplayListHead++);
+    gDPLoadTLUT_pal256(gDisplayListHead++, gTitleBackgroundPalette);
+    for (i = 0; i < 37; i++) {
+        gDPLoadTextureTile(gDisplayListHead++, gTitleBackground, G_IM_FMT_CI, G_IM_SIZ_8b, 320, 0, 0, i * 6, 319,
+                           i * 6 + 5, 0, 0, 0, 0, 0, 0, 0);
+        gSPTextureRectangle(gDisplayListHead++, 0 << 2, (i * 6) << 2, 320 << 2, (i * 6 + 6) << 2, G_TX_RENDERTILE, 0,
+                            (i * 6) << 5, 1 << 10, 1 << 10);
+    }
+    gDPLoadTextureTile(gDisplayListHead++, gTitleBackground, G_IM_FMT_CI, G_IM_SIZ_8b, 320, 0, 0, i * 6, 319, i * 6 + 1,
+                       0, 0, 0, 0, 0, 0, 0);
+    gSPTextureRectangle(gDisplayListHead++, 0 << 2, (i * 6) << 2, 320 << 2, (i * 6 + 2) << 2, G_TX_RENDERTILE, 0,
+                        (i * 6) << 5, 1 << 10, 1 << 10);
+
+    gDPPipeSync(gDisplayListHead++);
+    gDPLoadTLUT_pal256(gDisplayListHead++, gTitleLogoPalette);
+    for (i = 0; i < 7; i++) {
+        gDPLoadTextureTile(gDisplayListHead++, gTitleLogo, G_IM_FMT_CI, G_IM_SIZ_8b, 194, 0, 0, i * 10, 193,
+                           i * 10 + 9, 0, 0, 0, 0, 0, 0, 0);
+        gSPTextureRectangle(gDisplayListHead++, 63 << 2, (i * 10 + 69) << 2, 257 << 2, (i * 10 + 79) << 2,
+                            G_TX_RENDERTILE, 0, (i * 10) << 5, 1 << 10, 1 << 10);
+    }
+    gDPLoadTextureTile(gDisplayListHead++, gTitleLogo, G_IM_FMT_CI, G_IM_SIZ_8b, 194, 0, 0, i * 10, 193, i * 10 + 5, 0,
+                       0, 0, 0, 0, 0, 0);
+    gSPTextureRectangle(gDisplayListHead++, 63 << 2, (i * 10 + 69) << 2, 257 << 2, (i * 10 + 75) << 2,
+                        G_TX_RENDERTILE, 0, (i * 10) << 5, 1 << 10, 1 << 10);
+
+    gDPPipeSync(gDisplayListHead++);
+    gDPLoadTLUT_pal16(gDisplayListHead++, 0, gTitleCopyrightPalette);
+    gDPLoadTextureTile_4b(gDisplayListHead++, gTitleCopyright, G_IM_FMT_CI, 160, 0, 0, 0, 146, 9, 0, 0, 0, 0, 0, 0, 0);
+    gSPTextureRectangle(gDisplayListHead++, 85 << 2, 178 << 2, 232 << 2, 188 << 2, G_TX_RENDERTILE, 0, 0 << 5, 1 << 10,
+                        1 << 10);
+    gDPLoadTextureTile_4b(gDisplayListHead++, gTitleCopyright, G_IM_FMT_CI, 160, 0, 0, 10, 146, 15, 0, 0, 0, 0, 0, 0,
+                          0);
+    gSPTextureRectangle(gDisplayListHead++, 85 << 2, 188 << 2, 232 << 2, 194 << 2, G_TX_RENDERTILE, 0, 10 << 5, 1 << 10,
+                        1 << 10);
+
+    held = 0;
+    if (gStickX > 20) {
+        held = 8;
+    } else if (gStickX < -20) {
+        held = 4;
+    }
+    if (gStickY > 20) {
+        held |= 1;
+    }
+    if (gStickY < -20) {
+        held |= 2;
+    }
+    sStepY = 0;
+    pressed = (held ^ sStickPrev) & held;
+    sStickPrev = held;
+    sStepX = 0;
+    if (pressed & 1) {
+        sStepY = -1;
+    }
+    if (pressed & 2) {
+        sStepY = 1;
+    }
+    if (pressed & 4) {
+        sStepX = -1;
+    }
+    if (pressed & 8) {
+        sStepX = 1;
+    }
+
+    switch (menuState) {
+        case 0:
+        case 1:
+            if (menuState < 2) {
+                gSPDisplayList(gDisplayListHead++, gTitlePushStartDL);
+            }
+            break;
+        case 2:
+            if (menuState == 2) {
+                sRow += sStepY;
+                if (sRow < 0) {
+                    sRow = 0;
+                } else if (sRow >= 3) {
+                    sRow = 2;
+                } else if (sStepY != 0) {
+                    sCursorFrame = 0;
+                }
+                if ((sWord += sStepX) < 0) {
+                    sWord = 0;
+                } else if (sWord >= 3) {
+                    sWord = 2;
+                } else if (sStepX != 0) {
+                    sCursorFrame = 0;
+                }
+                if (sStepX != 0) {
+                    PushSoundQueue(SFX_CURSOR, 0xFF, 0x40);
+                }
+                gTitleChoice &= 0xF;
+                gTitleChoice |= (sWord + 1) << 4;
+            }
+        case 6:
+        case 7:
+        case 8:
+            if (menuState != 6) {
+                gTitleOptionCursor += sStepY;
+                if (sStepY != 0) {
+                    PushSoundQueue(SFX_CURSOR, 0xFF, 0x40);
+                }
+                if (gTitleOptionCursor < 0) {
+                    gTitleOptionCursor = 0;
+                } else if (gTitleOptionCursor >= 2) {
+                    gTitleOptionCursor = 1;
+                }
+            }
+        case 3:
+        case 4:
+        case 5:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+        case 14:
+        case 15:
+            gSPDisplayList(gDisplayListHead++, gTitleTranslucentModeDL);
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gTitleMenuWordsPalette);
+            gSPDisplayList(gDisplayListHead++, gTitleMenuWord0DL);
+            gSPDisplayList(gDisplayListHead++, gTitleMenuWord1DL);
+            gSPDisplayList(gDisplayListHead++, gTitleMenuWord2DL);
+            if (menuState == 3 || menuState == 5) {
+                gDPPipeSync(gDisplayListHead++);
+                gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+                gSPDisplayList(gDisplayListHead++, gTitleEnvAlphaModeDL);
+            }
+            if (++sCursorFrame >= 32) {
+                sCursorFrame = 0;
+            }
+            if (sCursorFrame > 16) {
+                blink = 8 - sCursorFrame / 4;
+            } else {
+                blink = sCursorFrame / 4;
+            }
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gTitleCursorPalette);
+            gDPLoadTextureTile_4b(gDisplayListHead++, gTitleCursor, G_IM_FMT_CI, 16, 0, 0, 0, 10, 10, 0, 0, 0, 0, 0, 0,
+                                  0);
+            gSPTextureRectangle(gDisplayListHead++, sWordCursor[sWord][0] << 2, sWordCursor[sWord][1] << 2,
+                                (sWordCursor[sWord][0] + 11) << 2, (sWordCursor[sWord][1] + 11) << 2,
+                                G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
+            if (menuState == 6 || menuState == 7 || menuState == 8 || menuState == 9 || menuState == 10 ||
+                menuState == 11 || menuState == 12 || menuState == 13 || menuState == 14) {
+                if (menuState == 6) {
+                    sMessage = gTitlePakFullText;
+                } else if (menuState == 7) {
+                    sMessage = gTitlePakDamagedText;
+                } else if (menuState == 8) {
+                    sMessage = gTitleNoPakText;
+                } else if (menuState == 9) {
+                    sMessage = gTitleInsertPakText;
+                } else if (menuState == 10) {
+                    sMessage = gTitlePakRepairText;
+                }
+                gDPPipeSync(gDisplayListHead++);
+                gDPLoadTLUT_pal256(gDisplayListHead++, gQuillPalette);
+                gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, 255);
+                DrawBoxTexture(0, 0x3E, 0x28, 0xC4, 0x67);
+                DrawBoxTexture(3, 0x102, 0x2A, 2, 0x67);
+                DrawBoxTexture(3, 0x40, 0x8F, 0xC4, 2);
+                gDPPipeSync(gDisplayListHead++);
+                DrawBoxTexture(3, 0x3E, 0x28, 0xC4, 1);
+                DrawBoxTexture(3, 0x3E, 0x8E, 0xC4, 1);
+                DrawBoxTexture(3, 0x3E, 0x28, 1, 0x67);
+                DrawBoxTexture(3, 0x101, 0x28, 1, 0x67);
+                gDPPipeSync(gDisplayListHead++);
+                gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+                gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+                gDPLoadTLUT_pal256(gDisplayListHead++, gTitleWindowTilePalette);
+                gDPPipeSync(gDisplayListHead++);
+                gDPLoadTextureTile(gDisplayListHead++, gTitleWindowTile0, G_IM_FMT_CI, G_IM_SIZ_8b, 4, 4, 0, 0, 3, 3,
+                                   0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 64 << 2, 42 << 2, 256 << 2, 43 << 2, G_TX_RENDERTILE, 0, 0,
+                                    1 << 10, 1 << 10);
+                gDPPipeSync(gDisplayListHead++);
+                gDPLoadTextureTile(gDisplayListHead++, gTitleWindowTile0, G_IM_FMT_CI, G_IM_SIZ_8b, 4, 4, 0, 0, 3, 3,
+                                   0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 64 << 2, 42 << 2, 65 << 2, 140 << 2, G_TX_RENDERTILE, 0, 0,
+                                    1 << 10, 1 << 10);
+                gDPPipeSync(gDisplayListHead++);
+                gDPLoadTextureTile(gDisplayListHead++, gTitleWindowTile1, G_IM_FMT_CI, G_IM_SIZ_8b, 4, 4, 0, 0, 3, 3,
+                                   0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 64 << 2, 141 << 2, 256 << 2, 142 << 2, G_TX_RENDERTILE, 0, 0,
+                                    1 << 10, 1 << 10);
+                gDPPipeSync(gDisplayListHead++);
+                gDPLoadTextureTile(gDisplayListHead++, gTitleWindowTile1, G_IM_FMT_CI, G_IM_SIZ_8b, 4, 4, 0, 0, 3, 3,
+                                   0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 256 << 2, 42 << 2, 257 << 2, 142 << 2, G_TX_RENDERTILE, 0, 0,
+                                    1 << 10, 1 << 10);
+                gDPPipeSync(gDisplayListHead++);
+                gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, 255);
+                DrawString(0x44, 0x2E, sMessage);
+                if (menuState == 8 || menuState == 7 || menuState == 11 || menuState == 12 || menuState == 13 ||
+                    menuState == 14) {
+                    DrawString(0x94, 0x73, gTitleYesText);
+                    DrawString(0x94, 0x80, gTitleNoText);
+                    if (menuState == 11 || menuState == 12 || menuState == 13 || menuState == 14) {
+                        gDPPipeSync(gDisplayListHead++);
+                        gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+                        gSPDisplayList(gDisplayListHead++, gTitleEnvAlphaModeDL);
+                        gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, gTitleBlinkAlpha);
+                    }
+                    gDPPipeSync(gDisplayListHead++);
+                    gSPDisplayList(gDisplayListHead++, gTitleEnvAlphaModeDL);
+                    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+                    gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+                    gDPLoadTLUT_pal256(gDisplayListHead++, gTitlePromptIconsPalette);
+                    gDPLoadTextureTile(gDisplayListHead++, gTitlePromptIcons, G_IM_FMT_CI, G_IM_SIZ_8b, 128, 0, 100, 0,
+                                       113, 9, 0, 0, 0, 0, 0, 0, 0);
+                    gSPTextureRectangle(gDisplayListHead++, (blink + 123) << 2, (gTitleOptionCursor * 13 + 118) << 2,
+                                        (blink + 137) << 2, (gTitleOptionCursor * 13 + 128) << 2, G_TX_RENDERTILE,
+                                        100 << 5, 0, 1 << 10, 1 << 10);
+                    gDPLoadTextureTile(gDisplayListHead++, gTitlePromptIcons, G_IM_FMT_CI, G_IM_SIZ_8b, 128, 0, 51, 0,
+                                       57, 6, 0, 0, 0, 0, 0, 0, 0);
+                    gSPTextureRectangle(gDisplayListHead++, 114 << 2, (gTitleOptionCursor * 13 + 120) << 2, 121 << 2,
+                                        (gTitleOptionCursor * 13 + 127) << 2, G_TX_RENDERTILE, 51 << 5, 0, 1 << 10,
+                                        1 << 10);
+                    gDPLoadTextureTile(gDisplayListHead++, gTitlePromptIcons, G_IM_FMT_CI, G_IM_SIZ_8b, 128, 0, 72, 0,
+                                       85, 13, 0, 0, 0, 0, 0, 0, 0);
+                    gSPTextureRectangle(gDisplayListHead++, (blink + 122) << 2, (gTitleOptionCursor * 13 + 116) << 2,
+                                        (blink + 136) << 2, (gTitleOptionCursor * 13 + 130) << 2, G_TX_RENDERTILE,
+                                        72 << 5, 0, 1 << 10, 1 << 10);
+                    gDPLoadTextureTile(gDisplayListHead++, gTitlePromptIcons, G_IM_FMT_CI, G_IM_SIZ_8b, 128, 0, 22, 0,
+                                       28, 6, 0, 0, 0, 0, 0, 0, 0);
+                    gSPTextureRectangle(gDisplayListHead++, 114 << 2, (gTitleOptionCursor * 13 + 118) << 2, 121 << 2,
+                                        (gTitleOptionCursor * 13 + 125) << 2, G_TX_RENDERTILE, 22 << 5, 0, 1 << 10,
+                                        1 << 10);
+                }
+            }
+            break;
+    }
+}

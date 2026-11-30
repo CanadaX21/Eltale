@@ -3,6 +3,51 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The asset catalogue, and the presentation overlays in C
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The asset catalogue.** `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes the catalogue from the build's own
+  definitions: every image and palette the ROM holds (3,388), each with a stable identity (`asset-NNNNN`, kept in
+  `tools/asset_ids.tsv` and never reused), where it lies in the original ROM and in this build, its format, and the
+  code and data that load or draw it (9,199 references).
+  - Its checks compare every asset with the build's bytes and follow each load to the bytes it reads; a problem stops
+    it. `tools/test_asset_catalogue.py` shows each check catching its fault.
+  - On a changed build it says which assets moved and which changed.
+  - The Eltale Texture Tool reads it. [docs/CATALOGUE.md](docs/CATALOGUE.md) describes it.
+- **The presentation overlays' code in C**, its C started from Acranon's CC0 decompilation of this game and written in
+  this source's names, types and files (CREDITS.md names each function):
+  - the title overlay is all C, `TitleScreen_DrawMenu` its last function;
+  - the 2D scene engine is all C: its five step functions;
+  - the splash and intro overlay: 29 of its 32 functions in C (its frame, its start-up and splash screens, its scene's
+    drawing);
+  - the epilogue overlay: 20 of its 23 functions in C (its scene's drawing);
+  - still in assembly, each with the reason at its `GLOBAL_ASM` line: the intro's and the epilogue's scene players, the
+    intro's two Controller Pak questions, the epilogue's frame and its backdrop.
+- **The intro's images typed.** The splash and intro overlay holds no image as bytes copied from the ROM: its 31 images
+  and 32 palettes are typed pieces of the build (PNG in `assets/intro_overlay/`), each in the form the code that draws
+  it reads, named for what it shows, and catalogued. One, `gIntroHolyMagicCenturyText` (192 x 15, "~ The Holy Magic
+  Century ~"), is referenced by nothing found: it is typed and named, with no use claimed. The intro's data is in three
+  files, as the original's: `intro.c`, `intro_screens.c` and the new `intro_data.c` (its display lists, the 2D scene's
+  tables, then the images).
+- **Renamed since the last snapshot** (old → new, at the same addresses), for code written against it:
+  - functions: none;
+  - the intro overlay's 63 images and palettes, named by address until now (`D_80217100_DD12E0` to
+    `D_80268280_E22460`), are named for what they show (`gIntroStaffEmblem`, `gIntroNorthKingdom`, `gIntroOrbGlow`,
+    `gIntroCursor` among them);
+  - variables only one function uses are its statics: the title's `gTitleStickPrev`, `gTitleStickStepY`,
+    `gTitleStickStepX` and `gTitleMessageText` (`sStickPrev`, `sStepY`, `sStepX`, `sMessage`) and its
+    `D_8020F4DC_DAE9FC` (`sWordCursor`); the intro's `gIntroListIndex`, `gIntroPakCheck`, `gIntroSplashSkipped` and
+    `gIntroStep` (`sListIndex`, `sPakCheck`, `sSplashSkipped`, `sStep`);
+  - two labels that held no variable are gone: `D_80212244_DCC424` (the padding the compiler gives a file's data) and
+    `D_80268480_E22660` (now `Intro_Update`'s own message and jump table);
+  - struct members: `Scene2DRect`'s `unk18` and `unk1C` are `tileW` and `tileH`, and it gains `alpha` and
+    `brightness` (0x38 bytes, was 0x30);
+  - constants and types: none removed. New: `Scene2DOrder`, `SCENE2D_FLIP_S`, `SCENE2D_FLIP_T`.
+- **Corrected:** [PORTING.md](docs/PORTING.md)'s count of the ROM by the form each part takes in the source, at the
+  current source.
+- **New page:** [CATALOGUE.md](docs/CATALOGUE.md).
+
 ## The presentation's data and code, and the porting reference
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

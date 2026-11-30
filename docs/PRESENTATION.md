@@ -1,11 +1,12 @@
 # The presentation: the splash and intro, the title, the ending's scenes, the epilogue and the staff credits
 
-What the game shows outside play, as data you can read and change. Each of the four is built from typed sources:
+What the game shows outside play, as data you can read and change. Each of the five is built from typed sources:
 `./configure` writes the files below from your ROM, and [ASSETS.md](ASSETS.md) says how to keep a change. The order the
 game plays them in is in [GAME_FLOW.md](GAME_FLOW.md).
 
 | What | Mode, loader | Segment, RAM | Files in `assets/` | Types, declarations |
 |---|---|---|---|---|
+| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `include/scene2d.h`; `game/intro.h` |
 | the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `title_overlay/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `include/title_data.h` |
 | the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `event_blob_a/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`game/ending_text.h`); `include/ending_data.h` |
 | the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `epilogue_tables.records.inc.c`, `epilogue_*.png` | `include/scene2d.h`; `include/epilogue_data.h` |
@@ -24,29 +25,61 @@ The splash-and-intro overlay (`intro_overlay`, `MODE_SPLASH`, loaded to the over
 `Intro_Update` once a frame: 2 keeps the intro running, 0 (its scene has ended) and 1 (START skipped it) go on to the
 title, 1 with main's `D_8006CC80` set. Its code is two files (`game/intro.h`): `src/intro_overlay/intro.c` (the
 entry, `Intro_Update`, the scene player and its drawing, its copy of the 2D scene engine) and `intro_screens.c` (the screens
-below). Its data is in those files too: the scene's tables typed (`scene2d.h`), the images spans of the ROM. What
-`Intro_Update` does, read from its code:
+below). Its data: each code file's own variables and its functions' statics, then a third file, `intro_data.c`, data
+only: the display lists and the scene's tables typed (`scene2d.h`); its images and palettes follow, typed (below).
+What `Intro_Update` does, read from its code:
 
 - **The start-up checks.** With no controller it draws "Turn off the power and connect a controller"
-  (`Intro_DrawNoController`) every frame. Then, once, the Controller Pak check (`gIntroPakCheck`): the scan of the
-  controller's pak (`ScanControllerPak`); after its errors -1 and -2 the Rumble Pak and the Transfer Pak are tried
-  (`osMotorInit`, `osGbpakInit`): either one answering, or the error -3, means something other than a Controller Pak,
-  neither means none; a Controller Pak whose `gPakNotes` entry has 0x2000 set gets the room notice, any other goes
-  straight on. The screen the check chose stays until the player answers: not enough room for the game's 1 note and
-  2 pages (`Intro_ShowPakFull`, until A or START), no Controller Pak (`Intro_AskNoPak`) or something else in its
-  place (`Intro_AskOtherPak`), the last two asking whether to play on without saving (both also hold an image asking
-  to turn the power off, connect a Controller Pak and turn it on again).
-- **The splash screens** (`gIntroStep` 0 to 2), each fading in, held and fading out (`gIntroFadeAlpha`,
-  `gIntroFadePhase`, `gIntroTimer`): "Licensed by NINTENDO" (`Intro_PlayLicenseSplash`, its alpha 16 a frame, held 90
-  frames), the Imagineer logo (`Intro_PlayImagineerSplash`, 8 a frame, held 100) and "imagineer INTERACTIVE"
-  (`Intro_PlayInteractiveSplash`, 8 a frame, held 120). START ends the second and the third, and with them the intro
-  (`gIntroSplashSkipped`, the 1 above). The step starts at 1, its value in the ROM, and no code sets it to 0: as read
-  from the code, the "Licensed by NINTENDO" screen is never shown.
+  (`Intro_DrawNoController`) every frame. Then, once, the Controller Pak check (Intro_Update's static `sPakCheck`): the
+  scan of the controller's pak (`ScanControllerPak`); after its errors -1 and -2 the Rumble Pak and the Transfer Pak are
+  tried (`osMotorInit`, `osGbpakInit`): either one answering, or the error -3, means something other than a Controller
+  Pak, neither means none; a Controller Pak whose `gPakNotes` entry has 0x2000 set gets the room notice, any other goes
+  straight on. The screen the check chose stays until the player answers: not enough room for the game's 1 note and 2
+  pages (`Intro_ShowPakFull`, until A or START), no Controller Pak (`Intro_AskNoPak`) or something else in its place
+  (`Intro_AskOtherPak`), the last two asking whether to play on without saving (both also hold an image asking to turn
+  the power off, connect a Controller Pak and turn it on again).
+- **The splash screens** (Intro_Update's step, its static `sStep`, 0 to 2), each fading in, held and fading out
+  (`gIntroFadeAlpha`, `gIntroFadePhase`, `gIntroTimer`): "Licensed by NINTENDO" (`Intro_PlayLicenseSplash`, its alpha 16
+  a frame, held 90 frames), the Imagineer logo (`Intro_PlayImagineerSplash`, 8 a frame, held 100) and "imagineer
+  INTERACTIVE" (`Intro_PlayInteractiveSplash`, 8 a frame, held 120). START ends the second and the third, and with them
+  the intro (`sSplashSkipped`, the 1 above). The step starts at 1, its value in the ROM, and no code sets it to 0: as
+  read from the code, the "Licensed by NINTENDO" screen is never shown.
 - **A pause** of 45 frames (step 3), then the intro's music (`SONG_OPENING`) and **the scene** (step 4): each frame is
   built into one of two display lists of the overlay's own (`gIntroDisplayLists`, 3,000 commands each), as the
   epilogue's frames are, and `Intro_PlayScene` plays the scene. It starts the music's fade at the scene's frame 7,680,
   and START fades the whole screen to black (a black image drawn over it, its alpha 10 more a frame) and ends the
   intro (the 1 above).
+
+**The images** (`assets/intro_overlay/`, each named in `game/intro.h` where the C uses it): the scene's, in the order it
+shows them, a staff over a round emblem (`gIntroStaffEmblem`, 304 x 224 CI8, with two palettes: the intro opens on its
+grey one and fades to its own), the logo (`gIntroLogo`, 194 x 76 CI8), an orb's glow (`gIntroOrbGlow`, CI4), a frame's
+two pieces, the island map (`gIntroIslandMap`, 176 x 129 CI8) with a flag set on it at each kingdom (`gIntroMapFlag`, 30
+x 30 CI8), the three kingdoms' pictures (`gIntroNorthKingdom`, `gIntroCentralKingdom`, `gIntroSouthKingdom`, 176 x 129
+CI8: north, central and south as the narration places them), the hero (`gIntroHero`, 109 x 179 CI8), the stolen book
+(`gIntroBook`, 92 x 103 CI8), the narration's seven texts (CI4) and a white strip that 40 sprites tile into the
+white-out before the closing emblem; then the five start-up messages the screens draw (four about the Controller Pak,
+one asking for a controller; CI4, 208 wide). A CI8 image has 256 colours, which the drawing loads whole; a CI4 one 16,
+the first of a 256-colour table whose rest, zeros, is a binary piece.
+- The orb's glow is stored 64 x 63: its sprites give 64 x 64 and draw within 63 x 63.
+- The black image START's fade draws is a black strip (`gIntroBlackStrip`, 320 x 6 CI8, every pixel the same
+  opaque black), which the scene player draws 40 times down the screen once START is pressed, its 256 colours
+  loaded whole.
+- The splash screens' functions draw "Licensed by NINTENDO" (`gIntroLicenseText`, 208 x 18, 201 columns drawn;
+  its screen is never shown, above), the Imagineer logo (`gIntroImagineerLogo`, 176 x 92) and "imagineer
+  INTERACTIVE" (`gIntroInteractiveLogo`, 176 x 40), each CI4, the logos in strips of their first 168 columns. The
+  two Controller Pak questions draw a cursor (`gIntroCursor`, 16 x 11 CI4, 11 x 11 drawn): the title's cursor and
+  palette, byte for byte.
+- One image and its palette have no known reference: `gIntroHolyMagicCenturyText`, 192 x 15 CI4, the words
+  "~ The Holy Magic Century ~", with its 16 colours after it (`gIntroHolyMagicCenturyTextPalette`). No code, table
+  or display list names either, and no address inside them is formed or stored in the intro's code or data. Their
+  form is read from the bytes: they lie as the other CI4 images do (the image, an end command, a 256-colour table
+  whose entries after the 16th are zeros, an end command), the colour indices the image uses (0 to 13) are the
+  entries its table defines (14 of its 16), and its rows agree best at 192 wide, where it reads as text.
+- Change an image at its drawn size: the sprites' rectangles say what is drawn, their delays and cues when. An image
+  may grow (rows below the drawn part): what lies after it moves, and every pointer follows. The segment links with
+  a subalign of 8: three images end off an 8-byte boundary (the hero, the flag, the book), and the link's alignment
+  writes the zeros after them that the original holds. Every texture and palette is asserted on an 8-byte
+  boundary.
 
 ## The title
 
@@ -59,8 +92,8 @@ The rest of each 256-colour table the title loads 16 of (the copyright line's, t
 
 - PUSH START and the menu words are drawn by display lists in `src/title_overlay/title_menu.c` (`gTitlePushStartDL`,
   `gTitleMenuWord0DL` to `gTitleMenuWord2DL`): their sizes live there, so they can change size with their list. The
-  other images are drawn by `TitleScreen_DrawMenu`, still assembly, with their sizes in its code: change them at the
-  same size.
+  other images are drawn by `TitleScreen_DrawMenu`, with their sizes in its code: an image of another size needs
+  them changed with it.
 - **The prompts:** `TitleScreen_DrawMenu` holds menu states 6 to 14, which the game never enters: five Controller Pak
   messages (no room for a new game note, the data damaged, no pak, insert a pak, the pak being repaired), yes and no, in
   `title_texts.strings.txt`; their window tiles (`gTitleWindowTile0`, `gTitleWindowTile1`, 4 x 4 CI8) and the prompts'
@@ -126,15 +159,16 @@ offsets from its leader), a set-up list and three combiner lists.
   (`gEpiloguePaintingPalette`, `gEpiloguePaintingSepiaPalette`), 33 sprites each: the picture turns sepia by palette.
   The sprites, strips of 6 rows, cover rows 0 to 197 of its 224.
 - **The narration** (`gEpilogueNarration`, CI4 stored 272 x 310, its sprites drawing 267 wide) has 16 colours.
-- Its code is one source file, `src/epilogue_overlay/epilogue.c` (`game/epilogue.h`), 9 of its 23 functions still
-  assembly. Its entry is C; its frame, `Epilogue_Update`, draws each frame into one of two display lists of its own
-  (`gEpilogueDisplayLists`), which main's list then calls, and runs the scene player (`Epilogue_PlayScene`: the
-  spawns, the drawing in two passes, the background then the rest, and each slot's next cue; its state is named from
-  its code). Thirteen of the 18 functions it holds word for word with the intro's overlay, the 2D scene engine, are
-  C, from one source both overlays include (`src/scene2d/scene2d.inc.c`); the other five stay assembly in both.
-  Change an image at its drawn size: the sprites' rectangles say what is drawn, their delays and cues when. An image
-  may still grow (rows below the drawn part, as the modification test adds): what lies after it, the overlay's
-  floating-point constants (the unit's .rodata) and its .bss move with it.
+- Its code is one source file, `src/epilogue_overlay/epilogue.c` (`game/epilogue.h`), 3 of its 23 functions still
+  assembly: its frame, `Epilogue_Update`, which draws each frame into one of two display lists of its own
+  (`gEpilogueDisplayLists`), which main's list then calls, and runs the scene player (`Epilogue_PlayScene`, the second:
+  the spawns, the drawing in two passes, the background then the rest, and each slot's next cue; its state is named from
+  its code); and the backdrop that scrolls behind the scene's end (`func_8020E9C8_E24F88`: two pictures scrolled under
+  fades, as Acranon's decompilation reads it). Its entry and its drawing are C, and so are the 18 functions it holds
+  word for word with the intro's overlay, the 2D scene engine, from one source both overlays include
+  (`src/scene2d/scene2d.inc.c`). Change an image at its drawn size: the sprites' rectangles say what is drawn, their
+  delays and cues when. An image may still grow (rows below the drawn part, as the modification test adds): what lies
+  after it, the overlay's floating-point constants (the unit's .rodata) and its .bss move with it.
 - The overlay's .bss, defined by that unit, starts where the loaded image ends; its end is asserted below the depth
   buffer.
 
@@ -211,9 +245,10 @@ supply, and the findings a port must handle.
   unless a port keeps those rules.
 - The ending's data and the staff credits load to one buffer at a fixed address (`gEventBlob`), the title and the
   epilogue to the overlay slot; each file's references are names, so a port can place them anywhere.
-- The intro's and the epilogue's code is C where it is matched (both entries, the 13 functions of the 2D scene engine
-  in C, the intro's splash screens) and assembly elsewhere (the frame functions, the scene players and drawings, the
-  intro's other screens, the epilogue's end); the title's `TitleScreen_DrawMenu` is assembly too.
+- The title's code is all C. The intro's and the epilogue's are C but for six functions: the two scene players
+  (`Intro_PlayScene`, `Epilogue_PlayScene`), the intro's two Controller Pak questions (`Intro_AskNoPak`,
+  `Intro_AskOtherPak`), the epilogue's frame (`Epilogue_Update`) and its scrolling backdrop
+  (`func_8020E9C8_E24F88`).
 - The intro's start-up checks scan the Controller Pak (the game's `ScanControllerPak`) and call libultra's Rumble
   and Transfer Pak functions (`osMotorInit`, `osGbpakInit`): a port without paks answers them, or starts at the
   splash screens.

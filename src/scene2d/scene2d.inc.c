@@ -7,14 +7,7 @@
  *                   image, so the two copies need their own names);
  *   SCENE2D_HEADER  its scene's header (Scene2DHeader);
  *   SCENE2D_SLOTS   its slots (Scene2DSlot[SCENE2D_SLOT_COUNT], its .bss);
- *   SCENE2D_PART    the part to compile: the file comes in parts around the run's functions still assembly, which each
- *                   overlay's file holds between its includes (StepGrow and StepShrink after part 1, StepMove after
- *                   part 2, StepMoveX and StepMoveY after part 3). Their C is written; the original's register choices
- *                   (which value takes the return register, a pointer kept on the stack) are not yet reproduced. As
- *                   they match, the parts merge.
  */
-
-#if SCENE2D_PART == 1
 
 /* the sprite shown in `slot`: its index in its list, and that list's number in *list; -1 if no sprite is */
 s32 SCENE2D(FindSprite)(s32 slot, u32* list) {
@@ -180,9 +173,102 @@ s16 SCENE2D(FindFreeSlot)(void) {
     return -1;
 }
 
-#endif
+/* one frame of a growth: the rectangle's width (SCENE2D_CUE_GROW_X) or height grown to the slot's over the cue's frames
+ * from the edge SetSlotEdges kept (its right or bottom); 0xFF once the frames have passed or when the slot is not in use,
+ * else 0. */
+s32 SCENE2D(StepGrow)(s32 slot, s32 flags, Scene2DRect* rect) {
+    Scene2DSlot* p;
+    s32 size = 0;
+    s32 w;
+    s32 h;
+    s32 alongX;
+    s32 frames;
 
-#if SCENE2D_PART == 2
+    p = &SCENE2D_SLOTS[slot];
+    if (!(p->flags & SCENE2D_SLOT_USED)) {
+        return 0xFF;
+    }
+    w = p->w;
+    h = p->h;
+    alongX = flags & SCENE2D_CUE_GROW_X;
+    p->sizeFrame++;
+    if (alongX) {
+        frames = p->cueFrames;
+        p->growW += (f32)w / (f32)frames;
+        size = p->growW;
+        if (size >= w || p->sizeFrame >= frames) {
+            size = w;
+        }
+        rect->x = p->right - size;
+        rect->w = size;
+    }
+    if (!alongX) {
+        frames = p->cueFrames;
+        p->growH += (f32)h / (f32)frames;
+        size = p->growH;
+        if (size >= h || p->sizeFrame >= frames) {
+            size = h;
+        }
+        rect->y = p->bottom - size;
+        rect->h = size;
+    }
+    if (p->sizeFrame >= p->cueFrames) {
+        p->sizeFrame = 0;
+        p->right = 0;
+        p->bottom = 0;
+        p->growW = 0.0f;
+        p->growH = 0.0f;
+        return 0xFF;
+    }
+    return 0;
+}
+
+/* one frame of a shrinking: the rectangle's width (SCENE2D_CUE_SHRINK_X) or height shrunk from the slot's to 0 over the
+ * cue's frames toward the edge SetSlotEdges kept (its right or bottom); 0xFF once the frames have passed or when the
+ * slot is not in use, else 0. The parameters' variables are reused once read: the slot's for the axis, the flags'
+ * for the size. NOTE: two pointers to the slot, s for the in-use test and p for the work: the bytes need the second
+ * (four one-pointer forms compile 1 or 2 instructions longer); it holds nothing the first does not. */
+s32 SCENE2D(StepShrink)(s32 slot, s32 flags, Scene2DRect* rect) {
+    Scene2DSlot* s = &SCENE2D_SLOTS[slot];
+    Scene2DSlot* p;
+    s32 size;
+
+    if (!(s->flags & SCENE2D_SLOT_USED)) {
+        return 0xFF;
+    }
+    p = s;
+    slot = flags & SCENE2D_CUE_SHRINK_X;
+    p->sizeFrame++;
+    if (slot) {
+        flags = p->w;
+        p->growW += (f32)flags / p->cueFrames;
+        size = flags - (s32)p->growW;
+        if (size <= 0 || p->sizeFrame >= p->cueFrames) {
+            size = 0;
+        }
+        rect->x = p->right - size;
+        rect->w = size;
+    }
+    if (!slot) {
+        slot = p->h;
+        p->growH += (f32)slot / p->cueFrames;
+        size = slot - (s32)p->growH;
+        if (size <= 0 || p->sizeFrame >= p->cueFrames) {
+            size = 0;
+        }
+        rect->y = p->bottom - size;
+        rect->h = size;
+    }
+    if (p->sizeFrame >= p->cueFrames) {
+        p->sizeFrame = 0;
+        p->right = 0;
+        p->bottom = 0;
+        p->growW = 0.0f;
+        p->growH = 0.0f;
+        return 0xFF;
+    }
+    return 0;
+}
 
 /* the slot's right and bottom edges from its place and size */
 void SCENE2D(SetSlotEdges)(s32 slot) {
@@ -259,9 +345,86 @@ s32 SCENE2D(StepFadeLight)(s32 slot, s32 out) {
     return 0;
 }
 
-#endif
+/* one frame of a move from the slot's start to its target over the cue's frames (SetSlotMove), whole pixels a frame
+ * with the fraction carried; 0xFF once the frames have passed (the slot at its target), else 0; `flags` the drawing's
+ * copy of the slot's: 0 when it is not in use */
+s32 SCENE2D(StepMove)(s32 slot, u32 flags) {
+    Scene2DSlot* p = &SCENE2D_SLOTS[slot];
+    f32 step;
+    s32 dir;
+    s32 nx;
+    s32 ny;
+    s32 dx;
+    s32 dy;
 
-#if SCENE2D_PART == 3
+    if (!(flags & SCENE2D_SLOT_USED)) {
+        return 0;
+    }
+    p->moveFrame++;
+    step = ((f32)p->toX - (f32)p->fromX) / (f32)p->cueFrames;
+    if (step < 0) {
+        step = -step;
+    }
+    dir = 2;
+    p->moveX += step;
+    nx = p->moveX;
+    dx = nx;
+    step = ((f32)p->toY - (f32)p->fromY) / (f32)p->cueFrames;
+    if (step < 0) {
+        step = -step;
+    }
+    p->moveY += step;
+    ny = p->moveY;
+    dy = ny;
+    if (p->x < p->toX) {
+        dir = 1;
+    } else {
+        dx = -nx;
+    }
+    if (p->y < p->toY) {
+        dir |= 4;
+    } else {
+        dy = -ny;
+        dir |= 8;
+    }
+    p->x += dx;
+    p->y += dy;
+    if (p->moveX >= 1.0f) {
+        p->moveX -= nx;
+    }
+    if (p->moveY >= 1.0f) {
+        p->moveY -= ny;
+    }
+    if (p->moveFrame >= p->cueFrames) {
+        p->x = p->toX;
+        p->y = p->toY;
+    }
+    if (dir & 1) {
+        if (p->x >= p->toX) {
+            p->x = p->toX;
+        }
+    } else if (dir & 2) {
+        if (p->x <= p->toX) {
+            p->x = p->toX;
+        }
+    }
+    if (dir & 4) {
+        if (p->y >= p->toY) {
+            p->y = p->toY;
+        }
+    } else if (dir & 8) {
+        if (p->y <= p->toY) {
+            p->y = p->toY;
+        }
+    }
+    if (p->moveFrame >= p->cueFrames) {
+        p->moveFrame = 0;
+        p->moveX = 0.0f;
+        p->moveY = 0.0f;
+        return 0xFF;
+    }
+    return 0;
+}
 
 /* a move's start (the slot's place now) and its target */
 void SCENE2D(SetSlotMove)(s32 slot, s32 toX, s32 toY) {
@@ -273,9 +436,113 @@ void SCENE2D(SetSlotMove)(s32 slot, s32 toX, s32 toY) {
     p->fromY = p->y;
 }
 
-#endif
+/* one frame of a move along x alone (StepMove's way): 0xFF once the cue's frames have passed or when the slot is
+ * not in use, else 0. NOTE: the direction is set to 2 twice, as a default before its test and again in the test's
+ * else branch: the bytes need both assignments (either alone changes the register allocation), and the code loads
+ * 2 once. */
+s32 SCENE2D(StepMoveX)(s32 slot, u32 flags) {
+    Scene2DSlot* p = &SCENE2D_SLOTS[slot];
+    f32 step;
+    s32 nx;
+    s32 dx;
+    s32 dir;
 
-#if SCENE2D_PART == 4
+    if (!(flags & SCENE2D_SLOT_USED)) {
+        return 0xFF;
+    }
+    p->moveFrame++;
+    step = ((f32)p->toX - (f32)p->fromX) / p->cueFrames;
+    if (step < 0) {
+        step = -step;
+    }
+    p->moveX += step;
+    dir = 2;
+    nx = p->moveX;
+    dx = nx;
+    if (p->x < p->toX) {
+        dir = 1;
+    } else {
+        dir = 2;
+        dx = -nx;
+    }
+    p->x += dx;
+    if (p->moveX >= 1.0f) {
+        p->moveX -= nx;
+    }
+    if (p->moveFrame >= p->cueFrames) {
+        p->x = p->toX;
+    }
+    if (dir & 1) {
+        if (p->x >= p->toX) {
+            p->x = p->toX;
+        }
+    } else if (dir & 2) {
+        if (p->x <= p->toX) {
+            p->x = p->toX;
+        }
+    }
+    if (p->moveFrame >= p->cueFrames) {
+        p->moveFrame = 0;
+        p->moveX = 0.0f;
+        p->moveY = 0.0f;
+        return 0xFF;
+    }
+    return 0;
+}
+
+/* one frame of a move along y alone (StepMove's way): 0xFF once the cue's frames have passed or when the slot is
+ * not in use, else 0. NOTE: the direction is set to 8 twice, as a default before its test and again in the test's
+ * else branch: the bytes need both assignments (either alone changes the register allocation), and the code loads
+ * 8 once. */
+s32 SCENE2D(StepMoveY)(s32 slot, u32 flags) {
+    Scene2DSlot* p = &SCENE2D_SLOTS[slot];
+    f32 step;
+    s32 ny;
+    s32 dy;
+    s32 dir;
+
+    if (!(flags & SCENE2D_SLOT_USED)) {
+        return 0xFF;
+    }
+    p->moveFrame++;
+    step = ((f32)p->toY - (f32)p->fromY) / p->cueFrames;
+    if (step < 0) {
+        step = -step;
+    }
+    p->moveY += step;
+    dir = 8;
+    ny = p->moveY;
+    dy = ny;
+    if (p->y < p->toY) {
+        dir = 4;
+    } else {
+        dir = 8;
+        dy = -ny;
+    }
+    p->y += dy;
+    if (p->moveY >= 1.0f) {
+        p->moveY -= ny;
+    }
+    if (p->moveFrame >= p->cueFrames) {
+        p->y = p->toY;
+    }
+    if (dir & 4) {
+        if (p->y >= p->toY) {
+            p->y = p->toY;
+        }
+    } else if (dir & 8) {
+        if (p->y <= p->toY) {
+            p->y = p->toY;
+        }
+    }
+    if (p->moveFrame >= p->cueFrames) {
+        p->moveFrame = 0;
+        p->moveX = 0.0f;
+        p->moveY = 0.0f;
+        return 0xFF;
+    }
+    return 0;
+}
 
 /* one frame of a hold: 0xFF once the cue's frames have passed, else 0 */
 s32 SCENE2D(StepHold)(s32 slot) {
@@ -293,4 +560,3 @@ void SCENE2D(ClearHold)(s32 slot) {
     SCENE2D_SLOTS[slot].holdFrame = 0;
 }
 
-#endif

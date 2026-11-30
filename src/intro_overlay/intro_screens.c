@@ -1,6 +1,7 @@
 #include "common.h"
 #include "game/intro.h"
 #include "game/main.h"
+#include "game/controller.h"
 
 /*
  * The splash and intro (game mode 4): the second of the overlay's two source files (intro.c describes the overlay).
@@ -10,50 +11,19 @@
  * Controller Pak without room for the game's note (Intro_ShowPakFull, until A or START), no Controller Pak
  * (Intro_AskNoPak) and something else in its place (Intro_AskOtherPak), the last two asking whether to play on
  * without saving.
- * Its .data is the images those functions draw, spans of the ROM read at build time
- * (as intro.c's); its .bss six bytes. The .bss is not cleared by the loader.
+ * Its .data: the splash screens' fade and the two question screens' state; the images its functions draw are
+ * intro_data.c's. Its .bss six bytes. The .bss is not cleared by the loader.
  */
 
 /* ---- .data ---- */
-GLOBAL_ASM(
-.section .data
-glabel D_80259250_E13430
-.incbin "baserom.jp.z64", 0xE13430, 0x2D88
-glabel D_8025BFD8_E161B8
-.incbin "baserom.jp.z64", 0xE161B8, 0x208
-glabel D_8025C1E0_E163C0
-.incbin "baserom.jp.z64", 0xE163C0, 0x1118
-glabel D_8025D2F8_E174D8
-.incbin "baserom.jp.z64", 0xE174D8, 0x208
-glabel D_8025D500_E176E0
-.incbin "baserom.jp.z64", 0xE176E0, 0x2D88
-glabel D_80260288_E1A468
-.incbin "baserom.jp.z64", 0xE1A468, 0x208
-glabel D_80260490_E1A670
-.incbin "baserom.jp.z64", 0xE1A670, 0x1118
-glabel D_802615A8_E1B788
-.incbin "baserom.jp.z64", 0xE1B788, 0x208
-glabel D_802617B0_E1B990
-.incbin "baserom.jp.z64", 0xE1B990, 0x2D88
-glabel D_80264538_E1E718
-.incbin "baserom.jp.z64", 0xE1E718, 0x208
-glabel D_80264740_E1E920
-.incbin "baserom.jp.z64", 0xE1E920, 0x758
-glabel D_80264E98_E1F078
-.incbin "baserom.jp.z64", 0xE1F078, 0x208
-glabel D_802650A0_E1F280
-.incbin "baserom.jp.z64", 0xE1F280, 0x1FA8
-glabel D_80267048_E21228
-.incbin "baserom.jp.z64", 0xE21228, 0x208
-glabel D_80267250_E21430
-.incbin "baserom.jp.z64", 0xE21430, 0xDC8
-glabel D_80268018_E221F8
-.incbin "baserom.jp.z64", 0xE221F8, 0x208
-glabel D_80268220_E22400
-.incbin "baserom.jp.z64", 0xE22400, 0x60
-glabel D_80268280_E22460
-.incbin "baserom.jp.z64", 0xE22460, 0x200
-)
+s32 gIntroFadeAlpha = 0;  /* a splash screen's alpha, 0 to 255 */
+s32 gIntroFadePhase = 0;  /* a splash screen's fade (0 in, 1 held, 2 out) */
+u8 D_80212258_DCC438 = 0;        /* this and the next two: intro_screens.c's Intro_AskNoPak */
+s8 D_8021225C_DCC43C = 0;
+s8 D_80212260_DCC440 = 0;
+u8 D_80212264_DCC444 = 0;        /* this and the next two: intro_screens.c's Intro_AskOtherPak */
+s8 D_80212268_DCC448 = 0;
+s8 D_8021226C_DCC44C = 0;
 
 /* ---- .bss (not cleared by the loader) ---- */
 s8 D_80277080_E31260;            /* this and the next two: Intro_AskNoPak */
@@ -169,23 +139,122 @@ void Intro_PlayInteractiveSplash(void) {
             break;
     }
 }
-/* "Licensed by NINTENDO" (CI4, 208 x 18) drawn at (60, 111) in two strips of 9 rows, with the combiner its caller set.
- * Still assembly. */
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_DrawLicenseText.s")
-/* The Imagineer logo (CI4, 176 x 92) drawn in strips, with the combiner its caller set. Still assembly. */
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_DrawImagineerLogo.s")
-/* "imagineer INTERACTIVE" (CI4, 176 x 40) drawn in strips, with the combiner its caller set. Still assembly. */
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_DrawInteractiveLogo.s")
+/* "Licensed by NINTENDO" (CI4, 208 x 18) drawn at (60, 111) in two strips of 9 rows, with the combiner its caller set. */
+void Intro_DrawLicenseText(void) {
+    s32 i;
+
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroLicenseTextPalette);
+    /* until a strip's bottom edge (i * 9 + 120) reaches the text's last row, 138: two strips */
+    for (i = 0; i * 9 + 120 != 138; i++) {
+        gDPLoadTextureTile_4b(gDisplayListHead++, gIntroLicenseText, G_IM_FMT_CI, 208, 0, 0, i * 9, 200, i * 9 + 8, 0,
+                              0, 0, 0, 0, 0, 0);
+        gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 9 + 111) << 2, 261 << 2, (i * 9 + 120) << 2,
+                            G_TX_RENDERTILE, 0, (i * 9) << 5, 1 << 10, 1 << 10);
+    }
+}
+/* The Imagineer logo (CI4, 176 x 92) drawn in strips, with the combiner its caller set. */
+void Intro_DrawImagineerLogo(void) {
+    s32 i;
+    s32 x;
+    s16 rx;
+
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroImagineerLogoPalette);
+    x = 0;
+    i = 8;
+    do {
+        gDPLoadTextureTile_4b(gDisplayListHead++, gIntroImagineerLogo, G_IM_FMT_CI, 176, 0, x, 0, x + 19, 91, 0, 0, 0, 0,
+                              0, 0, 0);
+        rx = x + 75;
+        gSPTextureRectangle(gDisplayListHead++, rx << 2, 73 << 2, (s16)(rx + 20) << 2, 165 << 2, G_TX_RENDERTILE, x << 5,
+                            0, 1 << 10, 1 << 10);
+        x += 20;
+    } while (--i != 0);
+    gDPLoadTextureTile_4b(gDisplayListHead++, gIntroImagineerLogo, G_IM_FMT_CI, 176, 0, x, 0, x + 7, 91, 0, 0, 0, 0, 0, 0,
+                          0);
+    rx = x + 75;
+    gSPTextureRectangle(gDisplayListHead++, rx << 2, 73 << 2, (s16)(rx + 8) << 2, 165 << 2, G_TX_RENDERTILE, x << 5, 0,
+                        1 << 10, 1 << 10);
+}
+/* "imagineer INTERACTIVE" (CI4, 176 x 40) drawn in strips, with the combiner its caller set. */
+void Intro_DrawInteractiveLogo(void) {
+    s32 i;
+    s32 x;
+    s16 rx;
+
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroInteractiveLogoPalette);
+    x = 0;
+    i = 3;
+    do {
+        gDPLoadTextureTile_4b(gDisplayListHead++, gIntroInteractiveLogo, G_IM_FMT_CI, 176, 0, x, 0, x + 47, 39, 0, 0, 0, 0,
+                              0, 0, 0);
+        rx = x + 75;
+        gSPTextureRectangle(gDisplayListHead++, rx << 2, 99 << 2, (s16)(rx + 48) << 2, 139 << 2, G_TX_RENDERTILE, x << 5,
+                            0, 1 << 10, 1 << 10);
+        x += 48;
+    } while (--i != 0);
+    gDPLoadTextureTile_4b(gDisplayListHead++, gIntroInteractiveLogo, G_IM_FMT_CI, 176, 0, x, 0, x + 23, 39, 0, 0, 0, 0, 0, 0,
+                          0);
+    rx = x + 75;
+    gSPTextureRectangle(gDisplayListHead++, rx << 2, 99 << 2, (s16)(rx + 24) << 2, 139 << 2, G_TX_RENDERTILE, x << 5, 0,
+                        1 << 10, 1 << 10);
+}
 /* "No Controller Pak is connected. You can play on, but you cannot save game data. Is that OK? Yes / No" (CI4,
  * 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again (208 x 42), a choice
  * made with the stick and A, Z or START, B read too (its state D_80212258 to D_80212260 and D_80277080 to
  * D_80277082); Intro_Update goes on once it returns nonzero. Still assembly. */
 #pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskNoPak.s")
-/* "Turn off the power and connect a controller" (CI4, 208 x 42). Still assembly. */
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_DrawNoController.s")
+/* "Turn off the power and connect a controller" (CI4, 208 x 42). */
+void Intro_DrawNoController(void) {
+    s32 i;
+
+    gSPDisplayList(gDisplayListHead++, gIntroSetupDL);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPSetCombineMode(gDisplayListHead++, G_CC_DECALRGBA, G_CC_DECALRGBA);
+    gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroNoControllerMessagePalette);
+    for (i = 0; i < 4; i++) {
+        gDPLoadTextureTile_4b(gDisplayListHead++, gIntroNoControllerMessage, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 9, 0,
+                              0, 0, 0, 0, 0, 0);
+        gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 99) << 2, 260 << 2, (i * 10 + 109) << 2,
+                            G_TX_RENDERTILE, 0, (i * 10) << 5, 1 << 10, 1 << 10);
+    }
+    gDPLoadTextureTile_4b(gDisplayListHead++, gIntroNoControllerMessage, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 1, 0, 0,
+                          0, 0, 0, 0, 0);
+    gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 99) << 2, 260 << 2, (i * 10 + 101) << 2, G_TX_RENDERTILE,
+                        0, (i * 10) << 5, 1 << 10, 1 << 10);
+}
 /* "The Controller Pak does not have enough free space: this game's data needs 1 note and 2 pages; erase data you do
- * not need in the Controller Pak menu" (CI4, 208 x 112); nonzero once A or START is pressed. Still assembly. */
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_ShowPakFull.s")
+ * not need in the Controller Pak menu" (CI4, 208 x 112); nonzero once A or START is pressed. */
+s32 Intro_ShowPakFull(void) {
+    s32 done = 0;
+    s32 i;
+
+    gSPDisplayList(gDisplayListHead++, gIntroSetupDL);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPSetCombineMode(gDisplayListHead++, G_CC_DECALRGBA, G_CC_DECALRGBA);
+    gDPSetRenderMode(gDisplayListHead++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
+    gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroPakFullMessagePalette);
+    for (i = 0; i < 11; i++) {
+        gDPLoadTextureTile_4b(gDisplayListHead++, gIntroPakFullMessage, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 9, 0,
+                              0, 0, 0, 0, 0, 0);
+        gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 64) << 2, 260 << 2, (i * 10 + 74) << 2,
+                            G_TX_RENDERTILE, 0, (i * 10) << 5, 1 << 10, 1 << 10);
+    }
+    gDPLoadTextureTile_4b(gDisplayListHead++, gIntroPakFullMessage, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 1, 0, 0,
+                          0, 0, 0, 0, 0);
+    gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 64) << 2, 260 << 2, (i * 10 + 66) << 2, G_TX_RENDERTILE,
+                        0, (i * 10) << 5, 1 << 10, 1 << 10);
+    if (gButtonsPressed & (A_BUTTON | START_BUTTON)) {
+        done = 1;
+    }
+    return done;
+}
 /* "Something other than a Controller Pak is connected. You can play on, but you cannot save game data. Is that OK?
  * Yes / No" (CI4, 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again
  * (208 x 42), a choice made with the stick and A, Z or START, B read too (its state D_80212264 to D_8021226C and

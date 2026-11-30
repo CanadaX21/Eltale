@@ -37,6 +37,13 @@
 #define SCENE2D_CUE_GROW       0x20000000  /* StepGrow (cleared with SCENE2D_CUE_GROW_X) */
 #define SCENE2D_CUE_SHRINK     0x40000000  /* StepShrink (cleared with SCENE2D_CUE_SHRINK_X) */
 
+/* a slot's flags the drawing reads to mirror its image (the texture rectangle's step negative) */
+#define SCENE2D_FLIP_S 0x00020000  /* left to right */
+#define SCENE2D_FLIP_T 0x00040000  /* top to bottom: Epilogue_DrawScene reads it only when SCENE2D_FLIP_S is not
+                                     * set; Intro_DrawScene tests the two apart and, with both set, draws a second
+                                     * rectangle mirrored top to bottom, its s step left negative from the first
+                                     * but starting at the image's left edge (no shipped data sets it) */
+
 /* the slots each overlay keeps (its .bss): ResetSlots clears this many */
 #define SCENE2D_SLOT_COUNT 150
 
@@ -106,8 +113,8 @@ typedef struct Scene2DHeader {
 
 /*
  * The rectangle the drawing builds from a slot each frame and passes to the cue steps (StepGrow, StepShrink), in the
- * values of a texture rectangle: its place and size, its texture offset, its size again, the texture steps (0x400,
- * 1.0 in s5.10) and the offset in s10.5.
+ * values of a texture rectangle: its place and size, its texture offset, the tile its image load reads, the texture
+ * steps (0x400, 1.0 in s5.10; negative to mirror), the offset in s10.5, and the colour the fade combiner takes.
  */
 typedef struct Scene2DRect {
     /* 0x00 */ s32 x;
@@ -116,13 +123,21 @@ typedef struct Scene2DRect {
     /* 0x0C */ s32 t;
     /* 0x10 */ s32 w;
     /* 0x14 */ s32 h;
-    /* 0x18 */ s32 unk18;                /* the slot's w */
-    /* 0x1C */ s32 unk1C;                /* the slot's h */
+    /* 0x18 */ s32 tileW;                /* the texture tile the load reads: s to s + tileW - 1 (the slot's w) */
+    /* 0x1C */ s32 tileH;                /* and t to t + tileH - 1 (the slot's h) */
     /* 0x20 */ s32 dsdx;
     /* 0x24 */ s32 dtdy;
     /* 0x28 */ s32 sFixed;               /* s << 5 */
     /* 0x2C */ s32 tFixed;               /* t << 5 */
-} Scene2DRect; /* size = 0x30 */
+    /* 0x30 */ s32 alpha;                /* the environment colour's alpha: a fade's level while an alpha fade runs, else 0xFF */
+    /* 0x34 */ s32 brightness;           /* its grey: a fade's level while a brightness fade runs, else 0xFF */
+} Scene2DRect; /* size = 0x38 */
+
+/* the drawing's order: each slot with its spawn number, sorted so a later spawn is drawn on top */
+typedef struct Scene2DOrder {
+    /* 0x00 */ u32 spawnNumber;
+    /* 0x04 */ u16 slot;
+} Scene2DOrder; /* size = 0x8 */
 
 /*
  * A sprite while it is shown: SCENE2D_SLOT_COUNT slots of 0x50 bytes. SpawnSlot fills one from the sprite (its place,

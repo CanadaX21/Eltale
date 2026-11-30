@@ -18,12 +18,18 @@ void Epilogue_ClearSlot(s32 slot);
 s32 Epilogue_CountFreeSlots(void);
 s32 Epilogue_CountUsedSlots(void);
 s16 Epilogue_FindFreeSlot(void);
+s32 Epilogue_StepGrow(s32 slot, s32 flags, Scene2DRect* rect);
+s32 Epilogue_StepShrink(s32 slot, s32 flags, Scene2DRect* rect);
 void Epilogue_SetSlotEdges(s32 slot);
 s32 Epilogue_StepFadeAlpha(s32 slot, s32 out);
 s32 Epilogue_StepFadeLight(s32 slot, s32 out);
+s32 Epilogue_StepMove(s32 slot, u32 flags);
 void Epilogue_SetSlotMove(s32 slot, s32 toX, s32 toY);
+s32 Epilogue_StepMoveX(s32 slot, u32 flags);
+s32 Epilogue_StepMoveY(s32 slot, u32 flags);
 s32 Epilogue_StepHold(s32 slot);
 void Epilogue_ClearHold(s32 slot);
+void Epilogue_DrawScene(s32 pass);
 
 /* The state src/epilogue_overlay/epilogue.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */

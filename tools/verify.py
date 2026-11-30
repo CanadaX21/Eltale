@@ -32,7 +32,7 @@ EXPECTED = dict(
     entry_bytes=80, sdk_asm_segments=121, sdk_asm_bytes=83_664,
     # the game code outside the main code region, by folder: (functions compiled from C, functions in all); a folder
     # whose objects hold no code (Brian's model's tables) is data and is not counted
-    overlays={'title_overlay': (7, 8), 'intro_overlay': (17, 32), 'epilogue_overlay': (14, 23),
+    overlays={'title_overlay': (8, 8), 'intro_overlay': (29, 32), 'epilogue_overlay': (20, 23),
               'pak_menu_module': (14, 16)},
 )
 MAIN_DIRS = ('src/game/', 'src/sched/', 'src/libultra/')

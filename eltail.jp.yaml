@@ -13912,13 +13912,122 @@ segments:
     vram: 0x8020C0D0
     bss_size: 0xEBD6
     dir: intro_overlay
+    subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     exclusive_ram_id: mode_overlay
     symbol_name_format: $VRAM_$ROM
     subsegments:
       - [0xDC62B0, c, intro]  # the entry, the state machine, the scene player, the 18 functions the ending also holds, the drawing
       - [0xDC9350, c, intro_screens]  # ten functions the state machine calls (the first file's last function ends with two padding words)
-      - [0xDCC410, .data, intro]  # variables, display lists, the scene tables, the scene images (labelled ROM spans)
-      - [0xE13430, .data, intro_screens]  # the images its functions draw (labelled ROM spans)
+      - [0xDCC410, .data, intro]  # its variables: the splash timer and Intro_Update's state
+      - [0xDCC430, .data, intro_screens]  # its variables: the splash fade and the question screens' state
+      - [0xDCC450, .data, intro_data]  # the third file, data only: the display lists and the scene tables
+      - [0xDD12E0, rgba16, WhiteStripPalette.tlut.rgba16, 16, 16]  # gIntroWhiteStripPalette: 256 colours
+      - [0xDD14E0, ci8tex, WhiteStrip.ci8, 320, 6, 0xDD12E0]  # gIntroWhiteStrip: a white strip, 320 x 6 CI8, 40 sprites tile it into the white-out before the closing emblem
+      - [0xDD1C60, rgba16, BlackStripPalette.tlut.rgba16, 16, 16]  # gIntroBlackStripPalette: the black strip's 256 colours, all of which its load reads
+      - [0xDD1E60, ci8tex, BlackStrip.ci8, 320, 6, 0xDD1C60]  # gIntroBlackStrip: a black strip, 320 x 6 CI8 (every pixel colour 1, black), the scene player draws it 40 times down the screen once START is pressed, over the fade to black
+      - [0xDD25E0, rgba16, StaffEmblemGreyPalette.tlut.rgba16, 16, 16]  # gIntroStaffEmblemGreyPalette: the staff emblem's grey 256 colours, the intro opens on them
+      - [0xDD27E0, rgba16, LogoPalette.tlut.rgba16, 16, 16]  # gIntroLogoPalette: 256 colours
+      - [0xDD29E0, ci8tex, Logo.ci8, 194, 76, 0xDD27E0]  # gIntroLogo: the logo, 194 x 76 CI8
+      - [0xDD6378, bin]  # 8 zero bytes after the logo (padding to 16)
+      - [0xDD6380, rgba16, StaffEmblemPalette.tlut.rgba16, 16, 16]  # gIntroStaffEmblemPalette: the staff emblem's own 256 colours
+      - [0xDD6580, ci8tex, StaffEmblem.ci8, 304, 224, 0xDD6380]  # gIntroStaffEmblem: a staff over a round emblem, 304 x 224 CI8
+      - [0xDE6F80, rgba16, MapFlagPalette.tlut.rgba16, 16, 16]  # gIntroMapFlagPalette: 256 colours
+      - [0xDE7180, ci8tex, MapFlag.ci8, 30, 30, 0xDE6F80]  # gIntroMapFlag: a flag on a ring, 30 x 30 CI8, set on the island map at each kingdom
+      - [0xDE7508, bin]  # 8 zero bytes after the flag (padding to 16, after the 4 the link aligns)
+      - [0xDE7510, rgba16, IslandMapPalette.tlut.rgba16, 16, 16]  # gIntroIslandMapPalette: 256 colours
+      - [0xDE7710, ci8tex, IslandMap.ci8, 176, 129, 0xDE7510]  # gIntroIslandMap: the island, 176 x 129 CI8
+      - [0xDECFC0, rgba16, NorthKingdomPalette.tlut.rgba16, 16, 16]  # gIntroNorthKingdomPalette: 256 colours
+      - [0xDED1C0, ci8tex, NorthKingdom.ci8, 176, 129, 0xDECFC0]  # gIntroNorthKingdom: the north kingdom's castle town, 176 x 129 CI8
+      - [0xDF2A70, rgba16, HeroPalette.tlut.rgba16, 16, 16]  # gIntroHeroPalette: 256 colours
+      - [0xDF2C70, ci8tex, Hero.ci8, 109, 179, 0xDF2A70]  # gIntroHero: the hero holding a staff, 109 x 179 CI8
+      - [0xDF78A8, bin]  # 8 zero bytes after the hero (padding to 16, after the 1 the link aligns)
+      - [0xDF78B0, rgba16, CentralKingdomPalette.tlut.rgba16, 16, 16]  # gIntroCentralKingdomPalette: 256 colours
+      - [0xDF7AB0, ci8tex, CentralKingdom.ci8, 176, 129, 0xDF78B0]  # gIntroCentralKingdom: the central kingdom's palace above its town, 176 x 129 CI8
+      - [0xDFD360, rgba16, SouthKingdomPalette.tlut.rgba16, 16, 16]  # gIntroSouthKingdomPalette: 256 colours
+      - [0xDFD560, ci8tex, SouthKingdom.ci8, 176, 129, 0xDFD360]  # gIntroSouthKingdom: the south kingdom's city on its cliffs, 176 x 129 CI8
+      - [0xE02E10, rgba16, BookPalette.tlut.rgba16, 16, 16]  # gIntroBookPalette: 256 colours
+      - [0xE03010, ci8tex, Book.ci8, 92, 103, 0xE02E10]  # gIntroBook: the stolen book, 92 x 103 CI8
+      - [0xE05518, bin]  # 8 zero bytes after the book (padding to 16, after the 4 the link aligns) and the asset tool's end command
+      - [0xE05528, ci4tex, OrbGlow.ci4, 64, 63, 0xE05D10]  # gIntroOrbGlow: a glowing orb, 64 x 63 CI4 (its sprites give 64 x 64 and draw within 63 x 63, and 63 rows are stored)
+      - [0xE05D08, bin]  # the asset tool's end command
+      - [0xE05D10, rgba16, OrbGlowPalette.tlut.rgba16, 16, 1]  # gIntroOrbGlowPalette: 16 colours, all its load reads of its table
+      - [0xE05D30, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE05F18, ci4tex, HolyMagicCenturyText.ci4, 192, 15, 0xE064C0]  # gIntroHolyMagicCenturyText: the words "~ The Holy Magic Century ~", 192 x 15 CI4; no code, table or display list names it
+      - [0xE064B8, bin]  # the asset tool's end command
+      - [0xE064C0, rgba16, HolyMagicCenturyTextPalette.tlut.rgba16, 16, 1]  # gIntroHolyMagicCenturyTextPalette: its 16 colours by their place and by the image's indices 0 to 13 (14 and 15 zero); nothing loads them
+      - [0xE064E0, bin]  # the rest of its 256-colour table (zeros) and the asset tool's end command
+      - [0xE066C8, ci4tex, FrameHorizontal.ci4, 160, 24, 0xE06E50]  # gIntroFrameHorizontal: a frame's top and bottom, 160 x 24 CI4
+      - [0xE06E48, bin]  # the asset tool's end command
+      - [0xE06E50, rgba16, FrameHorizontalPalette.tlut.rgba16, 16, 1]  # gIntroFrameHorizontalPalette: 16 colours, all its load reads of its table
+      - [0xE06E70, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE07058, ci4tex, FrameVertical.ci4, 48, 190, 0xE08230]  # gIntroFrameVertical: a frame's side with its corners, 48 x 190 CI4
+      - [0xE08228, bin]  # the asset tool's end command
+      - [0xE08230, rgba16, FrameVerticalPalette.tlut.rgba16, 16, 1]  # gIntroFrameVerticalPalette: 16 colours, all its load reads of its table
+      - [0xE08250, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE08438, ci4tex, IslandText.ci4, 208, 114, 0xE0B290]  # gIntroIslandText: the narration of the island, 208 x 114 CI4
+      - [0xE0B288, bin]  # the asset tool's end command
+      - [0xE0B290, rgba16, IslandTextPalette.tlut.rgba16, 16, 1]  # gIntroIslandTextPalette: 16 colours, all its load reads of its table
+      - [0xE0B2B0, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE0B498, ci4tex, NorthKingdomText.ci4, 160, 99, 0xE0D390]  # gIntroNorthKingdomText: the narration of the north kingdom, 160 x 99 CI4
+      - [0xE0D388, bin]  # the asset tool's end command
+      - [0xE0D390, rgba16, NorthKingdomTextPalette.tlut.rgba16, 16, 1]  # gIntroNorthKingdomTextPalette: 16 colours, all its load reads of its table
+      - [0xE0D3B0, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE0D598, ci4tex, CentralKingdomText.ci4, 176, 78, 0xE0F070]  # gIntroCentralKingdomText: the narration of the central kingdom, 176 x 78 CI4
+      - [0xE0F068, bin]  # the asset tool's end command
+      - [0xE0F070, rgba16, CentralKingdomTextPalette.tlut.rgba16, 16, 1]  # gIntroCentralKingdomTextPalette: 16 colours, all its load reads of its table
+      - [0xE0F090, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE0F278, ci4tex, SouthKingdomText.ci4, 176, 65, 0xE108D8]  # gIntroSouthKingdomText: the narration of the south kingdom, 176 x 65 CI4
+      - [0xE108D0, bin]  # the asset tool's end command
+      - [0xE108D8, rgba16, SouthKingdomTextPalette.tlut.rgba16, 16, 1]  # gIntroSouthKingdomTextPalette: 16 colours, all its load reads of its table
+      - [0xE108F8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE10AE0, ci4tex, PeaceText.ci4, 160, 39, 0xE11718]  # gIntroPeaceText: the narration of the three kingdoms' peace, 160 x 39 CI4
+      - [0xE11710, bin]  # the asset tool's end command
+      - [0xE11718, rgba16, PeaceTextPalette.tlut.rgba16, 16, 1]  # gIntroPeaceTextPalette: 16 colours, all its load reads of its table
+      - [0xE11738, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE11920, ci4tex, TheftText.ci4, 160, 39, 0xE12558]  # gIntroTheftText: the narration of the book's theft, 160 x 39 CI4
+      - [0xE12550, bin]  # the asset tool's end command
+      - [0xE12558, rgba16, TheftTextPalette.tlut.rgba16, 16, 1]  # gIntroTheftTextPalette: 16 colours, all its load reads of its table
+      - [0xE12578, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE12760, ci4tex, CrisisText.ci4, 128, 43, 0xE13228]  # gIntroCrisisText: the narration's last line, 128 x 43 CI4
+      - [0xE13220, bin]  # the asset tool's end command
+      - [0xE13228, rgba16, CrisisTextPalette.tlut.rgba16, 16, 1]  # gIntroCrisisTextPalette: 16 colours, all its load reads of its table
+      - [0xE13248, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE13430, ci4tex, NoPakQuestion.ci4, 208, 112, 0xE161B8]  # gIntroNoPakQuestion: no Controller Pak, play on without saving (Intro_AskNoPak), 208 x 112 CI4
+      - [0xE161B0, bin]  # the asset tool's end command
+      - [0xE161B8, rgba16, NoPakQuestionPalette.tlut.rgba16, 16, 1]  # gIntroNoPakQuestionPalette: 16 colours, all its load reads of its table
+      - [0xE161D8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE163C0, ci4tex, InsertPakRequest.ci4, 208, 42, 0xE174D8]  # gIntroInsertPakRequest: turn the power off, connect a Controller Pak and turn it on (both question screens), 208 x 42 CI4
+      - [0xE174D0, bin]  # the asset tool's end command
+      - [0xE174D8, rgba16, InsertPakRequestPalette.tlut.rgba16, 16, 1]  # gIntroInsertPakRequestPalette: 16 colours, all its load reads of its table
+      - [0xE174F8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE176E0, ci4tex, PakFullMessage.ci4, 208, 112, 0xE1A468]  # gIntroPakFullMessage: the Controller Pak has too little room (Intro_ShowPakFull), 208 x 112 CI4
+      - [0xE1A460, bin]  # the asset tool's end command
+      - [0xE1A468, rgba16, PakFullMessagePalette.tlut.rgba16, 16, 1]  # gIntroPakFullMessagePalette: 16 colours, all its load reads of its table
+      - [0xE1A488, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1A670, ci4tex, NoControllerMessage.ci4, 208, 42, 0xE1B788]  # gIntroNoControllerMessage: turn the power off and connect a controller (Intro_DrawNoController), 208 x 42 CI4
+      - [0xE1B780, bin]  # the asset tool's end command
+      - [0xE1B788, rgba16, NoControllerMessagePalette.tlut.rgba16, 16, 1]  # gIntroNoControllerMessagePalette: 16 colours, all its load reads of its table
+      - [0xE1B7A8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1B990, ci4tex, OtherPakQuestion.ci4, 208, 112, 0xE1E718]  # gIntroOtherPakQuestion: another accessory than a Controller Pak, play on without saving (Intro_AskOtherPak), 208 x 112 CI4
+      - [0xE1E710, bin]  # the asset tool's end command
+      - [0xE1E718, rgba16, OtherPakQuestionPalette.tlut.rgba16, 16, 1]  # gIntroOtherPakQuestionPalette: 16 colours, all its load reads of its table
+      - [0xE1E738, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1E920, ci4tex, LicenseText.ci4, 208, 18, 0xE1F078]  # gIntroLicenseText: the licence line, "Licensed by NINTENDO", 208 x 18 CI4 (Intro_DrawLicenseText)
+      - [0xE1F070, bin]  # the asset tool's end command
+      - [0xE1F078, rgba16, LicenseTextPalette.tlut.rgba16, 16, 1]  # gIntroLicenseTextPalette: 16 colours, all its load reads of its table
+      - [0xE1F098, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1F280, ci4tex, ImagineerLogo.ci4, 176, 92, 0xE21228]  # gIntroImagineerLogo: the Imagineer logo, 176 x 92 CI4 (Intro_DrawImagineerLogo)
+      - [0xE21220, bin]  # the asset tool's end command
+      - [0xE21228, rgba16, ImagineerLogoPalette.tlut.rgba16, 16, 1]  # gIntroImagineerLogoPalette: 16 colours, all its load reads of its table
+      - [0xE21248, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE21430, ci4tex, InteractiveLogo.ci4, 176, 40, 0xE221F8]  # gIntroInteractiveLogo: the Imagineer Interactive logo, 176 x 40 CI4 (Intro_DrawInteractiveLogo)
+      - [0xE221F0, bin]  # the asset tool's end command
+      - [0xE221F8, rgba16, InteractiveLogoPalette.tlut.rgba16, 16, 1]  # gIntroInteractiveLogoPalette: 16 colours, all its load reads of its table
+      - [0xE22218, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE22400, ci4tex, Cursor.ci4, 16, 11, 0xE22460]  # gIntroCursor: the question screens' cursor, 16 x 11 CI4, the title's gTitleCursor byte for byte (Intro_AskNoPak, Intro_AskOtherPak)
+      - [0xE22458, bin]  # the asset tool's end command
+      - [0xE22460, rgba16, CursorPalette.tlut.rgba16, 16, 1]  # gIntroCursorPalette: 16 colours, all its loads read of its table, the title's gTitleCursorPalette's
+      - [0xE22480, bin]  # the rest of its 256-colour table (unread zeros; no end command, the overlay's .rodata follows)
       - [0xE22660, .rodata, intro]  # a debug string and Intro_Update's jump table (splat migrates both into its assembly)
       - [0xE22690, .rodata, intro_screens]  # empty
       - { start: 0xE22690, type: .bss, vram: 0x802684B0, name: intro }

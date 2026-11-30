@@ -18,6 +18,7 @@ family's own page has its format and its limits.
 | the dialogue bank | `dialogue_bank/` | the NPCs' and the signs' strings as source text (`npc.dialogue.txt`, `signs.dialogue.txt`) | [TEXT.md](TEXT.md) |
 | the font | `font/` | the dialogue font's sheet (`font_sheet.ci4.png`) and the text palettes | [TEXT.md](TEXT.md) |
 | the title overlay | `title_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the prompts' texts as one C unit (`title_texts.textrecords.inc.c`) with its texts as source text (`title_texts.strings.txt`); the asset tool's end commands and the unread rest of tables as `.bin` | [PRESENTATION.md](PRESENTATION.md) |
+| the splash and intro overlay | `intro_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the asset tool's end commands, the padding and the unread rest of each 16-colour palette's table as binary pieces (`*.bin`) | [PRESENTATION.md](PRESENTATION.md) |
 | the ending's data | `event_blob_a/` | its texts, NPC records, text pages and scenes as one C unit (`ending.textrecords.inc.c`) with its texts as source text (`ending.strings.txt`) | [PRESENTATION.md](PRESENTATION.md) |
 | the staff credits | `event_blob_b/` | the camera paths (`paths.records.inc.c`), the image lists and the scenes (`lists.records.inc.c`), the credit images and their palettes | [PRESENTATION.md](PRESENTATION.md) |
 | the epilogue | (`assets/` itself) | the 2D scene's tables (`epilogue_tables.records.inc.c`), the painting, its two palettes, the narration and its palette (`epilogue_*.png`) | [PRESENTATION.md](PRESENTATION.md) |
@@ -26,6 +27,10 @@ family's own page has its format and its limits.
 | the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
 | the Map page | `map_image_<n>/`, `map_card_jp_<n>/` | the six region maps and the four word cards: each a palette (`pal.tlut.rgba16.png`) and its CI8 image (`image.ci8.png`) | [INTERFACE.md](INTERFACE.md) |
 | the sound banks and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C; `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf`; the samples (.tbl) stay the ROM's bytes | [AUDIO.md](AUDIO.md) |
+
+Every image and palette above is in the asset catalogue a build can write, with an identity that does not change,
+its uses by the game's lists, code and tables, and the checks that hold its definition to those loads:
+[CATALOGUE.md](CATALOGUE.md).
 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
 `monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in

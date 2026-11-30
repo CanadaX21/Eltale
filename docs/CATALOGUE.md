@@ -1,0 +1,303 @@
+# The asset catalogue: the images and palettes, with stable identities and their uses
+
+The build can write a catalogue of the game's images and palettes, `build/eltail.jp.catalogue.json`. It covers:
+- every image and palette piece the project's definitions type;
+- the images and palettes the project's own references find inside other pieces.
+
+The few it does not reach are named under "Limits". For each asset it gives:
+- an identity that does not change;
+- where the original ROM had it;
+- the source that defines it;
+- where this build put it;
+- every display list, function and table that uses it.
+
+The catalogue is generated from the project's own definitions and from the build, and nobody edits it. It holds no
+bytes of the game: offsets, sizes, formats, names and SHA-1 hashes only. So a tool can ship it and read the bytes from
+its user's own ROM.
+
+It is for anything that has to find, convert or replace the game's art without its own copy of the definitions: an image
+editor, a port's asset extraction, a modder's script. It also checks the definitions against the game's own loads,
+which the byte-identical build cannot do: a texture typed in the wrong format still builds the original ROM, because
+the bytes are the same.
+
+## Making it
+
+    ./configure
+    ninja -f catalogue.ninja build/eltail.jp.catalogue.json
+
+`configure.py` writes `catalogue.ninja`, which includes `build.ninja`. Running it links the ELF if it must, then runs
+`tools/asset_catalogue.py build`.
+- Plain `ninja` does not run it.
+- Name the catalogue as the target, as above. `catalogue.ninja` includes `build.ninja`, so ninja would also build
+  any default that `build.ninja` declares; where that default is the ROM's check, its SHA-1 step would run too and
+  stop a modified build. With the target named, that step is not on its path, so it works on a modified build as
+  well.
+- It prints a summary and exits 1 when a check fails. The catalogue is written either way, with the problems listed in
+  it.
+
+`.venv/bin/python3 tools/test_asset_catalogue.py` (after a build of the original ROM; the catalogue's tools read the splat
+configuration with PyYAML, which the build's `.venv` holds) injects a fault for each check, in memory, and requires the
+problem that names it:
+- a definition the loads contradict, through a list load or a code load;
+- each breach of the registry's and the accepted constraints' rules, and the choice of the version a registry is held
+  to;
+- an inconsistency in what the build wrote.
+
+It also checks two regressions: a list that loads a texture's palette after its tile size, and a code word naming a
+fixed address where a family is linked at a nominal one.
+
+## What an asset is
+
+- **A typed asset** is an image or palette piece of `eltail.jp.yaml`: `rgba16`, `ci4tex`, `ci8tex`, `i4`, `i8` or
+  `ia4`. A palette is an `rgba16` piece named `*.tlut.*`. The project extracts it as a picture into `assets/`.
+- **A located asset** is bytes the game loads as an image or palette inside a piece that is not one: a record file
+  (`in-record`), a C unit's data (`in-code-data`) or a raw piece (`in-raw`). The catalogue finds them only through the
+  project's own references, and never types them: they stay what the configuration says they are. Two kinds of
+  reference locate one:
+  - a load in one of its display lists;
+  - a colour-indexed piece's palette field.
+
+  Once one is found, the table and code words that name it are its references too, through a name the build defines
+  with its bytes. A fixed address (an absolute name, as `undefined_syms_auto.txt` and `undefined_syms.jp.txt` define
+  them) names what is there at run time. Where a family is linked at a nominal address, that is a buffer: `gInventoryPalette` sits at the day palettes'
+  link address. So a word through a fixed address is no reference of a located asset.
+- **One stored asset, several uses.** Where lists load a window of an image, draw it in another format or with another
+  palette, those are references of the one asset, not further assets.
+
+## The five layers
+
+| Layer | In the catalogue | Changes when |
+|---|---|---|
+| Identity | `id`, such as `asset-02385` | never |
+| Original-ROM provenance | `original`: its first byte and length in the original ROM, the SHA-1 of those bytes, and a typed texture's width and height (a palette's colours) as its piece defines them | never |
+| Source | `source`: the segment, the piece, its type and file, its `symbol` and other `aliases`; for a located asset, its `offset` in its piece | the source is renamed or reorganised, a modified build's edit included: a located asset's `offset` moves when data grows inside its piece |
+| Build location | `build`: its ROM offset in the ROM this build wrote, the address the build links it at (`vram`), its size and SHA-1, whether it `moved` and whether it `changed` | every modified build |
+| Display name | `display_name`: null for now | (no naming scheme is chosen yet) |
+
+**`vram` is a link address.** For most assets it is where the game reads them. Some files are copied by code before they
+are drawn, and are linked at a fixed or nominal address that nothing links to:
+- each sky file: LoadMap copies its palettes to gSkyPalettes and its textures to gSkyTexture;
+- `sky_palettes`, the maps' three day palettes: LoadMap copies them to gMapDayPalettes, which FadeMapPalette fades
+  between;
+- the font sheet and the text palettes;
+- the item icons and their two palettes (the palettes go to gInventoryPalette).
+
+Their `vram` is where the build links them, not where the game reads them. In the original layout, the sky files'
+textures happen to be linked where they are copied, at gSkyTexture; a modified build that moves main's `.bss` separates
+the two. The sky lists read the buffers, which `other_loads` names; code draws the font, the text palettes and the
+icons.
+
+## Identity
+
+An identity is a name, not a place: `asset-` and five digits, given once, in the order of the assets' first bytes in
+the original ROM, and frozen in `tools/asset_ids.tsv`. It does not encode an offset, an address, a symbol or a name, so
+none of those can change it.
+
+**The join.** The registry's row joins an identity to its asset by the asset's first byte in the original ROM and its
+kind (texture or palette). The row also states the asset's length there and the SHA-1 of those bytes.
+- **A typed asset:** that first byte is the start of its piece in `eltail.jp.yaml`, which every build keeps.
+- **A located asset:** it is the original address `symbol_addrs.txt` declares for the name the build gives its first
+  byte. The name moves with the bytes in any build. `source.joined_by` says `symbol`. While the piece holding it still
+  holds the original ROM's bytes, the declared address must be where the original layout puts the name, or the check
+  reports it. Once the piece changed (data grown inside it), the name is what the join follows.
+- **No name declared there:** the join falls back to the asset's offset in its piece (`joined_by: offset`). A modified
+  build that changes the piece before it then breaks the join, and the check reports it.
+
+**What every catalogue checks:**
+- The identities are well formed, each given once, and run from `asset-00001` in order.
+  - A row deleted, inserted, moved or renumbered stops the check.
+- The rows end at the highest identity ever given, which the line `# highest identity given:` records.
+  - A row removed from the end stops it.
+  - `mint` gives new identities above that line only. The file alone cannot show a last row removed together with a
+    lowered line: against git's history (below) that shows, and without it `mint` could give that identity again.
+- Each row's bytes are the original ROM's (`baserom.jp.z64`), in any build.
+- Every catalogued asset has exactly one active row, and no two active rows join one asset.
+- An active row whose asset is gone stops the check.
+- Where the repository's history is at hand (git), the registry is compared with the version it replaced. While a
+  change is not committed, that is the last commit's. Once it is, it is the version before the commit that last
+  changed the registry. So a change committed without a catalogue run is still checked by the next run, but only until
+  the registry changes again: a later change, committed or not, moves the comparison on, and the earlier one is then
+  the commits' own record. The comparison:
+  - every row of that version must still be there;
+  - its kind is unchanged;
+  - a retired row stays retired;
+  - its first byte, size and hash change only if its note names the old ones ("was 0x<first byte>, 0x<size> bytes");
+  - the highest identity given does not go down.
+
+  Without git, as in a copy, that comparison is skipped and the run says so. It compares with that one version: the
+  changes before it are the commits' own record.
+
+**`.venv/bin/python3 tools/asset_catalogue.py mint`** appends a row for each catalogued asset without one, after the highest
+identity given, and touches no other row.
+
+**What a change does to identities:**
+- **Renaming** a symbol, a file or a piece: nothing.
+- **Moving or resizing** an asset in a modified build (a kept change to its image, data that grows before it): nothing.
+  `build` changes; `original` does not. A located asset joined through its symbol follows its bytes, and its
+  `source.offset` follows them when data grows inside its piece. Its extent stays
+  the one its identity was given: a load that now reads further stops the check ("a load now reaches …"), because it is
+  a new use of the bytes after it.
+- **Typing a located asset** (a piece of the configuration made at its first byte, of its kind): the join is the same,
+  so it keeps its identity. If the piece's length differs from the extent the loads gave it, edit the row's `size` and
+  `sha1` with "was 0x…, 0x… bytes" in its note.
+- **Splitting a piece:** the part that keeps the first byte keeps the identity. Edit its row's `size` and `sha1`, noted
+  the same way; `mint` gives the new part one.
+- **Merging two pieces:** the absorbed piece's row is set to `retired`, its note naming the identity that survives. The
+  survivor's row is edited as for a split.
+- **Moving a piece's start** (a re-split that changes where the asset begins): if it is the same asset, edit the row's
+  `rom`, `size` and `sha1` with "was 0x…, 0x… bytes" in its note. Otherwise retire it and mint.
+
+**Names.** `source.symbol` is chosen in this order:
+- for a typed asset:
+  - the name `symbol_addrs.txt` declares at it, where the build defines that name at the piece;
+  - otherwise a name `undefined_syms.jp.txt` gives it;
+  - otherwise its piece's linker symbol;
+- for a located asset, the name its join uses.
+
+`source.aliases` holds the other names. No display names are assigned yet. Renaming never touches an identity: a tool
+that keys its files by identity keeps them through any rename.
+
+## References
+
+Each reference names the asset it reads (`asset`), what uses it (`by`) and where (`in`: the source file and the symbol
+that holds the use).
+
+### `list`
+
+A display list the build holds. The lists are:
+- the typed display lists (`*.gfx.inc.c`);
+- the `Gfx` arrays of the record files and of the game's C;
+- the record files' `RawGfx` arrays, lists the project keeps as raw words because nothing known draws them
+  (`"raw": true`).
+
+What a list reference gives:
+- `command`: the index of the load's G_SETTIMG in its list.
+- `offset` and `size`: the window the load reads.
+- `load`: `block`, `tile` or `tlut`.
+- `row_bytes`: a tile load's row.
+- `drawn`: the format, depth and size its render tile draws.
+- `palette`, for a colour-indexed draw: the palette TMEM holds at the first draw after the load (a triangle, a texture
+  rectangle, a call to another list, or the list's end). Lists often load it after the texture's tile size and before
+  the triangles, and it stays in TMEM for later textures of the same list. It is given as one of:
+  - an asset and offset (`"alternate": true` when it is not the piece's own palette);
+  - `{"inherited": true}`: nothing loaded it in this list, so the caller set it;
+  - `{"unresolved": NAME}`: it came from a runtime buffer, NAME (the map palette `FadeMapPalette` writes).
+
+Each list is read on its own: its tiles and palette entries are its own, and the lists it calls are not followed into.
+
+### `code`
+
+A function whose code names the asset (its relocation). `loads` gives:
+- the texture-load macros of that function that name the asset, with their literal arguments (format, depth, width,
+  height, the tile's rectangle, a palette's colours) and `null` for those it computes;
+- or `"assembly"`, for a function the C still keeps as assembly;
+- or `"no load macro"`, where the function uses the asset another way: a copy, a pointer it keeps, a load through a
+  variable.
+
+### `table`
+
+A record or a data table whose word names the asset (a pointer field). A word in a function's static data, which has no
+symbol of its own, is named `(unnamed .data at +0x…)` in its object, one name for each word.
+
+### `other_loads`
+
+List loads that read no asset: a runtime buffer, or a fixed address.
+
+## Evidence and coverage
+
+`evidence` says what, in the build, reaches the asset:
+- `list`, `raw list`, `code`, `table`: as above.
+- `segment`: nothing names the asset itself, but code names the ROM address of its segment and copies the segment
+  into RAM. Most such assets are drawn from that copy (the skies, the day palettes, the font); for the intro's
+  `gIntroHolyMagicCenturyText` and its palette it means only that they are in the overlay the game loads, and
+  nothing is known to draw them.
+- `none`: nothing the build names reaches it. The item icons are the case today: the code computes their ROM addresses
+  from the palettes' segment start and the item's number.
+
+`checked` says whether any load checks the definition: a list's load, or a code load with literal arguments. A
+definition no load checks (the summary counts them) is only as good as the reading that typed it.
+
+`coverage` is `typed`, or where a located asset sits (`in-record`, `in-code-data`, `in-raw`).
+
+## Constraints
+
+A constraint is a use the definition does not describe:
+- `reads-past-end`: a load reads past the asset's end;
+- `drawn-as`: a load draws it in another format or depth;
+- `row-width`: it is read with another row width: a tile load's image width; a block load's render line, or, where the
+  typed row is under 8 bytes (one TMEM word holds it whatever its width), the render tile's width;
+- `tlut-from-texture`: a palette is loaded from a texture;
+- `tlut-past-end`: a palette load reads past a palette's end;
+- `texture-from-palette`: a texture is loaded from a palette.
+
+The game's own data has some; they are not errors once someone has looked.
+
+**Accepting them.** `tools/asset_constraints.tsv` lists the accepted ones, each with its count and a note saying what it
+is. The build's check fails on:
+- a constraint that is not listed;
+- a count that differs;
+- a listed one it no longer finds.
+
+`.venv/bin/python3 tools/asset_catalogue.py accept` rewrites the file from the build, keeping the notes of the rows it keeps, so
+accepting is a reviewed edit.
+
+**What it catches.** A definition error shows: a texture typed I4 that every list draws as CI4 would be `drawn-as CI4`
+on every use, and a 32x64 texture typed 64x32 would show its row.
+
+**Reads past an asset's end.** Such a load draws the bytes after the asset, so the check also requires those bytes to
+be the original ROM's. An edit to the asset that follows, or a modified build that moves something else there, is
+reported: that load would draw something else.
+
+## The file
+
+```
+{
+"catalogue": "...", "schema": 2, "original_rom_sha1": "4161b5c1...",
+"summary": {...},
+"assets": [ {"id", "kind", "coverage", "evidence", "checked", "original", "source", "build", "display_name",
+             "format"}, ... ],
+"references": [ {"asset", "by", "in", "offset", ...}, ... ],
+"other_loads": [ [kind, file, list, command, what it reads], ... ],
+"constraints": [ {"id", "constraint", "value", "count", "accepted", "note"}, ... ],
+"problems": [ ... ]
+}
+```
+
+- **Value types.** Offsets, addresses and sizes are hexadecimal strings (`"0xAC78C8"`). Widths, heights, depths and
+  counts are numbers. `null` where a value does not apply.
+- **`format`** describes the asset as this build holds it: `fmt` (`RGBA`, `CI`, `IA`, `I`) and `bits`.
+  - A typed texture adds its `width`, `height`, `row_bytes` and, if colour-indexed, its default `palette` by identity.
+  - A palette adds its `colours`.
+  - A located texture gives `fmt` and `bits` only (the depth its loads draw it with most): no definition gives it a
+    width.
+  - In a modified build that resized an asset, `format` is the new image. The original bytes' dimensions are in
+    `original`.
+- **Order.** Assets are in identity order, references by asset, then source. There is one object a line, so two
+  catalogues compare line by line: an original build's and a modified one's differ only where something moved or
+  changed.
+- **`schema`** (2) changes when a field is renamed or changes meaning.
+
+## Reading it from a tool or a port
+
+- **Check the ROM first.** The original ROM's SHA-1 is `original_rom_sha1`. Each asset's bytes in it are at
+  `original.rom`, `original.size` long, with `original.sha1`, and a typed texture is `original.width` x
+  `original.height` there. For the ROM a build wrote, use `build`.
+- **Decode** by `format`. Find a colour-indexed texture's palette by its identity, and the alternates by its references.
+- **Key** whatever you store by `id`, never by an offset or a symbol: those change, the identity does not.
+- **Respect the constraints** when you replace an asset: a load that reads past an asset's end reads the next one too.
+
+## Limits
+
+- **Families.** Images and palettes only. Records, display lists, vertex runs and audio are not catalogued yet.
+- **Assets it does not reach.** A located asset is found only where the project's own references reach it. The images
+  this leaves out are named:
+  - gBurstTexture (the spell bank's 16x16 I8 dust texture): C data names it, and LoadDustTexture draws it with a
+    template's format, but no load names it with literal arguments.
+  - The textures a projectile material's slot selects at run time: records drive those loads.
+  - Five textures drawn only by lists kept as raw bytes, whose words no relocation names: in gameplay_common, region_0,
+    region_4 and the cutscene bank (two).
+  - The images code draws from addresses it computes.
+- **Join through an offset.** A located asset joined through its offset (no declared name at it) breaks its join when a
+  modified build changes the piece before it. The check then reports it, rather than following it.
+- **Static evidence.** Evidence is what the build names, not what a frame draws. Render modes (whether alpha or colour
+  0 is used) are not recorded.

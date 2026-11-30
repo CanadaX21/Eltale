@@ -103,14 +103,14 @@ it declares the unit's functions, types and state ([DECLARATIONS.md](DECLARATION
 | `src/game/staff_credits.c` | `game/staff_credits` | the staff credits' scenes (`gSceneSequence`: `StartSequenceScene`, `StepSequenceScene`, `EndSequenceScene`), camera paths, the credit images |
 | `src/game/boss_tables.c`, `src/game/boss_anims.c` | `game/boss_tables`, `game/boss_anims` | data in the cutscene bank: the boss files' ROM bounds and placements, the bosses' animation tables and names |
 | `src/title_overlay/` | `title_overlay/` | the title screen, three files (`game/title.h`) |
-| `src/intro_overlay/` | `intro_overlay/` | the splash and intro, two files (`game/intro.h`); 15 of its 32 functions are still assembly |
-| `src/epilogue_overlay/epilogue.c` | `epilogue_overlay/` | the epilogue, one file (`game/epilogue.h`; its segment keeps the historical name `credits_overlay`); 9 of its 23 functions are still assembly |
-| `src/scene2d/scene2d.inc.c` | `scene2d/` | the 2D scene engine: the functions the intro and the epilogue hold word for word, one source each overlay's first file includes and compiles as its own (`Intro_<name>`, `Epilogue_<name>`; `include/scene2d.h`); 13 of the 18 in C, 5 still assembly in both |
+| `src/intro_overlay/` | `intro_overlay/` | the splash and intro: two files of code and one of data (`game/intro.h`); 3 of its 32 functions are still assembly |
+| `src/epilogue_overlay/epilogue.c` | `epilogue_overlay/` | the epilogue, one file (`game/epilogue.h`; its segment keeps the historical name `credits_overlay`); 3 of its 23 functions are still assembly |
+| `src/scene2d/scene2d.inc.c` | `scene2d/` | the 2D scene engine: the functions the intro and the epilogue hold word for word, one source each overlay's first file includes and compiles as its own (`Intro_<name>`, `Epilogue_<name>`; `include/scene2d.h`); all 18 in C |
 | `src/pak_menu_module/pak_menu.c` | `pak_menu_module/pak_menu` | the boot-time Controller Pak manager (`game/pak_menu.h`) |
 | `src/brian_model/brian_model.c` | `brian_model/brian_model` | Brian's model's tables (`include/brian.h`) |
 | `src/libultra/initialize.c` to `src/libultra/visetevent.c` | `libultra/` | six libultra modules written in C |
 
-The epilogue overlay's data is typed ([PRESENTATION.md](PRESENTATION.md)). The SDK library code is assembly too; the platform report (`PLATFORM.md`) says
+The epilogue overlay's data and the intro overlay's images are typed ([PRESENTATION.md](PRESENTATION.md)). The SDK library code is assembly too; the platform report (`PLATFORM.md`) says
 what the game takes from it.
 
 **Cuts the code does not settle.** IDO pads each object's code to 16 bytes, so zero words after a function's return
@@ -206,15 +206,14 @@ code contradicts is replaced, with the Quest name in the comment: for example `M
 
 ## Not in C yet
 
-- 15 of the intro overlay's 32 functions, five of them the 2D scene engine's, kept in the epilogue too;
-- the title's menu drawing;
-- 9 of the epilogue overlay's 23 functions (segment `credits_overlay`; its data is typed);
+- 3 of the intro overlay's 32 functions: its scene player and its two Controller Pak questions;
+- 3 of the epilogue overlay's 23 functions: its frame, its scene player and its scrolling backdrop (segment
+  `credits_overlay`; its data is typed);
 - two functions of the Controller Pak manager;
 - the SDK library code;
 - data defined only in assembly (`asm/data/`): main's handler and mask tables and six doubles (`include/variables.h`,
   "Storage defined by assembly"), libultra's own data, and the Controller Pak manager's data and `.bss`;
-- the binary pieces of main's data and the cutscene bank, named by address in `include/variables.h`;
-- the intro overlay's images and palettes, spans of the ROM its code and tables name.
+- the binary pieces of main's data and the cutscene bank, named by address in `include/variables.h`.
 
 [PORTING.md](PORTING.md) says what these mean for a port.
 

@@ -18,6 +18,7 @@ build.ninja
 .ninja_log
 .ninja_deps
 objdiff.ninja
+catalogue.ninja
 objdiff.json
 eltail.ld
 undefined_funcs_auto.txt
