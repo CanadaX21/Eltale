@@ -33,7 +33,7 @@ EXPECTED = dict(
     # the game code outside the main code region, by folder: (functions compiled from C, functions in all); a folder
     # whose objects hold no code (Brian's model's tables) is data and is not counted
     overlays={'title_overlay': (8, 8), 'intro_overlay': (29, 32), 'epilogue_overlay': (20, 23),
-              'pak_menu_module': (14, 16)},
+              'pak_menu_module': (15, 16)},
 )
 MAIN_DIRS = ('src/game/', 'src/sched/', 'src/libultra/')
 ROM_BASE, VRAM_BASE = 0x1000, 0x80000400          # the main code segment: ROM offset 0x1000 runs at 0x80000400

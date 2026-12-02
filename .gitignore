@@ -15,6 +15,7 @@ expected/
 
 # Written by ./configure (splat and configure.py)
 build.ninja
+memory_layout.ld
 .ninja_log
 .ninja_deps
 objdiff.ninja

@@ -15,4 +15,8 @@ void LoadDustTexture(u8 fmt, u8* texture, s32 width, s32 height, u8 cms, u8 cmt)
 extern s32 gDustCount;
 extern Dust gDust[0x100];   /* ResetDust and SpawnDust walk 0x100 */
 
+/* The data src/game/dust.c defines (.data). */
+extern Gfx gDustDefaultGfx[];   /* DrawDust's list for a particle with no update function of its own */
+extern u8 gTexMaskSides[7];   /* texture side lengths 2, 4 .. 128: a side of up to gTexMaskSides[i] texels gets mask i + 1 */
+
 #endif

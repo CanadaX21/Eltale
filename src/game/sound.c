@@ -166,8 +166,9 @@ void SetBGMVolume(void) {
    start on a 16-byte boundary: Brian's (player.c), the enemies' and NPCs' (enemy.c), the maps' (map.c). The original may have
    kept those blocks in separate data-only objects linked between this file and start_menu.c; the bytes are the same either
    way. ROM offsets are the segments' own symbols, so the tables follow the assets if those move or change size;
-   addresses inside files loaded at run time (above main's image) stay numbers. Texture, palette and text bytes are
-   spans read from the ROM at build time (GLOBAL_ASM .incbin): the source holds their offsets, not their bytes. */
+   addresses inside files loaded at run time (above main's image) stay numbers. The effects' art and the opening
+   speech among them are records files this file includes where they lie (assets/effects/ and
+   assets/opening_speech.textrecords.inc.c): the pictures are PNGs, the speech is source text. */
 
 /* -- the sound tables: this file's own (FindMapBGM, SetBGMVolume, PlaySound) -- */
 BgmEntry gMapBgmTable[0x48] = {      /* map, room (-1 = any room of the map), song */
@@ -467,7 +468,7 @@ SpellAnimStage gEnemySpellEffects[22] = {
 static s8 sLandingBurstSounds[8] = {  /* the landing burst's sounds and delays: its SpellAnimDef's bytes 0x40-0x47, read through gEnemySpellEffects[18] */
     0, 0, 0, 0, 0, 0, 0, 0,
 };
-RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' models and names (LoadNPCArea loads it to gMonsterFileBuffer) */
+RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' models and names (LoadNPCArea loads it to gNpcFileBuffer) */
     { npc_blob_0_ROM_START, npc_blob_0_ROM_END },
     { npc_blob_1_ROM_START, npc_blob_1_ROM_END },
     { npc_blob_2_ROM_START, npc_blob_2_ROM_END },
@@ -476,15 +477,11 @@ RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' m
     { npc_blob_5_ROM_START, npc_blob_5_ROM_END },
     { npc_blob_6_ROM_START, npc_blob_6_ROM_END },
 };
-/* the opening speech: SetupNPCs hands it to StartNPCTextFromRAM on a new game's first field start, the submap's
-   first NPC speaking; then zero bytes to 0x80056BB0. Read from the ROM at build time. StartNPCTextFromRAM copies
-   MESSAGE_TEXT_SIZE (0x4B0) bytes, so it also reads the 0x1B8 bytes of the tables after it; the text's end mark
-   stops the drawing before them */
-GLOBAL_ASM(
-.section .data
-glabel gOpeningSpeechText
-.incbin "baserom.jp.z64", 0x574B8, 0x2F8
-)
+/* the opening speech (opening_speech.textrecords.inc.c, its text in opening_speech.strings.txt): SetupNPCs hands
+   it to StartNPCTextFromRAM on a new game's first field start, the submap's first NPC speaking; then zero bytes to
+   the maps' tables. StartNPCTextFromRAM copies MESSAGE_TEXT_SIZE (0x4B0) bytes, so it also reads the tables after
+   it (0x1B8 bytes in the original); the text's end mark stops the drawing before them */
+#include "assets/opening_speech.textrecords.inc.c"
 
 
 /* -- the maps' tables (read by map.c) -- */
@@ -776,14 +773,9 @@ ModelPart gMapModelPaths[4] = {   /* the animated models' paths (DrawMapFrame) *
     { sMapModelPathKeys2, 5, 80, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } },
     { sMapModelPathKeys3, 5, 80, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } },
 };
-/* the flames' art: per kind a 256-colour palette, then its 8 frames at 0x400 + 0x600 n; read from the ROM at build time */
-GLOBAL_ASM(
-.section .data
-glabel gFlameTextures0
-.incbin "baserom.jp.z64", 0x5901C, 0x3000
-glabel gFlameTextures1
-.incbin "baserom.jp.z64", 0x5C01C, 0x3000
-)
+/* the flames' art (effects/flame_art.records.inc.c): per kind eight times a 256-colour palette, 0x200 zero bytes
+   and a 16 x 32 CI8 frame; every palette is the same, and each kind's setup list loads only its first */
+#include "assets/effects/flame_art.records.inc.c"
 static Vtx sFlameQuad0[4] = {
     { { { 8, 23, 0 }, 0, { 960, 0 }, { 0, 0, 0, 0 } } },
     { { { -8, 23, 0 }, 0, { 0, 0 }, { 0, 0, 0, 0 } } },
@@ -803,7 +795,7 @@ static Gfx sFlameSetup0[13] = {   /* flame kind 0x11: its palette */
     gsDPSetTextureLUT(G_TT_RGBA16),
     gsDPSetCombineLERP(0, 0, 0, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
-    gsDPLoadTLUT_pal256(gFlameTextures0),
+    gsDPLoadTLUT_pal256(gFlame0Palette0),
     gsSPEndDisplayList(),
 };
 static Gfx sFlameSetup1[13] = {   /* flame kind 0x12 */
@@ -813,7 +805,7 @@ static Gfx sFlameSetup1[13] = {   /* flame kind 0x12 */
     gsDPSetTextureLUT(G_TT_RGBA16),
     gsDPSetCombineLERP(0, 0, 0, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
-    gsDPLoadTLUT_pal256(gFlameTextures1),
+    gsDPLoadTLUT_pal256(gFlame1Palette0),
     gsSPEndDisplayList(),
 };
 static Gfx sFlameModel0[3] = {   /* its quad */
@@ -827,23 +819,18 @@ static Gfx sFlameModel1[3] = {   /* its quad */
     gsSPEndDisplayList(),
 };
 MapPropGfx gFlameModelLists[2] = { { sFlameSetup0, sFlameModel0 }, { sFlameSetup1, sFlameModel1 } };   /* the flame kinds' setup and model, [kind - 0x11] */
-static u8* sFlameFrames0[8] = {
-    gFlameTextures0 + 0x400, gFlameTextures0 + 0xA00, gFlameTextures0 + 0x1000, gFlameTextures0 + 0x1600,
-    gFlameTextures0 + 0x1C00, gFlameTextures0 + 0x2200, gFlameTextures0 + 0x2800, gFlameTextures0 + 0x2E00,
+static u32* sFlameFrames0[8] = {
+    gFlame0Frame0, gFlame0Frame1, gFlame0Frame2, gFlame0Frame3,
+    gFlame0Frame4, gFlame0Frame5, gFlame0Frame6, gFlame0Frame7,
 };
-static u8* sFlameFrames1[8] = {
-    gFlameTextures1 + 0x400, gFlameTextures1 + 0xA00, gFlameTextures1 + 0x1000, gFlameTextures1 + 0x1600,
-    gFlameTextures1 + 0x1C00, gFlameTextures1 + 0x2200, gFlameTextures1 + 0x2800, gFlameTextures1 + 0x2E00,
+static u32* sFlameFrames1[8] = {
+    gFlame1Frame0, gFlame1Frame1, gFlame1Frame2, gFlame1Frame3,
+    gFlame1Frame4, gFlame1Frame5, gFlame1Frame6, gFlame1Frame7,
 };
-u8** gFlameFrameTables[2] = { sFlameFrames0, sFlameFrames1 };   /* their 8 texture frames, [kind - 0x11] (DrawFlames) */
-/* the map dust's art: its 256-colour palette area (0x400), then its 8 textures of 0x400 (UpdateDustEmitter picks one per object); read from the ROM at build time */
-GLOBAL_ASM(
-.section .data
-glabel gMapDustPalette
-.incbin "baserom.jp.z64", 0x5F1F8, 0x400
-glabel gMapDustTextures
-.incbin "baserom.jp.z64", 0x5F5F8, 0x2000
-)
+u32** gFlameFrameTables[2] = { sFlameFrames0, sFlameFrames1 };   /* their 8 texture frames, [kind - 0x11] (DrawFlames) */
+/* the map dust's art (effects/map_dust_art.records.inc.c): its 256-colour palette, 0x200 zero bytes, its 8 CI8
+   textures of 32 x 32 (UpdateDustEmitter picks one per object, 0x400 apart) */
+#include "assets/effects/map_dust_art.records.inc.c"
 static Vtx sMapDustQuad[4] = {
     { { { 1, 1, 1 }, 0, { 1984, 0 }, { 0, 0, 0, 0 } } },
     { { { -1, 1, 1 }, 0, { 0, 0 }, { 0, 0, 0, 0 } } },
@@ -863,12 +850,8 @@ Gfx gMapDustGfx[16] = {   /* the map dust's display list (gMapDustTemplate) */
     gsSP2Triangles(0, 1, 2, 0, 1, 3, 2, 0),
     gsSPEndDisplayList(),
 };
-/* the second dust's texture (gDustEmitterTemplate); read from the ROM at build time */
-GLOBAL_ASM(
-.section .data
-glabel gDustTexture2
-.incbin "baserom.jp.z64", 0x616B8, 0x100
-)
+/* the second dust's texture, 8 x 16 RGBA16 (gDustEmitterTemplate; effects/dust2_art.records.inc.c) */
+#include "assets/effects/dust2_art.records.inc.c"
 static Vtx sDustQuad2[4] = {
     { { { 1, 2, 1 }, 0, { 448, 0 }, { 0, 0, 0, 0 } } },
     { { { -1, 2, 1 }, 0, { 0, 0 }, { 0, 0, 0, 0 } } },

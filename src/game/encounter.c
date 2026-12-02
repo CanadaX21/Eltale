@@ -3,6 +3,7 @@
 BSS_ORDER_PAD(0)
 #include "game/encounter.h"
 #include "game/boss.h"
+#include "game/boss_tables.h"
 #include "game/camera.h"
 #include "game/effects.h"
 #include "game/enemy.h"

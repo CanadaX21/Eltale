@@ -74,7 +74,7 @@ The other modes draw only their 2D screens: the Start menu, the title, the splas
   `UpdateDoorAnimations`, and the draw only places them.
 - `StepLightAnim` steps the map's light animation, twice a frame on a map with `LIGHT_SKY` (before the sky and before
   the map). It steps the actors' light animation twice too: in `DrawBrian` and before the shadows.
-- `UpdateEffects` spawns and steps the dust, the puffs and the sparkles as it draws the effects.
+- `UpdateEffects` spawns and steps the dust, the puffs and the sparkles as it draws the effects ([EFFECTS.md](EFFECTS.md)).
 - `DrawScreenFade` steps the fade.
 
 A frame cannot be drawn twice without stepping the game twice. Everything one tick draws is complete at the end of

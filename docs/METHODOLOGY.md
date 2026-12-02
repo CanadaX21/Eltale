@@ -16,9 +16,9 @@ A function counts as matched when both hold:
      `* 1` written only to steer the compiler);
    - no reads or writes through offset casts where a struct member belongs;
    - one definition for each type, and one declaration for each function and variable ("Declarations" below);
-   - no assembly code inside the main image's C. A few files read data from your ROM through `GLOBAL_ASM` blocks of
-     `.incbin` lines, and an overlay's or the Controller Pak manager's C file includes a function not yet in C with a
-     `GLOBAL_ASM` line.
+   - no assembly code inside the main image's C, and no C file reads data from your ROM by offset (its data is C,
+     or records files and PNGs it includes). An overlay's or the Controller Pak manager's C file includes a
+     function not yet in C with a `GLOBAL_ASM` line.
 
 Per-function comparisons were the working filter. The deciding check was the whole ROM: after every change the ROM was
 rebuilt from clean and compared with the original, and a change that kept a function's score but altered any byte of
@@ -91,7 +91,7 @@ copied from your ROM as binary data. Of the blocks the game loads at run time:
   `credits_overlay`) and the Controller Pak manager are C units (`src/title_overlay/`, `src/intro_overlay/`,
   `src/epilogue_overlay/`, `src/pak_menu_module/`); the intro and the epilogue share the 2D scene engine's source
   (`src/scene2d/`);
-- their functions not yet in C (3 of the intro's 32, 3 of the epilogue's 23, two of the Controller Pak manager's
+- their functions not yet in C (3 of the intro's 32, 3 of the epilogue's 23, one of the Controller Pak manager's
   16; the title's 8 are all C) are disassembled from your ROM during the build;
 - `tools/verify.py` counts them apart.
 

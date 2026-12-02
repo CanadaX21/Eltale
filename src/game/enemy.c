@@ -182,7 +182,7 @@ void LoadNPCArea(s32 area) {
     dma_write(shannon_actor_ROM_START, gShannonActorData, shannon_actor_ROM_END - shannon_actor_ROM_START);
     start = gAreaNpcBlob->start;
     end = gAreaNpcBlob->end;
-    dma_write(start, gMonsterFileBuffer, end - start);
+    dma_write(start, gNpcFileBuffer, end - start);
 }
 void SpawnNPCs(NpcRecord* rec, s32 count) {
     Npc* obj = gNpcs;

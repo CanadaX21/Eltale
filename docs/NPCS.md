@@ -13,18 +13,20 @@ ending scene (`LoadEndingScene`). It loads three files, always at the same addre
 
 | File | Size | RAM | Loaded by | The next RAM in use |
 |---|---|---|---|---|
-| `npc_held_objects` | 9,760 B | 0x8020C0D0 (the overlay slot, `func_8020C0D0`) | `LoadNPCArea` | `gMonsterFileBuffer` (0x8020E6F0), exactly at its end |
-| `npc_blob_<area>` | 176,288 - 392,272 B | `gMonsterFileBuffer` (0x8020E6F0) | `LoadNPCArea`, the area's `gNpcBlobs` row | `gShannonActorData` (0x802A0000) |
-| `shannon_actor` | 31,680 B | `gShannonActorData` (0x802A0000) | `LoadNPCArea` | `gBossVAddr` (0x802A7BC0), exactly at its end |
+| `npc_held_objects` | 9,760 B | 0x8020C0D0 (the overlay slot, `func_8020C0D0`) | `LoadNPCArea` | the area file, which follows it |
+| `npc_blob_<area>` | 176,288 - 392,272 B | `gNpcFileBuffer` (the held objects' end: 0x8020E6F0 in the original) | `LoadNPCArea`, the area's `gNpcBlobs` row | `gShannonActorData` (0x802A0000) |
+| `shannon_actor` | 31,680 B | `gShannonActorData` (0x802A0000) | `LoadNPCArea` | the boss buffer (`gBossVAddr`, 0x802A7BC0 in the original), which follows it |
 
 The area is the submap's `area` field (`Submap.area`), the same index that picks a monster set in a battle area: the NPC
-files and the monster sets share `gMonsterFileBuffer`, and the title, intro and epilogue overlays load over the held
+files and the monster sets start at the same RAM in the original (`gNpcFileBuffer`, `gMonsterFileBuffer`) and are never
+loaded together, and the title, intro and epilogue overlays load over the held
 objects' slot. Brian's model (`brian_model`, at `brian_model_LINK`, 0x80206000 in the original, loaded once by `InitBrian`)
 lies just below the slot and stays loaded; one NPC file's lists take a texture from it (`docs/PLAYER.md`).
 
-The link asserts each envelope (`undefined_syms.jp.txt`): every file at its loader's address, and its end below the next
-RAM in use. The largest area file, `npc_blob_0`, has 203,968 bytes of room below `gShannonActorData`; the held objects
-and Shannon's block have none in the original, so they can change but not grow.
+The RAM layout's definition places the three ([MEMORY.md](MEMORY.md)): the area files follow the held objects, the
+boss buffer follows Shannon's block, and the link stops a file that would reach the next RAM in use. The largest area
+file, `npc_blob_0`, has 203,968 bytes of room below `gShannonActorData`: the held objects can grow by as much, moving
+every area file; Shannon's block can grow into the 127,792 bytes above Mammon's file, moving the boss files.
 
 ## What places an NPC
 
@@ -220,8 +222,8 @@ trimmed: the test's ROM is 0x30 bytes over 16 MiB).
   game ever shows them (a scripted scene, a cut feature) is not known: a runtime log of what is drawn would settle it.
 - **Brian's model** is built from typed sources (`docs/PLAYER.md`): the one texture an NPC list takes from it
   (`gBrianModelTex_01F60`, Auden's and Gylmyne's) is the model's own record, so it follows the model.
-- **The held objects and Shannon's block** cannot grow without moving a fixed load address in main (the overlay slot,
-  `gMonsterFileBuffer`, `gShannonActorData`, `gBossVAddr`).
+- **The held objects and Shannon's block** can grow within the room above (the area files and the boss buffer follow);
+  where they start stays fixed: the overlay slot, and `gShannonActorData`, the area files' bound.
 - **Record fields.** `NpcRecord.unkC` and `unk1A` (zero in every record), and `kind` values other than 2, have no use
   the code shows.
 - **Labels** in comments are English labels by record; the identifiers stay structural.

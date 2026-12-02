@@ -41,4 +41,7 @@ fi
 # no typed asset file may name another segment's record (splat names display-list addresses from every segment)
 "$PYTHON" tools/check_asset_names.py || { echo "Error: an asset file names another segment's record: configure.py not run" >&2; exit 1; }
 "$PYTHON" tools/check_pak_menu_data.py || { echo "Error: the Controller Pak manager's data names another segment's symbol: configure.py not run" >&2; exit 1; }
-"$PYTHON" configure.py "$@"
+"$PYTHON" configure.py "$@" || exit 1
+# the outputs of rules the configuration no longer has: ninja's own record of what it built, through
+# catalogue.ninja, which includes build.ninja (and with it objdiff.ninja), so that no output a rule still makes goes
+ninja -f catalogue.ninja -t cleandead || true

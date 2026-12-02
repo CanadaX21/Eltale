@@ -1,6 +1,8 @@
 #ifndef GAME_HUD_H
 #define GAME_HUD_H
 
+#include "raw_data.h"
+
 /* The functions of src/game/hud.c, declared once for every file that calls them. */
 
 #include "common.h"
@@ -135,7 +137,60 @@ typedef struct {
     u16 h;
 } IconRect;                          /* a rectangle in the icon sheet */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern IconRect gStatusIcons[];   /* the status icons */
+/* The HUD's art and records in the resident bank: one C unit from the HUD font to the item records
+   (assets/hud_data.records.inc.c, written from the ROM at extraction; its images the PNGs beside it), since
+   every image from the font's first palette on lies 8 bytes past a 16-byte boundary. Textures and palettes
+   are u64 arrays, kept on the 8-byte boundaries the RDP loads from; what no code, list or data word refers
+   to is raw. */
+extern u64 gHudFontTexture[];   /* the HUD font, CI4 144 x 45 (gHudFontImage) */
+extern u64 gHudFontPalette0[];   /* the HUD font's palettes, 16 colours each, by DrawHUDText's colour (gHudFontPalettes) */
+extern RawByte D_803A3EF8[];   /* 480 bytes no code, list or data word refers to */
+extern u64 gHudFontPalette1[];
+extern u64 gHudFontPalette2[];
+extern u64 gStatusSymbolsPalette[];   /* the status symbols' 256 colours */
+extern u64 gStatusSymbolsTexture[];   /* the status symbols, CI8 128 x 64 (gStatusSymbolsImage) */
+extern RawByte D_803A6318[];   /* 512 bytes nothing refers to (they read as 256 RGBA16 colours) */
+extern RawByte D_803A6518[];   /* 2,560 bytes nothing refers to */
+extern u64 gTalkMarkerPalette[];   /* the four markers' palettes and images, which their icon lists load */
+extern u64 gTalkMarkerTexture[];   /* CI8 64 x 29 */
+extern u64 gObjectMarkerPalette[];
+extern u64 gObjectMarkerTexture[];   /* CI8 16 x 30 */
+extern u64 gSpiritMarkerPalette[];
+extern u64 gSpiritMarkerTexture[];   /* CI8 24 x 30 */
+extern u64 gEnemyMarkerPalette[];
+extern u64 gEnemyMarkerTexture[];   /* CI8 24 x 42 */
+extern HudImage gHudImage;   /* the HUD sheet (the compass, the HP and MP frame, the item box) */
+extern RawWord D_803A8708[4];   /* 16 bytes in HudImage's shape (no texture, 64 x 32); nothing reads them */
+extern HudImage gInfoWindowImage;   /* the info window */
+extern HudImage gStatusSymbolsImage;   /* the status symbols */
+extern RawWord D_803A8738[4];   /* 16 bytes in HudImage's shape naming the HUD font, as gHudFontImage does; nothing reads them */
+extern HudImage gHudFontImage;   /* the HUD font (DrawHUDText) */
+extern u64 gHudFontPalette3[];   /* gHudFontPalettes[3]: no caller of DrawHUDText passes colour 3 */
+extern u64* gHudFontPalettes[];   /* the HUD font's palettes by colour (DrawHUDText) */
+extern Gfx gHudRenderSetup[];   /* the HUD's render setup */
+extern Gfx D_803A8830[];   /* a list nothing calls: it loads the digit sheet */
+extern u64 D_803A8890[];   /* I8 40 x 61, labels: Time, Amb, D1, D2, Fog, FogD; only D_803A9218 loads it */
+extern Gfx D_803A9218[];   /* a list nothing calls: it draws D_803A8890 */
+extern u64 D_803A92E0[];   /* I8 40 x 96, labels: X, Y, Z, Dist, Cofs, Tofs, Crx, Cry, Angle; only D_803AA1E0 loads it */
+extern Gfx D_803AA1E0[];   /* a list nothing calls: it draws D_803A92E0 */
+extern Vtx gSpiritFlashVtx[];   /* gSpiritFlashGfx's vertices */
+extern Gfx gSpiritFlashGfx[];   /* the spirit flash */
+extern Vtx gSpiritGlowVtx[];   /* gSpiritGlowGfx's vertices */
+extern Gfx gSpiritGlowGfx[];   /* the spirit glow */
+extern Gfx gTalkMarkerIcon[];   /* the talk marker icon (64 x 29; UpdateTalkMarker, DrawSignMarker) */
+extern Gfx gObjectMarkerIcon[];   /* the object marker icon (16 x 30) */
+extern Gfx gSpiritMarkerIcon[];   /* the spirit marker icon (24 x 30) */
+extern Gfx gEnemyMarkerIcon[];   /* the enemy marker icon (24 x 42) */
+extern IconRect gStatusIcons[];   /* the status icons' rectangles in the status symbols image, by status (0: none) */
+extern EffectSpawnDef gStatusFxModels[];   /* the status effects' models (gStatusFxDefs[].model) */
+extern StatusFxDef gStatusFxDefs[];   /* the status effects, by kind */
+extern Vtx gCompassDialVtx[];   /* gCompassDialGfx's vertices */
+extern Gfx gCompassDialGfx[];   /* the compass dial */
+extern Gfx gItemMenuSetupGfx[];   /* the item menu's render setup (ItemMenu) */
+extern Gfx gItemCursorGfx[];   /* loads the item cursor, the hand (12 x 12 in the HUD sheet), before ItemMenu draws it */
+extern Gfx gItemBoxGfx[];   /* the item box (DrawItemBox) */
+extern Gfx gItemLabelGfx[];   /* draws the item box's label, "Item" (ItemMenu) */
+extern Gfx gItemNameLabelGfx[];   /* draws the name box's label, "Name" (ItemMenu) */
+extern Gfx gItemIconGreyGfx[];   /* loads the item icons' grey palette, &gInventoryPalette[256], before ItemMenu draws them */
 
 #endif

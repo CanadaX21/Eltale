@@ -1,0 +1,202 @@
+# tools/record_ids.tsv: the identities of the catalogue's records (docs/CATALOGUE.md, "Records";
+# tools/record_catalogue.py). One row per identity: a block (a top-level segment of eltail.jp.yaml) or a root table
+# (a table the game's code reads, the inventory of the tables the catalogue describes). An identity is a name, not a
+# place, joined to its record by its first byte in the original ROM and its kind; the rules are the asset registry's
+# (tools/asset_ids.tsv): append-only, rows from record-00001 in order, never deleted, moved or renumbered, checked
+# against the original ROM and against the version this registry replaced. `record_catalogue.py mint` appends the
+# blocks without a row; `record_catalogue.py add-table` appends a root table.
+# Columns: id; kind (block, table); status (active, retired); rom and size: its first byte and length in the original
+# ROM; sha1: of those bytes; batch: the run that gave it; note: for a table, its family and what it is.
+# highest identity given: record-00191
+id	kind	status	rom	size	sha1	batch	note
+record-00001	block	active	0x0	0x40	db6753861d30aaa7490a6bb88b0604bee3e78e58	1	header
+record-00002	block	active	0x40	0xFC0	b2afae246e1dab746bfb28cb346e2911965eefa1	1	boot
+record-00003	block	active	0x1000	0x6F550	ff1f824afd3c946e903860dcafb11195be535928	1	main
+record-00004	block	active	0x70550	0x13D0	2a22e10b6102e0873e8d73341c3ccce0a25684ae	1	main_tail
+record-00005	block	active	0x71920	0x3AD0	d93b429cb79f942730a9bbb9712d6cb8b23cc46c	1	segment1_gfx
+record-00006	block	active	0x753F0	0xFE00	bcdedbda08ed63d59ce140be4c94be1b5431e841	1	gameplay_common
+record-00007	block	active	0x851F0	0x43BF0	c77147ea1c14548c85aa552f7200c2ac299f1e2d	1	interiors_common
+record-00008	block	active	0xC8DE0	0x7790	e97b7b3eb75cfec222a7565a05a6123478062457	1	region_0
+record-00009	block	active	0xD0570	0x7A70	09efa28dbb790e20216a342e740971fa6e189e99	1	region_1
+record-00010	block	active	0xD7FE0	0x57B0	3f9121768a983ec77975c629bf3f39c1218b15df	1	region_2
+record-00011	block	active	0xDD790	0x7570	a3053856ad0442e92b9f1ff3fe00526ad2b7954e	1	region_3
+record-00012	block	active	0xE4D00	0x70E0	481578789fc5d8ecefc83ff4f83540bfc7046f81	1	region_4
+record-00013	block	active	0xEBDE0	0x34A0	84f45c9f8d5f818578fc6a762ce264a8962f75ee	1	region_5
+record-00014	block	active	0xEF280	0x44CA0	44b310a78191b674a952a625df4cfd3e00fc548c	1	map_00
+record-00015	block	active	0x133F20	0x31F50	4cde5dec8b3fbbce40711e3017a1f5f3c8ac5fbb	1	map_01
+record-00016	block	active	0x165E70	0x36360	c813bbd96950ee1f040a61a3a867bb62c24127d0	1	map_02
+record-00017	block	active	0x19C1D0	0x2E6F0	e1de128ff87150795433bd1ff94382b91c324e32	1	map_03
+record-00018	block	active	0x1CA8C0	0x3C4B0	c9d9c281b70055b233ad7866c238b0cdb1c55080	1	map_04
+record-00019	block	active	0x206D70	0x4AFC0	ef354cb72107c4051c0a4b114a30aa58b3127513	1	map_05
+record-00020	block	active	0x251D30	0x24B80	81fd22c011bb70ae4078211e074cac830f3f994c	1	map_06
+record-00021	block	active	0x2768B0	0x31C60	98d636a513af5f652460f19008fa70a7b3ff6043	1	map_07
+record-00022	block	active	0x2A8510	0x4DEA0	cc6e5ec491b7259a6a9dd3543f1233a930be4b2d	1	map_08
+record-00023	block	active	0x2F63B0	0x4F440	33c475cf8c7a0bfa217da4534025c5d237b23e09	1	map_09
+record-00024	block	active	0x3457F0	0x26010	28e0882eaeabfc890a2193c69c9a7eda8f6bb1ba	1	map_10
+record-00025	block	active	0x36B800	0x5DC90	84eeb261981279a4b5a33778945f9ec41551ad81	1	map_11
+record-00026	block	active	0x3C9490	0x17C00	80bfb4859234fefea673d39d6428db3f98234ad1	1	map_12
+record-00027	block	active	0x3E1090	0x10B10	1dc3ddaff58165ec710f9adc214347fff35fea3f	1	field_shared
+record-00028	block	active	0x3F1BA0	0x45950	7eb00454504632ba15e1dbafa8e20336e26c6a2d	1	map_13
+record-00029	block	active	0x4374F0	0x503A0	2de7c324a8187982e115bd7467f15b1528e8d8b3	1	map_14
+record-00030	block	active	0x487890	0x15FA0	f91c5b79772272650b4759ce777f2b69d27d9b65	1	map_15
+record-00031	block	active	0x49D830	0x2FAB0	aac549af906c173f03d9c79c3638dd0e52d06e08	1	map_16
+record-00032	block	active	0x4CD2E0	0x171C0	7de2881f0f10fa1a27592a5ecfe8078e1d49e2c2	1	map_17
+record-00033	block	active	0x4E44A0	0x109D0	f2fee749c4500974712793b2e4c43f3510ede746	1	map_18
+record-00034	block	active	0x4F4E70	0xB170	9542355939e6fba481a11afa6b387f0466e50227	1	map_19
+record-00035	block	active	0x4FFFE0	0x1A6E0	8d6cf58b7fbe4c79e8023717807c6e17357dfa63	1	map_20
+record-00036	block	active	0x51A6C0	0x53480	b92703724a4cdcfbfbef795a276d35e08f97994f	1	map_21
+record-00037	block	active	0x56DB40	0x2FBB0	fad826a5b379730dc61157c444cadc5cc62b31fd	1	map_22
+record-00038	block	active	0x59D6F0	0x39630	b745798006e72635f10bf64042e680d6ef6fe840	1	map_23
+record-00039	block	active	0x5D6D20	0x12CC0	dd8e25f7c7f03849efd159bf3c9a4e6dd2731577	1	map_24
+record-00040	block	active	0x5E99E0	0x1DEF0	0f74cfab86aae0e722f047cfbd2663f3b1865bcc	1	map_25
+record-00041	block	active	0x6078D0	0x5DDA0	d12226b863132c99452821e246402cb37570598d	1	map_26
+record-00042	block	active	0x665670	0x5F210	ff938d5ab3829f0d99efa4e6c95f2e0b6dbb0d37	1	map_27
+record-00043	block	active	0x6C4880	0x5A310	f7761ca9a8ecd3ac81e3a29ed74a5b57635c9e48	1	map_28
+record-00044	block	active	0x71EB90	0x23D10	1acb659bc80392eab6dbe14a65fc8219ea63b2e6	1	map_29
+record-00045	block	active	0x7428A0	0x42DF0	ceca285291c48b5e4729e0bafc19e8dfdacad5ed	1	map_30
+record-00046	block	active	0x785690	0x3C650	affb4d66be443b60d5468f8fb67001bfc8c4cfb9	1	map_31
+record-00047	block	active	0x7C1CE0	0x2DC50	d9f510cabdabc41351700528c75a313f82c442d7	1	map_32
+record-00048	block	active	0x7EF930	0x338C0	9f307491cc95ececcfa5c381f645df154c870017	1	map_33
+record-00049	block	active	0x8231F0	0x2E050	820f1fc5ce2336bb01adaf8b3db930cb1f07b08b	1	map_34
+record-00050	block	active	0x851240	0x183E0	1694a842f4229fa057bd497b0a97d0f4decf24cb	1	map_35
+record-00051	block	active	0x869620	0x60D0	2c6f67787417acaacb6048dff064cb17d4bb7586	1	brian_model
+record-00052	block	active	0x86F6F0	0x2620	a85a3172a7fcf84705be96fb3b0cfa53db6b739e	1	npc_held_objects
+record-00053	block	active	0x871D10	0x5FC50	bfc6b365d002c2cb3bf2087ef112f1380b1f901d	1	npc_blob_0
+record-00054	block	active	0x8D1960	0x552A0	257bb73e6c1e0858145f235dbc81574a648ca3e6	1	npc_blob_1
+record-00055	block	active	0x926C00	0x368E0	2be3b0455e1c1fc6cbde763e258ad3ab9c8baa41	1	npc_blob_2
+record-00056	block	active	0x95D4E0	0x2B0A0	5c38d01aed68e1f44e1364c0ea3d8c9c678070e4	1	npc_blob_3
+record-00057	block	active	0x988580	0x59140	e28823a9f28f1e4c8ef9cd8823e516534bcb265c	1	npc_blob_4
+record-00058	block	active	0x9E16C0	0x32AD0	139cf9e6bfb0823b36ce6cb1857862b4b80e7a87	1	npc_blob_5
+record-00059	block	active	0xA14190	0x5C1C0	c35dd317aa9084aeaf99462daf51532c3ed829ec	1	npc_blob_6
+record-00060	block	active	0xA70350	0x7BC0	2b36b9c0589afef316149490548cb7db6248d49d	1	shannon_actor
+record-00061	block	active	0xA77F10	0x62280	31f76b409f950b7b10a61fbc58f15705c86414bf	1	monsters_0
+record-00062	block	active	0xADA190	0x873C0	eddf3f4d966835761cc58b725e5c69cbaf5479a0	1	monsters_1
+record-00063	block	active	0xB61550	0x5A9E0	3aac1baed4bffd8166ecdbc6cf3699fe7bb8614c	1	monsters_2
+record-00064	block	active	0xBBBF30	0x739D0	7a9b3ec68064ab2a35b6695c4589cb9b9ea40208	1	monsters_3
+record-00065	block	active	0xC2F900	0x6A5F0	d1c04823c72e79c573a680b3fd7cc905f943b284	1	monsters_4
+record-00066	block	active	0xC99EF0	0x28390	24abd9c94af7bdfae38167e88e57483d04e9f147	1	monsters_5
+record-00067	block	active	0xCC2280	0xAEF0	a6be486669ae88b02b78661731418a3d612214a0	1	boss_nepty
+record-00068	block	active	0xCCD170	0xC2D0	40717fb988584f9848879da1f04afd4cd8b3219e	1	boss_solvaring
+record-00069	block	active	0xCD9440	0x9CB0	212369cde92325f47171700173c4fa42c0fd83a0	1	boss_zelse
+record-00070	block	active	0xCE30F0	0xD630	0d24afb125fef110847f396383aa9d95c326af63	1	boss_shilf
+record-00071	block	active	0xCF0720	0xDCA0	22faa91668beaa9a5ac46e792d8bd08f6be31b06	1	boss_fargo
+record-00072	block	active	0xCFE3C0	0xF830	056af44731b716378de803501c3e6108e2444309	1	boss_guilty
+record-00073	block	active	0xD0DBF0	0x13910	e9c81af898f9c23ec7e5d07f21624c68fdaea185	1	boss_mammon
+record-00074	block	active	0xD21500	0xCDF0	65c4c3cedc6865463c1a7870a389140766e94f01	1	boss_beigis
+record-00075	block	active	0xD2E2F0	0xA1C0	597484d64ed7892cc2baac755b70cb0c90ff3b8e	1	dialogue_bank
+record-00076	block	active	0xD384B0	0x400	7a5d5085ea17c4ab4979de391541504ab73afd69	1	item_icon_palettes
+record-00077	block	active	0xD388B0	0x100	aae1c8d1194833175597471426833dd64a3219c0	1	item_icon_00
+record-00078	block	active	0xD389B0	0x100	8fc921377bde061691902c0176949136548be674	1	item_icon_01
+record-00079	block	active	0xD38AB0	0x100	d8849ff52ff8f112dbbb57cd9fbb780332b2eaa2	1	item_icon_02
+record-00080	block	active	0xD38BB0	0x100	ecb4c760023e2eb8570f8d4ecef6eed5f5cb280e	1	item_icon_03
+record-00081	block	active	0xD38CB0	0x100	6fb967b130aad0824d96f4e160e89b00122d61f6	1	item_icon_04
+record-00082	block	active	0xD38DB0	0x100	a7aca294e9ea1e16edb51c26b5fe0d1794f7a026	1	item_icon_05
+record-00083	block	active	0xD38EB0	0x100	344885a365c9417d0ab9248ce44c41d1272ba5b2	1	item_icon_06
+record-00084	block	active	0xD38FB0	0x100	451985c097fc4f591f87fc6021dd391ae493906b	1	item_icon_07
+record-00085	block	active	0xD390B0	0x100	af1ef999dfd41473d9a6af03051130cb4a460f9c	1	item_icon_08
+record-00086	block	active	0xD391B0	0x100	5c171333e7f38a2b673eff005a935315a0cc8a8f	1	item_icon_09
+record-00087	block	active	0xD392B0	0x100	fb282d5492a264cca3a26db6f87477e2f0d0442a	1	item_icon_10
+record-00088	block	active	0xD393B0	0x100	2813bdccac934e295e1eece682fed824cfcf96d4	1	item_icon_11
+record-00089	block	active	0xD394B0	0x100	ff03a71369fb2a6e2a2eb02be033f1ce93ebf543	1	item_icon_12
+record-00090	block	active	0xD395B0	0x100	158f3b15a87c594cc07faae64365504f325ee5bb	1	item_icon_13
+record-00091	block	active	0xD396B0	0x100	01263ec5d3b248bd64b565af514bf2e1fa6b18fb	1	item_icon_14
+record-00092	block	active	0xD397B0	0x100	e78636d340114a5296a86f4d3093c168c9fe8da9	1	item_icon_15
+record-00093	block	active	0xD398B0	0x100	1b5a5602630a43bc8a9fc8aae83d0b8d7419cf7f	1	item_icon_16
+record-00094	block	active	0xD399B0	0x100	41cf710d0046805b7b8d39a354b64ba5d9f1fc68	1	item_icon_17
+record-00095	block	active	0xD39AB0	0x100	5bddd1641837d2428bacb114fda83af781498e21	1	item_icon_18
+record-00096	block	active	0xD39BB0	0x100	5955fb43f79701c53f15066fd2eff369463b9fb1	1	item_icon_19
+record-00097	block	active	0xD39CB0	0x100	d3671705c2b535bef9fc352c140d23b4193bb1ee	1	item_icon_20
+record-00098	block	active	0xD39DB0	0x100	5cea57e2b002e48a359fca51de79e97939739b9f	1	item_icon_21
+record-00099	block	active	0xD39EB0	0x100	2f1de9821f1d84e9155cc77d21ceba0d366b758e	1	item_icon_22
+record-00100	block	active	0xD39FB0	0x100	ef6eafb9605119f5a3ef72ca98927dffbfe0c183	1	item_icon_23
+record-00101	block	active	0xD3A0B0	0x100	8ef34719b4e2e851fe231ec8dd6e73e5d8c3bf8f	1	item_icon_24
+record-00102	block	active	0xD3A1B0	0x100	fd0b67fff420c4597ef255736b07af93d5c7e5bf	1	item_icon_25
+record-00103	block	active	0xD3A2B0	0x100	b376885ac8452b6cbf9ced81b1080bfd570d9b91	1	item_icon_26
+record-00104	block	active	0xD3A3B0	0x100	b376885ac8452b6cbf9ced81b1080bfd570d9b91	1	item_icon_27
+record-00105	block	active	0xD3A4B0	0x100	b376885ac8452b6cbf9ced81b1080bfd570d9b91	1	item_icon_28
+record-00106	block	active	0xD3A5B0	0x100	b376885ac8452b6cbf9ced81b1080bfd570d9b91	1	item_icon_29
+record-00107	block	active	0xD3A6B0	0x100	b376885ac8452b6cbf9ced81b1080bfd570d9b91	1	item_icon_30
+record-00108	block	active	0xD3A7B0	0x100	b376885ac8452b6cbf9ced81b1080bfd570d9b91	1	item_icon_31
+record-00109	block	active	0xD3A8B0	0x80	63d55fc05e3e0f9e5ba8ad60119e0caeee60dd87	1	text_palettes
+record-00110	block	active	0xD3A930	0xE790	d0fd977a28a3cb3d053870cea26ace850957c5cc	1	font_sheet
+record-00111	block	active	0xD490C0	0x2BA00	c85456d4453370998d6ac4606a09261d69d6f3ed	1	spell_bank
+record-00112	block	active	0xD74AC0	0x116B0	cc74c3ff0a2ba3e57642da3d8f7dbe140ed05631	1	cutscene_bank
+record-00113	block	active	0xD86170	0x600	6c573e9470c1e87502fb3441a44f051e31a04e0a	1	sky_palettes
+record-00114	block	active	0xD86770	0x200	97ac8ce0fa1e3e3c17eab2ace8f2391292e554d2	1	rotating_palette
+record-00115	block	active	0xD86970	0x4800	0c70290e4ad71cc7ab529dbbc176d362fbeb9b87	1	sky_0
+record-00116	block	active	0xD8B170	0x4800	b1d959e27acd7e8cc49cebc8ed2aaf2fd0b37b92	1	sky_1
+record-00117	block	active	0xD8F970	0x3400	c8998f5a2582e5c7244a5b4769ce19e61d115e21	1	sky_2
+record-00118	block	active	0xD92D70	0x3800	0739cd82f61d4e5376e0a5c396250ef032eaad38	1	sky_3
+record-00119	block	active	0xD96570	0x3800	0a341a4af70c6d77635969d94106cc2536febbac	1	sky_4
+record-00120	block	active	0xD99D70	0x3800	73de8450796433c0436155504965fb51ce4084b4	1	sky_5
+record-00121	block	active	0xD9D570	0x3800	fded49a148644da320031fe64cee21faaa0ef312	1	sky_6
+record-00122	block	active	0xDA0D70	0x3800	9a252c30b0cfec3d332f4bbbadb2f1f4543d8304	1	sky_7
+record-00123	block	active	0xDA4570	0x7080	bc97588f1a79280d9c47c343da3978c2afaf41d1	1	pak_menu_module
+record-00124	block	active	0xDAB5F0	0x1ACC0	f3fe04a4203e3cbbf02a2c650dcf39e8ab92f45a	1	title_overlay
+record-00125	block	active	0xDC62B0	0x5C3E0	a84b78e05ae8287b16c023c7de48b1d8296d8ffb	1	intro_overlay
+record-00126	block	active	0xE22690	0x1FA40	98a7ce2bd2ce167c6789a3a739f4c00a1a302699	1	credits_overlay
+record-00127	block	active	0xE420D0	0x16B0	471f8b13f72adc13dad59299bf784a7cfc6449af	1	event_blob_a
+record-00128	block	active	0xE43780	0x187E0	849a22f139575397c6f5cf0018c67a03e41d7ef9	1	event_blob_b
+record-00129	block	active	0xE5BF60	0x2E10	ac4d3c497bfaf2be183ea9aa6422f3f6d6a6c643	1	instrument_ctl
+record-00130	block	active	0xE5ED70	0x395C0	9349c5720aea9a4e0938d98bd2008810fd5b404a	1	instrument_tbl
+record-00131	block	active	0xE98330	0x33480	6cec2474306c7b2710f7bddc83404c4639a640bf	1	sequence_bank
+record-00132	block	active	0xECB7B0	0x1CC0	14b114eaefd4cf64e352e51e05f74466c9716730	1	sfx_ctl
+record-00133	block	active	0xECD470	0x24D30	797adf92dd85242e3bacab67c2900491a307b845	1	sfx_tbl
+record-00134	block	active	0xEF21A0	0x15D0	bad4c124317a6f5cfb4986113afe8d6a879019dd	1	brian_anim_00
+record-00135	block	active	0xEF3770	0x23A0	4fc0f512c4c7fddc6533ab5563e4c8c2478805cd	1	brian_anim_01
+record-00136	block	active	0xEF5B10	0x23A0	9d77d4efb8036b1beceac8b8b9fb3a794ea6c184	1	brian_anim_02
+record-00137	block	active	0xEF7EB0	0x23F0	701354f88b26a0006278332d3fcdd9081f678b39	1	brian_anim_03
+record-00138	block	active	0xEFA2A0	0x1A90	9d8a06f6b93282639ddf430838883af39384e05f	1	brian_anim_04
+record-00139	block	active	0xEFBD30	0x1660	8bca75cba52cef9f7901b1d78d03ce24d11e283e	1	brian_anim_05
+record-00140	block	active	0xEFD390	0x1EF0	05e724719a5e6db238ed87c6a8a68fd5f60918d0	1	brian_anim_06
+record-00141	block	active	0xEFF280	0x1A90	4e11589d90750d6cdc168725b4141550272cece0	1	brian_anim_07
+record-00142	block	active	0xF00D10	0x1A90	67d5d3beb3e800370315ee1cb5df50ef92fddf95	1	brian_anim_08
+record-00143	block	active	0xF027A0	0x37B0	57daab8f7253ee7faaba9827fc7227cdf8b9ef3b	1	brian_anim_09
+record-00144	block	active	0xF05F50	0x1DF0	a957d58a00bcc928b886f4924111e91d90347233	1	brian_anim_10
+record-00145	block	active	0xF07D40	0x20F0	f59775b73bb9d3e608121233ee3e59a2809e15f4	1	brian_anim_11
+record-00146	block	active	0xF09E30	0x23A0	6b217d0b4302e85804cda3086da573d8c1c61cf2	1	brian_anim_15
+record-00147	block	active	0xF0C1D0	0x4890	b35465a3b698eb629cebb055d2bb69f8e44abbce	1	brian_anim_16
+record-00148	block	active	0xF10A60	0x1590	4fe95950ee4b2fa5be6e435c3c45ca43ee28db61	1	brian_anim_17
+record-00149	block	active	0xF11FF0	0x23F0	1cc0b0c4db28128762ab9fc9475d48df5156707f	1	brian_anim_18
+record-00150	block	active	0xF143E0	0x1390	21bb5210eed483452cac99863fe1d256a383b2f6	1	brian_anim_19
+record-00151	block	active	0xF15770	0x3B60	f34b7ca753055e8752064d86e66c29ad6df91970	1	brian_anim_20
+record-00152	block	active	0xF192D0	0x4900	db298549f13a23cd750a73658933d979eca7f64b	1	brian_anim_21
+record-00153	block	active	0xF1DBD0	0x1A90	4dcc3a50ac95af79a04465f20dc06c420541c899	1	brian_anim_22
+record-00154	block	active	0xF1F660	0x1A40	df51672da010f3e1eac59ec19fed8a3de728d199	1	brian_anim_23
+record-00155	block	active	0xF210A0	0x1A40	b9af3368f81e7bd1136092d9f0358fee55aea6fb	1	brian_anim_24
+record-00156	block	active	0xF22AE0	0x13F0	8f08ab6c3b0b4b90480f0a06e359c3d91000570f	1	brian_anim_25
+record-00157	block	active	0xF23ED0	0x2CC0	14cf5b8b2c2a557dc6190ec15095de4175a092ff	1	brian_anim_26
+record-00158	block	active	0xF26B90	0x1BB0	347994b013abf52921d4d619020bfa762fbcb637	1	brian_anim_27
+record-00159	block	active	0xF28740	0x1BB0	1eacfe0e6a6e78b7085a651af8f184c2642cc646	1	brian_anim_28
+record-00160	block	active	0xF2A2F0	0x1E80	1d5e87b89b8c6620972aa10a5911efa8af206616	1	brian_anim_29
+record-00161	block	active	0xF2C170	0xFB0	e09418cfd7fb1bbf9e9f384059893941621de8ac	1	brian_anim_12
+record-00162	block	active	0xF2D120	0x18D0	1f4a82ac64698c1a0a416717d71aecfa73589458	1	brian_anim_13
+record-00163	block	active	0xF2E9F0	0x1180	cb48cd28c623b7b72492eca6cd21570aaa22d671	1	brian_anim_14
+record-00164	block	active	0xF2FB70	0xB260	a0aa7863e45ac3277dcaa27e22fba22e98a18dca	1	map_image_0
+record-00165	block	active	0xF3ADD0	0xB260	9b7b8981dadf6a5e0bf616b00102c8c240154cef	1	map_image_1
+record-00166	block	active	0xF46030	0xB260	c8b5965e93383df6de13bcc21efadaf5fbf71396	1	map_image_2
+record-00167	block	active	0xF51290	0xB260	6632f1a379e83a05d9f58efe3e557a1103cdc99c	1	map_image_3
+record-00168	block	active	0xF5C4F0	0xB260	9a386e28303a3b4886115fe5c168e9b43b409bcf	1	map_image_4
+record-00169	block	active	0xF67750	0xB260	43098f01d3241a3ff49a6e33949dcf41777167c2	1	map_image_5
+record-00170	block	active	0xF729B0	0x6A0	b5b288c81b7b29a8c53d24c6226410232fc2b293	1	map_card_jp_6
+record-00171	block	active	0xF73050	0x6E0	13cdcc8aa4b0ac310a451d5fc89f2896d1b43064	1	map_card_jp_7
+record-00172	block	active	0xF73730	0x860	06b5baa3fab38d53e5b38462916583472a0c84a8	1	map_card_jp_8
+record-00173	block	active	0xF73F90	0x900	f1b5b44af0d6dc07bf098bd33f0af7b4c13fe05a	1	map_card_jp_9
+record-00174	block	active	0xF74890	0x8B770	ef89bb2f1463ca3d486a56683b3a4d9a168b3a36	1	rom_padding
+record-00175	table	active	0x577B0	0x990	c5211181e471d5bea15495d85138fb96cc0b5f51	2	maps: every map's header: its ROM block, load address and the pointers into it (gMapTable)
+record-00176	table	active	0x58140	0x48	71b480b05f0e69a58a21b5c7fc0cd685ac1a10da	3	maps: the region blocks: ROM start, ROM end and RAM address, three words each (gRegionBlocks)
+record-00177	table	active	0x4EB1C	0x98	8064f034a75de39368c66b06fbab48deae6da5a3	4	maps: the maps' objects (gMapObjectTable)
+record-00178	table	active	0x4EBC0	0x204	bde9895c19c513f06be05ae0dc1406a79a89c4c7	5	maps: the submaps' spirits (gSubmapSpiritTable)
+record-00179	table	active	0x61888	0x24	b8f2c37c09a64762306d0075c8d175cddb0eb058	6	maps: each map's prop alpha (gPropAlpha)
+record-00180	table	active	0x61848	0x40	b9cf9a6acc6cc2e6274ff0601682f6e893d7787b	7	skies: the sky records: each sky file's ROM start and its display list (gSkyRecords)
+record-00181	table	active	0x4EAD0	0x30	66902460b55bd54033f1262730cf332d9ed464af	8	skies: the day's palette periods (gDayPalettePeriods)
+record-00182	table	active	0x57480	0x38	5eb7a7b635f91e0c2968c36cf1e12b790e7ba382	9	npcs: each area's NPC file in ROM (gNpcBlobs)
+record-00183	table	active	0x56DA0	0x78	e1e9b852e815d9dea719ecd55aa41f70508558b8	10	monsters: the six monster sets: ROM block, animation tables, base records, names (gMonsterSets)
+record-00184	table	active	0xD850A0	0x40	f29fc0f89759ff7976546f490b72b0ac3233deac	11	bosses: each boss file's ROM start and end (gBossFiles)
+record-00185	table	active	0xD850E0	0xC0	85253bd279929600777c56052b607ff8c13ff02f	12	bosses: each boss's map, room and animation table (gBossPlacements)
+record-00186	table	active	0xD85530	0x1C0	90a75ce172e8b21f5839091c8e9b551610a532f0	13	bosses: the bosses' base records (gBossBaseData)
+record-00187	table	active	0xD85768	0x20	afc959546349431abe2b9a346067583d19e56758	14	bosses: each boss's animation table (gBossAnimTables)
+record-00188	table	active	0xD851A0	0x20	6b360a3acaa92ea31ede7df47052b17574defa90	15	bosses: each boss's talk radius (gBossTalkRadii)
+record-00189	table	active	0xD851C0	0xE0	847bb9ef8a8a0dcc5feb960cd2e2d545d49e7efb	16	bosses: each boss's two camera setups (gBossCameraSetups)
+record-00190	table	active	0x56B98	0xF0	7f3112ce9531af51843a810e1562e78d05d65cc0	17	player: Brian's animation files in ROM (gBrianAnimRom)
+record-00191	table	active	0x56940	0x4	02b2a107454b65ce1a9d1ed7b7301022d251bca2	18	player: Brian's animation table (gBrianAnims)

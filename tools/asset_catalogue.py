@@ -43,9 +43,10 @@ import sys
 
 import yaml
 
-SCHEMA = 2
+SCHEMA = 3
 ELF, MAP, OUT = 'build/eltail.jp.elf', 'build/eltail.jp.map', 'build/eltail.jp.catalogue.json'
 REGISTRY, CONSTRAINTS, BASEROM = 'tools/asset_ids.tsv', 'tools/asset_constraints.tsv', 'baserom.jp.z64'
+UNDRAWN = 'tools/asset_undrawn.tsv'     # the assets nothing is known to draw, each with why
 ID_FORMAT, ID_RE = 'asset-%05d', re.compile(r'^asset-(\d{5})$')
 
 # splat image types: (format, bits per texel); ci4tex and ci8tex are this project's (tools/splat_ext/): a sixth field
@@ -185,7 +186,8 @@ def read_config(path='eltail.jp.yaml'):
             subs = s.get('subsegments') or []
             if not subs and s.get('type') and s.get('type') != 'code':       # the segment is one piece
                 subs = [[s['start'], s['type'], str(s['name'])]]
-            tops.append(dict(name=str(s['name']), start=s['start'], vram=s.get('vram'), subs=subs))
+            tops.append(dict(name=str(s['name']), start=s['start'], vram=s.get('vram'), subs=subs,
+                             dir=str(s.get('dir', s['name'])), splat_dir=str(s.get('dir', ''))))   # splat's own folder
         elif isinstance(s, list) and s and isinstance(s[0], int):
             tops.append(dict(name=None, start=s[0], vram=None, subs=[]))
     for i, t in enumerate(tops):
@@ -198,6 +200,8 @@ def read_config(path='eltail.jp.yaml'):
             else:
                 start, typ, name, args = sub.get('start'), str(sub.get('type')), sub.get('name'), []
                 name = str(name) if name is not None else None
+                if sub.get('images'):           # a records unit's PNG-backed arrays (tools/splat_ext/anim.py)
+                    args = [dict(images=sub['images'], include_in=sub.get('include_in'), dir=sub.get('dir'))]
             if isinstance(start, int):
                 subs.append([start, None, typ, name, args])
         subs.sort(key=lambda x: x[0])
@@ -649,10 +653,13 @@ class Catalogue:
         self.aliases = read_aliases()
         self.rom = open(BASEROM, 'rb').read()
         self.secidx = {s['name']: i for i, s in enumerate(self.elf.sections)}
-        self.globals = {}
+        self.globals, self.gsize = {}, {}
         for name, value, size, typ, bind, shndx in self.elf.symbols():
             if name and shndx and typ not in (3, 4) and bind in (1, 2):
                 self.globals.setdefault(name, (value, shndx))
+                self.gsize.setdefault(name, size)
+        # the typed assets inside an object that holds more than one (a unit's PNG-backed arrays): (vma, size, asset)
+        self.inner = collections.defaultdict(list)
         self.items = collections.defaultdict(list)
         for (path, insec), (out, vma, size) in self.place.items():
             if size:
@@ -742,6 +749,71 @@ class Catalogue:
                          pal_field=int(args[2]) if typ in ('ci4tex', 'ci8tex') and len(args) > 2 else None, why={'typed'})
                 self.assets.append(a)
                 self.by_object[obj] = a
+        self.read_png_arrays()
+
+    # -- the PNG-backed arrays (tools/splat_ext/anim.py, a records unit's `images`): typed assets inside the object
+    # that holds the unit's records (a C file's .data when the unit is included in it), each found by its own name
+    def read_png_arrays(self):
+        kinds = {'ci4': ('.ci4.png', 'CI', 4), 'ci8': ('.ci8.png', 'CI', 8), 'tlut': ('.tlut.rgba16.png', 'RGBA', 16),
+                 'i8': ('.i8.png', 'I', 8), 'rgba16': ('.rgba16.png', 'RGBA', 16)}
+        starts = collections.defaultdict(list)          # each section's global symbols' addresses, for the next one
+        for n, (value, shndx) in self.globals.items():
+            if shndx != SHN_ABS:
+                starts[shndx].append(value)
+        for v in starts.values():
+            v.sort()
+        for top in self.cfg:
+            for sub in top['subs']:
+                start, end, typ, name, args = sub
+                extra = next((x for x in args if isinstance(x, dict)), None)
+                if typ not in RECORD_TYPES or not extra or not extra.get('images'):
+                    continue
+                orig = {str(r[0]): self.symaddrs.get(str(r[0]), (None,))[0] for r in extra['images']}
+                for row in extra['images']:
+                    sym, kind, stem, w, h = str(row[0]), row[1], str(row[2]), int(row[3]), int(row[4])
+                    pal = str(row[5]) if len(row) > 5 else None
+                    suffix, fmt, bits = kinds[kind]
+                    # the unit's own folder (a records unit main's C includes names one: `dir: effects`)
+                    png = '/'.join(x for x in ('assets', top.get('splat_dir', ''), str(extra.get('dir') or ''), stem + suffix) if x)
+                    g = self.globals.get(sym)
+                    if g is None or g[1] == SHN_ABS or orig.get(sym) is None or not isinstance(top['vram'], int):
+                        self.problem('%s (%s): no symbol of the build or symbol_addrs.txt names it' % (png, sym))
+                        continue
+                    vma, shndx = g
+                    out = self.elf.sections[shndx]['name']
+                    items = self.items.get(out, [])
+                    i = bisect.bisect_right(self.item_starts.get(out, []), vma) - 1
+                    if i < 0 or not items[i][0] <= vma < items[i][0] + items[i][1]:
+                        self.problem('%s (%s): no linked object holds it' % (png, sym))
+                        continue
+                    ivma, isize, path, insec = items[i]
+                    bw, bh = png_size(png)
+                    size = bw * bh * bits // 8
+                    # the room the build gives it: the array's own size where its object states one (IDO's data
+                    # symbols do: exact, whatever follows it, a static with no symbol of its own included); else to
+                    # the next name in its section, or to its object's end (where the unit's own data or the pad to
+                    # 16 bytes follows), its picture's bytes and at most the pad to 4
+                    later = [x for x in starts[shndx] if vma < x < ivma + isize]
+                    exact = self.gsize.get(sym) or 0
+                    room = exact or (later[0] if later else ivma + isize) - vma
+                    if not (room == size if exact else size <= room < size + (4 if later else 16)):
+                        self.problem('%s: the build holds 0x%X bytes for its %dx%d picture' % (png, room, bw, bh))
+                    orig_rom = top['start'] + (orig[sym] - top['vram'])
+                    orig_size = w * h * bits // 8
+                    if end is not None and not start <= orig_rom < orig_rom + orig_size <= end:
+                        self.problem('%s: its original bytes (0x%X) are outside its records unit' % (png, orig_rom))
+                    pal_field = None
+                    if pal is not None:
+                        pa = orig.get(pal)
+                        pal_field = top['start'] + (pa - top['vram']) if pa is not None else -1
+                    data = self.elf.read(shndx, vma, size)
+                    a = dict(kind='palette' if kind == 'tlut' else 'texture', coverage='typed', segment=top['name'],
+                             piece=stem + suffix[:-len('.png')], type='pngarray', file=png, fmt=fmt, bits=bits,
+                             width=bw, height=bh, orig_rom=orig_rom, orig_size=orig_size, orig_w=w, orig_h=h, out=out,
+                             vma=vma, size=size, rom=self.load_address(out, vma), sha1=sha1(data or b''),
+                             object=(path, insec), names=[sym], link_symbol=None, pal_field=pal_field, why={'typed'})
+                    self.assets.append(a)
+                    self.inner[(path, insec)].append((vma, size, a))
 
     # -- where a relocation leads
     def target_at(self, out, v, name):
@@ -752,6 +824,9 @@ class Catalogue:
             a = self.by_object.get((path, insec))
             if a:
                 return ('asset', a, v - vma)
+            for avma, asize, a in self.inner.get((path, insec), ()):
+                if avma <= v < avma + asize:            # a PNG-backed array of the object (read_png_arrays)
+                    return ('asset', a, v - avma)
             if insec == '.bss':
                 return ('buffer', name, out, v)
             return ('holder', (path, insec), v - vma, out, v)
@@ -977,7 +1052,7 @@ class Catalogue:
                 continue
             if t[0] == 'asset':
                 a, aoff = t[1], t[2]
-            elif t[0] == 'holder':
+            elif t[0] == 'holder' and t[5:] != ('absolute',):
                 a = self.locate(kind, t[1], t[2], 'raw list' if lname in self.raw_lists else 'list')
                 if a is None:
                     continue
@@ -985,6 +1060,10 @@ class Catalogue:
             else:
                 if t[0] == 'buffer':
                     desc = 'the buffer %s at 0x%08X' % (t[1], t[3])
+                elif t[0] == 'holder':
+                    # through an absolute name: the run-time buffer at that address, not the bytes the
+                    # build links there (the HUD's D_803AA9F0 loads the inventory palette's second half)
+                    desc = 'the run-time buffer at 0x%08X, through an absolute name' % t[4]
                 elif t[0] == 'ambiguous':
                     desc = '%s at 0x%08X, in RAM several segments share' % (t[1], t[2])
                 elif t[0] == 'none':
@@ -1279,6 +1358,22 @@ class Catalogue:
                                  a['id'], r['symbol'], r['command'], past))
         return found
 
+    # -- the assets nothing is known to draw: a curated list, since the build's evidence says what names an
+    # asset, not what draws it; each row names an asset by one of its names and says why
+    def check_undrawn(self, rows):
+        names = {}
+        for a in self.assets:
+            for n in list(a.get('names') or []) + ([a['link_symbol']] if a.get('link_symbol') else []):
+                names.setdefault(n, a)
+        self.undrawn = {}
+        for sym, why in rows:
+            if sym not in names:
+                self.problem('%s: %s names no asset (no asset of this build has that name)' % (UNDRAWN, sym))
+            elif not why.strip():
+                self.problem('%s: %s: no reason given' % (UNDRAWN, sym))
+            else:
+                self.undrawn[id(names[sym])] = why.strip()
+
     # -- the document
     def document(self):
         by = collections.defaultdict(set)
@@ -1312,6 +1407,9 @@ class Catalogue:
             assets.append(dict(id=a.get('id'), kind=a['kind'], coverage=a['coverage'], evidence=ev,
                                checked=a.get('id') in getattr(self, 'checked', ()), original=orig, source=source,
                                build=build, display_name=None, format=fmt))
+            why = getattr(self, 'undrawn', {}).get(id(a))
+            if why:
+                assets[-1]['not_known_drawn'] = why
         refs = []
         for r in self.refs:
             a = r['asset']
@@ -1335,12 +1433,40 @@ class Catalogue:
                 d['loads'] = [dict((k, p.get(k)) for k in ('macro', 'line', 'fmt', 'bits', 'width', 'height', 'rect',
                                                            'count') if p.get(k) is not None)
                               for p in r['loads']] if isinstance(r['loads'], list) else r['loads']
+            elif r['by'] == 'table' and (r['symbol'], r.get('site')) in getattr(self, 'geometry', {}):
+                # a parallel table gives the size the code draws this entry at (record_catalogue.PARALLEL_TABLES)
+                g = self.geometry[(r['symbol'], r['site'])]
+                if (a['fmt'], a['bits']) != (g['fmt'], g['bits']):
+                    self.problem('%s: %s[%d] is drawn %s %d-bit, but its asset is %s %d-bit' % (
+                        a.get('id'), r['symbol'], g['entry'], g['fmt'], g['bits'], a['fmt'], a['bits']))
+                d['entry'] = g['entry']
+                d['drawn'] = dict(fmt=g['fmt'], bits=g['bits'], width=g['width'], height=g['height'])
+                d['reaches'] = self.reaches_at(a.get('out'), a['vma'] + r['offset'],
+                                               g['width'] * g['height'] * g['bits'] // 8)
             refs.append(d)
-        refs.sort(key=lambda d: (d['asset'] or '', d['by'], d['in']['file'], d['in']['symbol'] or '',
-                                 d['in'].get('command') or 0, d['offset']))
+        # a parallel table's entries that start in no asset (a raw piece of their own): the window the code draws, with
+        # where it starts and the assets it reaches; no asset of its own (docs/CATALOGUE.md, `table`)
+        used = {(r['symbol'], r.get('site')) for r in self.refs if r['by'] == 'table'}
+        files = {r['symbol']: source_file(r['object']) for r in self.refs if r['by'] == 'table'}
+        for (ptab, site), g in sorted(getattr(self, 'geometry', {}).items(), key=lambda kv: kv[1]['entry']):
+            if (ptab, site) in used:
+                continue
+            out = next((o for o, (ovma, osize, _) in self.outs.items() if ovma <= g['word'] < ovma + osize), None)
+            refs.append(dict(asset=None, by='table', **{'in': dict(file=files.get(ptab), symbol=ptab)}, offset=None,
+                             entry=g['entry'], start=g['start'],
+                             drawn=dict(fmt=g['fmt'], bits=g['bits'], width=g['width'], height=g['height']),
+                             reaches=self.reaches_at(out, g['word'], g['width'] * g['height'] * g['bits'] // 8)))
+        refs.sort(key=lambda d: (d['asset'] or '', d['by'], d['in']['file'] or '', d['in']['symbol'] or '',
+                                 d['in'].get('command') or 0, d['offset'] or '', d.get('entry', -1)))
         others = sorted(([o['kind'], source_file(o['object']), o['symbol'], o['command'], o['target']]
                          for o in self.other_loads))
         return assets, refs, others
+
+    def reaches_at(self, out, lo, n):
+        """the identities of the assets of output section `out` whose bytes [lo, lo + n) covers, in address order"""
+        hi = lo + n
+        return [b.get('id') for b in sorted(self.assets, key=lambda b: b['vma'])
+                if b.get('out') == out and b['vma'] < hi and lo < b['vma'] + b['size']]
 
     def palette_of(self, r):
         p = r.get('palette')
@@ -1367,7 +1493,7 @@ def source_file(obj):
     return p[:-2] if p.endswith('.o') else p
 
 
-def write_document(path, c, assets, refs, others):
+def write_document(path, c, assets, refs, others, records=None):
     summary = collections.OrderedDict()
     summary['assets'] = len(assets)
     for k, v in sorted(collections.Counter('%s, %s' % (a['kind'], a['coverage']) for a in assets).items()):
@@ -1381,16 +1507,31 @@ def write_document(path, c, assets, refs, others):
     summary['assets moved'] = sum(1 for a in assets if a['build']['moved'])
     summary['assets changed'] = sum(1 for a in assets if a['build']['changed'])
     summary['typed definitions no load checks'] = sum(1 for a in assets if a['coverage'] == 'typed' and not a['checked'])
+    summary['assets nothing is known to draw'] = sum(1 for a in assets if a.get('not_known_drawn'))
     summary['constraints'] = len(c.constraint_list)
+    if records is not None:
+        summary['references drawn at a parallel table\'s size'] = sum(1 for r in refs if 'drawn' in r and r['by'] == 'table')
+        summary['of them starting in no asset'] = sum(1 for r in refs if r['asset'] is None)
+        summary['layouts'] = len(records['layouts'])
+        summary['regions'] = len(records['regions'])
+        summary['blocks'] = len(records['blocks'])
+        summary['blocks moved'] = sum(1 for b in records['blocks'] if b['build']['moved'])
+        summary['blocks changed'] = sum(1 for b in records['blocks'] if b['build'].get('changed'))
+        summary['tables'] = len(records['tables'])
+        summary['table words the build relocates'] = sum(len(t['links']) for t in records['tables'])
+        summary['symbols'] = len(records['symbols'])
     summary['problems'] = len(c.problems)
 
     def line(x):
         return json.dumps(x, ensure_ascii=False, separators=(', ', ': '))
-    parts = ['{\n', '"catalogue": "the images and palettes of Eltale Monsters (Japan) as this build holds them",\n',
+    parts = ['{\n', '"catalogue": "the images and palettes, and the records, of Eltale Monsters (Japan) as this build '
+                     'holds them",\n',
              '"schema": %d,\n' % SCHEMA, '"original_rom_sha1": %s,\n' % line(sha1(c.rom)),
              '"summary": %s,\n' % line(summary)]
-    for key, rows in (('assets', assets), ('references', refs), ('other_loads', others),
-                      ('constraints', c.constraint_list), ('problems', c.problems)):
+    sections = [('assets', assets), ('references', refs), ('other_loads', others), ('constraints', c.constraint_list)]
+    if records is not None:
+        sections += [(k, records[k]) for k in ('layouts', 'regions', 'blocks', 'tables', 'symbols')]
+    for key, rows in sections + [('problems', c.problems)]:
         parts.append('"%s": [\n' % key)
         parts.append(',\n'.join(line(x) for x in rows))
         parts.append('\n]%s\n' % (',' if key != 'problems' else ''))
@@ -1430,9 +1571,13 @@ def main(argv):
         print('%s: %d constraints (%d new)' % (CONSTRAINTS, len(found), len(set(found) - set(old))))
         return 0
     c.check_constraints(read_rows(CONSTRAINTS, 5))
+    c.check_undrawn(read_rows(UNDRAWN, 2))
     out = argv[2] if len(argv) > 2 else OUT
+    import record_catalogue             # the records (docs/CATALOGUE.md, "Records"): layouts, regions, blocks, tables
+    records = record_catalogue.records(c)
+    c.geometry = records['geometry']
     assets, refs, others = c.document()
-    summary = write_document(out, c, assets, refs, others)
+    summary = write_document(out, c, assets, refs, others, records)
     for k, v in summary.items():
         print('  %-48s %s' % (k, v))
     for p in c.problems[:40]:

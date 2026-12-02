@@ -38,7 +38,7 @@
   {
    "bytes": "0x80-0x9D",
    "kind": "row",
-   "source text": "placed by the rule, or {row N}",
+   "source text": "placed by the rule, or {row N}; left out where {run} says so",
    "evidence": "DrawString loads strip N of gFontSheet; at a page turn the message window keeps the last row, palette and font codes for the next page (DrawDialogueBox)"
   },
   {
@@ -102,7 +102,7 @@
    "evidence": "no case in DrawString; the message window counts it as a pause"
   }
  ],
- "row select rule": "a glyph is preceded by a row select when no glyph came directly before it in the string, or when the glyph before it is in another row; a select the rule would not write is stated as {row N}. Every string of the original's dialogue bank follows the rule.",
+ "row select rule": "a glyph is preceded by a row select when no glyph came directly before it in the string, or when the glyph before it is in another row; a select the rule would not write is stated as {row N}, and a select it would write that the string leaves out as {run} before the glyph (the Controller Pak manager's damaged-pak prompt goes on in a row after spaces). Every string of the original's dialogue bank follows the rule.",
  "banks": {
   "npc_names": {
    "align": 4,

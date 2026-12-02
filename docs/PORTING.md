@@ -13,7 +13,8 @@ Each system page's "For a port" section gives that system's details: [AUDIO.md](
 [SAVE.md](SAVE.md), [VIEW.md](VIEW.md). [NPCS.md](NPCS.md) records the text copies' reads. This page collects what
 crosses them.
 - The platform report (`PLATFORM.md`) lists the libultra functions the game calls, by service.
-- [ARCHITECTURE.md](ARCHITECTURE.md) gives the RAM layout and what is not in C.
+- [ARCHITECTURE.md](ARCHITECTURE.md) gives what is not in C; [MEMORY.md](MEMORY.md) the RAM layout, when each region
+  is live, the fixed buffers and what can grow.
 - [DECLARATIONS.md](DECLARATIONS.md) records the matching exceptions this page refers to.
 
 Each statement says how it is known:
@@ -29,7 +30,7 @@ Nothing here has run on a host: neither the recompiled C nor a native build has 
 | | Recompiling the machine code | Compiling the source |
 |---|---|---|
 | Input | the linked ELF (`build/eltail.jp.elf`) | the C units in `src/` and the typed asset sources `./configure` writes |
-| What it covers | every function of the game's code, the assembly ones included: 794 functions, translated instruction by instruction | all of main's game code; the overlays' code but for 8 functions kept as assembly (19,424 bytes) |
+| What it covers | every function of the game's code, the assembly ones included: 794 functions, translated instruction by instruction | all of main's game code; the overlays' code but for 7 functions kept as assembly (18,624 bytes) |
 | What it is | translated machine code, not source | the reconstructed source |
 | What a port supplies | a runtime: the libultra functions the recompiler reimplements, five it leaves undefined, a renderer, the audio | a platform layer: libultra's services, a renderer, the audio, a GBI whose display lists hold host pointers, the game's data in host form, and C for what is still assembly |
 | Tested | the recompiler's run, and a compiler's parse of its output | a compiler's parse of every C unit and every typed asset source, for 32- and 64-bit hosts |
@@ -110,7 +111,7 @@ on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
 
 | | A | B | C |
 |---|---|---|---|
-| Game C units that pass (of 51) | 48 | 39 | 46 |
+| Game C units that pass (of 51; the run at 36ee78124d6) | 51 | 40 | 47 |
 | Typed asset sources that pass (the run at 903608b47da, of 8,880: one stale file more than a clean configure writes) | 8,880 | not run | 4,899 |
 
 **The SDK's integer types.** The SDK declares `u32` and `s32` as `long`. That is 64 bits on 64-bit Linux and macOS
@@ -118,14 +119,13 @@ on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
 catch the change: the save structures' assertions fail (`include/game/save_menu.h`, `src/game/save_menu.c`). With the stub (C),
 seven game units fewer fail than without it (B).
 
-**The 5 game units that still fail with the stub** (compiled) fail for three reasons, none of them the game's logic:
-- data included from the ROM in assembly blocks (`GLOBAL_ASM` with `.incbin`): main's raw-data blocks in
-  `src/game/sound.c` (4), `src/game/boss_anims.c` (2) and `src/game/spirits.c` (1);
+**The 4 game units that still fail with the stub** (compiled) fail for two reasons, none of them the game's logic
+(no game unit reads the ROM by offset any more, and on the 32-bit host every one passes):
 - the SDK's static display lists, whose commands hold addresses in 32-bit words and so cannot be constant on a 64-bit
   host: `src/game/sound.c`, `src/title_overlay/title_menu.c`, `src/game/spirits.c` (11 lists);
 - a table of ROM addresses from linker symbols: the boss files' bounds (`src/game/boss_tables.c`).
 
-The 8 functions kept as assembly are `#pragma GLOBAL_ASM` lines, which a host compiler ignores. They stop no unit,
+The 7 functions kept as assembly are `#pragma GLOBAL_ASM` lines, which a host compiler ignores. They stop no unit,
 but a link would find them undefined. So would the data defined only in assembly, and the binary pieces the C reads
 would link only as the ROM's bytes (The code and data not in C, below).
 
@@ -193,39 +193,37 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
 The functions kept as assembly, disassembled from the ROM during the build (the title's are all C):
 - 3 of the splash and intro's 32 functions (8,644 bytes): its scene player and its two Controller Pak questions;
 - 3 of the epilogue's 23 (5,224 bytes): its frame, its scene player and its scrolling backdrop;
-- 2 of the Controller Pak manager's 16 (5,556 bytes).
+- 1 of the Controller Pak manager's 16 (4,756 bytes): its entry.
 
-The data defined only in assembly (`asm/data/`, 22,688 bytes; declared in `include/variables.h`, "Storage defined by
+The data defined only in assembly (`asm/data/`, 2,032 bytes; declared in `include/variables.h`, "Storage defined by
 assembly", and in `include/game/spells.h`):
 - main's handler tables: `gEnemyActionHandlers`, and the spells' `gSpellOriginHandlers`, `gSpellTargetHandlers`,
   `gSpellMovementHandlers`, `gSpellCollisionHandlers`, `gSpellEffectHandlers` and `gApplyStatusHandlers`;
 - `gElementMasks` and `gHitMaskBits`;
 - two commands of the screen fade's display list (`D_8004F530`), kept in assembly as a window over a pointer;
 - six doubles of `src/game/math.c`;
-- libultra's own data and jump tables;
-- the Controller Pak manager's data (20,656 bytes) and its `.bss` (0x280 bytes).
+- libultra's own data and jump tables.
 
 The binary pieces the C reads by name, kept as the ROM's bytes (`include/variables.h`: main's data not yet in C, and
 the cutscene bank's records). A host build can link them as they are, but they hold the N64's big-endian values and
 addresses.
 
-Besides these: the data included from the ROM in assembly blocks (above), and the SDK library code (83,664 bytes),
-which a port replaces.
+Besides these: the SDK library code (83,664 bytes), which a port replaces.
 
 **What the data is in this source** (counted over the build's configuration, the whole 16 MiB ROM):
 
 | Form | Bytes | Share |
 |---|---|---|
-| C records `./configure` writes: animations, vertex lists, map records, display lists, spell records and others | 8,632,736 | 51.46% |
-| images and palettes, as PNG | 6,211,612 | 37.02% |
+| C records `./configure` writes: animations, vertex lists, map records, display lists, spell records and others | 8,647,928 | 51.55% |
+| images and palettes, as PNG | 6,257,260 | 37.30% |
 | padding | 573,512 | 3.42% |
-| the C units' code and data; this includes the 8 functions kept as assembly inside them and the data some units include from the ROM | 389,216 | 2.32% |
+| the C units' code and data; this includes the 7 functions kept as assembly inside them | 353,464 | 2.11% |
 | the audio samples, copied from the ROM in their original form | 385,776 | 2.30% |
-| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to; some the code reads (the cutscene bank's HUD records and lists among them) | 211,660 | 1.26% |
+| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to; some the code reads (the cutscene bank's HUD records and lists among them) | 207,228 | 1.24% |
 | the songs, as their own files (compressed MIDI) | 210,048 | 1.25% |
 | assembly: the SDK library code and the boot entry | 83,744 | 0.50% |
 | text, as source text: the dialogue bank and the NPC files' name pools | 43,120 | 0.26% |
-| data defined only in assembly | 22,688 | 0.14% |
+| data defined only in assembly | 2,032 | 0.01% |
 | the RSP microcodes' text, copied from the ROM | 9,008 | 0.05% |
 | the boot code | 4,032 | 0.02% |
 | the ROM header | 64 | 0.00% |

@@ -25,8 +25,8 @@ The data, all built from typed sources (`./configure` writes them from your ROM;
 | main's interface block, its texts and tables | 0x8006C0C0-0x8006CC80 | one C unit `assets/save_menu.textrecords.inc.c`, its texts in `assets/save_menu.strings.txt` |
 | the HUD's constants and the item handler tables | 0x8004F2C0-0x8004F4D0 | `src/game/hud.c`'s .data |
 | the window and menu tables | 0x80061650-0x80061850 | the .data of `src/game/save_menu.c`, `message.c`, `text.c`, `controller.c` |
-| the HUD's art (in the cutscene bank, loaded at boot) | 0x8039ADB0-0x803A86F8 | images and palettes in `assets/` (`hud_*.png`) |
-| the HUD's records and lists (cutscene bank) | 0x803A86F8-0x803AAA40 | a binary piece (not typed) |
+| the HUD's art before the font (in the cutscene bank, loaded at boot) | 0x8039ADB0-0x803A3230 | images and palettes in `assets/` (`hud_*.png`), and 32 bytes nothing refers to |
+| the HUD's art from the font on, its records and lists (cutscene bank) | 0x803A3230-0x803AAA40 | one C unit `assets/hud_data.records.inc.c`: the images PNG-backed arrays (`hud_*.png`), the records, display lists and vertices typed |
 | the item records, names and descriptions (cutscene bank) | 0x803AAA40-0x803AB390 | one C unit `assets/items.textrecords.inc.c`, its texts in `assets/items.strings.txt` |
 | the item icons and their two palettes | ROM 0xD384B0-0xD3A8B0 (read by DMA) | `assets/item_icons/` |
 | the Map page's region maps and word cards | ROM 0xF2FB70-0xF74890, one file at a time loaded to its link address (0x801C0000) | `assets/map_image_<n>/`, `assets/map_card_jp_<n>/` ([The Map page](#the-map-page)) |
@@ -56,8 +56,15 @@ The names are declared in `include/interface_data.h` (the typed units') and the 
   element select, the monster card), the HUD font (CI4 144 x 45, four 16-colour palettes in `gHudFontPalettes`), the
   status symbols (CI8 128 x 64 on `gStatusSymbolsPalette`: the stat arrows, Miss!, Escape!), four markers (talk 64 x 29,
   object 16 x 30, spirit 24 x 30, enemy 24 x 42), each with its own palette. Code loads them through `HudImage` records
-  (image, CI4 flag, width, height: `LoadHUDTexture`), the markers through the bank's display lists. Four spans nothing
-  refers to are kept raw.
+  (image, CI4 flag, width, height: `LoadHUDTexture`), the markers through the bank's display lists. What nothing refers
+  to is kept raw: four runs, and two 16-byte records in `HudImage`'s shape. From the font on, the art, the records and
+  the lists are one unit (`assets/hud_data.records.inc.c`; every image from the font's first palette on lies 8 bytes
+  past a 16-byte boundary, so the records can start no unit of their own). It also holds the font's fourth palette,
+  which only `gHudFontPalettes[3]` names (no caller of `DrawHUDText` passes colour 3), and two I8 textures of labels
+  (the lighting's Time, Amb, D1, D2, Fog, FogD; the camera's X, Y, Z, Dist, Cofs, Tofs, Crx, Cry, Angle) that only
+  two lists nothing calls draw: a debug display the original never shows. The item menu's lists are named by what
+  they draw: `gItemMenuSetupGfx`, `gItemCursorGfx` (the hand), `gItemLabelGfx` and `gItemNameLabelGfx` (the two
+  boxes' labels), `gItemIconGreyGfx` (the icons' grey palette, `&gInventoryPalette[256]`).
 
 ## The Start menu
 
@@ -243,7 +250,7 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
   `tools/text_build.py` encodes the file into `build/include/strings/<name>.h`, each text the initializer of its array.
   A text may change length: the arrays after it move and every pointer to one follows (shown on a lengthened Yes: both
   prompt tables' entry 2 read the new text, the 66 names after it moved, every table entry still starts a text). In
-  the cutscene bank's item tail, only as long as the unit keeps its size (below).
+  the cutscene bank too: what follows in the bank moves, and `gInventoryPalette` follows its end (below).
 - **Images**: edit the PNG (same size; a CI8 or CI4 image keeps its palette's indices, the PNG's colours are for
   viewing) and keep it the same way. The Map page's word cards can change size too ([The Map page](#the-map-page)).
 - **Records**: edit the textrecords C file (an item's use bits, type, arguments; a box; a table entry) and keep it.
@@ -255,12 +262,11 @@ The original build stays byte-identical. A modified build moves what follows any
 references follow: in a modified build every reference into main and every ROM offset must move with what it names.
 What does not follow:
 
-- **The cutscene bank cannot grow**: `gInventoryPalette`'s RAM buffer begins at its end (0x803AC460), and the pieces
-  after the item tail (`cutscene_bank_1`, `cutscene_bank_2`) are not typed. The item tail's texts may change length
-  only while the unit keeps its size (0x950 bytes, its last 4 the pad): what one text gains another must give up (a
-  text that keeps its 4-byte span is always safe); the records and the icons keep their sizes.
-- **The HUD's records and lists** are a binary piece: their pointers to the art are numbers, so an image of the art
-  must keep its size.
+- **The cutscene bank** grows into the 34,720 bytes below framebuffer 0 ([MEMORY.md](MEMORY.md)): it is built whole
+  from typed sources, so a text, record or image of another size moves what follows it, every pointer follows, and
+  `gInventoryPalette` follows the bank's end (shown on an item description given a longer second line). An image of
+  the HUD's art from the font on can change size the same way; what states its size (its `HudImage` record, its list's
+  load) is changed with it.
 - **Item 25** has no record (below).
 - **The Map page's region maps** keep one size, DrawMapPage's; its cards can change size and its files can move
   ([The Map page](#the-map-page)).
@@ -288,13 +294,11 @@ supply, and the findings a port must handle.
   with 256 colours, CI4 with 16), the RDP's rectangle sampling (the window frame and the menu background tile; the HUD
   sheet is read in sub-rectangles) and the two render setups (`gMenuRenderDL`, `gHudRenderSetup`).
 - The typed images and palettes are PNGs and the texts strings files in this source: a port can load them from there.
-  The bank's HUD records and lists piece still holds the HUD font's fourth palette and two intensity textures as bytes.
 - The hazards above (the inn's copy, item 25, the font table) must be kept harmless.
 
 ## Not covered, and known limits
 
-- The cutscene bank's HUD records and display lists (0x803A86F8-0x803AAA40, with two intensity textures inside) are a
-  binary piece; the data of dust.c, encounter.c and screen_fade.c beside hud.c's too (not interface units).
+- The data of dust.c, encounter.c and screen_fade.c beside hud.c's is a binary piece (not interface units).
 - The Start menu's pages are named here by their functions; their layouts are in the code.
 - Numbers kept, with the reason: the message windows' flags (this work did not trace them; `src/game/message.c` holds
   their uses), and item ids (no code names one: the records, the texts and the game's data give them; Items above).

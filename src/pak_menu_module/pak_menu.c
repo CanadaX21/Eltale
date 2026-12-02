@@ -1,24 +1,51 @@
 #include "common.h"
+BSS_ORDER_PAD(0)
 #include "game/pak_menu.h"
+/* the module's data, written from the ROM by ./configure (eltail.jp.yaml): this unit's .data, before its
+   functions' statics, as the original's one unit (IDO starts and pads a unit on 16 bytes; docs/ASSETS.md) */
+#include "assets/pak_menu_module/pak_menu_data.textrecords.inc.c"
+
+/* the menu's state, this unit's .bss, in its storage order */
+OSPfsState gPakMenuNotes[16];
+s32 gPakMenuLastGlyph;
+RawWord D_80107284_DAB7F4;
+s32 gPakMenuNoteErrors[16];
+s16 gPakMenuState;
+s16 gPakMenuNoteRow;
+s16 gPakMenuDrawnRow;
+u8 gPakMenuScrollAmt;
+u8 gPakMenuDrawnScroll;
+s16 gPakMenuHandX;
+s16 gPakMenuHandY;
+s16 gPakMenuChoice;
+s32 gPakMenuFreePages;
+s32 gPakMenuFrameReady;
+s32 gPakMenuDrawBuffer;
+OSMesgQueue* gPakMenuSiQueue;
+OSMesgQueue* gPakMenuRetraceQueue;
+OSMesg gPakMenuRetraceMesg;
+s32 gPakMenuTextCursor;
+s16 gPakMenuTextX;
+s16 gPakMenuTextY;
 /* The boot-time Controller Pak manager (the Controller Pak menu): mainproc copies this module to 0x80100000 (the RAM
    gameplay_common takes later; the module's .bss is neither copied nor cleared) and calls ControllerPakMenu before the
    scheduler starts. With no controller it returns at once; otherwise it reads the pads itself, and returns when the
    game's controller (gControllerChannel) has no pak, holds a Rumble Pak or a Transfer Pak (told apart after
-   osPfsInitPak's PFS_ERR_ID_FATAL), or gives another pak error. With Start held at power-on, or with a memory pak whose
-   ID area is damaged, it runs its own menu (eleven states: docs/SAVE.md), drawn by the CPU into two framebuffers (0x80200000 and
-   0x80225800, cleared first; the scheduler is not running): the pak's notes of every game with their names,
-   extensions and pages, the free pages, a note's deletion, and the repair of a damaged pak (osPfsRepairId); then it
-   returns to mainproc, which does not read the result (0 at once or on a pak error, 2 a good pak without Start, 3
-   left by the player).
+   osPfsInitPak's PFS_ERR_ID_FATAL), or gives another pak error. With Start held at power-on, or with a memory pak
+   whose ID area is damaged, it runs its own menu (eleven states: docs/SAVE.md), drawn by the CPU into two
+   framebuffers (0x80200000 and 0x80225800, cleared first; the scheduler is not running): the pak's notes of every
+   game with their names, extensions and pages, the free pages, a note's deletion, and the repair of a damaged pak
+   (osPfsRepairId); then it returns to mainproc, which does not read the result (0 at once or on a pak error, 2 a
+   good pak without Start, 3 left by the player).
    Its twin in Quest 64 lives in Quest's main code (Mallos31/Quest, src/328F0.c): the number, glyph, string, image,
    sprite-list and note-row drawing and the frame swap match it function for function. Eltale's own: the reset check in
    PakMenu_SwapFrame and PakMenu_DrawText (the game's text codes, drawn by the CPU), which the dialogs use. C: every
-   function but the entry and PakMenu_DrawText, which stay the original assembly. The module is built -O2 -g3: Quest's
-   matched C for its twins matches only there. */
-
-
-
-
+   function but the entry, which stays the original assembly: in C (Acranon's eltale-decomp has it so) it gives the
+   original's code only with an empty block before state 0's osPfsNumFiles call: without it the zero stored in the
+   file count goes into the call's delay slot, where the original stores it before the call's arguments (a C label
+   there keeps the store's place but costs the branch before it its delay slot: not the original's form). Its other
+   constructs have ordinary forms (docs/SAVE.md). The module is built -O2 -g3: Quest's matched C for its twins
+   matches only there. */
 
 /* N as three glyphs of the pak's character set (999 at most): a leading zero is a blank (glyph 15), digits are 16-25 */
 void PakMenu_FormatNumber(u16 n, u8* digits) {
@@ -246,4 +273,76 @@ void PakMenu_DrawScreen(void) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/pak_menu_module/pak_menu/ControllerPakMenu.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/pak_menu_module/pak_menu/PakMenu_DrawText.s")
+/* a string in the game's text codes, drawn by the CPU into the frame being drawn: a row select picks one strip
+   of the font sheet (a FontStrip, 304 x 13 CI4), a glyph is drawn from it in gPakMenuTextPalette where a colour's
+   low bit is set, 0x7F is a space, 0xE0 a new line; {font N} and {spacing N} stay in force across calls (its two
+   statics, never reset; the unit's last data); a palette code does nothing here */
+void PakMenu_DrawText(s32 x, s32 y, u8* str) {
+    s32 rowOff = 0;
+    s32 curX = x;
+    s32 curY = y;
+    FontMetrics* f;
+    u16* dst;
+    u8* src;
+    s32 rows;
+    s32 n;
+    u16 px;
+    s32 arg;
+    static s32 font = 0;
+    static s32 spacing = 0;
+
+    for (; *str != 0xFF; str++) {
+        if (*str & 0x80) {
+            arg = *str & 0x1F;
+            switch (*str & 0x60) {
+                case 0x00:
+                    rowOff = (arg * 0x130) / 2 * 13;
+                    break;
+                case 0x20:
+                    break;
+                case 0x40:
+                    if (arg < 0x10) {
+                        font = arg;
+                    } else {
+                        spacing = arg;
+                    }
+                    break;
+                case 0x60:
+                    switch (arg) {
+                        case 0:
+                            curX = x;
+                            curY += gPakMenuFontMetrics[font].lineHeight;
+                            break;
+                        case 30:
+                            break;
+                    }
+                    break;
+            }
+        } else {
+            f = &gPakMenuFontMetrics[font];
+            if (*str == 0x7F) {
+                curX += f->advance + spacing;
+            } else {
+                dst = (u16*)((curY * 320 + curX) * 2 + gPakMenuDrawBuffer);
+                arg = *str & 0x7F;
+                src = (u8*)gFontSheet + (f->width >> 1) * arg + rowOff;
+                for (rows = f->height; rows != 0;) {
+                    for (n = f->width >> 1; n != 0; n--) {
+                        if ((px = gPakMenuTextPalette[(*src & 0xF0) >> 4]) & 1) {
+                            *dst = px;
+                        }
+                        dst++;
+                        if ((px = gPakMenuTextPalette[*src++ & 0xF]) & 1) {
+                            *dst = px;
+                        }
+                        dst++;
+                    }
+                    dst += 320 - f->width;
+                    src += 0x98 - (f->width >> 1);
+                    rows--;
+                }
+                curX += f->advance + spacing;
+            }
+        }
+    }
+}

@@ -5,8 +5,11 @@ gspF3DEXTextStart = _4C580_bin + 0xD0; /* the graphics microcode text (the boot 
 gspF3DEXDataStart = main_VRAM + (main_tail_ROM_START - main_ROM_START) + 0x910; /* the F3DEX microcode data, 0x910 into main_tail, which the boot copies to RAM right after main's data (0x80070260 as built) */
 D_8007A9E0 = gBrianStats + 0x10; /* inside gBrianStats (player.c) */
 D_8007AA04 = gBrianStats + 0x34; /* inside gBrianStats (player.c) */
-gMammonBaseData = 0x803AB9A8; /* Mammon's base data, boss 7 of gBossBaseData (= D_803AB9A8); SpawnBoss's second test names it so */
-gBossTalkRadii = 0x803AB490; /* the bosses' talk radii, [gBossLoaded - 1] (IsNearBoss; splat names the folded address D_803AB48C) */
+gMammonBaseData = gBossBaseData + 0x188; /* Mammon's base record, gBossBaseData[7]: its second name in the C */
+D_803AB9A8 = gBossBaseData + 0x188; /* Mammon's base record, gBossBaseData[7]: its first name in the C */
+D_803AB48C = gBossTalkRadii - 4; /* the assembly listing's name for gBossTalkRadii[gBossLoaded - 1], folded (IsNearBoss, in C; no built object uses it): by name, so that it follows the radii */
+D_803AAAA2 = gItemData + 2; /* the assembly listing's name for gItemData[i].type, folded (BrianState_UseItem, in C; no built object uses it): by name, so that it follows the item records */
+D_803AC660 = gInventoryPalette + 0x200; /* the assembly listing's name for &gInventoryPalette[256] (ItemMenu, in C; no built object uses it): by name, so that it follows the palette */
 gLavaPalette = gMap29Pal_00; /* map 29's record at 0x80124E00, by name so that it follows the record (it was a fixed number): a palette map 0x1D loads (UpdateLavaPalette) */
 osViModeTable = _6D950_bin + 0x0; /* the SDK's VI mode table, in the SDK data block (main.c); 0x8006CD50 as built */
 /* Names inside main's binary pieces, defined from the piece so they follow a layout change */
@@ -32,10 +35,8 @@ gAccuracyResults = _4F940_bin + 0x64; /* 0x8004EDA4 as built: in main's binary p
 gStatusChances = _4F940_bin + 0x70; /* 0x8004EDB0 as built: in main's binary piece at ROM 0x4F890 */
 gStatusDurationOther = _4F940_bin + 0x7C; /* 0x8004EDBC as built: in main's binary piece at ROM 0x4F890 */
 gStatusDurationSelf = _4F940_bin + 0xAC; /* 0x8004EDEC as built: in main's binary piece at ROM 0x4F890 */
-gDustDefaultGfx = _4FC60_bin + 0x0; /* 0x8004F060 as built: in main's binary piece at ROM 0x4FC60 */
-gTexMaskSides = _4FC60_bin + 0x40; /* 0x8004F0A0 as built: in main's binary piece at ROM 0x4FC60 */
-gBattleCameraMapAdjust = _4FC60_bin + 0x50; /* 0x8004F0B0 as built: in main's binary piece at ROM 0x4FC60 */
-gBossBattleRadii = _4FC60_bin + 0x23C; /* 0x8004F29C as built: in main's binary piece at ROM 0x4FC60 */
+gBattleCameraMapAdjust = _4FCB0_bin + 0x0; /* 0x8004F0B0 as built: in main's binary piece at ROM 0x4FCB0 */
+gBossBattleRadii = _4FCB0_bin + 0x1EC; /* 0x8004F29C as built: in main's binary piece at ROM 0x4FCB0 */
 gScreenFadeGfx = _500D0_bin + 0x40; /* 0x8004F510 as built: in main's binary piece at ROM 0x4FC60 */
 gScreenFadeSetupGfx = _50140_bin + 0x10; /* 0x8004F550 as built: in main's binary piece at ROM 0x4FC60 */
 gFadeRampBlack16 = _50140_bin + 0x60; /* 0x8004F5A0 as built: in main's binary piece at ROM 0x4FC60 */
@@ -113,8 +114,6 @@ gGuiltyTex_06 = boss_guilty_tex_06_rgba16_rgba16__png;
 gGuiltyTex_07 = boss_guilty_tex_07_rgba16_rgba16__png;
 gGuiltyTex_08 = boss_guilty_tex_08_rgba16_rgba16__png;
 gGuiltyTex_09 = boss_guilty_tex_09_rgba16_rgba16__png;
-ASSERT(boss_guilty_VRAM + (boss_guilty_ROM_END - boss_guilty_ROM_START) <= gDepthBuffer,
-       "boss_guilty has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_solvaring: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gSolvaringTex_00 = boss_solvaring_tex_00_rgba16_rgba16__png;
@@ -134,8 +133,6 @@ gSolvaringTex_13 = boss_solvaring_tex_13_rgba16_rgba16__png;
 gSolvaringTex_14 = boss_solvaring_tex_14_rgba16_rgba16__png;
 gSolvaringTex_15 = boss_solvaring_tex_15_rgba16_rgba16__png;
 gSolvaringTex_16 = boss_solvaring_tex_16_rgba16_rgba16__png;
-ASSERT(boss_solvaring_VRAM + (boss_solvaring_ROM_END - boss_solvaring_ROM_START) <= gDepthBuffer,
-       "boss_solvaring has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_zelse: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gZelseTex_00 = boss_zelse_tex_00_rgba16_rgba16__png;
@@ -148,8 +145,6 @@ gZelseTex_06 = boss_zelse_tex_06_rgba16_rgba16__png;
 gZelseTex_07 = boss_zelse_tex_07_rgba16_rgba16__png;
 gZelseTex_08 = boss_zelse_tex_08_rgba16_rgba16__png;
 gZelseTex_09 = boss_zelse_tex_09_rgba16_rgba16__png;
-ASSERT(boss_zelse_VRAM + (boss_zelse_ROM_END - boss_zelse_ROM_START) <= gDepthBuffer,
-       "boss_zelse has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_nepty: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gNeptyTex_00 = boss_nepty_tex_00_rgba16_rgba16__png;
@@ -165,8 +160,6 @@ gNeptyTex_09 = boss_nepty_tex_09_rgba16_rgba16__png;
 gNeptyTex_10 = boss_nepty_tex_10_rgba16_rgba16__png;
 gNeptyTex_11 = boss_nepty_tex_11_rgba16_rgba16__png;
 gNeptyTex_12 = boss_nepty_tex_12_rgba16_rgba16__png;
-ASSERT(boss_nepty_VRAM + (boss_nepty_ROM_END - boss_nepty_ROM_START) <= gDepthBuffer,
-       "boss_nepty has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_shilf: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gShilfTex_00 = boss_shilf_tex_00_rgba16_rgba16__png;
@@ -177,8 +170,6 @@ gShilfTex_04 = boss_shilf_tex_04_rgba16_rgba16__png;
 gShilfTex_05 = boss_shilf_tex_05_rgba16_rgba16__png;
 gShilfTex_06 = boss_shilf_tex_06_rgba16_rgba16__png;
 gShilfTex_07 = boss_shilf_tex_07_rgba16_rgba16__png;
-ASSERT(boss_shilf_VRAM + (boss_shilf_ROM_END - boss_shilf_ROM_START) <= gDepthBuffer,
-       "boss_shilf has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_fargo: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gFargoTex_00 = boss_fargo_tex_00_rgba16_rgba16__png;
@@ -197,8 +188,6 @@ gFargoTex_12 = boss_fargo_tex_12_rgba16_rgba16__png;
 gFargoTex_13 = boss_fargo_tex_13_rgba16_rgba16__png;
 gFargoTex_14 = boss_fargo_tex_14_rgba16_rgba16__png;
 gFargoTex_15 = boss_fargo_tex_15_rgba16_rgba16__png;
-ASSERT(boss_fargo_VRAM + (boss_fargo_ROM_END - boss_fargo_ROM_START) <= gDepthBuffer,
-       "boss_fargo has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_beigis: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gBeigisTex_00 = boss_beigis_tex_00_rgba16_rgba16__png;
@@ -210,8 +199,6 @@ gBeigisTex_05 = boss_beigis_tex_05_rgba16_rgba16__png;
 gBeigisTex_06 = boss_beigis_tex_06_rgba16_rgba16__png;
 gBeigisTex_07 = boss_beigis_tex_07_rgba16_rgba16__png;
 gBeigisTex_08 = boss_beigis_tex_08_rgba16_rgba16__png;
-ASSERT(boss_beigis_VRAM + (boss_beigis_ROM_END - boss_beigis_ROM_START) <= gDepthBuffer,
-       "boss_beigis has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* boss_mammon: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gMammonTex_00 = boss_mammon_tex_00_rgba16_rgba16__png;
@@ -226,8 +213,6 @@ gMammonTex_08 = boss_mammon_tex_08_rgba16_rgba16__png;
 gMammonTex_09 = boss_mammon_tex_09_rgba16_rgba16__png;
 gMammonTex_10 = boss_mammon_tex_10_rgba16_rgba16__png;
 gMammonTex_11 = boss_mammon_tex_11_rgba16_rgba16__png;
-ASSERT(boss_mammon_VRAM + (boss_mammon_ROM_END - boss_mammon_ROM_START) <= gDepthBuffer,
-       "boss_mammon has outgrown the boss buffer: it would overwrite the depth buffer (gDepthBuffer)");
 /* title_overlay: the title's art from typed sources, each image's and palette's name at its image */
 gTitlePromptIconsPalette = title_overlay_PromptIconsPalette_tlut_rgba16_tlut__rgba16__png;
 gTitlePromptIcons = title_overlay_PromptIcons_ci8_ci8__png;
@@ -386,8 +371,6 @@ gMonSet0Tex_088 = monsters_0_tex_088_rgba16_rgba16__png;
 gMonSet0Raw_53090 = monsters_0_raw_53090_bin;
 gMonSet0Tex_089 = monsters_0_tex_089_rgba16_rgba16__png;
 gMonSet0Pad_53298 = monsters_0_pad_53298_bin;
-ASSERT(monsters_0_VRAM + (monsters_0_ROM_END - monsters_0_ROM_START) <= gShannonActorData,
-       "monsters_0 has outgrown the monster buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* monsters_1: each texture's name at its image and each unreached piece's name at its bytes, linker symbols of the
    segment; the file must end below the first RAM above the buffer that can hold something else */
 gMonSet1Tex_000 = monsters_1_tex_000_rgba16_rgba16__png;
@@ -530,8 +513,6 @@ gMonSet1Raw_6F000 = monsters_1_raw_6F000_bin;
 gMonSet1Tex_106 = monsters_1_tex_106_rgba16_rgba16__png;
 gMonSet1Tex_107 = monsters_1_tex_107_rgba16_rgba16__png;
 gMonSet1Pad_6FA08 = monsters_1_pad_6FA08_bin;
-ASSERT(monsters_1_VRAM + (monsters_1_ROM_END - monsters_1_ROM_START) <= gShannonActorData,
-       "monsters_1 has outgrown the monster buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* monsters_2: each texture's name at its image and each unreached piece's name at its bytes, linker symbols of the
    segment; the file must end below the first RAM above the buffer that can hold something else */
 gMonSet2Tex_000 = monsters_2_tex_000_rgba16_rgba16__png;
@@ -633,8 +614,6 @@ gMonSet2Tex_066 = monsters_2_tex_066_rgba16_rgba16__png;
 gMonSet2Raw_4CBC8 = monsters_2_raw_4CBC8_bin;
 gMonSet2Tex_067 = monsters_2_tex_067_rgba16_rgba16__png;
 gMonSet2Tex_068 = monsters_2_tex_068_rgba16_rgba16__png;
-ASSERT(monsters_2_VRAM + (monsters_2_ROM_END - monsters_2_ROM_START) <= gShannonActorData,
-       "monsters_2 has outgrown the monster buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* monsters_3: each texture's name at its image and each unreached piece's name at its bytes, linker symbols of the
    segment; the file must end below the first RAM above the buffer that can hold something else */
 gMonSet3Tex_000 = monsters_3_tex_000_rgba16_rgba16__png;
@@ -786,8 +765,6 @@ gMonSet3Tex_108 = monsters_3_tex_108_rgba16_rgba16__png;
 gMonSet3Tex_109 = monsters_3_tex_109_rgba16_rgba16__png;
 gMonSet3Tex_110 = monsters_3_tex_110_rgba16_rgba16__png;
 gMonSet3Pad_5FC68 = monsters_3_pad_5FC68_bin;
-ASSERT(monsters_3_VRAM + (monsters_3_ROM_END - monsters_3_ROM_START) <= gShannonActorData,
-       "monsters_3 has outgrown the monster buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* monsters_4: each texture's name at its image and each unreached piece's name at its bytes, linker symbols of the
    segment; the file must end below the first RAM above the buffer that can hold something else */
 gMonSet4Raw_44BD0 = monsters_4_raw_44BD0_bin;
@@ -921,8 +898,6 @@ gMonSet4Tex_090 = monsters_4_tex_090_rgba16_rgba16__png;
 gMonSet4Tex_091 = monsters_4_tex_091_rgba16_rgba16__png;
 gMonSet4Tex_092 = monsters_4_tex_092_rgba16_rgba16__png;
 gMonSet4Pad_5AF08 = monsters_4_pad_5AF08_bin;
-ASSERT(monsters_4_VRAM + (monsters_4_ROM_END - monsters_4_ROM_START) <= gShannonActorData,
-       "monsters_4 has outgrown the monster buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* monsters_5: each texture's name at its image and each unreached piece's name at its bytes, linker symbols of the
    segment; the file must end below the first RAM above the buffer that can hold something else */
 gMonSet5Tex_000 = monsters_5_tex_000_rgba16_rgba16__png;
@@ -974,8 +949,6 @@ gMonSet5Tex_045 = monsters_5_tex_045_rgba16_rgba16__png;
 gMonSet5Tex_046 = monsters_5_tex_046_rgba16_rgba16__png;
 gMonSet5Tex_047 = monsters_5_tex_047_rgba16_rgba16__png;
 gMonSet5Tex_048 = monsters_5_tex_048_rgba16_rgba16__png;
-ASSERT(monsters_5_VRAM + (monsters_5_ROM_END - monsters_5_ROM_START) <= gShannonActorData,
-       "monsters_5 has outgrown the monster buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 
 /* map_15: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
 gMap15Tex_00 = map_15_tex_00_rgba16_rgba16__png;
@@ -1025,7 +998,7 @@ gSpellBankRaw_0DE70 = spell_bank_raw_0DE70_bin;
 gProjTex04 = spell_bank_tex_0DE78_i8_i8__png;
 gSpellBankRaw_0E278 = spell_bank_raw_0E278_bin;
 gProjTex17 = spell_bank_tex_0E280_i8_i8__png;
-gSpellBankRaw_0E680 = spell_bank_raw_0E680_bin;
+gProjTex25 = spell_bank_tex_0E680_ci8_ci8__png;
 gProjTex07 = spell_bank_tex_0EA80_ci8_ci8__png;
 gProjTex38 = spell_bank_tex_0EE80_ci8_ci8__png;
 gProjTex19 = spell_bank_tex_0F680_ci8_ci8__png;
@@ -1033,7 +1006,8 @@ gSpellBankRaw_0FA80 = spell_bank_raw_0FA80_bin;
 gProjTex36 = spell_bank_tex_0FA88_i8_i8__png;
 gProjTex18 = spell_bank_tex_0FE88_ci8_ci8__png;
 gProjTex23 = spell_bank_tex_10288_ci8_ci8__png;
-gSpellBankRaw_10688 = spell_bank_raw_10688_bin;
+gProjTex27 = spell_bank_tex_10688_ci8_ci8__png;
+gSpellBankRaw_10A88 = spell_bank_raw_10A88_bin;
 gProjTex21 = spell_bank_tex_10A90_i8_i8__png;
 gProjTex22 = spell_bank_tex_10E90_ci8_ci8__png;
 gProjTex03 = spell_bank_tex_11290_ci8_ci8__png;
@@ -1046,7 +1020,7 @@ gProjTex64 = spell_bank_tex_11EA8_i8_i8__png;
 gProjTex29 = spell_bank_tex_122A8_ci8_ci8__png;
 gProjTex30 = spell_bank_tex_126A8_ci8_ci8__png;
 gSpellBankRaw_12AA8 = spell_bank_raw_12AA8_bin;
-gSpellBankRaw_12AB0 = spell_bank_raw_12AB0_bin;
+gProjTex10 = spell_bank_tex_12AB0_i8_i8__png;
 gProjTex31 = spell_bank_tex_12EB0_ci8_ci8__png;
 gProjTex32 = spell_bank_tex_132B0_ci8_ci8__png;
 gProjTex48 = spell_bank_tex_136B0_ci8_ci8__png;
@@ -1059,6 +1033,7 @@ gProjTex52 = spell_bank_tex_14EB0_ci8_ci8__png;
 gProjTex53 = spell_bank_tex_152B0_ci8_ci8__png;
 gProjTex54 = spell_bank_tex_156B0_ci8_ci8__png;
 gSpellBankRaw_15AB0 = spell_bank_raw_15AB0_bin;
+gSpellBankRaw_15BB0 = spell_bank_raw_15BB0_bin;
 gProjTex37 = spell_bank_tex_15BB8_i8_i8__png;
 gProjTex62 = spell_bank_tex_15FB8_ci8_ci8__png;
 gProjTex15 = spell_bank_tex_163B8_ci8_ci8__png;
@@ -1074,8 +1049,10 @@ gProjTex55 = spell_bank_tex_17BD0_ci8_ci8__png;
 gProjTex56 = spell_bank_tex_17FD0_ci8_ci8__png;
 gSpellBankRaw_183D0 = spell_bank_raw_183D0_bin;
 gProjTex58 = spell_bank_tex_183D8_i8_i8__png;
-gSpellBankRaw_187D8 = spell_bank_raw_187D8_bin;
-gSpellBankRaw_18BE0 = spell_bank_raw_18BE0_bin;
+gProjTex34 = spell_bank_tex_187D8_ci8_ci8__png;
+gSpellBankRaw_18BD8 = spell_bank_raw_18BD8_bin;
+gProjTex41 = spell_bank_tex_18BE0_i8_i8__png;
+gSpellBankRaw_18CE0 = spell_bank_raw_18CE0_bin;
 gProjTex20 = spell_bank_tex_18CE8_i8_i8__png;
 gProjTex24 = spell_bank_tex_190E8_ci8_ci8__png;
 gSpellBankRaw_194E8 = spell_bank_raw_194E8_bin;
@@ -2720,9 +2697,6 @@ gNpcHeldTex_13 = npc_held_objects_tex_13_i4_i4__png;
 gNpcHeldRaw_14B0 = npc_held_objects_raw_14B0_bin;
 gNpcHeldRaw_16B0 = npc_held_objects_raw_16B0_bin;
 gNpcHeldRaw_1730 = npc_held_objects_raw_1730_bin;
-ASSERT(npc_held_objects_VRAM == func_8020C0D0, "npc_held_objects: LoadNPCArea loads them to the overlay slot");
-ASSERT(npc_held_objects_VRAM + (npc_held_objects_ROM_END - npc_held_objects_ROM_START) <= gMonsterFileBuffer,
-       "npc_held_objects have outgrown the overlay slot's room: they would reach the NPC area's file (gMonsterFileBuffer)");
 /* npc_blob_0: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea0Tex_000 = npc_blob_0_tex_000_rgba16_rgba16__png;
 gNpcArea0Tex_001 = npc_blob_0_tex_001_rgba16_rgba16__png;
@@ -2829,9 +2803,6 @@ gNpcArea0Tex_090 = npc_blob_0_tex_090_rgba16_rgba16__png;
 gNpcArea0Tex_091 = npc_blob_0_tex_091_rgba16_rgba16__png;
 gNpcArea0Tex_092 = npc_blob_0_tex_092_rgba16_rgba16__png;
 gNpcArea0Tex_093 = npc_blob_0_tex_093_rgba16_rgba16__png;
-ASSERT(npc_blob_0_VRAM == gMonsterFileBuffer, "npc_blob_0: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_0_VRAM + (npc_blob_0_ROM_END - npc_blob_0_ROM_START) <= gShannonActorData,
-       "npc_blob_0 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* npc_blob_1: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea1Tex_000 = npc_blob_1_tex_000_rgba16_rgba16__png;
 gNpcArea1Tex_001 = npc_blob_1_tex_001_rgba16_rgba16__png;
@@ -2978,9 +2949,6 @@ gNpcArea1Tex_118 = npc_blob_1_tex_118_rgba16_rgba16__png;
 gNpcArea1Tex_119 = npc_blob_1_tex_119_rgba16_rgba16__png;
 gNpcArea1Tex_120 = npc_blob_1_tex_120_rgba16_rgba16__png;
 gNpcArea1Pad_38028 = npc_blob_1_pad_38028_bin;
-ASSERT(npc_blob_1_VRAM == gMonsterFileBuffer, "npc_blob_1: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_1_VRAM + (npc_blob_1_ROM_END - npc_blob_1_ROM_START) <= gShannonActorData,
-       "npc_blob_1 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* npc_blob_2: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea2Tex_000 = npc_blob_2_tex_000_rgba16_rgba16__png;
 gNpcArea2Tex_001 = npc_blob_2_tex_001_rgba16_rgba16__png;
@@ -3049,9 +3017,6 @@ gNpcArea2Tex_056 = npc_blob_2_tex_056_rgba16_rgba16__png;
 gNpcArea2Tex_057 = npc_blob_2_tex_057_rgba16_rgba16__png;
 gNpcArea2Tex_058 = npc_blob_2_tex_058_rgba16_rgba16__png;
 gNpcArea2Pad_24008 = npc_blob_2_pad_24008_bin;
-ASSERT(npc_blob_2_VRAM == gMonsterFileBuffer, "npc_blob_2: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_2_VRAM + (npc_blob_2_ROM_END - npc_blob_2_ROM_START) <= gShannonActorData,
-       "npc_blob_2 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* npc_blob_3: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea3Tex_000 = npc_blob_3_tex_000_rgba16_rgba16__png;
 gNpcArea3Tex_001 = npc_blob_3_tex_001_rgba16_rgba16__png;
@@ -3097,9 +3062,6 @@ gNpcArea3Tex_040 = npc_blob_3_tex_040_rgba16_rgba16__png;
 gNpcArea3Tex_041 = npc_blob_3_tex_041_rgba16_rgba16__png;
 gNpcArea3Tex_042 = npc_blob_3_tex_042_rgba16_rgba16__png;
 gNpcArea3Tex_043 = npc_blob_3_tex_043_rgba16_rgba16__png;
-ASSERT(npc_blob_3_VRAM == gMonsterFileBuffer, "npc_blob_3: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_3_VRAM + (npc_blob_3_ROM_END - npc_blob_3_ROM_START) <= gShannonActorData,
-       "npc_blob_3 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* npc_blob_4: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea4Tex_000 = npc_blob_4_tex_000_rgba16_rgba16__png;
 gNpcArea4Tex_001 = npc_blob_4_tex_001_rgba16_rgba16__png;
@@ -3227,9 +3189,6 @@ gNpcArea4Tex_122 = npc_blob_4_tex_122_rgba16_rgba16__png;
 gNpcArea4Tex_123 = npc_blob_4_tex_123_rgba16_rgba16__png;
 gNpcArea4Tex_124 = npc_blob_4_tex_124_rgba16_rgba16__png;
 gNpcArea4Tex_125 = npc_blob_4_tex_125_rgba16_rgba16__png;
-ASSERT(npc_blob_4_VRAM == gMonsterFileBuffer, "npc_blob_4: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_4_VRAM + (npc_blob_4_ROM_END - npc_blob_4_ROM_START) <= gShannonActorData,
-       "npc_blob_4 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* npc_blob_5: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea5Tex_000 = npc_blob_5_tex_000_rgba16_rgba16__png;
 gNpcArea5Tex_001 = npc_blob_5_tex_001_rgba16_rgba16__png;
@@ -3312,9 +3271,6 @@ gNpcArea5Raw_1F830 = npc_blob_5_raw_1F830_bin;
 gNpcArea5Raw_1F930 = npc_blob_5_raw_1F930_bin;
 gNpcArea5Raw_1F9B0 = npc_blob_5_raw_1F9B0_bin;
 gNpcArea5Raw_1FDB0 = npc_blob_5_raw_1FDB0_bin;
-ASSERT(npc_blob_5_VRAM == gMonsterFileBuffer, "npc_blob_5: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_5_VRAM + (npc_blob_5_ROM_END - npc_blob_5_ROM_START) <= gShannonActorData,
-       "npc_blob_5 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* npc_blob_6: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gNpcArea6Tex_000 = npc_blob_6_tex_000_rgba16_rgba16__png;
 gNpcArea6Tex_001 = npc_blob_6_tex_001_rgba16_rgba16__png;
@@ -3478,9 +3434,6 @@ gNpcArea6Tex_157 = npc_blob_6_tex_157_rgba16_rgba16__png;
 gNpcArea6Tex_158 = npc_blob_6_tex_158_rgba16_rgba16__png;
 gNpcArea6Tex_159 = npc_blob_6_tex_159_rgba16_rgba16__png;
 gNpcArea6Tex_160 = npc_blob_6_tex_160_rgba16_rgba16__png;
-ASSERT(npc_blob_6_VRAM == gMonsterFileBuffer, "npc_blob_6: LoadNPCArea loads it to gMonsterFileBuffer");
-ASSERT(npc_blob_6_VRAM + (npc_blob_6_ROM_END - npc_blob_6_ROM_START) <= gShannonActorData,
-       "npc_blob_6 has outgrown the NPC buffer: it would overwrite the NPC areas' actor (gShannonActorData)");
 /* shannon_actor: each texture's name at its image and each raw piece's name at its bytes, linker symbols of the segment */
 gShannonTex_000 = shannon_actor_tex_000_rgba16_rgba16__png;
 gShannonTex_001 = shannon_actor_tex_001_rgba16_rgba16__png;
@@ -3491,9 +3444,6 @@ gShannonTex_005 = shannon_actor_tex_005_rgba16_rgba16__png;
 gShannonTex_006 = shannon_actor_tex_006_rgba16_rgba16__png;
 gShannonTex_007 = shannon_actor_tex_007_rgba16_rgba16__png;
 gShannonTex_008 = shannon_actor_tex_008_rgba16_rgba16__png;
-ASSERT(shannon_actor_VRAM == gShannonActorData, "shannon_actor: LoadNPCArea loads it to gShannonActorData");
-ASSERT(shannon_actor_VRAM + (shannon_actor_ROM_END - shannon_actor_ROM_START) <= gBossVAddr,
-       "shannon_actor has outgrown its room: it would reach the boss file buffer (gBossVAddr)");
 /* event_blob_a: the ending's data, built from typed sources (every pointer in it a name): EndingLoop loads it to
    gEventBlob, and its scenes on maps 7 and 12 load field_shared, so it must end below field_shared's link address
    (the envelope; it may change size within it) */
@@ -3863,7 +3813,7 @@ gNumberPalette = hud_number_palette_tlut_rgba16_tlut__rgba16__png;
 gHudTexture = hud_sheet_ci8_ci8__png;
 gDigitSheet = hud_digits_rgba16_rgba16__png;
 gInfoWindowPalette = hud_info_window_palette_tlut_rgba16_tlut__rgba16__png;
-gStatusSymbolsPalette = hud_status_symbols_palette_tlut_rgba16_tlut__rgba16__png;
+gInfoWindowTexture = hud_info_window_ci8_ci8__png;
 
 /* region_5: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
 gRegion5Raw_00000 = region_5_raw_00000_bin;
@@ -4092,6 +4042,10 @@ ASSERT(map_33_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_33 is not linked
 ASSERT(map_34_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_34 is not linked where gameplay_common ends (the base chain)");
 ASSERT(map_35_VRAM == ALIGN(gameplay_common_VRAM_END, 16), "map_35 is not linked where gameplay_common ends (the base chain)");
 
+/* the opening speech: StartNPCTextFromRAM copies MESSAGE_TEXT_SIZE (0x4B0) bytes from it, so its text and end
+   mark must fit in them (gOpeningSpeechPad, the zero bytes after it, and the compiler's pad to 4 before those
+   are not text: the bound holds the text and that pad of at most 3 bytes) */
+ASSERT(gOpeningSpeechPad - gOpeningSpeechText <= 0x4B0, "the opening speech is longer than StartNPCTextFromRAM copies (0x4B0 bytes)");
 /* the skies: LoadMap reads 0x800 bytes of palettes and then 0x4000 of textures from a sky, whatever its length: a
    longer sky would be cut off */
 ASSERT(sky_0_ROM_END - sky_0_ROM_START <= 0x4800, "sky_0 is longer than LoadMap reads (0x800 bytes of palettes, 0x4000 of textures)");

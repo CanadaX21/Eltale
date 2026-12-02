@@ -45,7 +45,7 @@ extern RespawnLocation gRespawnLocationTbl[17];
 extern MonsterSet gMonsterSets[6];
 extern BossFxEntry* gBossEffectScripts[20];   /* the boss effect scripts, by a boss action's low tag byte */
 extern SpellAnimStage gEnemySpellEffects[22];   /* the enemies' effect stages: the boss scripts count them flat; stages 18-21 with the 8 bytes after them are the landing burst's SpellAnimDef */
-extern RomRange gNpcBlobs[7];   /* each area's NPC blob in ROM: its NPCs' models and names (LoadNPCArea loads it into gMonsterFileBuffer) */
+extern RomRange gNpcBlobs[7];   /* each area's NPC blob in ROM: its NPCs' models and names (LoadNPCArea loads it to gNpcFileBuffer) */
 extern sMapData gMapTable[36];   /* every map's header */
 extern u8* gRegionBlocks[18];   /* extra ROM blocks, 3 words each: start, end, RAM (sMapData.regionBlock; Quest D_800558A0) */
 extern s8 gTileOffsets0[2];   /* tile neighbourhoods: (dx, dz) pairs, one table per tile mode */
@@ -59,18 +59,18 @@ extern ModelPart gDoorAnimAlt;   /* door kinds 2 and 3 when the door's flags' bi
 extern ModelPart gDoorAnim4;   /* kind 4 */
 extern ModelPart gMapModelPaths[4];   /* the animated models' animations */
 extern MapPropGfx gFlameModelLists[2];   /* the flame kinds' setup and model, [kind - 0x11] */
-extern u8** gFlameFrameTables[2];   /* their 8 texture frames, [kind - 0x11] (DrawFlames) */
+extern u32** gFlameFrameTables[2];   /* their 8 texture frames, [kind - 0x11] (DrawFlames) */
 extern Gfx gMapDustGfx[16];   /* their display list */
 extern Gfx gDustGfx2[10];   /* its display list */
 extern SkyRecord gSkyRecords[8];
 extern u8 gPropAlpha[36];   /* per map: the props' alpha */
 
-/* Labels of the unit's own assembly (its data still written as assembly in the .c) that its C uses. */
-extern u8 gOpeningSpeechText[];   /* the opening speech (SetupNPCs): src/game/sound.c's own assembly */
-extern u8 gFlameTextures0[];   /* src/game/sound.c's own assembly */
-extern u8 gFlameTextures1[];   /* src/game/sound.c's own assembly */
-extern u8 gMapDustPalette[];   /* src/game/sound.c's own assembly */
-extern u8 gMapDustTextures[];   /* src/game/sound.c's own assembly */
-extern u8 gDustTexture2[];   /* src/game/sound.c's own assembly */
+/* What sound.c includes in its data that other units read, declared here once: the records writer reads this
+   header too, so the records files define them with these types (include/included_data.h declares the records
+   only sound.c reads). */
+extern u8 gOpeningSpeechText[];   /* the opening speech (SetupNPCs): opening_speech.textrecords.inc.c */
+extern u64 gMapDustPalette[];   /* effects/map_dust_art.records.inc.c */
+extern u8 gMapDustTextures[];   /* effects/map_dust_art.records.inc.c: 8 frames of 0x400 */
+extern u8 gDustTexture2[];   /* effects/dust2_art.records.inc.c */
 
 #endif

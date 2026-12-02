@@ -1360,7 +1360,9 @@ typedef struct {
 
 /* ---- NPC records: shared by spirits.c and signs.c ---- */
 typedef struct {
-    u16 flags;                      /* bit 0 picks the colour from gSparkleEnvColors */
+    u16 frames;                     /* the particle's frames left (Dust.frames): DrawDust counts it down before
+                                       DrawSpiritSparkle runs, so bit 0, which picks the colour from
+                                       gSparkleEnvColors, alternates each frame */
     char unk2[0x16];
     f32 x;                          /* 0x18 */
     f32 y;
@@ -1370,7 +1372,8 @@ typedef struct {
     f32 velY;
     f32 velZ;
     u8 phase;                       /* 0x3C: wobble angle, 64 steps per turn */
-} SpiritSparkle;
+} SpiritSparkle;                 /* a spirit's sparkle: its Dust particle as DrawSpiritSparkle, the update
+                                     UpdateSpiritSparkles' template names, reads it */
 typedef struct {
     s32 map;
     s32 submap;

@@ -24,7 +24,7 @@ extern u8 gSpiritsFound[0x10];   /* spirits found: one bit per spirit flag (IsSp
 extern SubmapSpirits gSubmapSpiritTable[43];
 extern Vtx gSparkleVertices[4];
 extern Gfx gSparkleDisplayList[];
-extern u8 gSparkleFrames[4][0x100];   /* src/game/spirits.c's own assembly: the four frames, from the ROM */
+extern u8 gSparkleFrames[4][256];   /* effects/sparkle_art.records.inc.c: the four 16 x 16 I8 frames, rows the code indexes */
 extern u8 gSparkleEnvColors[2][4];   /* two RGBA env colours */
 
 #endif

@@ -41,10 +41,71 @@ for root, dirs, files in os.walk(dir_path):
 # (-g0): with -g3 every object repeated every record the asset headers declare (270 KB an object).
 ASSET_C = ('.gfx.inc.c', '.vtx.inc.c', '.anim.inc.c', '.records.inc.c', '.maprecords.inc.c', '.spellrecords.inc.c', '.npcrecords.inc.c',
            '.gfxrecords.inc.c', '.textrecords.inc.c', '.audiobank.inc.c')
-for root, dirs, files in os.walk(assets_path):
+import re as _png_re
+PNG_ARRAY = _png_re.compile(r'^(?:u8|u16|u32|u64)\s+\w+\[\](?:\[\d+\])?\s*=\s*\w+_PNG;\s*/\*\s*(\S+\.png)\s*\*/', _png_re.M)
+
+# Only the files this configuration uses get a rule. splat writes each piece's file and deletes nothing, so
+# a piece typed or re-split since leaves its old file in assets/, and a rule for every file found there went on building
+# it (linked nowhere) for make_expected.py to keep in expected/. A file under assets/ is in use when the linker script
+# splat wrote in this ./configure (eltail.ld) links its object (build/<file>.o), or when a file in use reads it: a
+# records file a C file includes (its first line says so), a PNG-backed array's picture (PNG_ARRAY), a textrecords
+# file's .strings.txt. The others are an old split's leftovers: they get no rule and are listed here, to be deleted.
+ASSET_RULE_KINDS = ASSET_C + ('.seqbank.s', '.bin', '.dialogue.txt', '.npcnames.txt', '.strings.txt', 'ia4.png',
+                              'rgba16.png', '.i8.png', '.ci8.png', '.ci4.png', 'i4.png')
+
+
+def _assets_not_in_use():
+    with open('eltail.ld', encoding='utf-8') as f:
+        linked = set(_png_re.findall(r'(build/[^\s()]+?\.o)\(', f.read()))
+    files = [os.path.join(r, n) for r, _, ns in os.walk(assets_path) for n in ns]
+    used = {f for f in files if 'build/' + f + '.o' in linked}
+    for f in files:
+        if f.endswith(ASSET_C):
+            with open(f, encoding='utf-8') as h:
+                text = h.read()
+            if text.startswith('/* included by src/'):
+                used.add(f)
+            if f in used:
+                used.update(os.path.join(os.path.dirname(f), p) for p in PNG_ARRAY.findall(text))
+    used.update(f for f in files if f.endswith('.strings.txt')
+                and f[:-len('.strings.txt')] + '.textrecords.inc.c' in used)
+    return sorted(f for f in files if f.endswith(ASSET_RULE_KINDS) and f not in used)
+
+
+ASSETS_NOT_IN_USE = set(_assets_not_in_use())
+if ASSETS_NOT_IN_USE:
+    print('configure.py: %d file(s) in assets/ this configuration does not use (an old split left them) get no rule; '
+          'delete them: %s' % (len(ASSETS_NOT_IN_USE), ' '.join(sorted(ASSETS_NOT_IN_USE)[:8])
+                               + (' ...' if len(ASSETS_NOT_IN_USE) > 8 else '')))
+
+
+def _walk_assets():
+    for root, dirs, files in os.walk(assets_path):
+        yield root, dirs, [f for f in files if os.path.join(root, f) not in ASSETS_NOT_IN_USE]
+
+
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith(ASSET_C):
             c_files.append(os.path.join(root, file))
+
+# PNG-backed arrays (tools/splat_ext/anim.py, a records unit's `images`): an array whose bytes are a PNG
+# beside its records file, `TYPE NAME[] = NAME_PNG;   /* FILE */`, takes its initializer from build/include/png/<name>.h,
+# which tools/png_arrays.py writes from those PNGs; they are not images of their own. A records file a C file includes
+# (`include_in`; its first line says so) is that file's .data, not a unit of its own: its C file reads it, and the
+# compile's depfile (tools/c_deps.py) lists it.
+png_sources, png_headers, png_inputs = [], [], []
+for f in [c for c in c_files if c.endswith(ASSET_C)]:
+    with open(f, encoding='utf-8') as fh:
+        text = fh.read()
+    if text.startswith('/* included by src/'):
+        c_files.remove(f)
+    pngs = PNG_ARRAY.findall(text)
+    if pngs:
+        png_sources.append(f)
+        png_headers.append('build/include/png/' + os.path.basename(f).split('.')[0] + '.h')
+        png_inputs.append([os.path.join(os.path.dirname(f), p) for p in pngs])
+png_array_files = {p for ps in png_inputs for p in ps}
 
 s_files = []
 for root, dirs, files in os.walk(asm_path):
@@ -52,13 +113,13 @@ for root, dirs, files in os.walk(asm_path):
         if file.endswith('.s'):
             s_files.append(os.path.join(root, file))
 # the sequence bank (tools/splat_ext/seqbank.py): assembler data whose songs the s_file rule's depfile lists
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.seqbank.s'):
             s_files.append(os.path.join(root, file))
 
 bin_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.bin'):
             bin_files.append(os.path.join(root, file))
@@ -67,26 +128,26 @@ def append_extension(filename, extension='.o'):
     return filename + extension
 
 ia4_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('ia4.png'):
             ia4_files.append(os.path.join(root, file))
             
 rgba16_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('rgba16.png'):
             rgba16_files.append(os.path.join(root, file))
             
 i8_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.i8.png'):        # not .ci8.png
             i8_files.append(os.path.join(root, file))
 
 # CI8 textures (the spell bank's, splat's ci8tex type): the build reads their colour indices; the palette is a record
 ci8_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.ci8.png'):
             ci8_files.append(os.path.join(root, file))
@@ -94,7 +155,7 @@ for root, dirs, files in os.walk(assets_path):
 # CI4 textures (the font sheet, splat's ci4tex type): the build reads their colour indices; the palettes are an
 # image of their own (assets/font/text_palettes.tlut.rgba16.png)
 ci4_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.ci4.png'):
             ci4_files.append(os.path.join(root, file))
@@ -104,7 +165,7 @@ for root, dirs, files in os.walk(assets_path):
 # name a string include through include/dialogue.h: every C compile waits for the headers (order-only), and
 # a header is rewritten only when a name's value changes
 dialogue_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.dialogue.txt'):
             dialogue_files.append(os.path.join(root, file))
@@ -112,7 +173,7 @@ dialogue_headers = ['build/include/dialogue/' + os.path.basename(f)[:-len('.dial
                     for f in dialogue_files]
 
 i4_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('i4.png') and not file.endswith('.ci4.png'):    # not .ci4.png
             i4_files.append(os.path.join(root, file))
@@ -120,7 +181,7 @@ for root, dirs, files in os.walk(assets_path):
 # the NPC files' name pools (splat's npcnames type): each pool's source text is encoded at build time
 # (tools/text_build.py) into an object that defines each name at its string
 npcnames_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.npcnames.txt'):
             npcnames_files.append(os.path.join(root, file))
@@ -129,12 +190,15 @@ for root, dirs, files in os.walk(assets_path):
 # (tools/text_build.py) into build/include/strings/<name>.h, the initializers of the text arrays the type's C file
 # defines; every C compile waits for these headers too (order-only), as for the dialogue's
 strings_files = []
-for root, dirs, files in os.walk(assets_path):
+for root, dirs, files in _walk_assets():
     for file in files:
         if file.endswith('.strings.txt'):
             strings_files.append(os.path.join(root, file))
 strings_headers = ['build/include/strings/' + os.path.basename(f)[:-len('.strings.txt')] + '.h' for f in strings_files]
-generated_headers = dialogue_headers + strings_headers
+generated_headers = dialogue_headers + strings_headers + png_headers
+# a PNG-backed array's picture becomes its array's initializer (png_headers), not an image object
+for _images in (rgba16_files, i8_files, i4_files, ci8_files, ci4_files, ia4_files):
+    _images[:] = [f for f in _images if f not in png_array_files]
 
 j_files = []
 j_files.extend([f.replace('.png', '.j') for f in rgba16_files + i8_files + i4_files + ci8_files + ci4_files + ia4_files])
@@ -170,7 +234,7 @@ header = (
     "IMG_CONVERT = tools/image_converter.py\n"
     "MAKE_EXPECTED = tools/make_expected.py\n"
     "LD_SCRIPT = eltail.ld\n"
-    "LDFLAGS = -T $LD_SCRIPT -Map build/eltail.jp.map -T undefined_syms_auto.txt -T undefined_funcs_auto.txt -T undefined_syms.jp.txt --no-check-sections\n"
+    "LDFLAGS = -T $LD_SCRIPT -Map build/eltail.jp.map -T undefined_syms_auto.txt -T undefined_funcs_auto.txt -T undefined_syms.jp.txt -T memory_layout.ld --no-check-sections\n"
 )
 
 # Create a Ninja build file object
@@ -253,6 +317,12 @@ if _chain != 37:
 if _n or _n2:
     with open('eltail.ld', 'w', encoding='utf-8') as _f:
         _f.write(_ld)
+# the RAM layout: the definition tools/memory_layout.tsv (docs/MEMORY.md) places its managed regions:
+# here each occupant of a region that follows a segment is linked at that segment's RAM end rounded to 16; ninja
+# then writes the fragment memory_layout.ld (the regions' names and asserts, last on the link line) and checks every
+# region against the link map (build/memory_layout.ok)
+import subprocess as _sp
+_sp.run([sys.executable, 'tools/memory_layout.py', 'rewrite', 'eltail.ld'], check=True)
 
 # the original ROM's SHA-1; when the ROM differs, tools/bss_order.py check says whether a C unit's .bss left the
 # original layout (a header or declaration change: `python3 tools/bss_order.py fix` rewrites the BSS_ORDER_PAD
@@ -303,20 +373,32 @@ ninja_file.rule('npcnames_build',
                  command = '$PYTHON tools/text_build.py $in $out.s && $AS $ASFLAGS -o $out $out.s',
                  description = 'Encoding NPC names')
 
+ninja_file.rule('png_arrays',
+                 command = '$PYTHON tools/png_arrays.py $in $out',
+                 restat = True,
+                 description = 'Converting PNG-backed arrays')
+
 ninja_file.rule('rgba16_build',
                  command = "($LD -r -b binary -o $out $in)",
                  description = "Converting rgba16")   
 print (c_files)
 
+# asm-processor turns a unit's statics into local symbols (from its .mdebug) only when it post-processes the unit,
+# which by default it does only for a unit with a GLOBAL_ASM block. These units have none, and their statics keep
+# their names (the asset catalogue names the display lists among them) with --force. Forcing
+# every unit fails: two statics of one name in a unit stop it (src/game/audio.c's `i`).
+KEEP_STATICS = {'src/game/sound.c', 'src/game/spirits.c'}
+
 for c_file in c_files:
+    keep = {'ASM_PROC_FLAGS': '$ASM_PROC_FLAGS --force'} if c_file in KEEP_STATICS else None
     if os.path.basename(c_file) in optO2_files:
-        ninja_file.build("build/" + append_extension(c_file), "O2_cc", c_file, order_only=generated_headers)
+        ninja_file.build("build/" + append_extension(c_file), "O2_cc", c_file, order_only=generated_headers, variables=keep)
     elif os.path.basename(c_file) in optO1_files:
-        ninja_file.build("build/" + append_extension(c_file), "O1_cc", c_file, order_only=generated_headers)
+        ninja_file.build("build/" + append_extension(c_file), "O1_cc", c_file, order_only=generated_headers, variables=keep)
     elif os.path.basename(c_file) in optg0_files or c_file.endswith(ASSET_C):
-        ninja_file.build("build/" + append_extension(c_file), "O2g0_cc", c_file, order_only=generated_headers)
+        ninja_file.build("build/" + append_extension(c_file), "O2g0_cc", c_file, order_only=generated_headers, variables=keep)
     else:
-        ninja_file.build("build/" + append_extension(c_file), "main_cc", c_file, order_only=generated_headers)
+        ninja_file.build("build/" + append_extension(c_file), "main_cc", c_file, order_only=generated_headers, variables=keep)
 for s_file in s_files:
     if "asm/nonmatchings" in s_file:
         continue
@@ -329,6 +411,8 @@ for f, h in zip(dialogue_files, dialogue_headers):
 for f, h in zip(strings_files, strings_headers):
     ninja_file.build(h, "strings_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py'])
+for f, h, pngs in zip(png_sources, png_headers, png_inputs):
+    ninja_file.build(h, "png_arrays", f, implicit=pngs + ['tools/png_arrays.py', 'tools/image_converter.py'])
 for f in npcnames_files:
     ninja_file.build("build/" + append_extension(f), "npcnames_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py'])
@@ -370,10 +454,19 @@ save_format_inputs = ["tools/save_format.py", "tools/c_layout.py", "tools/save_f
                       "include/game/save_format.h", "include/quest_types.h", "undefined_syms.jp.txt"] + c_files
 # (the note's name and extension templates are src/game/controller.c's .data, among c_files)
 ninja_file.build("build/check_save_format.ok", "check_save_format", [], implicit=save_format_inputs)
+ninja_file.rule("memory_layout_ld", command="$PYTHON tools/memory_layout.py ld $out",
+                description="Writing the RAM layout's link fragment")
+ninja_file.build("memory_layout.ld", "memory_layout_ld", [],
+                 implicit=["tools/memory_layout.tsv", "tools/memory_layout.py", "eltail.jp.yaml", "eltail.ld"])
+ninja_file.rule("memory_layout_check", command="$PYTHON tools/memory_layout.py check build/eltail.jp.map $out",
+                description="Checking the RAM layout")
 ninja_file.build("build/eltail.jp.elf", "make_elf ", o_files,
                  implicit=["eltail.ld", "undefined_syms_auto.txt", "undefined_funcs_auto.txt", "undefined_syms.jp.txt",
+                           "memory_layout.ld",
                            "build/check_storage.ok", "build/check_save_format.ok"])
-ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf")
+ninja_file.build("build/memory_layout.ok", "memory_layout_check", "build/eltail.jp.elf",
+                 implicit=["tools/memory_layout.tsv", "tools/memory_layout.py"])
+ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf", implicit=["build/memory_layout.ok"])
 ninja_file.build("build/eltail.jp.ok", "make_expected ", "build/eltail.jp.z64")
 # plain `ninja` builds the ROM, checks it against eltail.jp.sha1 and keeps the matching build in expected/
 # (tools/make_expected.py); the objdiff targets added below are built only when asked for
@@ -385,17 +478,33 @@ ninja_file.close()
 
 # the asset catalogue (docs/CATALOGUE.md, tools/asset_catalogue.py): a ninja file of its own that includes build.ninja,
 # so plain `ninja` and the ROM's SHA-1 step are as they were. `ninja -f catalogue.ninja build/eltail.jp.catalogue.json`
-# links the ELF if it must, then writes the catalogue and runs its checks, on the original build or a modified one.
+# links the ELF if it must (through the RAM layout's check, build/memory_layout.ok, which follows the link and its map),
+# then writes the catalogue and runs its checks, on the original build or a modified one.
 # The target is named because the include brings build.ninja's defaults too: where a default is the ROM's check,
 # its SHA-1 step would run and stop a modified build.
+# The records (tools/record_catalogue.py): their layouts come from the project's headers, and the
+# compiler checks them first: check-src writes a C unit of switch statements whose two case labels are equal (an
+# error) where a size, an offset or a table's length differs from that reading, compiled as the game's units are.
+_catalogue_headers = sorted(os.path.join(r, f).replace(os.sep, '/') for r, _, fs in os.walk('include') for f in fs
+                            if f.endswith('.h') and not r.replace(os.sep, '/').startswith('include/2.0I'))
+_catalogue_tools = ('tools/record_catalogue.py tools/record_ids.tsv tools/c_layout.py tools/check_decls.py '
+                    'tools/memory_layout.py tools/memory_layout.tsv')
 with open('catalogue.ninja', 'w', encoding='utf-8') as _f:
     _f.write('# generated by configure.py: the asset catalogue (docs/CATALOGUE.md)\n'
              'include build.ninja\n\n'
+             'rule catalogue_check_src\n'
+             '  command = $PYTHON tools/record_catalogue.py check-src $out\n'
+             '  description = Writing the compiler check of the records\' layouts\n\n'
+             'build build/catalogue_layouts.c: catalogue_check_src | ' + _catalogue_tools + ' '
+             + ' '.join(_catalogue_headers) + '\n'
+             'build build/catalogue_layouts.o: O2g0_cc build/catalogue_layouts.c\n\n'
              'rule asset_catalogue\n'
              '  command = $PYTHON tools/asset_catalogue.py build $out\n'
              '  description = Writing the asset catalogue\n\n'
              'build build/eltail.jp.catalogue.json: asset_catalogue build/eltail.jp.elf | tools/asset_catalogue.py '
-             'tools/asset_ids.tsv tools/asset_constraints.tsv eltail.jp.yaml symbol_addrs.txt undefined_syms.jp.txt\n\n'
+             'tools/asset_ids.tsv tools/asset_constraints.tsv tools/asset_undrawn.tsv eltail.jp.yaml symbol_addrs.txt '
+             'undefined_syms.jp.txt build/memory_layout.ok build/catalogue_layouts.o ' + _catalogue_tools + ' '
+             + ' '.join(_catalogue_headers) + '\n\n'
              'default build/eltail.jp.catalogue.json\n')
 
 # objdiff support (tools/objdiff_gen.py): objdiff.json and optional per-unit targets

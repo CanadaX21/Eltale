@@ -221,14 +221,23 @@ segments:
       - [0x4EB00, .data, game/shadow]  # empty
       - [0x4EB00, .data, game/map_objects]
       - [0x4EBC0, .data, game/spirits]  # the spirit table, the sparkle's quad, display list and frames, its template and colours
+      - start: 0x4EE58  # what 147A0.c includes in the middle of its data (linked by the line above)
+        type: records
+        name: sparkle_art
+        dir: effects
+        args: [included_data.h]
+        include_in: 147A0
+        images:  # [name, kind, PNG, width, height]
+          - [gSparkleFrames, i8, SparkleFrames, 16, 64]  # 4 frames of 16 x 16, the rows the code indexes
+      - [0x4F258, cdata, 147A0]  # 147A0.c's own data resumes: the sparkle's template (a static) and colours
       - [0x4F2A0, .data, game/signs]  # the sign records (gSigns), which name their strings in the dialogue bank
       - [0x4F770, .data, game/camera]
       - [0x4F890, data]  # pointer window: the spell system's handler tables (41 functions), then the first words of gHitMaskBits
       - [0x4F940, bin]
       - [0x4FA20, .data, game/spells]  # empty
       - [0x4FA20, .data, game/effects]
-      - [0x4FC60, bin]  # 1E570's and 1FA00's data, not typed yet (0x8004F060-0x8004F2C0: the dust's list and texture masks; the battle camera's per-map adjustments, a text, the bosses' radii)
-      - [0x4FEC0, .data, game/dust]  # empty: its data is in the piece before
+      - [0x4FC60, .data, game/dust]  # the dust's default list and the texture mask sides
+      - [0x4FCB0, bin]  # 1FA00's data, not typed yet (0x8004F0B0-0x8004F2C0: the battle camera's per-map adjustments, a text, the bosses' radii)
       - [0x4FEC0, .data, game/encounter]  # empty: its data is in the piece before
       - [0x4FEC0, .data, game/model]  # empty
       - [0x4FEC0, .data, game/hud]  # the HUD's constants and the item handler tables
@@ -241,6 +250,74 @@ segments:
       - [0x50380, .data, game/dma]  # empty
       - [0x50380, .data, game/audio]
       - [0x56740, .data, game/sound]
+      # what 2B0F0.c includes in the middle of its data, extracted here and linked by the line above (IDO starts and
+      # pads a unit on 16 bytes, and these lie on 4- and 8-byte boundaries among the file's own definitions); after
+      # each, a cdata line where the file's own data resumes (docs/ASSETS.md)
+      - start: 0x574B8
+        type: textrecords
+        name: opening_speech
+        args: [included_data.h]
+        include_in: 2B0F0
+      - [0x577B0, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the maps' tables, the animated models' paths
+      - start: 0x5901C
+        type: records
+        name: flame_art
+        dir: effects
+        args: [included_data.h]
+        include_in: 2B0F0
+        images:  # [name, kind, PNG, width, height, the palette its PNG shows]
+          - [gFlame0Palette0, tlut, Flame0Palette0, 16, 16]
+          - [gFlame0Frame0, ci8, Flame0Frame0, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette1, tlut, Flame0Palette1, 16, 16]
+          - [gFlame0Frame1, ci8, Flame0Frame1, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette2, tlut, Flame0Palette2, 16, 16]
+          - [gFlame0Frame2, ci8, Flame0Frame2, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette3, tlut, Flame0Palette3, 16, 16]
+          - [gFlame0Frame3, ci8, Flame0Frame3, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette4, tlut, Flame0Palette4, 16, 16]
+          - [gFlame0Frame4, ci8, Flame0Frame4, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette5, tlut, Flame0Palette5, 16, 16]
+          - [gFlame0Frame5, ci8, Flame0Frame5, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette6, tlut, Flame0Palette6, 16, 16]
+          - [gFlame0Frame6, ci8, Flame0Frame6, 16, 32, gFlame0Palette0]
+          - [gFlame0Palette7, tlut, Flame0Palette7, 16, 16]
+          - [gFlame0Frame7, ci8, Flame0Frame7, 16, 32, gFlame0Palette0]
+          - [gFlame1Palette0, tlut, Flame1Palette0, 16, 16]
+          - [gFlame1Frame0, ci8, Flame1Frame0, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette1, tlut, Flame1Palette1, 16, 16]
+          - [gFlame1Frame1, ci8, Flame1Frame1, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette2, tlut, Flame1Palette2, 16, 16]
+          - [gFlame1Frame2, ci8, Flame1Frame2, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette3, tlut, Flame1Palette3, 16, 16]
+          - [gFlame1Frame3, ci8, Flame1Frame3, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette4, tlut, Flame1Palette4, 16, 16]
+          - [gFlame1Frame4, ci8, Flame1Frame4, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette5, tlut, Flame1Palette5, 16, 16]
+          - [gFlame1Frame5, ci8, Flame1Frame5, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette6, tlut, Flame1Palette6, 16, 16]
+          - [gFlame1Frame6, ci8, Flame1Frame6, 16, 32, gFlame1Palette0]
+          - [gFlame1Palette7, tlut, Flame1Palette7, 16, 16]
+          - [gFlame1Frame7, ci8, Flame1Frame7, 16, 32, gFlame1Palette0]
+      - [0x5F01C, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the flames' quads, lists and frame tables
+      - start: 0x5F1F8
+        type: records
+        name: map_dust_art
+        dir: effects
+        args: [included_data.h]
+        include_in: 2B0F0
+        images:  # [name, kind, PNG, width, height, the palette its PNG shows]
+          - [gMapDustPalette, tlut, MapDustPalette, 16, 16]
+          - [gMapDustTextures, ci8, MapDustTextures, 32, 256, gMapDustPalette]  # 8 frames of 32 x 32
+      - [0x615F8, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the map dust's quad and list
+      - start: 0x616B8
+        type: records
+        name: dust2_art
+        dir: effects
+        args: [included_data.h]
+        include_in: 2B0F0
+        images:  # [name, kind, PNG, width, height]
+          - [gDustTexture2, rgba16, DustTexture2, 8, 16]
+      - [0x617B8, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the second dust's quad and list, and the rest
       - [0x618B0, .data, game/start_menu]
       - [0x62250, .data, game/save_menu]  # the save list's message
       - [0x62260, .data, game/message]  # the message windows' tables
@@ -6911,7 +6988,7 @@ segments:
   - name: npc_blob_0  # 0x871D10-0x8D1960: NPC area 0's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x871D10
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -7533,7 +7610,7 @@ segments:
   - name: npc_blob_1  # 0x8D1960-0x926C00: NPC area 1's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x8D1960
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -8108,7 +8185,7 @@ segments:
   - name: npc_blob_2  # 0x926C00-0x95D4E0: NPC area 2's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x926C00
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -8465,7 +8542,7 @@ segments:
   - name: npc_blob_3  # 0x95D4E0-0x988580: NPC area 3's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x95D4E0
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -8739,7 +8816,7 @@ segments:
   - name: npc_blob_4  # 0x988580-0x9E16C0: NPC area 4's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x988580
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -9331,7 +9408,7 @@ segments:
   - name: npc_blob_5  # 0x9E16C0-0xA14190: NPC area 5's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x9E16C0
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -9675,7 +9752,7 @@ segments:
   - name: npc_blob_6  # 0xA14190-0xA70350: NPC area 6's file: its NPCs' models and the name pool, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xA14190
-    vram: 0x8020E6F0  # gMonsterFileBuffer, where LoadNPCArea loads it
+    vram: 0x8020E6F0  # where its names are made; LoadNPCArea loads it to gNpcFileBuffer (tools/memory_layout.tsv)
     exclusive_ram_id: mode_overlay  # one RAM family: the other NPC files, the monster sets, and the title, intro and epilogue overlays
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
@@ -13535,7 +13612,11 @@ segments:
       - [0xD4CCF0, i4, tex_03C30.i4, 32, 32]
       - [0xD4CEF0, i4, tex_03E30.i4, 32, 32]
       - [0xD4D0F0, spellrecords, records_04030]
-      - [0xD4D180, spellrecords, records_040C0]
+      - start: 0xD4D180
+        type: spellrecords
+        name: records_040C0
+        images:  # [name, kind, PNG, width, height]: a texture this unit holds, a PNG-backed array
+          - [gBurstTexture, i8, BurstTexture, 16, 16]
       - [0xD4D380, bin, raw_042C0]  # bytes no walked record reaches from the code-stated roots, or reached only through a slot no used effect model names
       - [0xD4D840, spellrecords, records_04780]
       - [0xD4D880, i8, tex_047C0.i8, 8, 8]
@@ -13583,7 +13664,7 @@ segments:
       - [0xD56F38, i8, tex_0DE78.i8, 32, 32]
       - [0xD57338, bin, raw_0E278]  # one end-of-display-list command no list or pointer reaches
       - [0xD57340, i8, tex_0E280.i8, 32, 32]
-      - [0xD57740, bin, raw_0E680]  # a texture only a material no used effect model names
+      - [0xD57740, ci8tex, tex_0E680.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
       - [0xD57B40, ci8tex, tex_0EA80.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
       - [0xD57F40, ci8tex, tex_0EE80.ci8, 32, 64, 0xD53F28]  # CI8, palette D_800CAE68
       - [0xD58740, ci8tex, tex_0F680.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
@@ -13591,7 +13672,8 @@ segments:
       - [0xD58B48, i8, tex_0FA88.i8, 32, 32]
       - [0xD58F48, ci8tex, tex_0FE88.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
       - [0xD59348, ci8tex, tex_10288.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
-      - [0xD59748, bin, raw_10688]  # a texture only a material no used effect model names
+      - [0xD59748, ci8tex, tex_10688.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
+      - [0xD59B48, bin, raw_10A88]  # one end-of-display-list command no list or pointer reaches
       - [0xD59B50, i8, tex_10A90.i8, 32, 32]
       - [0xD59F50, ci8tex, tex_10E90.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
       - [0xD5A350, ci8tex, tex_11290.ci8, 32, 32, 0xD54128]  # CI8, palette D_800CB068
@@ -13604,7 +13686,7 @@ segments:
       - [0xD5B368, ci8tex, tex_122A8.ci8, 32, 32, 0xD54128]  # CI8, palette D_800CB068
       - [0xD5B768, ci8tex, tex_126A8.ci8, 32, 32, 0xD54128]  # CI8, palette D_800CB068
       - [0xD5BB68, bin, raw_12AA8]  # one end-of-display-list command no list or pointer reaches
-      - [0xD5BB70, bin, raw_12AB0]  # a texture only a material no used effect model names
+      - [0xD5BB70, i8, tex_12AB0.i8, 32, 32]
       - [0xD5BF70, ci8tex, tex_12EB0.ci8, 32, 32, 0xD54128]  # CI8, palette D_800CB068
       - [0xD5C370, ci8tex, tex_132B0.ci8, 32, 32, 0xD54128]  # CI8, palette D_800CB068
       - [0xD5C770, ci8tex, tex_136B0.ci8, 32, 32, 0xD54328]  # CI8, palette D_800CB268
@@ -13616,7 +13698,8 @@ segments:
       - [0xD5DF70, ci8tex, tex_14EB0.ci8, 32, 32, 0xD54328]  # CI8, palette D_800CB268
       - [0xD5E370, ci8tex, tex_152B0.ci8, 32, 32, 0xD54328]  # CI8, palette D_800CB268
       - [0xD5E770, ci8tex, tex_156B0.ci8, 32, 32, 0xD54328]  # CI8, palette D_800CB268
-      - [0xD5EB70, bin, raw_15AB0]  # a texture only a material no used effect model names
+      - [0xD5EB70, bin, raw_15AB0]  # a texture named only by material 33, which no effect model names; its material states 32 x 32 CI8 (0x400 bytes), but 0x100 bytes lie before an end-of-list command
+      - [0xD5EC70, bin, raw_15BB0]  # one end-of-display-list command no list or pointer reaches
       - [0xD5EC78, i8, tex_15BB8.i8, 32, 32]
       - [0xD5F078, ci8tex, tex_15FB8.ci8, 32, 32, 0xD54528]  # CI8, palette D_800CB468
       - [0xD5F478, ci8tex, tex_163B8.ci8, 32, 32, 0xD54128]  # CI8, palette D_800CB068
@@ -13632,8 +13715,10 @@ segments:
       - [0xD61090, ci8tex, tex_17FD0.ci8, 32, 32, 0xD54328]  # CI8, palette D_800CB268
       - [0xD61490, bin, raw_183D0]  # one end-of-display-list command no list or pointer reaches
       - [0xD61498, i8, tex_183D8.i8, 32, 32]
-      - [0xD61898, bin, raw_187D8]  # a texture only a material no used effect model names
-      - [0xD61CA0, bin, raw_18BE0]  # a texture only a material no used effect model names
+      - [0xD61898, ci8tex, tex_187D8.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
+      - [0xD61C98, bin, raw_18BD8]  # one end-of-display-list command no list or pointer reaches
+      - [0xD61CA0, i8, tex_18BE0.i8, 16, 16]
+      - [0xD61DA0, bin, raw_18CE0]  # one end-of-display-list command no list or pointer reaches
       - [0xD61DA8, i8, tex_18CE8.i8, 32, 32]
       - [0xD621A8, ci8tex, tex_190E8.ci8, 32, 32, 0xD53F28]  # CI8, palette D_800CAE68
       - [0xD625A8, bin, raw_194E8]  # one end-of-display-list command no list or pointer reaches
@@ -13662,29 +13747,41 @@ segments:
       - [0xD789A0, rgba16, hud_info_window_palette.tlut.rgba16, 16, 16]  # the info window's palette, 256 colours
       - [0xD78BA0, ci8tex, hud_info_window.ci8, 216, 80, 0xD789A0]  # the info window, gInfoWindowImage
       - [0xD7CF20, bin]  # no code, list or data word refers to these 32 bytes; they read as 16 RGBA16 colours
-      - [0xD7CF40, ci4tex, hud_font.ci4, 144, 45, 0xD7DBE8]  # the HUD font, gHudFontImage, CI4, shown with its first palette
-      - [0xD7DBE8, rgba16, hud_font_palette_0.tlut.rgba16, 16, 1]  # the HUD font's palette 0, gHudFontPalettes[0], 16 colours
-      - [0xD7DC08, bin]  # no code, list or data word refers to these 480 bytes
-      - [0xD7DDE8, rgba16, hud_font_palette_1.tlut.rgba16, 16, 1]  # the HUD font's palette 1, gHudFontPalettes[1]
-      - [0xD7DE08, rgba16, hud_font_palette_2.tlut.rgba16, 16, 1]  # the HUD font's palette 2, gHudFontPalettes[2]
-      - [0xD7DE28, rgba16, hud_status_symbols_palette.tlut.rgba16, 16, 16]  # the status symbols' palette, 256 colours
-      - [0xD7E028, ci8tex, hud_status_symbols.ci8, 128, 64, 0xD7DE28]  # the status symbols, gStatusSymbolsImage
-      - [0xD80028, bin]  # no code, list or data word refers to these 512 bytes; they read as 256 RGBA16 colours
-      - [0xD80228, bin]  # no code, list or data word refers to these 2560 bytes
-      - [0xD80C28, rgba16, hud_talk_marker_palette.tlut.rgba16, 16, 16]  # the talk marker's palette, gTalkMarkerIcon
-      - [0xD80E28, ci8tex, hud_talk_marker.ci8, 64, 29, 0xD80C28]  # the talk marker, gTalkMarkerIcon
-      - [0xD81568, rgba16, hud_object_marker_palette.tlut.rgba16, 16, 16]  # the object marker's palette, gObjectMarkerIcon
-      - [0xD81768, ci8tex, hud_object_marker.ci8, 16, 30, 0xD81568]  # the object marker, gObjectMarkerIcon
-      - [0xD81948, rgba16, hud_spirit_marker_palette.tlut.rgba16, 16, 16]  # the spirit marker's palette, gSpiritMarkerIcon
-      - [0xD81B48, ci8tex, hud_spirit_marker.ci8, 24, 30, 0xD81948]  # the spirit marker, gSpiritMarkerIcon
-      - [0xD81E18, rgba16, hud_enemy_marker_palette.tlut.rgba16, 16, 16]  # the enemy marker's palette, gEnemyMarkerIcon
-      - [0xD82018, ci8tex, hud_enemy_marker.ci8, 24, 42, 0xD81E18]  # the enemy marker, gEnemyMarkerIcon
-      - [0xD82408, bin, cutscene_bank_0]  # the HUD's records and lists (not typed yet: their pointers to the art are numbers)
+      - start: 0xD7CF40  # the HUD's art and records, from the HUD font to the item records: one C unit (every image
+                         # from the font's first palette on lies 8 bytes past a 16-byte boundary)
+        type: records
+        name: hud_data
+        args: [game/hud.h]
+        images:  # [name, kind, PNG, width, height, the palette its PNG shows]
+          - [gHudFontTexture, ci4, hud_font, 144, 45, gHudFontPalette0]
+          - [gHudFontPalette0, tlut, hud_font_palette_0, 16, 1]
+          - [gHudFontPalette1, tlut, hud_font_palette_1, 16, 1]
+          - [gHudFontPalette2, tlut, hud_font_palette_2, 16, 1]
+          - [gStatusSymbolsPalette, tlut, hud_status_symbols_palette, 16, 16]
+          - [gStatusSymbolsTexture, ci8, hud_status_symbols, 128, 64, gStatusSymbolsPalette]
+          - [gTalkMarkerPalette, tlut, hud_talk_marker_palette, 16, 16]
+          - [gTalkMarkerTexture, ci8, hud_talk_marker, 64, 29, gTalkMarkerPalette]
+          - [gObjectMarkerPalette, tlut, hud_object_marker_palette, 16, 16]
+          - [gObjectMarkerTexture, ci8, hud_object_marker, 16, 30, gObjectMarkerPalette]
+          - [gSpiritMarkerPalette, tlut, hud_spirit_marker_palette, 16, 16]
+          - [gSpiritMarkerTexture, ci8, hud_spirit_marker, 24, 30, gSpiritMarkerPalette]
+          - [gEnemyMarkerPalette, tlut, hud_enemy_marker_palette, 16, 16]
+          - [gEnemyMarkerTexture, ci8, hud_enemy_marker, 24, 42, gEnemyMarkerPalette]
+          - [gHudFontPalette3, tlut, hud_font_palette_3, 16, 1]
+          - [D_803A8890, i8, hud_lighting_labels, 40, 61]
+          - [D_803A92E0, i8, hud_camera_labels, 40, 96]
       - [0xD84750, textrecords, items, interface_data.h]  # the Wings' destinations, the item records, names and descriptions, the item lights: one C unit (texts in assets/items.strings.txt)
       - [0xD850A0, .data, game/boss_tables]  # gBossFiles and gBossPlacements: the boss files' ROM bounds, where each boss stands
-      - [0xD851A0, bin, cutscene_bank_1]
-      - [0xD856F0, .data, game/boss_anims]  # the boss models' animation tables (gBossAnimTables and a copy), the bosses' names
-      - [0xD85790, bin, cutscene_bank_2]
+      - start: 0xD851A0  # the bosses' talk radii, camera setups, AI options and base records: one C unit
+        type: records
+        name: boss_data
+        args: [game/boss_tables.h]
+      - [0xD856F0, .data, game/boss_anims]  # the boss models' animation tables (gBossAnimTables and a copy), the bosses' names; the texts' file after them
+      - start: 0xD85788  # the bosses' scene names and texts, the last boss's defeat text, the tables naming them: D856F0.c's .data, after its own
+        type: textrecords
+        name: boss_texts
+        args: [game/boss_tables.h]
+        include_in: D856F0
   - name: sky_palettes  # 0xD86170-0xD86770: the maps' three day palettes (LoadMap reads them to gMapDayPalettes); the segment keeps its historical name
     type: bin
     start: 0xD86170
@@ -13850,11 +13947,73 @@ segments:
     symbol_name_format: $VRAM_$ROM
     subsegments:
       - [0xDA4570, c, pak_menu]  # its code (src/pak_menu_module/pak_menu.c)
-      - [0xDA6510, data, DA4570]  # its data: images, palettes, lists, strings, and three variables the code writes (0x80107044-0x8010704C)
-      - [0xDAB5C0, .data, pak_menu]  # empty: a variable the C defines goes after the module's data
+      - [0xDA6510, .data, pak_menu]  # its data: the C file's .data, the original's one unit with its code
+      # what DA4570.c includes for it, extracted here (linked by the line above): the records (IDO starts and pads
+      # a unit on 16 bytes; they lie on 4- and 8-byte boundaries), the texts and the images and palettes as
+      # PNG-backed arrays; PakMenu_DrawText's two statics, the unit's own, end it (docs/ASSETS.md)
+      - start: 0xDA6510
+        type: textrecords
+        name: pak_menu_data
+        args: [game/pak_menu.h, game/text.h]
+        include_in: pak_menu_module/DA4570
+        hex: [gPakMenuFrameBuffers]
+        images:  # [name, kind, PNG, width, height, the palette its PNG shows]
+          - [gPakMenuHandPalette, tlut, HandPalette, 16, 1]
+          - [gPakMenuHandImage, ci4, Hand, 16, 14, gPakMenuHandPalette]
+          - [gPakMenuBackgroundPalette, tlut, BackgroundPalette, 16, 1]
+          - [gPakMenuBackgroundImage, ci4, Background, 32, 32, gPakMenuBackgroundPalette]
+          - [gPakMenuBackgroundEndImage, ci4, BackgroundEnd, 32, 32, gPakMenuBackgroundPalette]
+          - [gPakMenuPanelPalette, tlut, PanelPalette, 16, 1]
+          - [gPakMenuPanelTopLeftImage, ci4, PanelTopLeft, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelTopImage, ci4, PanelTop, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelTopRightImage, ci4, PanelTopRight, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelLeftImage, ci4, PanelLeft, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelCentreImage, ci4, PanelCentre, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelRightImage, ci4, PanelRight, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelListLeftImage, ci4, PanelListLeft, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelListCentreImage, ci4, PanelListCentre, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelListRightImage, ci4, PanelListRight, 16, 16, gPakMenuPanelPalette]
+          - [gPakMenuPanelBottomLeftImage, ci4, PanelBottomLeft, 16, 18, gPakMenuPanelPalette]
+          - [gPakMenuPanelBottomImage, ci4, PanelBottom, 16, 18, gPakMenuPanelPalette]
+          - [gPakMenuPanelBottomRightImage, ci4, PanelBottomRight, 16, 18, gPakMenuPanelPalette]
+          - [gPakMenuWindowPalette, tlut, WindowPalette, 16, 1]
+          - [gPakMenuWindowTopLeftImage, ci4, WindowTopLeft, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowTopImage, ci4, WindowTop, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowTopRightImage, ci4, WindowTopRight, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowLeftImage, ci4, WindowLeft, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowCentreImage, ci4, WindowCentre, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowRightImage, ci4, WindowRight, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowBottomLeftImage, ci4, WindowBottomLeft, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowBottomImage, ci4, WindowBottom, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuWindowBottomRightImage, ci4, WindowBottomRight, 16, 16, gPakMenuWindowPalette]
+          - [gPakMenuArrowPalette, tlut, ArrowPalette, 16, 1]
+          - [gPakMenuArrowUpImage, ci4, ArrowUp, 16, 15, gPakMenuArrowPalette]
+          - [gPakMenuArrowDownImage, ci4, ArrowDown, 16, 22, gPakMenuArrowPalette]
+          - [gPakMenuTitlePalette, tlut, TitlePalette, 16, 1]
+          - [gPakMenuTitleImage, ci4, Title, 160, 14, gPakMenuTitlePalette]
+          - [gPakMenuChooseNotePalette, tlut, ChooseNotePalette, 16, 1]
+          - [gPakMenuChooseNoteImage, ci4, ChooseNote, 64, 12, gPakMenuChooseNotePalette]
+          - [gPakMenuExitPalette, tlut, ExitPalette, 16, 1]
+          - [gPakMenuExitImage, ci4, Exit, 32, 12, gPakMenuExitPalette]
+          - [gPakMenuNumberPalette, tlut, NumberPalette, 16, 1]
+          - [gPakMenuNumberImage, ci4, Number, 32, 11, gPakMenuNumberPalette]
+          - [gPakMenuNamePalette, tlut, NamePalette, 16, 1]
+          - [gPakMenuNameImage, ci4, Name, 32, 12, gPakMenuNamePalette]
+          - [gPakMenuPagesPalette, tlut, PagesPalette, 16, 1]
+          - [gPakMenuPagesImage, ci4, Pages, 32, 12, gPakMenuPagesPalette]
+          - [gPakMenuFreePagesPalette, tlut, FreePagesPalette, 16, 1]
+          - [gPakMenuFreePagesImage, ci4, FreePages, 80, 12, gPakMenuFreePagesPalette]
+          - [gPakMenuCancelPalette, tlut, CancelPalette, 16, 1]
+          - [gPakMenuCancelImage, ci4, Cancel, 64, 12, gPakMenuCancelPalette]
+          - [gPakMenuDeletePalette, tlut, DeletePalette, 16, 1]
+          - [gPakMenuDeleteImage, ci4, Delete, 32, 12, gPakMenuDeletePalette]
+          - [gPakMenuRulePalette, tlut, RulePalette, 16, 1]
+          - [gPakMenuRuleImage, ci4, Rule, 112, 2, gPakMenuRulePalette]
+          - [gPakMenuTextPalette, tlut, TextPalette, 8, 1]
+          - [gPakMenuGlyphs, ci4, Glyphs, 64, 204, gPakMenuPalettes]
+          - [gPakMenuPalettes, tlut, GlyphPalettes, 4, 7]
       - [0xDAB5C0, .rodata, pak_menu]  # the entry's jump table
-      - {start: 0xDAB5F0, type: bss, vram: 0x80107080, name: DA4570}  # the menu's state, 0x280 bytes
-      - {start: 0xDAB5F0, type: .bss, vram: 0x80107300, name: pak_menu}  # empty: a zero-initialized variable the C defines goes after the state
+      - {start: 0xDAB5F0, type: .bss, vram: 0x80107080, name: pak_menu}  # the menu's state, 0x280 bytes, in the C unit
   - name: title_overlay  # 0xDAB5F0-0xDC62B0: title overlay (game mode 3)
     type: code
     start: 0xDAB5F0

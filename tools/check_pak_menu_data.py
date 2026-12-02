@@ -8,9 +8,15 @@ could so take another segment's name: the original build still matches (the same
 moves that symbol rewrites the module's text, pixels or code without a sign.
 
 ./configure runs this after the split. Checked:
-- each `.word NAME` (with or without an addend) in asm/data/pak_menu_module/;
+- each `.word NAME` (with or without an addend) in asm/data/pak_menu_module/ (empty: the module's
+  data and .bss are C; a missing folder reads as an empty one);
+- each name an initializer of the module's typed data uses as a value (the records file pak_menu.c includes,
+  assets/pak_menu_module/pak_menu_data.textrecords.inc.c: its writer, tools/splat_ext/anim.py,
+  writes a pointer only as the name of a record and stops on an integer that holds one of the module's addresses;
+  this reads what it wrote, by the rule the assembly's names pass);
 - each %hi/%lo operand, `jal` target and `.word` in the assembly the unit still includes (its GLOBAL_ASM lines; files
   left in asm/nonmatchings by functions now in C are not built and not read).
+With neither the data's assembly nor its typed file to read it stops: nothing would be checked.
 A name passes when it is the module's own (one symbol_addrs.txt scopes to `segment:pak_menu_module`, or splat's name
 for an address inside the module: its ROM suffix within 0xDA4570-0xDAB870, the .bss named from the ROM end on,
 a `.L` label, its jump table), a libultra
@@ -50,15 +56,35 @@ def is_own(name):
 
 bad = []
 count = 0
-for f in sorted(os.listdir(DATA)):
+data_names = 0
+for f in sorted(os.listdir(DATA) if os.path.isdir(DATA) else []):   # (the folder is gone with the .bss in C)
     path = os.path.join(DATA, f)
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         m = re.search(r'\.word\s+([A-Za-z_.]\w*)', line)
         if not m:
             continue
         count += 1
+        data_names += 1
         if not is_own(m.group(1)):
             bad.append('  %s:%d: %s' % (path, n, line.strip()))
+# the typed data: each name an initializer uses as a value (a type in a cast, NULL, and the build's NAME_PNG and
+# NAME_TEXT initializers aside)
+TYPED = 'assets/pak_menu_module/pak_menu_data.textrecords.inc.c'
+NOT_NAMES = {'NULL', 's8', 'u8', 's16', 'u16', 's32', 'u32', 'f32'}
+typed = os.path.exists(TYPED)
+if typed:
+    body = re.sub(r'/\*.*?\*/', ' ', open(TYPED, encoding='utf-8').read(), flags=re.S)
+    for init in re.findall(r'=\s*(.*?);', body, re.S):
+        for name in re.findall(r'\b([A-Za-z_]\w*)\b', init):
+            if name in NOT_NAMES or name.endswith(('_PNG', '_TEXT')):
+                continue
+            count += 1
+            data_names += 1
+            if not is_own(name):
+                bad.append('  %s: %s' % (TYPED, name))
+if not typed and not (os.path.isdir(DATA) and any(f.endswith('.data.s') for f in os.listdir(DATA))):
+    print("the Controller Pak manager's data is in neither asm/data/pak_menu_module/ nor %s: nothing to check" % TYPED)
+    sys.exit(1)
 asm = re.findall(r'#pragma GLOBAL_ASM\("([^"]+)"\)', open(UNIT, encoding='utf-8').read())
 for path in asm:
     for n, line in enumerate(open(path, encoding='utf-8'), 1):

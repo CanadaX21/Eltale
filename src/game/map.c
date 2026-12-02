@@ -905,7 +905,7 @@ void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list) {
     ModelTransform* t;
     s32 idx;
     s32 started;
-    u8** frames;
+    u32** frames;
     Gfx* model;
 
     idx = kind - 0x11;

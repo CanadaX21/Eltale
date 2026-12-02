@@ -18,6 +18,9 @@
 /* ---- .data ---- */
 s32 gIntroFadeAlpha = 0;  /* a splash screen's alpha, 0 to 255 */
 s32 gIntroFadePhase = 0;  /* a splash screen's fade (0 in, 1 held, 2 out) */
+/* The two question screens' state: in the original each function's own statics (as statics IDO keeps a new value
+ * in a register and tests it there, as the original does; as variables of the file it reloads them), here the
+ * file's while the two functions are assembly. */
 u8 D_80212258_DCC438 = 0;        /* this and the next two: intro_screens.c's Intro_AskNoPak */
 s8 D_8021225C_DCC43C = 0;
 s8 D_80212260_DCC440 = 0;
@@ -207,7 +210,12 @@ void Intro_DrawInteractiveLogo(void) {
 /* "No Controller Pak is connected. You can play on, but you cannot save game data. Is that OK? Yes / No" (CI4,
  * 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again (208 x 42), a choice
  * made with the stick and A, Z or START, B read too (its state D_80212258 to D_80212260 and D_80277080 to
- * D_80277082); Intro_Update goes on once it returns nonzero. Still assembly. */
+ * D_80277082); Intro_Update goes on once it returns nonzero. Still assembly: its frame (0x170 bytes) holds two used
+ * words, the result and, in its lowest local word, the image pointer, stored once and reloaded for every strip
+ * (so, by IDO's rules, an array element or a structure member), with 304 unused bytes between them and 8 above
+ * the result. Written with libultra's macros and its state as statics, the rest is ordinary C; no set of ordinary
+ * locals gives that frame (pads for the unused words, with the pointer as a one-element array, give the original's
+ * code: the array, unlike the pads, changes how the pointer is kept). */
 #pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskNoPak.s")
 /* "Turn off the power and connect a controller" (CI4, 208 x 42). */
 void Intro_DrawNoController(void) {
@@ -258,5 +266,6 @@ s32 Intro_ShowPakFull(void) {
 /* "Something other than a Controller Pak is connected. You can play on, but you cannot save game data. Is that OK?
  * Yes / No" (CI4, 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again
  * (208 x 42), a choice made with the stick and A, Z or START, B read too (its state D_80212264 to D_8021226C and
- * D_80277083 to D_80277085); Intro_Update goes on once it returns nonzero. Still assembly. */
+ * D_80277083 to D_80277085); Intro_Update goes on once it returns nonzero. Still assembly, for Intro_AskNoPak's
+ * reason: its frame. */
 #pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskOtherPak.s")

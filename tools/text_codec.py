@@ -34,7 +34,11 @@ and a row so stated carries over codes to the next glyph in it, which follows wi
 is DrawString's load of that strip of the sheet into the RDP's texture memory, and the glyphs are drawn from what is
 loaded, across codes and new lines): the title's Controller Pak prompts select the row before a new line and draw
 the next line's first glyph so. {row N}, codes and a glyph of row N encode with one select (the encoder's earlier versions wrote two;
-the two draw the same where nothing loads another texture in between).
+the two draw the same where nothing loads another texture in between). A select the rule would write but the
+string leaves out is kept as {run} before the glyph, which is drawn from the row already selected: the Controller
+Pak manager's damaged-pak prompt goes on in a row after three spaces (PakMenu_DrawText keeps the row across them as
+DrawString keeps the loaded strip). The decoder writes {run} only where the rule would write a select the string
+does not have, where it could otherwise write the string only as raw bytes.
 
 The source text (one string's body; newlines in the file are only layout):
   - a character of the glyph table (text/encoding.json, "char") is that glyph; ASCII stands for the fullwidth form too;
@@ -42,6 +46,7 @@ The source text (one string's body; newlines in the file are only layout):
     could strip a space);
   - \\n is 0xE0, \\f is 0xF0, \\e is 0xF2;
   - {pal N}, {font N}, {spacing N}, {speed N}, {menu}, {row N}, {code XX} are the other codes (see "codes");
+  - {run} leaves out the select the rule would write before the glyph that follows it (above);
   - {R,C} is the glyph in row R, cell C, written so where the table gives the cell no character, or not one alone;
   - {bytes XX XX ...} is raw bytes (only for a string the rules above cannot state: none of the original's).
 The end (0xFF) is implicit. Python 3 standard library only.
@@ -111,6 +116,7 @@ class Encoding(object):
         i, n = 0, len(raw) - 1          # the 0xFF is implicit
         while i < n:
             b = raw[i]
+            sel_before = i > 0 and raw[i - 1] & 0x80 and (raw[i - 1] & 0x60) == 0      # a row select just before
             if b & 0x80 and (b & 0x60) == 0:            # a row select
                 r = b & 0x1F
                 nxt = raw[i + 1] if i + 1 < n else None
@@ -124,6 +130,8 @@ class Encoding(object):
                 i += 1
                 continue
             if b < SPACE:
+                if row is not None and not prev_glyph and stated != row and not sel_before:
+                    out.append('{run}')     # the rule would write a select here, and the string has none
                 ch = self.char_of.get((row, b)) if row is not None and b < self.cells else None
                 out.append(ch if ch else '{%s,%d}' % ('?' if row is None else row, b))
                 prev_glyph = True
@@ -160,14 +168,19 @@ class Encoding(object):
         prev_glyph = False
         stated = None                   # the row a {row N} selected with no glyph drawn since: the next glyph in it
                                         # needs no select, even after codes (a select before a new line)
+        run = False                     # {run}: the next glyph without the select the rule would write
         i, n = 0, len(text)
 
         def glyph(r, c):
-            nonlocal row, prev_glyph, stated
+            nonlocal row, prev_glyph, stated, run
             if not (0 <= r < self.rows and 0 <= c < self.cells):
                 raise TextError('glyph {%d,%d} out of range: the sheet has %d rows of %d cells'
                                 % (r, c, self.rows, self.cells))
-            if (not prev_glyph and stated != r) or row != r:
+            if run:
+                if row != r:
+                    raise TextError('{run} before a glyph of row %d, but the row selected is %s' % (r, row))
+                run = False
+            elif (not prev_glyph and stated != r) or row != r:
                 out.append(0x80 | r)
                 row = r
             out.append(c)
@@ -224,6 +237,9 @@ class Encoding(object):
                     continue
                 if tok == 'menu':
                     code(0xFE)
+                    continue
+                if tok == 'run':
+                    run = True
                     continue
                 if tok == 'sp':
                     code(SPACE)

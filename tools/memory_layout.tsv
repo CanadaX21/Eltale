@@ -1,0 +1,45 @@
+# tools/memory_layout.tsv: the game's RAM layout, its one definition (docs/MEMORY.md). tools/memory_layout.py reads it:
+# configure and ninja place the managed regions from it and generate their names and link-time asserts (memory_layout.ld);
+# after the link, `memory_layout.py check` holds every region against the link map: each occupant at its region's start,
+# each region within its bound, each name at its start, and no two regions that are live in the same mode overlapping.
+# Columns: region; start (an address, "after <segment>": that segment's RAM end rounded up to 16, or "at <symbol>");
+# size (a buffer's bytes, "rom <segment>", or "-" when the occupants give the extent); bound (a symbol, an address,
+# another region's start, or "-"); occupants (yaml segments, which share the region one at a time); symbols (the code's
+# names for its start; check:<name> for a name defined elsewhere, which must equal it); managed (yes: placed here; no: placed by the yaml, the symbol files or configure.py, checked
+# here); live (the modes in which it holds what the game uses: boot, title, intro, field, town, encounter, boss, menu,
+# ending, epilogue, credits; always = every mode; game = every mode but boot; boot = the Controller Pak manager's
+# phase, before InitGraphics and InitBrian; town = an NPC area is loaded, encounter = a monster set, boss = a boss
+# file; the Start menu opens over the field, so the check takes a region live in menu as live with every region live in
+# field, town, encounter or boss); loader;
+# notes. The maps' own chain (gameplay_common's or interiors_common's end, configure.py and the yaml's follows_vram) is
+# described in docs/MEMORY.md and asserted where it is built.
+region	start	size	bound	occupants	symbols	managed	live	loader	notes
+main	0x80000400	-	-	main	-	no	always	IPL3 (the first 1 MB), the boot entry (.bss clear)	main's code, data and .bss
+segment1	after main	rom segment1_gfx	gEffectsBlock	-	gSegment1Gfx	no	game	InitGraphics	segment 1's display lists, at main's .bss end rounded to 16
+spell_bank	0x800C0000	-	0x80100000	spell_bank	gEffectsBlock	no	game	InitGraphics	the spell bank, resident from InitGraphics on
+pak_manager	0x80100000	-	0x80200000	pak_menu_module	D_80100000	no	boot	mainproc	the Controller Pak manager, loaded at every boot before the scheduler starts
+pak_framebuffers	0x80200000	0x4B000	-	-	-	no	boot	ControllerPakMenu	the Controller Pak manager's two frame buffers (gPakMenuFrameBuffers: 0x80200000 and 0x80225800, 320 x 240 x 16 bits each), drawn while it runs at boot
+gameplay_common	0x80100000	-	-	gameplay_common	D_80100000	no	field,town,encounter,boss,menu,ending,credits	LoadMap	the block every map uses; the maps follow it (docs/MEMORY.md)
+event_blob	0x801C0000	-	D_801E0000	event_blob_a event_blob_b map_image_* map_card_jp_*	gEventBlob	no	menu,ending,credits	EndingLoop, StaffCreditsLoop, DrawMapPage	the ending's data, the staff credits' data, or the Map page's file on show
+field_shared	0x801E0000	-	0x801F8000	field_shared	D_801E0000	no	field,town,encounter,boss,ending,credits	LoadMap	the block maps 3, 5, 7 and 12 use
+region_block	0x801F8000	-	0x80200000	region_*	-	no	field,town,encounter,boss,ending,credits	LoadMap	the map's region block
+brian_anim	0x80200000	-	brian_model_VRAM	brian_anim_*	-	no	field,town,encounter,boss,ending,credits	LoadBrianAnimation	the animation Brian plays (BRIAN_ANIM_BUFFER)
+brian_model	at brian_model_LINK	-	gOverlaySlot	brian_model	-	no	game	InitBrian	Brian's model, resident from InitBrian on
+mode_overlay	0x8020C0D0	-	gDepthBuffer	title_overlay intro_overlay credits_overlay	gOverlaySlot func_8020C0D0	no	title,intro,epilogue	LoadOvl_TitleScreen, LoadOvl_Splash_and_Intro, LoadOvl_Epilogue	the overlay slot: the title, splash and intro, or epilogue overlay (code, data and .bss)
+held_objects	0x8020C0D0	-	npc_file	npc_held_objects	-	yes	town,boss,ending	LoadNPCArea	the NPC areas' held objects (shared textures and meshes), in the overlay slot while an NPC area is loaded
+npc_file	after npc_held_objects	-	shannon_actor	npc_blob_*	gNpcFileBuffer	yes	town,boss,ending	LoadNPCArea	the NPC area's file, right after the held objects; never loaded with a monster set, so it shares its original start with the monster sets'
+monster_file	0x8020E6F0	-	shannon_actor	monsters_*	gMonsterFileBuffer	yes	encounter	LoadMonsterSet	the area's monster set; never loaded with an NPC area
+shannon_actor	0x802A0000	-	boss_file	shannon_actor	gShannonActorData	yes	town,boss,ending	LoadNPCArea	Shannon's block: her model and name, loaded with every NPC area
+boss_file	after shannon_actor	-	gDepthBuffer	boss_*	gBossVAddr	yes	boss	LoadMapBoss	the boss buffer: one boss file, right after Shannon's block; live with an NPC area in a boss room
+depth_buffer	0x802DA800	0x25800	0x80300000	-	gDepthBuffer	no	always	-	the depth buffer (320 x 240, 16-bit); each frame also clears it as a colour image
+rsp_dram_stack	0x80300000	0x400	-	-	gRspDramStack	no	always	-	the RSP task's DRAM stack
+rsp_yield_buffer	0x80300400	0xC00	-	-	gRspYieldBuffer	no	always	-	the RSP task's yield buffer
+frames	0x80301000	0x1B5A0	gGfxFifoBuffer	-	gFrames	no	always	-	the two frames' structures: their display lists and matrices (gFrames, gOrthoMtx0, gOrthoMtx1)
+gfx_fifo	0x8031C5A0	0x8000	gFontSheet	-	gGfxFifoBuffer	no	always	-	the graphics microcode's FIFO output buffer
+font_sheet	0x803245A0	0xE790	gTextPalettes	-	gFontSheet	no	always	loadTextTextureAndPal	the text font's glyph sheet
+text_palettes	0x80332D30	0x80	gAudioHeapMemory	-	gTextPalettes	no	always	loadTextTextureAndPal	the text's palettes
+audio_heap	0x80332DB0	0x68000	resident_bank	-	gAudioHeapMemory	no	always	alHeapInit (audio.c)	libaudio's heap, the game's only allocator: 321,440 bytes allocated at start-up, and no more in the ares run that tracked it (power-on, a new game, Melrode, Guilty's room; docs/MEMORY.md)
+resident_bank	0x8039ADB0	-	inventory_palette	cutscene_bank	check:gNumberPalette	yes	game	InitGraphics	the resident bank (the "cutscene bank"): the HUD's art and records, the item records and texts, the bosses' data
+inventory_palette	after cutscene_bank	0x400	gFramebuffer0	-	gInventoryPalette	yes	field,town,encounter,boss,menu	Inventory_Init	the item icons' two palettes, right after the resident bank
+framebuffer0	0x803B5000	0x25800	gFramebuffer1	-	gFramebuffer0	no	always	-	framebuffer 0 (320 x 240, 16-bit)
+framebuffer1	0x803DA800	0x25800	0x80400000	-	gFramebuffer1	no	always	-	framebuffer 1, ending at 4 MB

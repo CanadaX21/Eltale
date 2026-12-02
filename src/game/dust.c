@@ -12,6 +12,19 @@ BSS_ORDER_PAD(0)
 s32 gDustCount;
 Dust gDust[0x100];                       /* ResetDust and SpawnDust walk 0x100 */
 
+/* ---- dust.c's .data (0x8004F060-0x8004F0A7, ROM 0x4FC60). ---- */
+Gfx gDustDefaultGfx[] = {   /* DrawDust sets it for a particle with no update function of its own */
+    gsDPPipeSync(),
+    gsDPSetCycleType(G_CYC_2CYCLE),
+    gsDPSetRenderMode(G_RM_PASS, G_RM_ZB_XLU_SURF2),
+    gsSPClearGeometryMode(G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_SHADING_SMOOTH),
+    gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH),
+    gsDPSetCombineMode(G_CC_DECALRGBA, G_CC_PASS2),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+u8 gTexMaskSides[7] = { 2, 4, 8, 16, 32, 64, 128 };   /* LoadDustTexture: a side up to gTexMaskSides[i] texels wraps at mask i + 1 */
+
 
 //#pragma GLOBAL_ASM("asm/nonmatchings/game/dust/ResetDust.s")
 void ResetDust(void) {

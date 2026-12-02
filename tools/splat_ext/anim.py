@@ -39,6 +39,23 @@ Authored changes: the generated text is written to <file>.pristine; if asset_pat
 exists, it is applied (tools/asset_patches.py: exactly, or the extraction stops) and the result is <file>. Edit the
 file, then keep the change with `python3 tools/asset_patches.py save assets/<dir>/<name>.anim.inc.c`: it survives
 ./configure, and a clean clone with the original ROM and asset_patches/ rebuilds the same ROM.
+
+Three options a records unit's yaml dict may give (for the Controller Pak manager's data, which the
+original compiled into one unit with the module's code; docs/ASSETS.md):
+  - `include_in: <dir>/<C file>`: a C file under src/ includes this file (`#include "assets/<dir>/<name>....inc.c"`
+    before its functions), so its records are that unit's .data, which the C file's own `.data` subsegment (at the
+    same address, just before this one) links: this one links nothing, configure.py builds no object of it (the
+    file's first line says so), and the file includes only the headers it names.
+    IDO starts and pads every unit's sections on 16 bytes; a run of records on 4- and 8-byte boundaries between two
+    others (and a function's statics after it, the unit's own) can only be one unit with its code.
+  - `images: [[NAME, KIND, STEM, WIDTH, HEIGHT, PALETTE], ...]`: records whose bytes are an image (KIND ci4 or ci8,
+    PALETTE the record whose first colours the PNG shows) or a palette (KIND tlut, its colours WIDTH x HEIGHT, no
+    PALETTE): each is written as the PNG <STEM>.ci4.png, .ci8.png or .tlut.rgba16.png beside the file (kept like every
+    image: tools/asset_patches.py) and its array as `TYPE NAME[] = NAME_PNG;   /* FILE */`, whose initializer
+    tools/png_arrays.py makes from the PNG at build time (build/include/png/<name>.h). The array takes its size from
+    the picture: a picture of another size moves the records after it, and every pointer to them follows.
+  - `hex: [NAME, ...]`: integer records written in hex (fixed RAM addresses, which in decimal read as nothing).
+A pointer into a record of the file, on an element of the record's type, is written `&NAME[k]`.
 """
 import hashlib
 import importlib.util
@@ -67,12 +84,23 @@ asset_patches = _load("asset_patches")
 # the headers whose typedefs give the records' layouts, and the headers that declare each record with its type
 TYPE_HEADERS = ('include/structs.h', 'include/quest_types.h', 'include/map_format.h', 'include/spell_burst.h',
                 'include/proj_material.h', 'include/game/save_menu.h', 'include/game/ending_text.h',
-                'include/game/staff_credits.h', 'include/scene2d.h')
+                'include/game/staff_credits.h', 'include/scene2d.h',
+                'include/game/text.h', 'include/game/pak_menu.h',   # FontMetrics; PakSprite
+                'include/game/hud.h')   # IconRect
 DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
                 'include/npcs.h', 'include/brian.h', 'include/interface_data.h', 'include/ending_data.h',
                 'include/game/ending_text.h', 'include/staff_credits_data.h', 'include/game/staff_credits.h',
                 'include/title_data.h', 'include/epilogue_data.h',
+                'include/game/pak_menu.h',   # the Controller Pak manager's data (its records are pak_menu.c's .data)
+                'include/included_data.h',   # main's records its C units include in their .data (cdata)
+                'include/game/sound.h', 'include/game/spirits.h',
+                'include/game/boss_tables.h',   # the bosses' data in the cutscene bank
+                'include/game/hud.h',   # the HUD's art and records in the cutscene bank   # those records other units read
                 'include/variables.h')   # main's names for segment 1's lists (records of its first units)
+# a records unit's `images` (the module's notes): the PNG each kind is written as, and its bits a texel
+PNG_KINDS = {'ci4': ('.ci4.png', 4), 'ci8': ('.ci8.png', 8), 'tlut': ('.tlut.rgba16.png', 16),
+             'i8': ('.i8.png', 8), 'rgba16': ('.rgba16.png', 16)}
+PNG_PALETTED = ('ci4', 'ci8')     # the kinds whose row names the palette its PNG shows
 # count fields the game's code reads as the length of a sibling pointer's array: DrawModel loops over anim->count
 # parts; SampleSpline reads keyCount keys (1: a still pose); DrawModelPart indexes dlistFrames by frame;
 # PickEnemyAIOption picks among aiScriptNumber options
@@ -132,8 +160,8 @@ RAM_LO, RAM_HI = 0x80000400, 0x80800000
 # extern TYPE NAME[]; or a 2-D byte array, extern u8 NAME[][N]; (the spell bank's colours: "u8[N]")
 _DECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*(?:\s*\*)*)\s*([A-Za-z_]\w*)\s*\[\s*(?:\d+\s*)?\]\s*(\[\s*\d+\s*\])?\s*;', re.M)
 _SYM = re.compile(r'^\s*([A-Za-z_]\w*)\s*=\s*0x[0-9A-Fa-f]+\s*;\s*//(.*)$')
-# extern TYPE NAME; a one-value record
-_SDECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;', re.M)
+# extern TYPE NAME; a one-value record (TYPE may be a pointer: extern u16* gPakMenuPalette;)
+_SDECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*(?:\s*\*)*)\s*(?<=[\s*])([A-Za-z_]\w*)\s*;', re.M)
 
 
 def _text_codec():
@@ -150,17 +178,18 @@ class Raw(object):
 
     def __init__(self, name):
         self.name, self.size = name, RAW_TYPES[name]
+        self.align = min(self.size, 8)
 
 
 class GfxElem(object):
     """a display list's element (a record declared Gfx): written as gbi macros, not laid out by c_layout"""
-    name, size = 'Gfx', 8
+    name, size, align = 'Gfx', 8, 8          # the SDK's union holds a long long
 
 
 class VtxElem(object):
     """a vertex (a record declared Vtx): written as splat's vtx type writes one, position, flag, texture coordinates,
     colour or normal and alpha; not laid out by c_layout (the SDK's union)"""
-    name, size = 'Vtx', 16
+    name, size, align = 'Vtx', 16, 8         # the SDK's union holds a long long
 
 
 def _fail(msg, seg=None):
@@ -191,9 +220,34 @@ class N64SegAnim(CommonSegCodeSubsegment):
         self.file_text: Optional[str] = None
         self.strings_text: Optional[str] = None
         self.scalars = set()
+        # a yaml dict's options (the module's notes); a dict entry names its headers as `args`
+        y = yaml if isinstance(yaml, dict) else {}
+        if y.get('args') and not self.args:
+            self.args = [str(a) for a in y['args']]
+        self.include_in = y.get('include_in')
+        self.images = {}            # NAME -> (kind, stem, width, height, palette record or None)
+        for row in y.get('images') or []:
+            if not (isinstance(row, list) and len(row) >= 5 and row[1] in PNG_KINDS
+                    and len(row) == (6 if row[1] in PNG_PALETTED else 5)
+                    and all(isinstance(v, int) and v > 0 for v in row[3:5])):
+                _fail(f"{name}: images: {row!r} is not [NAME, KIND, STEM, WIDTH, HEIGHT] for a tlut, i8 or "
+                      f"rgba16, or [NAME, KIND, STEM, WIDTH, HEIGHT, PALETTE] for a ci4 or ci8", None)
+            self.images[str(row[0])] = (row[1], str(row[2]), row[3], row[4], str(row[5]) if len(row) > 5 else None)
+        self.hex_records = {str(n) for n in y.get('hex') or []}
+        self.png_files = []         # (path, kind, width, height, texels, palette bytes): written at the split
 
     def get_linker_section(self) -> str:
         return ".data"
+
+    def get_linker_entries(self):
+        """`include_in`: the records are that C file's .data, which its own `.data` subsegment (at this one's start,
+        before it in the yaml) links; this one is extracted only and links nothing (no object of its own)"""
+        if self.include_in:
+            return []
+        return super().get_linker_entries()
+
+    def png_path(self, stem, kind) -> Path:
+        return options.opts.asset_path / self.dir / f"{stem}{PNG_KINDS[kind][0]}"
 
     def out_path(self) -> Path:
         return options.opts.asset_path / self.dir / f"{self.name}.{self.SUFFIX}.inc.c"
@@ -251,7 +305,7 @@ class N64SegAnim(CommonSegCodeSubsegment):
         for h in DECL_HEADERS:
             for m in _SDECL.finditer(self._read(h)):
                 if m.group(2) not in decls:
-                    decls[m.group(2)] = m.group(1)
+                    decls[m.group(2)] = re.sub(r'\s+', '', m.group(1))
                     self.scalars.add(m.group(2))
         notes = {}
         for p in options.opts.symbol_addrs_paths:
@@ -322,9 +376,13 @@ class N64SegAnim(CommonSegCodeSubsegment):
             end = s.vram_start + s.given_size
             nxt = here[k + 1].vram_start if k + 1 < len(here) else None
             if nxt is not None and nxt != end:
-                # the compiler starts every array on a 4-byte boundary: up to 3 zero bytes after a byte array
+                # the compiler starts every array on a 4-byte boundary: up to 3 zero bytes after a byte array; and a
+                # record of an 8-byte type (Gfx, Vtx, u64, a struct holding one) on an 8-byte boundary: up to 7
+                # (the HUD's gCompassDialVtx after gStatusFxDefs)
                 at = self.rom_start + end - lo
-                if not (0 < nxt - end < 4 and nxt % 4 == 0 and not any(rom_bytes[at:at + nxt - end])):
+                nn = here[k + 1].name
+                step = max(4, getattr(elem_type(decls[nn], nn), 'align', 4)) if nn in decls else 4
+                if not (0 < nxt - end < step and nxt % step == 0 and not any(rom_bytes[at:at + nxt - end])):
                     _fail(f"{s.name}: ends at 0x{end:08X}, the next record starts at 0x{nxt:08X}", self)
             records.append((s, decls[s.name], et, s.given_size // et.size))
         tail = hi - (records[-1][0].vram_start + records[-1][0].given_size)
@@ -345,13 +403,45 @@ class N64SegAnim(CommonSegCodeSubsegment):
         counts = {}             # records written so far: name -> element count (ARRAY_COUNT needs a complete type)
         rom = lambda ram: self.rom_start + ram - lo
 
+        def global_record(value):
+            """A record named outside this file's segment, with its size in symbol_addrs.txt (a buffer,
+            another segment's data), that holds value on an element of its declared type: (symbol, index), or None"""
+            from util import symbols as all_syms
+            hits = {gs.name: gs for gs in all_syms.all_symbols
+                    if gs.user_declared and gs.given_size and gs.name in decls and
+                    gs.vram_start <= value < gs.vram_start + gs.given_size}
+            if len(hits) > 1:
+                # two records hold the address (RAM that two segments or buffers share): which one the word means is not
+                # the writer's to guess. Whether the record is resident with this file is not checked: the one name
+                # given this way (the inventory palette's half, beside the resident bank) is
+                _fail(f"0x{value:08X} lies in {', '.join(sorted(hits))}: name it in the yaml or by a symbol of its own", self)
+            for gs in hits.values():
+                et = elem_type(decls[gs.name], gs.name)
+                if (value - gs.vram_start) % et.size == 0:
+                    return gs, (value - gs.vram_start) // et.size
+            return None
+
         def pointer_text(value, where, want=None):
             if value == 0:
                 return 'NULL'
             s = by_addr.get(value)
             if s is None:
+                # an element of a record of this file, of the pointer's own type: &NAME[k] (gPakMenuPalette points
+                # at the second of the four-colour palettes in gPakMenuPalettes)
+                for hs, hc, het, hn in records:
+                    off = value - hs.vram_start
+                    if 0 < off < hs.given_size and want is not None and re.sub(r'\s+', '', want) == hc \
+                            and off % het.size == 0:
+                        return f"&{hs.name}[{off // het.size}]"
+                g = global_record(value)
+                if g is not None and (want is None or re.sub(r'\s+', '', want) in ('void', decls.get(g[0].name))):
+                    return g[0].name if g[1] == 0 else f"&{g[0].name}[{g[1]}]"
                 _fail(f"{where}: 0x{value:08X} is not the start of a named record", self)
             have = decls.get(s.name)
+            # a void* field names a record of any type: C converts any object pointer to void* without a
+            # cast, and the field claims nothing about what it points at (HudImage.image: a CI4 or CI8 texture)
+            if want is not None and re.sub(r'\s+', '', want) == 'void':
+                return s.name
             if want is not None and have is not None and have != re.sub(r'\s+', '', want):
                 # A cast only where the record is declared raw: the field's type is then the one claim made about
                 # those bytes. Two different C types for one record is a wrong declaration, and a cast would hide it
@@ -373,6 +463,10 @@ class N64SegAnim(CommonSegCodeSubsegment):
             if t.size == 4 and file_lo <= (value & 0xFFFFFFFF) < file_hi:
                 # written as a number it would not follow a change of layout: the type should say pointer
                 _fail(f"{where}: an integer field holds 0x{value & 0xFFFFFFFF:08X}, an address in this file", self)
+            if where.split('[')[0] in self.hex_records and t.kind in ('u', 's'):
+                bits = 8 * t.size
+                text = '0x%0*X' % (t.size * 2, value & ((1 << bits) - 1))
+                return f"({t.name}){text}" if t.kind == 's' and value < 0 else text
             return str(value)
 
         def items(agg, off, where):
@@ -544,14 +638,27 @@ class N64SegAnim(CommonSegCodeSubsegment):
             gd.gfxd_target({'f3dex': gd.gfxd_f3dex, 'f3dexb': gd.gfxd_f3dexb}[options.opts.gfx_ucode])
             gd.gfxd_endian(gd.GfxdEndian.big, 4)
             gd.gfxd_macro_fn(macro)
-            gd.gfxd_timg_callback(lambda addr, fmt, size, width, height, pal: named(addr))
-            gd.gfxd_tlut_callback(lambda addr, idx, count: named(addr))
-            gd.gfxd_dl_callback(named)
-            gd.gfxd_vtx_callback(vtx)
+            raised = []                       # pygfxd calls these through ctypes, which drops an exception
+
+            def kept(fn):
+                def call(*args):
+                    try:
+                        return fn(*args)
+                    except BaseException as ex:
+                        raised.append(ex)
+                        return 1
+                return call
+
+            gd.gfxd_timg_callback(kept(lambda addr, fmt, size, width, height, pal: named(addr)))
+            gd.gfxd_tlut_callback(kept(lambda addr, idx, count: named(addr)))
+            gd.gfxd_dl_callback(kept(named))
+            gd.gfxd_vtx_callback(kept(vtx))
             for cb in (gd.gfxd_cimg_callback, gd.gfxd_zimg_callback, gd.gfxd_mtx_callback, gd.gfxd_lookat_callback,
                        gd.gfxd_light_callback, gd.gfxd_vp_callback):
-                cb(refuse)
+                cb(kept(refuse))
             gd.gfxd_execute()
+            if raised:
+                raise raised[0]
             text = gd.gfxd_buffer_to_string(outbuf)
             rows = [l for l in text.split('\n') if l.strip()]
             if packets[0] != n or len(rows) > n:
@@ -563,8 +670,19 @@ class N64SegAnim(CommonSegCodeSubsegment):
                                      if isinstance(et, c_layout.Aggregate) or isinstance(getattr(et, 'elem', None), c_layout.Aggregate)))
         any_raw = any(isinstance(et, Raw) for _, _, et, _ in records)
         all_raw = all(isinstance(et, Raw) for _, _, et, _ in records)
-        lines = [options.opts.generated_c_preamble + ("\n" + self.EXTRA_INCLUDES if self.EXTRA_INCLUDES else ""), "",
-                 f"/* {self.dir if str(self.dir) not in ('', '.') else seg.name}'s {self.WHAT}, "
+        if self.include_in:
+            # the first line: configure.py builds no unit of a file that says it is included (and the C file that
+            # includes it already has the preamble's headers)
+            head = (f"/* included by src/{self.include_in}.c, whose .data these records are: not a unit of its own */\n"
+                    + self.EXTRA_INCLUDES)
+        else:
+            head = options.opts.generated_c_preamble + ("\n" + self.EXTRA_INCLUDES if self.EXTRA_INCLUDES else "")
+        if self.images:
+            head += f'\n#include "png/{self.name}.h"'
+        where = (f"src/{self.include_in}.c's included" if self.include_in else
+                 f"{self.dir if str(self.dir) not in ('', '.') else seg.name}'s")
+        lines = [head, "",
+                 f"/* {where} {self.WHAT}, "
                  f"ROM 0x{self.rom_start:X}-0x{self.rom_end:X} (RAM 0x{lo:08X}),"]
         if all_raw:
             lines += [f" * written from the ROM at extraction by {self.WRITER}. Every record here is",
@@ -579,10 +697,21 @@ class N64SegAnim(CommonSegCodeSubsegment):
                       " * named record (in a RawGfx record, the address word of a command that takes one) is written",
                       " * as that name, so it follows a change of layout; a RawVtx row is a vertex and holds none."]
         if self.TEXT:
-            lines += [" * Each byte array is a text in the dialogue's encoding (text/encoding.json): the text is in",
+            lines += [(" * Each byte array is a text" if not self.images else
+                       " * Each byte array not written NAME_PNG is a text") + " in the dialogue's encoding (text/encoding.json): the text is in",
                       f" * {self.name}.strings.txt beside this file, which tools/text_build.py encodes at build time",
                       f" * into strings/{self.name}.h: NAME_TEXT, the array's initializer. A text may change length:",
                       " * the arrays after it move, and every pointer to one follows. Keep a text's change as below."]
+        if self.include_in:
+            lines += [f" * src/{self.include_in}.c includes this file before its functions: these records are its .data, in",
+                      " * this order, and its functions' statics follow them. IDO starts and pads every unit's sections",
+                      " * on 16 bytes, and these records lie on 4- and 8-byte boundaries next to the code's own data:",
+                      " * as in the original, they can only be one unit with it (docs/ASSETS.md)."]
+        if self.images:
+            lines += [" * An array written NAME_PNG is an image or a palette: its bytes are the PNG its comment names,",
+                      f" * beside this file, which tools/png_arrays.py converts at build time into png/{self.name}.h.",
+                      " * Change the picture (it is kept as every image is, below); a picture of another size moves",
+                      " * the records after it, and every pointer to them follows."]
         lines += [" * To change a record, edit this file, then keep the change with",
                   " * python3 tools/asset_patches.py save <this file> (it goes to asset_patches/): ./configure",
                   " * rewrites this file from the ROM and applies the saved change.",
@@ -591,12 +720,49 @@ class N64SegAnim(CommonSegCodeSubsegment):
                   " * last ./configure and the change is not kept. */"]
         texts = []              # (name, text, note): the strings file, in record order
         enc = None
+        self.png_files = []
+        here_names = {s.name for s, _, _, _ in records}
+        missing = sorted(set(self.images) - here_names)
+        if missing:
+            _fail(f"{self.name}: images names {', '.join(missing)}, which are not records of this file", self)
+        stems = [self.images[k][1] + PNG_KINDS[self.images[k][0]][0] for k in self.images]
+        if len(set(stems)) != len(stems):
+            _fail(f"{self.name}: two images would be written to one PNG", self)
         for s, cdecl, et, n in records:
             note = notes.get(s.name)
             lines.append("")
             if note:
                 lines.append(f"/* {note} */")
             base = rom(s.vram_start)
+            if s.name in self.images:
+                # an image or a palette: a PNG beside the file, its array's initializer made from it at build time
+                kind, stem, w, h, pal = self.images[s.name]
+                suffix, bits = PNG_KINDS[kind]
+                size = w * h * bits // 8
+                # its element: u8, u16, u32 or u64 (u64 an array the original keeps on 8 bytes, as zeldaret/oot
+                # declares textures), or a row of them (TYPE NAME[][N]: frames the code indexes as rows)
+                el = et.elem if isinstance(et, c_layout.Array) else et
+                if s.name in self.scalars or not (isinstance(el, c_layout.Scalar) and el.name in ('u8', 'u16', 'u32', 'u64')):
+                    _fail(f"{s.name}: an image's array is u8, u16, u32 or u64 (or rows of one), not {cdecl}", self)
+                if n * et.size != size or (w * bits) % 8:
+                    _fail(f"{s.name}: 0x{n * et.size:X} bytes, but a {w} x {h} {kind} is 0x{size:X}", self)
+                pal_bytes = None
+                if kind in PNG_PALETTED:
+                    ps = next((r[0] for r in records if r[0].name == pal), None)
+                    if ps is None or self.images.get(pal, ('',))[0] != 'tlut':
+                        _fail(f"{s.name}: its palette {pal} is not a tlut among this file's images", self)
+                    count = 16 if kind == 'ci4' else 256
+                    if ps.given_size < 2 * count:
+                        _fail(f"{s.name}: its palette {pal} holds fewer than {count} colours", self)
+                    pal_bytes = rom_bytes[rom(ps.vram_start):rom(ps.vram_start) + 2 * count]
+                self.png_files.append((self.png_path(stem, kind), kind, w, h, rom_bytes[base:base + size], pal_bytes))
+                if isinstance(et, c_layout.Array):
+                    lines.append(f"{el.name} {s.name}[][{et.count}] = {s.name}_PNG;   /* {stem}{suffix} */")
+                else:
+                    lines.append(f"{cdecl} {s.name}[] = {s.name}_PNG;   /* {stem}{suffix} */")
+                counts[s.name] = n
+                s.defined = True
+                continue
             if s.name in self.scalars:
                 lines.append(f"{cdecl} {s.name} = {value_text(et, base, s.name)};")
                 counts[s.name] = 1
@@ -672,6 +838,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
                  "# codes a text starts with; {R,C} the cell in row R; \\n a new line; a line break in this file is only layout.",
                  "# {row N}: a row select the rule would not write; the next glyph of row N follows it, after codes,",
                  "# without another (tools/text_codec.py).",
+                 "# {run}: the next glyph without the row select the rule would write: it is drawn from the row",
+                 "# already selected (tools/text_codec.py).",
                  "# A text may change length: the arrays after it move, and every pointer to one follows. To keep a change:",
                  "# python3 tools/asset_patches.py save <this file> (./configure rewrites the file from the ROM)."]
         for name, text, note in texts:
@@ -690,9 +858,29 @@ class N64SegAnim(CommonSegCodeSubsegment):
         except Exception as ex:         # as in scan: a stop always goes through _fail
             _fail(f"{self.name}: {type(ex).__name__}: {ex}", self)
 
+    @staticmethod
+    def _write_png(path, kind, w, h, texels, pal):
+        """an image or palette record as the PNG splat's own image types write (n64img: CI4 and CI8 with a palette
+        for viewing, RGBA16, I8), which tools/image_converter.py reads back to the same bytes"""
+        from n64img.image import CI4, CI8, I8, RGBA16
+        from util.color import unpack_color
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if kind in ('tlut', 'rgba16'):
+            img = RGBA16(texels, w, h)
+        elif kind == 'i8':
+            img = I8(texels, w, h)
+        else:
+            img = (CI4 if kind == 'ci4' else CI8)(texels, w, h)
+            img.palette = [unpack_color([pal[i], pal[i + 1]]) for i in range(0, len(pal), 2)]
+        img.write(path)
+
     def _write(self):
         out = self.out_path()
         out.parent.mkdir(parents=True, exist_ok=True)
+        for path, kind, w, h, texels, pal in self.png_files:
+            # the pictures first: tools/asset_patches.py keeps their pristine copies and puts kept ones back after the
+            # split, as for every image
+            self._write_png(path, kind, w, h, texels, pal)
         if self.strings_text is not None:
             # a text file like the dialogue's: tools/asset_patches.py keeps its pristine copy and puts a kept change back
             with open(self.strings_path(), "w", encoding="utf-8", newline="\n") as f:

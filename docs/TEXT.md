@@ -42,11 +42,13 @@ of that strip of the font sheet into the RDP's texture memory, and the glyphs ar
 codes and new lines. Four of the title's Controller Pak prompts select the row before a new line and draw the next
 line's first glyph so. `{row N}`, codes and a glyph of row N encode with one select. The encoder's earlier
 versions wrote a second one there, so such a source text kept from then builds a byte shorter now (drawn the same
-where nothing loads another texture between the two).
+where nothing loads another texture between the two). The other way round, a select the rule would write but the
+string leaves out is kept as `{run}` before the glyph, which is drawn from the row already selected: the Controller
+Pak manager's damaged-pak prompt goes on in a row after three spaces ([SAVE.md](SAVE.md)).
 
 **The source text** (the dialogue bank's `assets/dialogue_bank/*.dialogue.txt`, the NPC files' name pools): a
 character of the glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2;
-`{pal N}`, `{font N}`, `{spacing N}`, `{speed N}`, `{menu}`, `{row N}` and `{code XX}` are the other codes; `{R,C}` is
+`{pal N}`, `{font N}`, `{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is
 the cell in row R, column C, written so where the table gives the cell no character, or not one alone. The build
 encodes the text back into the original bytes (`tools/text_build.py`). Changing a string and keeping the change:
 [ASSETS.md](ASSETS.md).
@@ -79,6 +81,10 @@ traced.
 
 The interface's texts in the dialogue's encoding (the save pages', the item names and descriptions) are kept as
 source text too: `assets/save_menu.strings.txt` and `assets/items.strings.txt` ([INTERFACE.md](INTERFACE.md)).
+So is the opening speech, `assets/opening_speech.strings.txt` (`src/game/sound.c` includes its records file in its
+data). `StartNPCTextFromRAM` copies `MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in
+them: the link checks it (`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes;
+the drawing stops at the end mark.
 
 ## The HUD font
 
@@ -116,8 +122,8 @@ where the build takes it: the generated records for the monsters' and spells' na
 `--list` prints them.
 
 **Changing a HUD string.** The build writes the HUD names as bytes, not as source text: u8 arrays in the generated
-records (`assets/monsters_*/monster_data.records.inc.c`, `assets/spell_bank/`). The bosses' names are spans the build
-reads from the ROM (`src/game/boss_anims.c`). `HudEncoding().encode('...')` gives the bytes for a new text, and
+records (`assets/monsters_*/monster_data.records.inc.c`, `assets/spell_bank/`). The bosses' names are bytes in
+`src/game/boss_anims.c`, each with the name it reads. `HudEncoding().encode('...')` gives the bytes for a new text, and
 [ASSETS.md](ASSETS.md) shows how a changed record file is kept.
 
 ## The names, in the game's Japanese

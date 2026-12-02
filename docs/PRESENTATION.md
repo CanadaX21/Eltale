@@ -247,8 +247,9 @@ supply, and the findings a port must handle.
   epilogue to the overlay slot; each file's references are names, so a port can place them anywhere.
 - The title's code is all C. The intro's and the epilogue's are C but for six functions: the two scene players
   (`Intro_PlayScene`, `Epilogue_PlayScene`), the intro's two Controller Pak questions (`Intro_AskNoPak`,
-  `Intro_AskOtherPak`), the epilogue's frame (`Epilogue_Update`) and its scrolling backdrop
-  (`func_8020E9C8_E24F88`).
+  `Intro_AskOtherPak`: their frame keeps the image pointer in memory with 304 unused bytes, which no set of
+  ordinary locals gives; their state is each one's statics, the rest ordinary C), the epilogue's frame
+  (`Epilogue_Update`) and its scrolling backdrop (`func_8020E9C8_E24F88`).
 - The intro's start-up checks scan the Controller Pak (the game's `ScanControllerPak`) and call libultra's Rumble
   and Transfer Pak functions (`osMotorInit`, `osGbpakInit`): a port without paks answers them, or starts at the
   splash screens.

@@ -64,8 +64,9 @@ tables and that palette, and otherwise text bytes, the shared blocks' own pointe
   0x4000: the late list); 1-3 float (the game writes their x, y, z); 0x10 props; 0x11, 0x12 flames (DrawFlames: main's
   model and frames, the index is the animation counter, seeded at random when the map loads); 0x40-0x45 scrolling
   textures (DrawMapBillboards: sTextures[kind - 0x40], an RGBA16 tile 32 wide and sHeights rows; sTextures has five
-  entries, so a kind 0x45 would read past it: no map places one); 0x7F, 0x80 billboards; 0x81 environment objects;
-  0x82 spinning props; 0x83, 0x84 dust emitters. flags & 0x1000 makes a music source (song (flags & 0xF00) >> 8). For
+  entries, so a kind 0x45 would read past it: no map places one); 0x7F, 0x80 billboards; 0x81 environment objects (their smoke);
+  0x82 spinning props; 0x83, 0x84 dust emitters, which no map places ([EFFECTS.md](EFFECTS.md): the flames, the smoke, the spinning
+  props, the dust). flags & 0x1000 makes a music source (song (flags & 0xF00) >> 8). For
   kinds 0-3, 8, 0x40-0x45, 0x7F, 0x80 and 0x82 the index names a geometry entry.
 - **Tiles** (DrawMapFrame, PollWorldCollision): a set of tile_columns x tile_rows tiles of tile_w x tile_d from
   (min_x, min_z); tile = columns x z index + x index; its list is `wall_defs[tile_offsets[tile]]`. An untiled set (tile

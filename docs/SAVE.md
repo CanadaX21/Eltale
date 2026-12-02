@@ -73,7 +73,8 @@ left by the player) are not read by `mainproc`.
 It returns at once with no controller, with no pak on the game's controller, with a Rumble Pak or a Transfer Pak
 (told apart only after osPfsInitPak's `PFS_ERR_ID_FATAL`), or on another pak error. It shows the menu when Start is
 held at power-on, and on its own when a memory pak's ID area is damaged. Its eleven states (`gPakMenuState`, the
-entry's jump table), read from its code; the delete, the repair and the menu's exit were also run in ares:
+entry's jump table), read from its code; each was also run in ares (states 7, 8 and 10 by replacing a libultra
+call's result, below):
 
 | State | Screen | What it does |
 |---|---|---|
@@ -95,6 +96,12 @@ bits); the D-pad does nothing. Up and down repeat after 32 frames, then every ei
 osPfsInitPak without a limit while it returns something other than 0, 1 or 10. Seen in ares: a deletion through
 state 3 (one of two saves deleted, the pak's file system intact, 121 free pages), and a damaged pak repaired (both
 saves kept; the repaired ID blocks differ between runs only in osPfsRepairId's time-based serial and their checksums).
+Also seen in ares: a damaged pak's repair declined (state 9: 再接続 asks osPfsInitPak again, still damaged: state 5;
+終了 returns 3; the pak left as it was); states 7, 8 and 10, each reached by replacing one call's result
+(osPfsDeleteFile's by `PFS_ERR_INCONSISTENT`, state 0's osPfsNumFiles's by `PFS_ERR_NOPACK`, osPfsRepairId's by
+`PFS_ERR_CONTRFAIL` for its 181 tries) or by setting the pad status's pull bit (state 8 the next frame), with
+the messages and exits the table gives (the calls whose results were replaced had run: that delete deleted, that
+repair repaired).
 
 The module's .bss (0x80107080, 0x280 bytes) is neither copied nor cleared: it starts with what RAM held. State 0
 resets the list's row and scroll. On the path straight to state 5 (a damaged pak at power-on), state 5 marks every
@@ -102,12 +109,21 @@ note unused before it draws, but the scroll and the dialog's choice are what RAM
 would make `PakMenu_DrawNoteRow` read past the 16-entry arrays. A port should clear the module's state before the
 first call.
 
-Fourteen of its sixteen functions are C (one an empty function nothing calls); the entry and `PakMenu_DrawText` (the game's text codes drawn by the CPU,
-the twin of `DrawString` in `src/game/text.c`) are the original assembly. The module is relocatable: a build that grows
+Fifteen of its sixteen functions are C (one an empty function nothing calls); the entry is the original assembly.
+`PakMenu_DrawText` draws the game's text codes with the CPU, the twin of `DrawString` in `src/game/text.c`: a row
+select picks a strip of the font sheet, `{font N}` and `{spacing N}` stay in force across calls (its two statics,
+never reset),
+and a palette code does nothing (it draws in `gPakMenuTextPalette`). The module is relocatable: a build that grows
 its first function moves every function, the jump table, the data and the .bss, and the sprite lists' 668 pointers,
-the palette pointer and the entry's call follow (checked statically and in ares). splat would name any data word
-after a symbol covering its value: the six messages and an image whose last word had been so named are typed as
-bytes, the framebuffer pair as halves. `tools/check_pak_menu_data.py` (run by `configure`) fails when the module's
+the palette pointer and the entry's call follow (checked statically and in ares). Its data is typed, and is the unit's own .data as in the
+original, which compiled it into one unit with the code (IDO starts and pads a unit on 16 bytes, and these records
+lie on 4- and 8-byte boundaries): `pak_menu.c` includes the records `./configure` writes from the ROM
+(`assets/pak_menu_module/pak_menu_data.textrecords.inc.c`: the five sprite lists, the six messages as texts in
+`pak_menu_data.strings.txt`, the frame count, the frame buffers' two fixed addresses, the font metrics, and its 37
+images and 17 palettes as PNG-backed arrays, [ASSETS.md](ASSETS.md)). The up arrow's record draws 16 x 22 from a
+16 x 15 image, so the 7 rows under the arrow are the down arrow image's first 7: the dot below it, as the
+original draws it (seen in ares: with the list scrolled, the drawn arrow matches those 22 rows' bytes pixel for
+pixel). `tools/check_pak_menu_data.py` (run by `configure`) fails when the module's typed
 data or its remaining assembly names any symbol but its own and five known outside names (main's three controller
 variables, the font sheet, the clear loop's stride as a fixed address) besides libultra's calls.
 
@@ -161,9 +177,12 @@ field for converting saves between a pak image and a port's files.
 
 ## Not covered, and known limits
 
-- `ControllerPakMenu` and `PakMenu_DrawText` are assembly (their findings: above, and the module's source comment).
-- The "no pak" paths were read from the code, not run (the project's emulator harness, not part of this repository, sets no accessory per port); the boot
-  manager's states 7 to 10 likewise.
+- `ControllerPakMenu` is assembly: in C it gives the original's code only with an empty block before state 0's
+  `osPfsNumFiles` call (the module's source comment).
+- The intro's "no pak" path (no pak at power-on) was read from the code, not run (the project's emulator harness,
+  not part of this repository, sets no accessory per port). The boot manager's states 7, 8 and 10 were run only by
+  replacing a call's result or setting the pull bit (above): a delete or a repair that fails, or a pak pulled out,
+  on hardware were not.
 - The 17-byte name test depends on a stack byte osPfsFileState never writes: zero in ares; real hardware is not
   checked.
 - Project64's `.mpk` is read as a raw 32 KiB image; a file written by Project64 itself has not been tested.

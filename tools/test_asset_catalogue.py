@@ -20,6 +20,7 @@ Every check the catalogue makes has a fault here:
     asset, a piece redefined, a row of an unknown kind, a located asset loaded past the extent its identity was given;
     and the choice of the version a registry is held to;
   - the accepted constraints' rules: one no longer found, a count that differs, one not accepted;
+  - the not-known-drawn rows (tools/asset_undrawn.tsv): one naming no asset, one with no reason;
   - the reading of the build: a picture of another size than the bytes built, a piece that runs past the next, the
     linker map and the ELF disagreeing, an image piece no object holds, an object the linker script names but nothing
     built, a load reaching an object no piece places, a declared name at another address than the original layout
@@ -36,7 +37,8 @@ import asset_catalogue as ac  # noqa: E402
 
 IS20 = 0xAC78C8         # monster set 0's first I4 texture: list loads, all I4
 TILE = 0xAC7948         # its second: a tile load
-HUD = 0xD74CC0          # the HUD sheet: a code load with literal arguments, and no list load
+CODE_TEX = 0xDAEC30     # the title menu's prompt icons: code loads with literal arguments, and no list load (the
+                        # HUD sheet, 0xD74CC0, until the HUD's lists were typed: D_803AA998 loads it)
 DAY = 0xD86170          # the maps' first day palette (sky_palettes), linked at gInventoryPalette's address
 KEEP = object()
 
@@ -78,7 +80,7 @@ def main():
 
     def at(rom, kind):
         return next(a for a in c.assets if a['orig_rom'] == rom and a['kind'] == kind)
-    tex, tile, hud = at(IS20, 'texture'), at(TILE, 'texture'), at(HUD, 'texture')
+    tex, tile, code_tex = at(IS20, 'texture'), at(TILE, 'texture'), at(CODE_TEX, 'texture')
     lists = [r for r in c.refs if r['by'] == 'list']
     pal = next(r['asset'] for r in lists if r['load'] == 'tlut' and r['asset']['coverage'] == 'typed'
                and r['asset']['kind'] == 'palette')
@@ -98,14 +100,14 @@ def main():
     case('a palette too short for its load', 'tlut-past-end', run(before_constraints=change(pal, size=pal['size'] - 2)))
     case('a TLUT loaded from a texture', 'tlut-from-texture', run(before_constraints=change(pal, kind='texture')))
     case('a texture loaded from a palette', 'texture-from-palette', run(before_constraints=change(tex, kind='palette')))
-    case('a code load whose literal arguments disagree (the HUD sheet\'s row)', 'row-width',
-         run(before_constraints=change(hud, width=hud['width'] * 2)))
-    # the code path's other checks: the HUD sheet has only its code load, so a finding comes from it
-    assert not any(r['asset'] is hud for r in lists), 'the HUD sheet has a list load now: pick another code-only texture'
-    case('a code load drawing another format than the definition (the HUD sheet)', 'drawn-as CI8',
-         run(before_constraints=change(hud, fmt='I')))
-    case('a code load reading past its texture\'s end (the HUD sheet typed short)', 'reads-past-end',
-         run(before_constraints=change(hud, size=0x900)))
+    case('a code load whose literal arguments disagree (the prompt icons\' row)', 'row-width',
+         run(before_constraints=change(code_tex, width=code_tex['width'] * 2)))
+    # the code path's other checks: the prompt icons have only their code loads, so a finding comes from them
+    assert not any(r['asset'] is code_tex for r in lists), 'the prompt icons have a list load now: pick another code-only texture'
+    case('a code load drawing another format than the definition (the prompt icons)', 'drawn-as CI8',
+         run(before_constraints=change(code_tex, fmt='I')))
+    case('a code load reading past its texture\'s end (the prompt icons typed short)', 'reads-past-end',
+         run(before_constraints=change(code_tex, size=0x600)))
     code_pal = next(r['asset'] for r in c.refs if r['by'] == 'code' and isinstance(r.get('loads'), list) and
                     any(p['tlut'] and p.get('count') for p in r['loads']) and r['asset']['coverage'] == 'typed' and
                     not any(x['asset'] is r['asset'] for x in lists))
@@ -190,18 +192,29 @@ def main():
     case('an accepted count that differs', '%s use(s), %d accepted' % (first[3], int(first[3]) + 1),
          run(acc=[[f[0], f[1], f[2], str(int(f[3]) + 1), f[4]] if f is first else f for f in accepted]))
     case('a constraint not accepted', 'is not accepted', run(acc=accepted[1:]))
+    # the assets nothing is known to draw: each row names an asset and says why
+    c.problems = []
+    c.check_undrawn(ac.read_rows(ac.UNDRAWN, 2))
+    results.append(('the not-known-drawn rows each name an asset', not c.problems, 'no problem', list(c.problems)))
+    c.problems = []
+    c.check_undrawn(ac.read_rows(ac.UNDRAWN, 2) + [['gNoSuchAsset', 'a test row']])
+    case('a not-known-drawn row that names no asset', 'names no asset', list(c.problems))
+    c.problems = []
+    c.check_undrawn(ac.read_rows(ac.UNDRAWN, 2)[:1] + [[ac.read_rows(ac.UNDRAWN, 2)[1][0], '']])
+    case('a not-known-drawn row with no reason', 'no reason given', list(c.problems))
+    c.problems = []
 
     # the reading of the build: the typed assets read again with one input changed
     def read_again(mutate):
-        saved = (c.problems, c.assets, c.by_object)
-        c.problems, c.assets, c.by_object = [], [], {}
+        saved = (c.problems, c.assets, c.by_object, c.inner)
+        c.problems, c.assets, c.by_object, c.inner = [], [], {}, ac.collections.defaultdict(list)
         undo = mutate()
         try:
             c.read_typed()
             return list(c.problems)
         finally:
             undo()
-            c.problems, c.assets, c.by_object = saved
+            c.problems, c.assets, c.by_object, c.inner = saved
     image = tex['object']
 
     def png_bigger():
@@ -226,6 +239,34 @@ def main():
         old = c.place.pop(image)
         return lambda: c.place.__setitem__(image, old)
     case('a picture of another size than the bytes built', 'the build holds', read_again(png_bigger))
+    # a unit's PNG-backed arrays (tools/splat_ext/anim.py's `images`): typed assets inside their unit's object
+    arr = next(a for a in c.assets if a['type'] == 'pngarray' and a['kind'] == 'texture')
+    arr_top = next(t for t in c.cfg if t['name'] == arr['segment'])
+    arr_sub = next(i for i, s in enumerate(arr_top['subs']) if s[4] and isinstance(s[4][0], dict))
+
+    def array_bigger():
+        old = ac.png_size
+        ac.png_size = lambda p: (lambda w, h: (w, h * 2) if p == arr['file'] else (w, h))(*old(p))
+        return lambda: setattr(ac, 'png_size', old)
+
+    def array_renamed():
+        old = arr_top['subs'][arr_sub]
+        s, e, typ, name, args = old
+        rows = [[('gNoSuchArray' if r[0] == arr['names'][0] else r[0])] + list(r[1:]) for r in args[0]['images']]
+        arr_top['subs'][arr_sub] = (s, e, typ, name, [dict(args[0], images=rows)] + list(args[1:]))
+        return lambda: arr_top['subs'].__setitem__(arr_sub, old)
+
+    def array_elsewhere():
+        n = arr['names'][0]
+        old = c.symaddrs[n]
+        c.symaddrs[n] = (old[0] - 0x100000,) + tuple(old[1:])
+        return lambda: c.symaddrs.__setitem__(n, old)
+    case('a PNG-backed array whose picture is of another size than the room the build gives it (%s)' % arr['piece'],
+         'the build holds', read_again(array_bigger))
+    case('a PNG-backed array no symbol names', 'no symbol of the build or symbol_addrs.txt names it',
+         read_again(array_renamed))
+    case('a PNG-backed array whose original bytes lie outside its records unit', 'outside its records unit',
+         read_again(array_elsewhere))
     case('a piece that runs past the next', 'runs past the next piece', read_again(piece_longer))
     case('the linker map and the ELF disagreeing', 'disagree on its load address', read_again(map_moved))
     case('an image piece no linked object holds', 'no linked object holds it', read_again(object_gone))
@@ -283,6 +324,21 @@ def main():
     regressions.append(('a code word naming a fixed address in a family linked at a nominal address '
                         '(gInventoryPalette) names no located asset', not day, 'no reference',
                         ['%d reference(s)' % len(day)]))
+    # a unit's PNG-backed arrays: what the code and the records name inside them is theirs, and each colour-indexed
+    # one takes its palette from the array its row names
+    arrays = [a for a in c.assets if a['type'] == 'pngarray']
+    by_name = {a['names'][0]: a for a in arrays}
+    hand, background = by_name.get('gPakMenuHandImage'), by_name.get('gPakMenuBackgroundImage')
+    refs_to = lambda a, by, sym: [r for r in c.refs if r['asset'] is a and r['by'] == by and r['symbol'] == sym]
+    regressions.append(('a unit\'s PNG-backed arrays named by its code and its records: references to them '
+                        '(the hand by PakMenu_DrawHand, the background by gPakMenuScreenSprites)',
+                        bool(hand and background and refs_to(hand, 'code', 'PakMenu_DrawHand')
+                             and refs_to(background, 'table', 'gPakMenuScreenSprites')),
+                        'a code and a table reference', [len(arrays)]))
+    no_pal = [a['names'][0] for a in arrays if a['kind'] == 'texture' and a['fmt'] == 'CI' and
+              (a.get('default_palette') is None or a['default_palette'].get('type') != 'pngarray')]
+    regressions.append(('each colour-indexed PNG-backed array\'s palette is the array its row names', not no_pal,
+                        'all of them', no_pal[:3]))
     print('the unchanged build: %s' % ('no problem' if not base else '%d problem(s): %s' % (len(base), base[:3])))
     for name, ok, expect, got in results:
         print('%-8s %s%s' % ('caught' if ok else 'MISSED', name, '' if ok else ' (expected "%s"; got %s)' % (expect, got[:3])))

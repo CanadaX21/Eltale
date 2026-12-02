@@ -1,4 +1,4 @@
-# The asset catalogue: the images and palettes, with stable identities and their uses
+# The asset catalogue: the images, palettes and records, with stable identities and their uses
 
 The build can write a catalogue of the game's images and palettes, `build/eltail.jp.catalogue.json`. It covers:
 - every image and palette piece the project's definitions type;
@@ -10,6 +10,12 @@ The few it does not reach are named under "Limits". For each asset it gives:
 - the source that defines it;
 - where this build put it;
 - every display list, function and table that uses it.
+
+Since its schema 3 it also holds the records a tool needs to find and read the game's data in the ROM a build wrote
+("Records", below): the layouts of the record types, from the project's C headers and checked by the compiler; every
+block (a segment of the configuration) with where the original ROM had it and where this build put it; the RAM
+layout's regions as this build placed them; and the root tables the game's code reads, with every word in them that
+holds an address and what it names.
 
 The catalogue is generated from the project's own definitions and from the build, and nobody edits it. It holds no
 bytes of the game: offsets, sizes, formats, names and SHA-1 hashes only. So a tool can ship it and read the bytes from
@@ -32,8 +38,10 @@ the bytes are the same.
   any default that `build.ninja` declares; where that default is the ROM's check, its SHA-1 step would run too and
   stop a modified build. With the target named, that step is not on its path, so it works on a modified build as
   well.
-- It prints a summary and exits 1 when a check fails. The catalogue is written either way, with the problems listed in
-  it.
+- It prints a summary and exits 1 when one of its own checks fails; the catalogue is written either way, with the
+  problems listed in it. It comes after the build's own checks of what it describes: the layouts' compiler check
+  (`build/catalogue_layouts.o`) and the RAM layout's (`build/memory_layout.ok`). A build that fails one of those gets
+  no catalogue.
 
 `.venv/bin/python3 tools/test_asset_catalogue.py` (after a build of the original ROM; the catalogue's tools read the splat
 configuration with PyYAML, which the build's `.venv` holds) injects a fault for each check, in memory, and requires the
@@ -46,10 +54,21 @@ problem that names it:
 It also checks two regressions: a list that loads a texture's palette after its tile size, and a code word naming a
 fixed address where a family is linked at a nominal one.
 
+The records have their own: before the catalogue, `catalogue.ninja` compiles the layouts' check (`build/catalogue_layouts.c`,
+"Records"), and `.venv/bin/python3 tools/test_record_catalogue.py` injects a fault for each of the records' checks and
+requires the problem that names it: the registry's rules, a block without an identity, a table that joins no symbol or
+whose declared size is not the registry's, an address the build does not relocate, a parallel table not in the build,
+and a member's offset the compiler does not give.
+
 ## What an asset is
 
 - **A typed asset** is an image or palette piece of `eltail.jp.yaml`: `rgba16`, `ci4tex`, `ci8tex`, `i4`, `i8` or
   `ia4`. A palette is an `rgba16` piece named `*.tlut.*`. The project extracts it as a picture into `assets/`.
+  Or a PNG-backed array of a records unit (type `pngarray`; the unit's `images`, [ASSETS.md](ASSETS.md)): an array
+  inside its unit's object (a C file's .data where the unit is included in it), found by its own name and checked
+  to fit the room the build gives it; its picture is in `assets/` beside the records file. The Controller Pak
+  manager's 54 are the case: the CPU draws them, so no load checks them, and their references are the sprite
+  records' fields and the drawing code.
 - **A located asset** is bytes the game loads as an image or palette inside a piece that is not one: a record file
   (`in-record`), a C unit's data (`in-code-data`) or a raw piece (`in-raw`). The catalogue finds them only through the
   project's own references, and never types them: they stay what the configuration says they are. Two kinds of
@@ -60,7 +79,8 @@ fixed address where a family is linked at a nominal one.
   Once one is found, the table and code words that name it are its references too, through a name the build defines
   with its bytes. A fixed address (an absolute name, as `undefined_syms_auto.txt` and `undefined_syms.jp.txt` define
   them) names what is there at run time. Where a family is linked at a nominal address, that is a buffer: `gInventoryPalette` sits at the day palettes'
-  link address. So a word through a fixed address is no reference of a located asset.
+  link address. So a word through a fixed address is no reference of a located asset, and neither is a display list's
+  load through one: the HUD's `gItemIconGreyGfx` loads the inventory palette's second half, a run-time buffer.
 - **One stored asset, several uses.** Where lists load a window of an image, draw it in another format or with another
   palette, those are references of the one asset, not further assets.
 
@@ -196,8 +216,22 @@ A function whose code names the asset (its relocation). `loads` gives:
 
 ### `table`
 
-A record or a data table whose word names the asset (a pointer field). A word in a function's static data, which has no
-symbol of its own, is named `(unnamed .data at +0x…)` in its object, one name for each word.
+A record or a data table whose word names the asset (a pointer field). A word in static data its object gives no
+symbol is named `(unnamed .data at +0x…)` in its object, one name for each word. A unit's statics are symbols of its
+object only where asm-processor post-processes the unit: a unit with a `GLOBAL_ASM` block, or one `configure.py`
+names in `KEEP_STATICS`: `src/game/sound.c`, whose static display lists load assets, and `src/game/spirits.c`, whose static
+particle template names its texture. A static list without a symbol is seen as a table.
+
+**A parallel table.** Where the code draws a pointer table's entry k at the size another table's entry k gives, each
+reference of the pointer table gives `entry` (k), `drawn` (the format, depth, width and height the code draws it at)
+and `reaches` (the identities of the assets whose bytes that window covers). One pair is known: `gMenuDigitTextures`
+and `gMenuSpriteSizes`, which the menu sprite drawing (`src/game/start_menu.c`) reads at one index and draws CI 8-bit
+(`tools/record_catalogue.py`, `PARALLEL_TABLES`, names it and its code; the build checks that both tables are there).
+An entry that starts in no asset is a reference with `asset` null and `start`: the symbol, `rom` and `vram` where it
+begins. Ten of the menu sheet's kinds are such: each keeps 8 bytes of its own, a raw piece (`gMenuSprite02`, 03, 08,
+09, 31, 52, 53, 62, 64, 65), and is drawn on past it: into the next kinds' pixels, where `reaches` names them
+(entry 65's 4 x 4 reaches none: its other 8 bytes are a raw piece too). No asset of their own owns those pixels: the
+view is the window and the assets it reaches.
 
 ### `other_loads`
 
@@ -213,6 +247,16 @@ List loads that read no asset: a runtime buffer, or a fixed address.
   nothing is known to draw them.
 - `none`: nothing the build names reaches it. The item icons are the case today: the code computes their ROM addresses
   from the palettes' segment start and the item's number.
+
+`not_known_drawn`, beside `evidence` on the assets that have it, says that nothing is known to draw the asset in the
+original game, and why. Evidence is what the build names, so an asset can be named, or lie in a segment the game
+loads, and still be drawn by nothing: a copy no code loads (the flames' palette copies after each kind's first), a
+texture only unused records name (five spell-bank textures only unused projectile materials name), art whose props
+no map places (the map dust's and the second dust's), art only an uncalled function draws (the framed-puff
+sparkle's four frames: nothing calls SpawnSparkle), an image nothing names (the intro's
+`gIntroHolyMagicCenturyText` and its palette). The list is `tools/asset_undrawn.tsv`, kept by hand with each row's
+reason; the check fails on a row that names no asset of the build or gives no reason. An asset without the field
+is drawn, or not known either way.
 
 `checked` says whether any load checks the definition: a list's load, or a code load with literal arguments. A
 definition no load checks (the summary counts them) is only as good as the reading that typed it.
@@ -248,17 +292,126 @@ on every use, and a 32x64 texture typed 64x32 would show its row.
 be the original ROM's. An edit to the asset that follows, or a modified build that moves something else there, is
 reported: that load would draw something else.
 
+## Records
+
+Beside the images and palettes, the catalogue holds the game's records as this build holds them. Each part is
+generated, by `tools/record_catalogue.py` (asset_catalogue.py's `build` calls it):
+- the layouts from the project's C headers (`tools/c_layout.py`, IDO's o32 rules), checked by the compiler;
+- the addresses from the ELF and the link map;
+- what an address word names from the build's relocations (the objects': the linked ELF keeps none);
+- the regions from the RAM layout's definition (`tools/memory_layout.tsv`, [MEMORY.md](MEMORY.md)).
+
+The blocks and the root tables get identities in `tools/record_ids.tsv`.
+
+### `layouts`
+
+One for each record type the root tables reach: their element types, and every type a member names, through pointers
+and arrays.
+- `name`, `kind` (`struct` or `union`), `size`, `align` and `members`.
+- Each member has `name`, `offset`, `size` and `kind`:
+  - `scalar`, with `type`, `signed` and `float`;
+  - `pointer`, with `to`: the pointed-to type as the C writes it;
+  - `array`, with `count` and `of`;
+  - `struct` or `union`, with `type`, or its own `members` when it has no name.
+- `c` where C names the type by its tag (`struct EncounterSet`).
+- `opaque`, with why, for a type the project's headers do not define (`Gfx`, the SDK's). A type the headers define that
+  the layout reader cannot read (a bit field, an enum declared in place) is a problem, not opaque.
+
+**The compiler's check.** `record_catalogue.py check-src` writes `build/catalogue_layouts.c`, and `catalogue.ninja`
+compiles it as the game's units are compiled, before every catalogue.
+- It holds one `switch (0) { case 0: case (fact): ; }` for each fact: each layout's size, each member's offset (the
+  members of an unnamed member too: `Vec3f`'s `x`, `y`, `z`), each table's length.
+- A fact the build's C contradicts makes the second label 0, a duplicate, and the compile stops.
+- A negative array bound would be no such check: IDO 5.3 compiles it with a warning.
+
+**Names.** A layout is keyed by its C type's name, as the source writes it, and its members by theirs. Names change when
+the source changes them; no naming policy is chosen yet. A reader looks up the names it uses and stops when one is
+missing, rather than guessing.
+
+### `regions`
+
+The RAM layout's regions ([MEMORY.md](MEMORY.md)) where this build's link put them:
+- `name`, `start`, `end` (its largest occupant's end) and `bound`;
+- `occupants`: the segments that share it, one at a time;
+- `symbols`: the code's names for its start;
+- `managed`, `live` (the game modes in which it holds what the game uses) and `loader`.
+
+### `blocks`
+
+Every top-level segment of `eltail.jp.yaml`:
+- `id` and `segment`;
+- `original`: its `rom`, `size` and `sha1` in the original ROM;
+- `build`:
+  - `rom` and `size` in the ROM this build wrote;
+  - `vram` and `vram_end`, its link address;
+  - `sha1`, `moved` and `changed`;
+- `region`: the RAM layout's region it occupies, or null.
+
+A block's link address is where the code reads it, except where the code copies it somewhere else first ("The five
+layers", `vram`).
+
+### `tables`
+
+The root tables, which the game's code reads to reach a family's records. `tools/record_ids.tsv` lists them, each with
+its family: `maps`, `npcs`, `monsters`, `bosses`, `skies` or `player`. For each:
+- `id`, `family`, `symbol` and `what`;
+- `header`: the header that declares it;
+- `type` and `count`, from that declaration, and `element_size`;
+- `original`, and `build` (`rom`, `vram`, `block`, `sha1`);
+- `links`: every word of it the build relocates, in order:
+  - `offset` in the table, `element`, and `member`: the member's path in the element's layout;
+  - `target`: a block's edge (`block`, and `edge`: `rom_start`, `rom_end`, `vram` or `vram_end`), or a place (`block`,
+    `offset` from its link address, `symbol`). Blocks share link addresses (every map links at one, the monster sets,
+    NPC files and mode overlays at two, the boss files at one), so an address alone names no block: a place's block
+    is the one whose output section defines the target, and the build checks that the block's ROM plus the offset is
+    where the link put it;
+  - the word's `value` in this build.
+
+A pointer member whose word is not zero and that the build does not relocate is a problem: an address held as a number
+does not follow a modified build. So is a nonzero word the build does not relocate in a member it relocates in the
+table's other elements: an address held as a number in an integer member (`bossFile`'s ROM bounds are `s32`). The words that are not addresses (counts, flags, sizes) are read through the layout,
+from the bytes at `build.rom`.
+
+### `symbols`
+
+The variables of main that a project header declares (main's data, read-only data and .bss), where this build put them:
+`name`, `vram`, `rom` (null for .bss), `type` (the declared element type, a function pointer's included) and `count`
+from the declaration, `size` (null where the declaration gives no length, or the type is not laid out here), `header`,
+`bss`. The buffers a loader copies the game's data into are among them: LoadMap's sky palettes,
+sky texture and day palettes (`gSkyPalettes`, `gSkyTexture`, `gMapDayPalettes`), the palettes the map and sky lists load
+(`gMapPalette`, `gFadingPalette`), `gRotatingPalette`.
+
+### Identity
+
+Blocks and tables have identities: `record-` and five digits, in `tools/record_ids.tsv`. The asset registry's rules
+(above) hold for them:
+- an identity is joined by its first byte in the original ROM and its kind (`block` or `table`);
+- the registry is append-only;
+- it is checked against the original ROM and against the version it replaced.
+
+Two commands write it:
+- `.venv/bin/python3 tools/record_catalogue.py mint` gives every block without one its row;
+- `record_catalogue.py add-table SYMBOL FAMILY "WHAT"` adds a root table.
+
+The registry's table rows are the inventory of the root tables.
+
 ## The file
 
 ```
 {
-"catalogue": "...", "schema": 2, "original_rom_sha1": "4161b5c1...",
+"catalogue": "...", "schema": 3, "original_rom_sha1": "4161b5c1...",
 "summary": {...},
 "assets": [ {"id", "kind", "coverage", "evidence", "checked", "original", "source", "build", "display_name",
              "format"}, ... ],
 "references": [ {"asset", "by", "in", "offset", ...}, ... ],
 "other_loads": [ [kind, file, list, command, what it reads], ... ],
 "constraints": [ {"id", "constraint", "value", "count", "accepted", "note"}, ... ],
+"layouts": [ {"name", "kind", "size", "align", "members"}, ... ],
+"regions": [ {"name", "start", "end", "bound", "occupants", "symbols", "managed", "live", "loader"}, ... ],
+"blocks": [ {"id", "segment", "original", "build", "region"}, ... ],
+"tables": [ {"id", "family", "symbol", "header", "type", "count", "element_size", "original", "build", "what",
+             "links"}, ... ],
+"symbols": [ {"name", "vram", "rom", "type", "count", "size", "header", "bss"}, ... ],
 "problems": [ ... ]
 }
 ```
@@ -275,7 +428,9 @@ reported: that load would draw something else.
 - **Order.** Assets are in identity order, references by asset, then source. There is one object a line, so two
   catalogues compare line by line: an original build's and a modified one's differ only where something moved or
   changed.
-- **`schema`** (2) changes when a field is renamed or changes meaning.
+- **`schema`** (3) changes when a field is renamed or changes meaning. It promises no more than that: the catalogue
+  is the project's own, its form follows the project's needs and a field may be added at any time. A reader checks
+  the schema it was written for.
 
 ## Reading it from a tool or a port
 
@@ -285,10 +440,25 @@ reported: that load would draw something else.
 - **Decode** by `format`. Find a colour-indexed texture's palette by its identity, and the alternates by its references.
 - **Key** whatever you store by `id`, never by an offset or a symbol: those change, the identity does not.
 - **Respect the constraints** when you replace an asset: a load that reads past an asset's end reads the next one too.
+- **Find a family's records from its root table.**
+  - The table's `build.rom` and `type` give its bytes and their layout.
+  - Its `links` say which words are addresses and what they name.
+  - Map a link address to the ROM through the block the link names (`target.block`: where blocks share link
+    addresses, the address alone does not say which): `rom = block.build.rom + (address - block.build.vram)`.
+  - Follow the layouts' pointer members from there: an address in the link range of the block you are reading is in
+    that block (a loaded file's pointers name its own records); another is in the block the game has there then
+    (the regions' `occupants` and `live`).
+- **A modified build has its own catalogue**, the one its build wrote. Read the tables, blocks and layouts from that
+  catalogue, never from another build's: the addresses are the build's.
 
 ## Limits
 
-- **Families.** Images and palettes only. Records, display lists, vertex runs and audio are not catalogued yet.
+- **Families.** Images, palettes, and the records of the root tables' families (maps, NPC files, monster sets, boss
+  files, the resident bank's boss tables, the skies, and Brian's animation tables): their layouts, their blocks
+  and the tables' address words. Display lists, vertex runs, audio and text are not families of their own here.
+  A record no root table leads to directly is reached by following the layouts' pointers from one that does.
+- **Code facts are not in it.** Which maps also load `field_shared`, and what a loader copies where (LoadMap's sky
+  palettes and textures), are the code's. A tool reads them from the code, or keeps them citing it.
 - **Assets it does not reach.** A located asset is found only where the project's own references reach it. The images
   this leaves out are named:
   - gBurstTexture (the spell bank's 16x16 I8 dust texture): C data names it, and LoadDustTexture draws it with a

@@ -27,9 +27,12 @@ extern u8 D_80100000[];   /* 0x80100000 */
 extern u8 D_8010FE00[];   /* 0x8010FE00 */
 extern u8 gEventBlob[];   /* 0x801C0000 */
 extern u8 D_801E0000[];   /* 0x801E0000 */
-extern u8 gMonsterFileBuffer[];   // the area's loaded file: the monster set's in a monster area (LoadMonsterSet), the NPC blob in an NPC area (LoadNPCArea) (Quest gMonsterFileBuffer)
-extern u8 gShannonActorData[];   /* 0x802A0000 */
-extern void* gBossVAddr;   /* 0x802A7BC0 */
+extern u8 gMonsterFileBuffer[];   /* the area's monster set (LoadMonsterSet) (Quest gMonsterFileBuffer) */
+extern u8 gNpcFileBuffer[];   /* the NPC area's file (LoadNPCArea), right after the held objects: a set and an NPC area
+                                 are never loaded together, and both start at 0x8020E6F0 in the original
+                                 (tools/memory_layout.tsv) */
+extern u8 gShannonActorData[];   /* Shannon's block (tools/memory_layout.tsv; 0x802A0000) */
+extern void* gBossVAddr;   /* the boss buffer, after Shannon's block (tools/memory_layout.tsv; 0x802A7BC0 in the original) */
 extern u16 gDepthBuffer[];   /* the depth buffer */
 extern u64 gRspDramStack[];   /* the RSP's DRAM stack */
 extern u64 gRspYieldBuffer[];   /* its yield buffer */
@@ -38,7 +41,7 @@ extern u8 gGfxFifoBuffer[];   /* 0x8031C5A0 */
 extern FontStrip gFontSheet[];   /* 0x803245A0 */
 extern u16 gTextPalettes[];   /* four palettes of 16 RGBA5551 colours */
 extern u8 gAudioHeapMemory[];   /* the audio heap's memory (0x68000 bytes) */
-extern u16 gInventoryPalette[];   /* 0x803AC460 */
+extern u16 gInventoryPalette[];   /* the item icons' two palettes, after the resident bank (tools/memory_layout.tsv; 0x803AC460 in the original) */
 extern u16 gFramebuffer0[320 * 240];   /* framebuffer 0 */
 extern u16 gFramebuffer1[320 * 240];   /* framebuffer 1 */
 
@@ -91,10 +94,8 @@ extern u32 gAccuracyResults[];   /* link name: _4F940_bin + 0x64 */
 extern u8 gStatusChances[];   /* each status slot's chance, out of 32 for Brian (28 with 0x8000) or 64 for enemies */
 extern u32 gStatusDurationOther[];   /* each status slot's duration range on another target: rand(3) + 2 */
 extern u32 gStatusDurationSelf[];   /* on the caster itself: rand(5) + 3 */
-extern Gfx gDustDefaultGfx[];   /* link name: _4FC60_bin + 0x0 */
-extern u8 gTexMaskSides[7];   /* texture side lengths 2, 4 .. 128: a side of up to gTexMaskSides[i] texels gets mask i + 1 */
 extern Vec3f gBattleCameraMapAdjust[];   /* per map: battle camera height / distance adjustments */
-extern f32 gBossBattleRadii[];   /* link name: _4FC60_bin + 0x23c */
+extern f32 gBossBattleRadii[];   /* link name: _4FCB0_bin + 0x1ec */
 extern Gfx gScreenFadeGfx[];   /* link name: _500C0_bin + 0x50 */
 extern Gfx gScreenFadeSetupGfx[];   /* link name: _50140_bin + 0x10 */
 extern u8 gFadeRampBlack16[16][4];   /* screen fade settings (StartScreenFade) */
@@ -110,39 +111,7 @@ extern u8 gNumberPalette[];   /* 0x8039ADB0 */
 extern u8 gHudTexture[];   /* 0x8039AFB0 */
 extern u16 gDigitSheet[];   /* the digit sheet: 128 x 10, RGBA16 */
 extern u8 gInfoWindowPalette[];   /* 0x8039EC90 */
-extern u8 gStatusSymbolsPalette[];   /* 0x803A4118 */
-extern HudImage gHudImage;   /* the HUD image (compass, HP/MP frame) */
-extern HudImage gInfoWindowImage;   /* 0x803A8718 */
-extern HudImage gStatusSymbolsImage;   /* 0x803A8728 */
-extern HudImage gHudFontImage;   /* 0x803A8748 */
-extern u16* gHudFontPalettes[];   /* 0x803A8778 */
-extern Gfx gHudRenderSetup[];   /* HUD render setup */
-extern Gfx gSpiritFlashGfx[];   /* the flash */
-extern Gfx gSpiritGlowGfx[];   /* the glow */
-extern Gfx gTalkMarkerIcon[];   /* the talk marker icon (64 x 29; UpdateTalkMarker, DrawSignMarker) */
-extern Gfx gObjectMarkerIcon[];   /* the icon (16 x 30) */
-extern Gfx gSpiritMarkerIcon[];   /* the icon (24 x 30) */
-extern Gfx gEnemyMarkerIcon[];   /* the enemy marker icon (24 x 42) */
-extern EffectSpawnDef gStatusFxModels[];   /* 0x803AA690 */
-extern StatusFxDef gStatusFxDefs[];   /* 0x803AA6C4 */
-extern Gfx gCompassDialGfx[];   /* compass dial display list */
-extern Gfx D_803AA7C0[];   /* 0x803AA7C0 */
-extern Gfx D_803AA828[];   /* 0x803AA828 */
-extern Gfx gItemBoxGfx[];   /* 0x803AA8A8 */
-extern Gfx D_803AA940[];   /* 0x803AA940 */
-extern Gfx D_803AA998[];   /* 0x803AA998 */
-extern Gfx D_803AA9F0[];   /* 0x803AA9F0 */
-extern f32 gBossTalkRadii[];   /* per boss placement, how near Brian must be for its scene; gBossLoaded is the placement + 1 */
-extern CameraValues gBossCameraSetups[][2];   /* per boss: two camera setups */
-extern MonsterBaseData gBossBaseData[];   /* the bosses' base data */
-extern MonsterBaseData D_803AB9A8;   /* Mammon's base data (boss 7) */
-extern MonsterBaseData gMammonBaseData;   /* Mammon's base data again (= D_803AB9A8): the second test names it so */
-extern u8 gLastBossDefeatText[];   /* 0x803AC328: 0xD0 bytes to gBossNames, but OnBossDefeated copies MESSAGE_TEXT_SIZE
-                                      (0x4B0) bytes from it, through the bank's boss tables and 0x378 bytes past
-                                      the bank's end into gInventoryPalette */
-extern u8* gBossNames[];   /* the bosses' names, by monsterID */
-extern u8* gBossSceneNames[];   /* boss scene names (0x20 bytes each) */
-extern u8* gBossSceneTexts[];   /* boss scene texts (MESSAGE_TEXT_SIZE bytes each) */
+extern u8 gInfoWindowTexture[];   /* the info window, CI8 216 x 80 (gInfoWindowImage) */
 
 /* Other link names: a segment's address under the name the code uses. */
 extern u8 D_D37700[];   /* link name: dialogue_bank_ROM_START + (gDialogueSigns - dialogue_bank_VRAM): the signs' strings (LoadSignText) */

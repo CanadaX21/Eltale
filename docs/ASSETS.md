@@ -26,11 +26,16 @@ family's own page has its format and its limits.
 | the cutscene bank's interface part | (`assets/` itself) | the HUD's images and palettes (`hud_*.png`); the item records, names and descriptions as one C unit (`items.textrecords.inc.c`) with its texts as source text (`items.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
 | the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
 | the Map page | `map_image_<n>/`, `map_card_jp_<n>/` | the six region maps and the four word cards: each a palette (`pal.tlut.rgba16.png`) and its CI8 image (`image.ci8.png`) | [INTERFACE.md](INTERFACE.md) |
+| the Controller Pak manager's data | `pak_menu_module/` | `pak_menu_data.textrecords.inc.c`, which `src/pak_menu_module/pak_menu.c` includes as its .data: the five sprite lists, the frame count and the two frame buffers' addresses, the font metrics; the six messages as source text (`pak_menu_data.strings.txt`); its 37 images and 17 palettes as PNG-backed arrays (`*.ci4.png`, `*.tlut.rgba16.png`; below) | [SAVE.md](SAVE.md) |
+| the effects' art in main's data | `effects/` | the flames' palettes and frames, the map dust's palette and frames, the second dust's texture, the spirit sparkle's frames: PNGs of the records files `src/game/sound.c` and `src/game/spirits.c` include in their .data (`flame_art`, `map_dust_art`, `dust2_art`, `sparkle_art`) | [EFFECTS.md](EFFECTS.md) |
+| the opening speech | (`assets/` itself) | `opening_speech.textrecords.inc.c`, which `src/game/sound.c` includes in its .data, its text as source text (`opening_speech.strings.txt`) | [TEXT.md](TEXT.md) |
 | the sound banks and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C; `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf`; the samples (.tbl) stay the ROM's bytes | [AUDIO.md](AUDIO.md) |
 
 Every image and palette above is in the asset catalogue a build can write, with an identity that does not change,
 its uses by the game's lists, code and tables, and the checks that hold its definition to those loads:
-[CATALOGUE.md](CATALOGUE.md).
+[CATALOGUE.md](CATALOGUE.md). The catalogue also holds the records a tool reads the families above through: the root
+tables, every block with where the build put it, and the layouts of the records the tables lead to ([CATALOGUE.md](CATALOGUE.md),
+"Records").
 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
 `monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in
@@ -56,7 +61,12 @@ A text may change length: the arrays after it move, and every pointer to one fol
   with the field names in a comment; words and bytes up to eight words or sixteen bytes a line. A name string is
   bytes: the monsters' and spells' names are in the HUD font's encoding ([TEXT.md](TEXT.md) gives them as the game
   spells them).
-- A pointer is the name of the record it leads to, so it follows a change of layout. A count that the game's code
+- A pointer is the name of the record it leads to, so it follows a change of layout: a record of the file, of the
+  segment, or one the project gives a size in `symbol_addrs.txt` outside it (`NAME`, or `&NAME[k]` on one of its
+  elements: the HUD's `gItemIconGreyGfx` loads `&gInventoryPalette[256]`). A `void*` field names a record of any type
+  (`HudImage.image`, a CI4 or CI8 texture); any other pointer names a record of its own type. Between two records only
+  the compiler's pad may lie: up to 3 zero bytes before a 4-byte record, up to 7 before an 8-byte one (`Gfx`, `Vtx`,
+  `u64`). A display list's address the writer cannot name stops the extraction. A count that the game's code
   uses as an array's length is written `ARRAY_COUNT(that array)` where the two agree, so adding or removing an element
   keeps it right. Floats are the shortest decimals that give the same bits.
 - A field named `unk...` is laid out by its type, but no code establishes what it means.
@@ -73,6 +83,39 @@ A text may change length: the arrays after it move, and every pointer to one fol
   does not play (Beigis' entries 7 and 8) are typed like the rest, and no table's length is marked as inferred.
 - **The spell bank** is read whole to `gEffectsBlock` (0x800C0000) by `InitGraphics` and stays resident. It is packed
   on 8-byte boundaries, so its C units are runs of records between two images or raw pieces rather than one per list.
+- **Data in its code's unit.** IDO starts and pads every unit's sections on 16 bytes. Where the original compiled
+  data into one unit with its code, records on 4- and 8-byte boundaries can be no unit of their own, and a
+  function's statics stay in its unit after them: the Controller Pak manager is the case. Its records file is
+  written as any other, but `src/pak_menu_module/pak_menu.c` includes it before its functions (the yaml's
+  `include_in`), so the records are that unit's .data in the original's order and `PakMenu_DrawText`'s font and
+  spacing, its statics, follow them. The yaml gives the C file's own `.data` line, then the records unit at the
+  same address; configure.py builds no object of the records file (its first line says it is included).
+  The resident bank's HUD is the same case without code: every image from the HUD font's first palette on lies 8
+  bytes past a 16-byte boundary, so the HUD's records (0x803A86F8) can start no unit; one records unit runs from the
+  font, the last image on a 16-byte boundary, to the item records (`assets/hud_data.records.inc.c`).
+  A records file can also stand in the middle of a C file's data, where the original's art lies among the file's own
+  definitions on 4- and 8-byte boundaries (main's effects' art in `sound.c` and `spirits.c`): the C file includes it
+  where that data stands, and the yaml gives, after the records unit, a `cdata` line at the address where the
+  file's own definitions resume (`tools/splat_ext/cdata.py`: it ends the records unit's range, links nothing and
+  writes nothing). A record only its own C file reads is declared in `include/included_data.h`, which only the
+  records files include, so no other unit's IDO block numbers move (include/bss_order.h); a record other units
+  read is declared once, in their header (`include/game/sound.h`, `include/game/spirits.h`), which the records
+  writer also reads (`DECL_HEADERS`, `tools/splat_ext/anim.py`). A header that gains or loses declarations needs
+  `python3 tools/bss_order.py fix`.
+- **PNG-backed arrays.** An image or a palette among such records is written `TYPE NAME[] = NAME_PNG;   /* FILE */`
+  (TYPE the element type its readers use: `u8` an image, `u16` a palette, `u32` the Controller Pak manager's glyph
+  sheet; a wider TYPE also sets the array's alignment, and so where it lands when what comes before it changes size:
+  `u64` an array the original keeps on 8 bytes, as zeldaret/oot declares textures, `u32` art the original keeps on
+  4 (the flames'); `TYPE NAME[][N]` a set of frames the code indexes as rows of N, its picture the frames one under
+  another):
+  its bytes are the PNG beside the file, which `tools/png_arrays.py` converts at build time into
+  `build/include/png/<name>.h` with the converter the build's other images go through. The picture is the source,
+  kept as any image is (below). A picture of another size gives the array another size: the records after it move
+  and every pointer to them follows; a record that states the picture's size (a sprite's width and height) is
+  changed with it. The yaml's `images` list gives each array's kind (`ci4`, `ci8`, `i8`, `rgba16` or `tlut`), PNG,
+  size and, for a
+  colour-indexed one, the palette its PNG shows (a copy for viewing: colours change in the palette's own PNG).
+  `tools/test_png_arrays.py` checks the build step, its wiring and its stops.
 
 ## Changing a file, and keeping the change
 

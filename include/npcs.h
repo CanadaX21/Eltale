@@ -2,8 +2,8 @@
 #define NPCS_H
 
 #include "brian.h"   /* NPC area 0's lists take a texture from Brian's model (gBrianModelTex_01F60) */
-/* The NPC files' symbols: each NPC area's file (npc_blob_<area>, loaded to gMonsterFileBuffer, 0x8020E6F0, by
- * LoadNPCArea), Shannon's block (shannon_actor, gShannonActorData) and the held objects (npc_held_objects, the overlay
+/* The NPC files' symbols: each NPC area's file (npc_blob_<area>, loaded to gNpcFileBuffer, 0x8020E6F0 in the
+ * original, by LoadNPCArea), Shannon's block (shannon_actor, gShannonActorData) and the held objects (npc_held_objects, the overlay
  * slot): every model's animation records, display-list table, display lists, vertices and textures, and the name
  * pools; and the ending's NPC records (event_blob_a). The seven area files load at one RAM range, so each name lives
  * in its own file's segment. A model is named by its area and its animation table's offset in the original file

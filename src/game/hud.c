@@ -1214,11 +1214,11 @@ void ItemMenu(void) {
     s32 bob;                /* the cursor's bobbing y; then the arrows' bob offset (RULE-EXCEPTION R30: one stack word for both; a separate local moves the frame) */
 
     phase = &D_8004F4C0;
-    gSPDisplayList(gDisplayListHead++, D_803AA7C0);
+    gSPDisplayList(gDisplayListHead++, gItemMenuSetupGfx);
     DrawItemBox(70, 127, 178, 22);
     DrawItemBox(72, 68, 173, 54);
-    gSPDisplayList(gDisplayListHead++, D_803AA940);
-    gSPDisplayList(gDisplayListHead++, D_803AA998);
+    gSPDisplayList(gDisplayListHead++, gItemLabelGfx);
+    gSPDisplayList(gDisplayListHead++, gItemNameLabelGfx);
     x = gStickX;
     if (x > 5) {
         x -= 5;
@@ -1288,7 +1288,7 @@ void ItemMenu(void) {
         }
         x = 107 << 2;
         i = shown;
-        gSPDisplayList(gDisplayListHead++, D_803AA9F0);
+        gSPDisplayList(gDisplayListHead++, gItemIconGreyGfx);
         lit = FALSE;
         while (i != 0 && (id = *item) != 0xFF) {
             k = 8;
@@ -1322,7 +1322,7 @@ void ItemMenu(void) {
         }
         x = gItemCursor * (17 << 2) + (117 << 2);
         bob = (124 << 2) - ((sins(*phase & 0x7FFF) >> 11) & ~3);
-        gSPDisplayList(gDisplayListHead++, D_803AA828);
+        gSPDisplayList(gDisplayListHead++, gItemCursorGfx);
         gSPTextureRectangle(gDisplayListHead++, x, bob, x + (12 << 2), bob + (12 << 2), G_TX_RENDERTILE, 78 << 5, 0,
                             1 << 10, 1 << 10);
         if (shown == 8) {

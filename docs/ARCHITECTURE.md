@@ -8,6 +8,7 @@ A map of the source for a developer who has not worked on it before. It covers:
 
 [GAME_FLOW.md](GAME_FLOW.md) follows the game from mode to mode. The system pages go deeper:
 - [BATTLE.md](BATTLE.md): battles;
+- [EFFECTS.md](EFFECTS.md): the effects: the particle pool, the flames, the sparkles and the battle's marks;
 - [INTERFACE.md](INTERFACE.md): the interface: menus, items, the HUD and message windows;
 - [MAPS.md](MAPS.md): maps;
 - [MOVEMENT.md](MOVEMENT.md): movement and the world collision: the collision service, the maps' collision data
@@ -39,7 +40,8 @@ segment 1 shared display lists such as Brian's render setup and the shadow quad 
 - **Modes.** `gGameMode` picks the loop: field, menu, title, splash, the ending's scenes, the epilogue, the staff
   credits ([GAME_FLOW.md](GAME_FLOW.md)).
 
-The RAM a game uses, outside main's own image (code, data and `.bss` from 0x80000400):
+The RAM a game uses, outside main's own image (code, data and `.bss` from 0x80000400); [MEMORY.md](MEMORY.md) gives
+the whole layout, its one definition (`tools/memory_layout.tsv`), when each region is live and how far each can grow:
 
 | RAM | What | Where it is described |
 |---|---|---|
@@ -50,12 +52,12 @@ The RAM a game uses, outside main's own image (code, data and `.bss` from 0x8000
 | 0x801E0000, 0x801F8000 | `field_shared` (maps 3, 5, 7, 12); a region block | [MAPS.md](MAPS.md) |
 | 0x80200000, 0x80206000 | Brian's animation playing; his model | [PLAYER.md](PLAYER.md) |
 | 0x8020C0D0 | the overlay slot: the NPCs' held objects in play; the title, splash and intro, and epilogue overlays | [NPCS.md](NPCS.md) |
-| 0x8020E6F0 | `gMonsterFileBuffer`: the area's monster set (battles) or NPC file (towns) | [NPCS.md](NPCS.md), [BATTLE.md](BATTLE.md) |
+| 0x8020E6F0 | the area's monster set (`gMonsterFileBuffer`, battles) or NPC file (`gNpcFileBuffer`, towns), never both | [NPCS.md](NPCS.md), [BATTLE.md](BATTLE.md) |
 | 0x802A0000, 0x802A7BC0 | Shannon's block; the boss file (`gBossVAddr`) | [NPCS.md](NPCS.md), [BATTLE.md](BATTLE.md) |
-| 0x8039ADB0 | the "cutscene bank", resident from boot (below) | `include/variables.h` |
+| 0x8039ADB0 | the resident bank (the "cutscene bank", below), then the item icons' palettes (`gInventoryPalette`) | [MEMORY.md](MEMORY.md), [INTERFACE.md](INTERFACE.md) |
 
 The framebuffers, the depth buffer, the audio heap and the RSP's buffers are at fixed addresses, declared in
-`include/variables.h`.
+`include/variables.h` and listed in [MEMORY.md](MEMORY.md).
 
 ## The source files
 
@@ -141,6 +143,7 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 | Items | `src/game/hud.c` | the item records, names and descriptions (the cutscene bank's item tail, typed: `assets/items.textrecords.inc.c`, `assets/items.strings.txt`); the check and use handler tables (`src/game/hud.c`'s .data); the icons (`assets/item_icons/`) | `ITEM_TYPE_` and `ITEM_USE_` (`include/quest_types.h`), [INTERFACE.md](INTERFACE.md), [BATTLE.md](BATTLE.md) |
 | Movement and the world collision | `src/game/collision.c` (the collision service, the doors), `src/game/player.c` (`BrianFieldMovement`, the field states, `MoveBrian`), `src/game/enemy.c` (`MoveActorWithCollision`, `MoveEnemy`) | the maps' collision faces and walls | [MOVEMENT.md](MOVEMENT.md) |
 | Maps and places | `src/game/map.c`, `src/game/collision.c`, `src/game/map_objects.c`, `src/game/spirits.c`, `src/game/signs.c`, `src/game/lighting.c`, `src/game/camera.c` | the 36 maps, the shared blocks, `gMapTable` (`src/game/sound.c`) | [MAPS.md](MAPS.md) |
+| The effects | `src/game/dust.c` (the particle pool), `src/game/effects.c`, `src/game/map.c` (the flames, the dust emitters, the spinning props), `src/game/spirits.c` (the spirits' sparkles) | the spell bank's particle art and projectiles; `assets/effects/` (the flames', the dusts' and the sparkle's art in main's data) | [EFFECTS.md](EFFECTS.md) |
 | Progress | `src/game/boss.c` (the bosses beaten), `src/game/map_objects.c` (objects opened), `src/game/spirits.c` (spirits found) | | [SAVE.md](SAVE.md) |
 | Saving | `src/game/save_menu.c`, `src/game/controller.c`, the Pak manager | | [SAVE.md](SAVE.md) |
 | Menus and the HUD | `src/game/start_menu.c`, `src/game/save_menu.c`, `src/game/message.c`, `src/game/hud.c` | main's interface block (the window art, the menu sheet, the background, the gauges; the save pages' texts and tables), the HUD art (cutscene bank) | [INTERFACE.md](INTERFACE.md) |
@@ -155,7 +158,8 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
   local areas are submaps. Identifiers say submap; some older ones say room for the same thing (`gExitRoom`,
   `gReturnRoom`, `InitRoomCamera`, `LoadRoomSigns`, the maps' `RoomN` symbols).
 - **area.** A submap's `area` picks the NPC file of a submap without random battles, and the monster set of one with
-  them (`SUBMAP_ENCOUNTERS`). Both load at `gMonsterFileBuffer`.
+  them (`SUBMAP_ENCOUNTERS`). Both start at 0x8020E6F0 in the original: the NPC file at `gNpcFileBuffer` (after the
+  held objects), the monster set at `gMonsterFileBuffer`; never both ([MEMORY.md](MEMORY.md)).
 - **the kinds of place.** `MAP_TOWN`, `MAP_INTERIOR`, `MAP_FIELD` and `MAP_DUNGEON` (`sMapData.flags`) sort the maps;
   `SUBMAP_` flags mark a submap's own rules.
 - **place, change of place.** A map and submap, and the countdown that moves Brian between them
@@ -176,11 +180,11 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 - **Return point, Exit point, save point.** Where the Return and Exit spells lead (`gReturnDest`, `gExitDest`, set by
   `LoadMap`), and where Brian comes back after a defeat or a load (`gSavedMap`).
 - **the cutscene bank.** A block loaded once at boot and kept resident at 0x8039ADB0 (`cutscene_bank` in the splat
-  config). Despite the name, most of what the code reads from it is HUD and menu art, the item records, names and
-  descriptions, and the bosses' data and scene texts. Most of it is typed: the HUD's art as images, the item records
-  and their texts as text records, the boss tables as C data. 16,504 of its 71,344 bytes are still binary (the HUD's
-  records and lists, two pieces beside the boss tables, and four short runs nothing refers to), named by address in
-  `include/variables.h` where the code reads them.
+  config; [MEMORY.md](MEMORY.md) calls it the resident bank). Despite the name, what the code reads from it is HUD and
+  menu art, the item records, names and descriptions, and the bosses' data and scene texts. All of it is built from
+  typed sources: the HUD's art and records (one unit), the item records and texts, the boss tables, the bosses' data
+  and texts. What nothing refers to stays raw: a 32-byte binary piece, and three runs and two 16-byte records in the
+  HUD's unit. A change of size anywhere in it moves what follows, and `gInventoryPalette` follows its end.
 - **the overlay slot.** RAM at 0x8020C0D0 that the title, splash and intro, and epilogue overlays share with the NPCs'
   held objects.
 - **event blobs.** The two files loaded at `gEventBlob`, one at a time: the ending's data (`event_blob_a`: its scenes,
@@ -209,11 +213,12 @@ code contradicts is replaced, with the Quest name in the comment: for example `M
 - 3 of the intro overlay's 32 functions: its scene player and its two Controller Pak questions;
 - 3 of the epilogue overlay's 23 functions: its frame, its scene player and its scrolling backdrop (segment
   `credits_overlay`; its data is typed);
-- two functions of the Controller Pak manager;
+- the Controller Pak manager's entry, `ControllerPakMenu`;
 - the SDK library code;
 - data defined only in assembly (`asm/data/`): main's handler and mask tables and six doubles (`include/variables.h`,
-  "Storage defined by assembly"), libultra's own data, and the Controller Pak manager's data and `.bss`;
-- the binary pieces of main's data and the cutscene bank, named by address in `include/variables.h`.
+  "Storage defined by assembly") and libultra's own data;
+- the binary pieces of main's data, named by address in `include/variables.h` (the cutscene bank keeps one, 32 bytes
+  nothing refers to).
 
 [PORTING.md](PORTING.md) says what these mean for a port.
 

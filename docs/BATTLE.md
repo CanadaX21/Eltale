@@ -31,7 +31,7 @@ data in `docs/MAPS.md`, the save in `docs/SAVE.md`.
 | `src/game/player.c` | `game/player.h` | Brian: his battle states, the staff, `DamageBrian`, the dodge, `CanBrianAct`, growth (`UpdateBrianGrowth`) |
 | `src/game/boss.c` | `game/boss.h` | bosses: loading, spawning, the boss scene, `OnBossDefeated` |
 | `src/game/hud.c` | `game/hud.h` | status icons and effects, the monster card, the inventory and item use |
-| `src/game/effects.c` | `game/effects.h` | damage numbers, level-up effects (presentation only) |
+| `src/game/effects.c` | `game/effects.h` | damage numbers, level-up effects (presentation only; [EFFECTS.md](EFFECTS.md)) |
 
 These are the original compilation units. The battle is spread across them, and moving a function to another unit
 would change the byte-identical build, so this table is the map.

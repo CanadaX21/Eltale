@@ -3,6 +3,56 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The Controller Pak manager's data in C, the effects' art, the game's memory, and the catalogue's records
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The Controller Pak manager's data and state in C.** Its 20,656 bytes of data are typed in its code's own unit, as
+  the original compiled them: 37 images and 17 palettes as PNG-backed arrays, its five sprite lists (334 records), its
+  six messages as source text, its frame count, buffers and font metrics. Its state (0x280 bytes of .bss) is C too.
+  `PakMenu_DrawText` is C, from Acranon's CC0 decompilation of this game, adapted and credited (CREDITS.md): 15 of the
+  manager's 16 functions are C. Its entry and the intro's two Controller Pak questions stay assembly, each with the
+  barrier found described at its `GLOBAL_ASM` line.
+- **PNG-backed arrays** (`tools/png_arrays.py`): a records unit its C file includes can hold images and palettes as
+  arrays whose bytes come from PNGs when you build, kept across rebuilds by `tools/asset_patches.py`: CI, I8 and RGBA16
+  pictures, `u64` arrays and rows of frames. A records unit can stand in the middle of a C file's data
+  (`tools/splat_ext/cdata.py` marks where the file's own data resumes).
+- **No game C unit reads your ROM by offset any more.** The flames' palettes and frames, the map dust's and the second
+  dust's art and the spirit sparkle's frames are PNG-backed arrays (`assets/effects/`); the opening speech is source
+  text (`assets/opening_speech.strings.txt`), with a link check that it fits the bytes its reader copies; the bosses'
+  names are typed bytes, each with the name it reads.
+- **The effects** ([docs/EFFECTS.md](docs/EFFECTS.md)): how the game makes, keeps and draws them: the particle pool, the
+  effects with slots of their own and what each does when full, the map's effect props and their frame selection, their
+  art, and what an edit can change.
+- **The game's memory** ([docs/MEMORY.md](docs/MEMORY.md)): the RAM layout as one definition, `tools/memory_layout.tsv`:
+  every region's start, bound, occupants, names, modes and loader. The managed regions' link addresses come from it,
+  and the build checks the link against it. The resident bank is typed whole: the HUD's records, lists and art, the
+  bosses' data and texts, every pointer a symbol; the four runs nothing references stay raw, each with its identity.
+- **The catalogue's records.** The asset catalogue now also holds what a tool needs to read the game's data in the ROM
+  a build wrote:
+  - the record types' layouts, generated from the headers and checked by the compiler before every catalogue;
+  - the RAM regions, where the build placed them;
+  - every segment, where the original ROM had it and where this build put it;
+  - the root tables of the maps, the NPC files, the monster sets, the boss files and the resident bank's boss tables,
+    the skies and Brian's animations, with every address in them resolved to a segment's edge or to a place in the
+    segment that defines it;
+  - main's declared variables, where this build put them.
+
+  `tools/test_record_catalogue.py` shows each of its checks catching its fault. The catalogue holds 3,484 images and
+  palettes and 9,940 references. The Eltale Texture Tool reads its records to find a changed build's models and maps.
+- **The build makes only what the configuration uses**: `./configure` writes rules for the assets the link, the
+  records, the PNG-backed arrays and the texts use, and removes what an earlier configuration built and no rule makes
+  any more.
+- **Names:** no function was renamed, and no type, constant or macro was removed from the headers. Eight data labels
+  became the typed names of what they held: `D_80103528_DA7A98` → `gPakMenuChooseNoteImage`; `gFlameTextures0` →
+  `gFlame0Palette0` and the rest of flame kind 0x11's palettes, frames and gaps, `gFlameTextures1` → `gFlame1Palette0`
+  and the rest of kind 0x12's; the spell bank's `gSpellBankRaw_0E680` → `gProjTex25`, `gSpellBankRaw_10688` →
+  `gProjTex27`, `gSpellBankRaw_12AB0` → `gProjTex10`, `gSpellBankRaw_187D8` → `gProjTex34` and `gSpellBankRaw_18BE0` →
+  `gProjTex41`; the 8-byte end-of-display-list command that followed three of those textures stays raw
+  (`gSpellBankRaw_10A88`, `gSpellBankRaw_18BD8`, `gSpellBankRaw_18CE0`).
+- **Docs:** ARCHITECTURE, ASSETS, BATTLE, CATALOGUE, INTERFACE, MAPS, METHODOLOGY, NPCS, PORTING, PRESENTATION, SAVE,
+  TEXT and VIEW, and EFFECTS and MEMORY (new).
+
 ## The asset catalogue, and the presentation overlays in C
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

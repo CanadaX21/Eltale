@@ -1,0 +1,37 @@
+# tools/asset_undrawn.tsv: the assets nothing is known to draw in the original game (docs/CATALOGUE.md, "Evidence
+# and coverage"). The catalogue's evidence says what the build names; an asset can be named, or lie in a segment the
+# game loads, and still be drawn by nothing: a copy no code loads, a texture only unused records name, art whose props
+# no map places, an image nothing names. Each row gives an asset by one of its names and why; the catalogue writes the
+# reason as the asset's `not_known_drawn`. Its check fails on a row that names no asset, or gives no reason.
+# Columns: symbol; why.
+gIntroHolyMagicCenturyText	in the intro overlay the game loads, but no code, table or display list names it
+gIntroHolyMagicCenturyTextPalette	the intro's unnamed image's palette: nothing loads it
+gFlame0Palette1	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame0Palette2	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame0Palette3	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame0Palette4	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame0Palette5	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame0Palette6	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame0Palette7	a copy of flame kind 0x11's first palette: the kind's setup list (sFlameSetup0) loads only that one
+gFlame1Palette1	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gFlame1Palette2	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gFlame1Palette3	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gFlame1Palette4	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gFlame1Palette5	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gFlame1Palette6	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gFlame1Palette7	a copy of flame kind 0x12's first palette: the kind's setup list (sFlameSetup1) loads only that one
+gProjTex10	named only by projectile materials 10 and 11, which no effect model names
+gProjTex25	named only by projectile material 25, which no effect model names
+gProjTex27	named only by projectile material 27, which no effect model names
+gProjTex34	named only by projectile material 34, which no effect model names
+gProjTex41	named only by projectile material 41, which no effect model names
+gMapDustPalette	drawn only by the particles of map props of kind 0x83, which LoadMap and SortMapModels handle but no map of the original places (the 36 maps' typed model sets)
+gMapDustTextures	drawn only by the particles of map props of kind 0x83, which LoadMap and SortMapModels handle but no map of the original places (the 36 maps' typed model sets)
+gDustTexture2	drawn only by the particles of map props of kind 0x84, which LoadMap and SortMapModels handle but no map of the original places (the 36 maps' typed model sets)
+gSparkleTexture	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
+D_800C3A30	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
+D_800C3C30	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
+D_800C3E30	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it; nor would it be drawn if something did: UpdateFramedPuff picks it only on the particle's last draw, after that draw's texture load
+gHudFontPalette3	gHudFontPalettes[3] names it, but DrawHUDText's callers pass colours 0 to 2 only (gSpellLabelColours, and 0)
+D_803A8890	labels (Time, Amb, D1, D2, Fog, FogD) only the HUD list D_803A9218 loads, which nothing calls
+D_803A92E0	labels (X, Y, Z, Dist, Cofs, Tofs, Crx, Cry, Angle) only the HUD list D_803AA1E0 loads, which nothing calls
