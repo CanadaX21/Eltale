@@ -195,18 +195,15 @@ The functions kept as assembly, disassembled from the ROM during the build (the 
 - 3 of the epilogue's 23 (5,224 bytes): its frame, its scene player and its scrolling backdrop;
 - 1 of the Controller Pak manager's 16 (4,756 bytes): its entry.
 
-The data defined only in assembly (`asm/data/`, 2,032 bytes; declared in `include/variables.h`, "Storage defined by
-assembly", and in `include/game/spells.h`):
-- main's handler tables: `gEnemyActionHandlers`, and the spells' `gSpellOriginHandlers`, `gSpellTargetHandlers`,
-  `gSpellMovementHandlers`, `gSpellCollisionHandlers`, `gSpellEffectHandlers` and `gApplyStatusHandlers`;
-- `gElementMasks` and `gHitMaskBits`;
-- two commands of the screen fade's display list (`D_8004F530`), kept in assembly as a window over a pointer;
+The data defined only in assembly (`asm/data/`; declared in `include/variables.h`, "Storage defined by assembly"):
 - six doubles of `src/game/math.c`;
 - libultra's own data and jump tables.
 
-The binary pieces the C reads by name, kept as the ROM's bytes (`include/variables.h`: main's data not yet in C, and
-the cutscene bank's records). A host build can link them as they are, but they hold the N64's big-endian values and
-addresses.
+Main's game `.data` is C, its handler tables included (`gEnemyActionHandlers`, the spells' `gSpellOriginHandlers` to
+`gApplyStatusHandlers`) and the screen fade's display lists. The binary pieces the C names, kept as the ROM's bytes, are
+a few of main's interface pieces: the window frame's 1x1 image (`D_800616D0`'s image 3) and ten sprite stubs
+`gMenuDigitTextures` points at (`include/interface_data.h`). A host build can link them as they are (image bytes in the
+N64's formats). `tools/check_main_data.py` keeps it so: no other name resolves into a binary piece of main.
 
 Besides these: the SDK library code (83,664 bytes), which a port replaces.
 
@@ -318,10 +315,9 @@ code. They are documented and kept: changing them changes the ROM.
   | `StepLightAnim` is called with a second argument it does not take | ignored | harmless |
   | `SwitchMusic(bgm)` is called with no argument by `ChangeMusicIfIdle` | nothing calls `ChangeMusicIfIdle`, and no path reaches `SwitchMusic` | not reached |
 
-- **Table entries whose functions take other parameters than the table's type,** in C with a cast in the table or in an
-  assembly table:
+- **Table entries whose functions take other parameters than the table's type,** in C with a cast in the table:
   - the item use handlers take two of the four arguments `UseItem` passes (C);
-  - `SpellCollision2` takes one of the two that `gSpellCollisionHandlers` passes (assembly);
+  - `SpellCollision2` takes one of the two that `gSpellCollisionHandlers` passes (C, a cast in the table);
   - three of Brian's state handlers take the `MonsterBattleData` that begins with the transform (`StaffSwing`, `Cast`,
     `UseItem`; C);
   - the scheduler's thread entries take an `NNSched*` for the `void*` (C).

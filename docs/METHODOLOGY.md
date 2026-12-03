@@ -79,8 +79,8 @@ The 248 bytes are the zero words IDO's assembler puts after a unit's last functi
 16 bytes; they are part of each compiled object, so they count in the units' size but in no function's size.
 
 Most of the game's data (models, textures, maps, text, audio, tables) is extracted from your ROM, as typed source or
-as binary pieces ([ASSETS.md](ASSETS.md)). At most about 68 KB of initialised data sits in C beside the code that uses
-it: tables, strings, the sound-effect scripts, 22 display lists and the vertices of five quads, the intro's scene
+as binary pieces ([ASSETS.md](ASSETS.md)). At most about 69 KB of initialised data sits in C beside the code that uses
+it: tables, strings, the sound-effect scripts, 27 display lists and the vertices of six quads, the intro's scene
 tables and Brian's model tables. That figure counts the
 units' data and read-only sections, compiler constants included, without the spans the C reads from your ROM.
 `tools/verify.py` measures the code figures from a build.

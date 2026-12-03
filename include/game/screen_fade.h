@@ -28,4 +28,15 @@ extern u8 gFadeRamp[256][4];   /* RGBA: grey 0xDC, alpha ramping 0 -> 0xFE */
 extern s32 gScreenFadeFrames;
 extern FadeRGBA* gFadeRampEntry;   /* the fade's current colour ramp entry */
 
+/* The initialised data src/game/screen_fade.c defines (.data), in its storage order. */
+extern Vtx gScreenFadeQuad[4];   /* the fade's quad (gScreenFadeGfx) */
+extern Gfx gScreenFadeGfx[];   /* the quad in the environment colour DrawScreenFade sets */
+extern Gfx gScreenFadeSetupGfx[];   /* with FADE_SETUP: an opaque render setup, then black rectangles (0, 0)-(319, 40)
+                                       and (0, 200)-(319, 239) */
+extern FadeRGBA gFadeRampBlack16[16];   /* black, alpha 0x10 to 0xFF in 16 steps (FadeScreenOut, FadeScreenIn) */
+extern FadeRGBA gFadeRampWhite16[16];   /* grey 0xDC, the same alphas */
+extern FadeRGBA gFadeRampBlack32[40];   /* black, alpha 0x08 to 0xFF in 32 steps, then eight at 0xFF no fade reaches */
+extern FadeRGBA gFadeRampWhite32[40];   /* grey 0xDC, the same */
+extern FadeRGBA gCritFade[4];   /* a critical hit's flash: four grey steps */
+
 #endif

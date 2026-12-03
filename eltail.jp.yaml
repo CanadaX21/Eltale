@@ -204,17 +204,14 @@ segments:
       - [0x4B960, asm]
       - [0x4C3F0, asm]
       - [0x4C580, bin]
-      - [0x4C7B0, bin]
-      - [0x4E8B0, .data, game/boot]  # empty
-      - [0x4E8B0, .data, sched/nnsched]  # empty
-      - [0x4E8B0, .data, game/main]  # empty
+      - [0x4C7B0, bin]  # RSP microcode text: F3DEX 1.23 continued, then aspMain (audio)
+      - [0x4E8A0, .data, game/boot]  # empty
+      - [0x4E8A0, .data, sched/nnsched]  # empty
+      - [0x4E8A0, .data, game/main]  # the game state and the display list length
       - [0x4E8B0, .data, game/ending_text]  # empty
       - [0x4E8B0, .data, game/player]
-      - [0x4E910, bin]
-      - [0x4E920, data]  # pointer window: gEnemyActionHandlers (6 functions), then the first words of gElementMasks
-      - [0x4E940, bin]
-      - [0x4E970, .data, game/enemy]  # empty
-      - [0x4E970, .data, game/boss]  # empty
+      - [0x4E910, .data, game/enemy]  # the save prompt's choices, the enemy action handlers, the element masks
+      - [0x4E950, .data, game/boss]  # the bosses' HP and MP bonuses
       - [0x4E970, .data, game/map]
       - [0x4EAD0, .data, game/collision]  # empty
       - [0x4EAD0, .data, game/lighting]
@@ -232,19 +229,13 @@ segments:
       - [0x4F258, cdata, 147A0]  # 147A0.c's own data resumes: the sparkle's template (a static) and colours
       - [0x4F2A0, .data, game/signs]  # the sign records (gSigns), which name their strings in the dialogue bank
       - [0x4F770, .data, game/camera]
-      - [0x4F890, data]  # pointer window: the spell system's handler tables (41 functions), then the first words of gHitMaskBits
-      - [0x4F940, bin]
-      - [0x4FA20, .data, game/spells]  # empty
+      - [0x4F890, .data, game/spells]  # the spell system's handler tables, the hit mask bits, the spells' motion, accuracy and status tables
       - [0x4FA20, .data, game/effects]
       - [0x4FC60, .data, game/dust]  # the dust's default list and the texture mask sides
-      - [0x4FCB0, bin]  # 1FA00's data, not typed yet (0x8004F0B0-0x8004F2C0: the battle camera's per-map adjustments, a text, the bosses' radii)
-      - [0x4FEC0, .data, game/encounter]  # empty: its data is in the piece before
+      - [0x4FCB0, .data, game/encounter]  # the battle camera's per-map adjustments, two unused texts, the bosses' battle radii
       - [0x4FEC0, .data, game/model]  # empty
       - [0x4FEC0, .data, game/hud]  # the HUD's constants and the item handler tables
-      - [0x500D0, bin]  # 272D0's data, not typed yet (from 0x8004F4D0: the screen fade's quad, then its lists and ramps)
-      - [0x50130, data]  # pointer window: gScreenFadeGfx's G_TEXTURE and G_VTX with its vertex pointer
-      - [0x50140, bin]
-      - [0x50370, .data, game/screen_fade]  # empty
+      - [0x500D0, .data, game/screen_fade]  # the screen fade's quad, display lists and colour ramps
       - [0x50370, .data, game/spline]  # empty
       - [0x50370, .data, game/math]
       - [0x50380, .data, game/dma]  # empty
@@ -14488,10 +14479,16 @@ segments:
     symbol_name_format: $VRAM_$ROM
     dir: audio
     subsegments:
-      - [0xE5BF60, audiobank, music_bank, gMusicCtl, "the music bank: its instruments and their sounds", "instrument_tbl"]
-  - name: instrument_tbl  # 0xE5ED70-0xE98330: instrument bank .tbl
-    type: bin
+      - [0xE5BF60, audiobank, music_bank, gMusicCtl, "the music bank: its instruments and their sounds", "instrument_tbl", gMusicSample]
+  - name: instrument_tbl  # 0xE5ED70-0xE98330: the music bank's sample table (.tbl), each sample its own PCM file (tools/splat_ext/samplebank.py), encoded at build time (tools/vadpcm.py); linked at address 0: a sample's label is its offset in the table, as the bank's wavetables expect
+    type: code
     start: 0xE5ED70
+    vram: 0
+    exclusive_ram_id: bank_music_tbl
+    symbol_name_format: $VRAM_$ROM
+    dir: audio
+    subsegments:
+      - [0xE5ED70, samplebank, music_samples, gMusicSample, 0xE5BF60, 0xE5ED70, gMusicCtl, music_bank, music, "the music bank's samples"]
   - name: sequence_bank  # 0xE98330-0xECB7B0: the sequence bank, each song its own file (tools/splat_ext/seqbank.py); linked at address 0: a pointer or label in it is its offset in the file, as the game's loader expects
     type: code
     start: 0xE98330
@@ -14509,10 +14506,16 @@ segments:
     symbol_name_format: $VRAM_$ROM
     dir: audio
     subsegments:
-      - [0xECB7B0, audiobank, sfx_bank, gSfxCtl, "the sound-effect bank: one instrument whose sounds are the game's sound numbers", "sfx_tbl"]
-  - name: sfx_tbl  # 0xECD470-0xEF21A0: sound-effect bank .tbl
-    type: bin
+      - [0xECB7B0, audiobank, sfx_bank, gSfxCtl, "the sound-effect bank: one instrument whose sounds are the game's sound numbers", "sfx_tbl", gSfxSample]
+  - name: sfx_tbl  # 0xECD470-0xEF21A0: the sound-effect bank's sample table (.tbl), each sample its own PCM file (tools/splat_ext/samplebank.py), encoded at build time (tools/vadpcm.py); linked at address 0: a sample's label is its offset in the table, as the bank's wavetables expect
+    type: code
     start: 0xECD470
+    vram: 0
+    exclusive_ram_id: bank_sfx_tbl
+    symbol_name_format: $VRAM_$ROM
+    dir: audio
+    subsegments:
+      - [0xECD470, samplebank, sfx_samples, gSfxSample, 0xECB7B0, 0xECD470, gSfxCtl, sfx_bank, sfx, "the sound-effect bank's samples"]
   # brian_animations: Brian's 30 animations
   - name: brian_anim_00  # 0xEF21A0-0xEF3770: Brian's animation 0 (standing in the field gBrianIdleAnim with HP at least a third), loaded to the animation buffer by LoadBrianAnimation, built from typed sources (definitions generated from a walk of the ROM's data)
     type: code

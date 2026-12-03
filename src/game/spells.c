@@ -41,6 +41,45 @@ OddVector gSpellOffset;                  /* an offset the spells turn (x, y as a
                                             SpawnEffectObject) */
 EnemyAction* gLastAutoHitEnemy;          /* last enemy hit by an auto-hit spell (Quest D_800871DC) */
 CollisionPollingResult gGroundSample;    /* the spells' ground sample (Quest D_800871E0) */
+
+/* ---- spells.c's .data (0x8004EC90-0x8004EE1C, ROM 0x4F890): the spell system's handler
+   tables, each indexed by a field of the spell's SpellDef, the hit mask bits, the spells' motion tables, then the
+   accuracy and status tables, in their storage order (the four zero bytes after gStatusDurationSelf are IDO's pad of
+   the unit to 16). ---- */
+SpellOriginHandler gSpellOriginHandlers[] = {   /* by SpellDef.originType: where the spell starts */
+    SpellOrigin_Feet, SpellOrigin_Middle, SpellOrigin_Above, SpellOrigin_FrontMiddle, SpellOrigin_FrontAbove,
+    SpellOrigin_BehindAbove, SpellOrigin_TargetFeet, SpellOrigin_RandomAbove, SpellOrigin_Ahead, SpellOrigin_HighAhead,
+};
+SpellTargetHandler gSpellTargetHandlers[] = { SpellTarget_Facing, SpellTarget_FirstEnemy, SpellTarget_Self };   /* by SpellDef.target_type */
+SpellMovementHandler gSpellMovementHandlers[] = { SpellMovement0, SpellMovement1, SpellMovement1 };   /* by SpellDef.projectile_type */
+SpellCollisionHandler gSpellCollisionHandlers[] = {   /* by SpellDef.auto_hit; SpellCollision2 takes the spell alone */
+    SpellCollision0, SpellCollision1, (SpellCollisionHandler) SpellCollision2,
+};
+SpellEffectHandler gSpellEffectHandlers[] = {   /* by SpellDef.spell_type */
+    SpellEffect_Damage, SpellEffect_Heal, SpellEffect_DrainMP, SpellEffect_Escape, SpellEffect_Return,
+    SpellEffect_StatusOnly, SpellEffect_Exit, SpellEffect_InstantKill, SpellEffect_Cure, SpellEffect_DamageClearStats,
+};
+ApplyStatusHandler gApplyStatusHandlers[] = {   /* by status slot: each takes the slot's level from SpellDef.effects */
+    ApplyStatusSlot0, ApplyStatusSlot1, ApplyStatusSlot2, ApplyStatusSlot3, ApplyStatusSlot4, ApplyStatusSlot5,
+    ApplyStatusSlot6, ApplyStatusSlot7, ApplyStatusSlot8, ApplyStatusSlot9, ApplyStatusSlot10, ApplyStatusSlot11,
+};
+u16 gHitMaskBits[] = {   /* by spell slot: the slot's bit in an actor's hitMask (TestSpellHitMask, SetSpellHitMask) */
+    0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0080,
+    0x0100, 0x0200, 0x0400, 0x0800, 0x1000, 0x2000, 0x4000, 0x8000,
+};
+SpellTable5 gSpellSpawnRadii = { { 2.0f, 3.0f, 4.0f, 6.0f, 7.0f } };   /* spawn radius by SpellDef.spawn_radius */
+SpellTable5 gSpellHomingStrength = { { 0.0f, 1.0f, 2.0f, 10.0f, 10.0f } };   /* movement 0: steering strength by SpellDef.homing */
+SpellTable5 gSpellSpeeds = { { 0.4f, 0.5f, 0.7f, 1.0f, 1.2f } };   /* movement 0: speed by SpellDef.speed */
+u16 gElementPowerOrder[] = {   /* CalcSpellPower reads three entries from the spell's element x 2: the opposite
+                                  element (its spirit counts /16), then the other two (/8 each). The reads overlap:
+                                  fire 2, 1, 3; earth 3, 2, 0; water 0, 3, 1; wind 1, 0, 2. No spell's element is 4,
+                                  so no code reads the tenth entry */
+    2, 1, 3, 2, 0, 3, 1, 0, 2, 0,
+};
+u32 gAccuracyResults[] = { 1, 2, 0 };   /* RollSpellAccuracy's result, by its roll's outcome */
+u8 gStatusChances[] = { 0x18, 0x18, 0x18, 0x10, 0x18, 0x18, 0x10, 0x18, 0x18, 0x18, 0x18, 0x18 };   /* by status slot: out of 32 for Brian (28 with wind at 50) or 64 for enemies (RollStatus) */
+u32 gStatusDurationOther[] = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 };   /* by status slot: turns on another target, rand(n) + 2 */
+u32 gStatusDurationSelf[] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 };   /* on the caster itself, rand(n) + 3 */
 void ShowEnemyMiss(MonsterBattleData* actor);
 void StartBrianDodge();   /* RULE-EXCEPTION R25: unprototyped; this caller passes the caster, the definition in player.c takes nothing */
 
@@ -396,7 +435,7 @@ void UpdateSpells(void) {
                             gSpellEffectHandlers[spell_obj->def->spell_type](spell_obj, actor_hit);
                             effects_applied = 0;
                             effects_attempted = 0;
-                            for (j = 0; j < 12; j++) {
+                            for (j = 0; j < STATUS_SLOT_COUNT; j++) {
                                 if (spell_obj->def->effects[j] != 0) {
                                     effects_attempted++;
                                     if (RollStatus(spell_obj, spell_obj->caster, j) != 0) {
@@ -1382,7 +1421,7 @@ void CountDownStatuses(MonsterBattleData* actor) {
         }
         i++;
         bit <<= 1;
-    } while (i != 12);
+    } while (i != STATUS_SLOT_COUNT);
 }
 s32 TestSpellHitMask(s32 slot, MonsterBattleData* hit) {
     return gHitMaskBits[slot] & hit->stats->hitMask;

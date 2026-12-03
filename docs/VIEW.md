@@ -75,7 +75,12 @@ The other modes draw only their 2D screens: the Start menu, the title, the splas
 - `StepLightAnim` steps the map's light animation, twice a frame on a map with `LIGHT_SKY` (before the sky and before
   the map). It steps the actors' light animation twice too: in `DrawBrian` and before the shadows.
 - `UpdateEffects` spawns and steps the dust, the puffs and the sparkles as it draws the effects ([EFFECTS.md](EFFECTS.md)).
-- `DrawScreenFade` steps the fade.
+- `DrawScreenFade` steps the fade. Its data is `src/game/screen_fade.c`'s: `gScreenFadeGfx` draws `gScreenFadeQuad`, the screen
+  as a quad, in the environment colour `DrawScreenFade` sets from the ramp's current entry; with `FADE_SETUP`,
+  `gScreenFadeSetupGfx` first sets an opaque mode and fills two rectangles black, (0, 0)-(319, 40) and
+  (0, 200)-(319, 239). The ramps
+  (`gFadeRampBlack16`, `gFadeRampWhite16`, `gFadeRampBlack32`, `gFadeRampWhite32`, `gCritFade`) are `FadeRGBA` steps,
+  one a frame; the 32-step ramps hold eight more full entries no fade reaches.
 
 A frame cannot be drawn twice without stepping the game twice. Everything one tick draws is complete at the end of
 `BuildFrame`.
@@ -145,7 +150,7 @@ The field names come from vbhayden's Quest 64 work, checked against this game's 
 | `CAMERA_FIXED` 1 | `CameraMode_Fixed` | the eye stays at the setup's x, y, z and turns to the target, within the setup's pitch and yaw limits | a setup |
 | `CAMERA_FOLLOW_BEHIND` 2 | `CameraMode_Field` | as 0, but always turning behind the target, as if B were held | a setup |
 | `CAMERA_SCRIPTED` 3 | `AimFixedCamera` | keeps the yaw only; the scene places the eye and the focus | the ending's scenes, the staff credits |
-| `CAMERA_BATTLE` 4 | `CameraMode_Battle` | the battle's orbit, then `CameraMode_Field` | the battle's start, after the intro; the action camera |
+| `CAMERA_BATTLE` 4 | `CameraMode_Battle` | the battle's orbit, then `CameraMode_Field` | the battle's start, after the intro (`BattleStartCamera` adds the map's row of `gBattleCameraMapAdjust` to the height and the planar distance, or sets the last boss's own); the action camera |
 | `CAMERA_AFTER_BATTLE` 5 | `CameraMode_AfterBattle` | 15 frames, then 75 turning toward the yaw saved at the battle's start, then the setup's mode and flags | `StartAfterBattleCamera` |
 
 Counted from the typed map sources: the 36 maps hold 330 camera setups.

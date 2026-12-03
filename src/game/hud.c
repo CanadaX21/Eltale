@@ -1356,7 +1356,7 @@ void ItemMenu(void) {
             }
             *item = 0xFF;
             gGameState &= ~GAME_STATE_ITEM_MENU;
-            StartScreenFade(6, FADE_BRIGHTEN, D_8004F5B4);
+            StartScreenFade(6, FADE_BRIGHTEN, &gFadeRampBlack16[5]);
             if (gInventory[gItemScroll + gItemCursor] == 0xFF) {
                 if (gItemScroll > 0) {
                     gItemScroll--;

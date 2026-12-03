@@ -3,8 +3,9 @@
 
 What the build holds beside the images and palettes, so that a tool reads the game's data from this build's own
 definitions rather than from copies of its own:
-  - `layouts`: the record types of the root tables, and every type they reach, laid out from the project's C headers
-    (tools/c_layout.py, IDO's o32 rules). The compiler checks them: `check-src` writes a C unit of switch statements
+  - `layouts`: the record types of the root tables and the element types of main's arrays declared without a length
+    (unsized_roots), and every type they reach, laid out from the project's C headers (tools/c_layout.py, IDO's o32
+    rules). The compiler checks them: `check-src` writes a C unit of switch statements
     whose two case labels are equal (an error to the compiler) where a size, a member's offset or a table's length
     differs, and catalogue.ninja compiles it with the build's compiler before the catalogue is written;
   - `regions`: the RAM layout's regions (tools/memory_layout.tsv, docs/MEMORY.md) where this build's link put them;
@@ -14,7 +15,9 @@ definitions rather than from copies of its own:
     length from its header declaration, where the original ROM and this build hold it, and every word of it the build
     relocates: which element and member it is and what it names (a block's edge, or a place in the block whose output
     section defines it: blocks share link addresses, so an address alone names no block);
-  - `symbols`: main's variables a header declares, where this build put them.
+  - `symbols`: main's variables a header declares, where this build put them, with the count and size their
+    declarations give (every bound; an array declared without a length takes its count from the build's size), each
+    size checked against the build's own.
 Nothing here is a second definition: the layouts are the headers', the addresses the ELF's and the link map's, the
 relationships the relocations', the regions the RAM layout's definition. A word a pointer member holds with no
 relocation is a problem (an address the build does not follow), and so is a nonzero word the build does not relocate
@@ -26,6 +29,7 @@ in a member it relocates in the table's other elements (an address held as a num
 asset_catalogue.py's `build` calls `records()` and writes what it returns into the catalogue. Python 3 with PyYAML (the
 build's .venv), from the repository's root.
 """
+import ast
 import collections
 import hashlib
 import os
@@ -207,20 +211,106 @@ def declarations(texts):
 
 
 def eval_bound(b, consts):
-    """a declaration's array bound as a number: a literal or a #define of one (None otherwise)"""
+    """a declaration's array bound as a number: a literal, a #define of one, or a constant expression of those
+    (const_expr: `MAP_PAGE_STRIPS`, `2 * (SAVE_SLOTS + 1)`); None otherwise (sizeof, a cast, a name with no value)"""
     b = b.strip()
     if re.fullmatch(r'0[xX][0-9A-Fa-f]+|\d+', b):
         return int(b, 0)
     if b in consts:
         return consts[b]
-    return None
+    return const_expr(b, consts)
+
+
+def _c_int(lit):
+    """a C integer literal's value (hexadecimal, octal with a leading 0, decimal; a u or l suffix)"""
+    lit = lit.rstrip('uUlL')
+    if lit[:2] in ('0x', '0X'):
+        return int(lit, 16)
+    return int(lit, 8) if len(lit) > 1 and lit[0] == '0' else int(lit)
+
+
+def const_expr(text, consts):
+    """an integer constant expression over C integer literals and the names in `consts`: + - * / % and parentheses,
+    / and % truncating toward zero as C's do on integers; None for anything else"""
+    t = re.sub(r'\b(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*\b', lambda m: str(_c_int(m.group(0))), text.strip())
+    try:
+        tree = ast.parse(t, mode='eval').body
+    except SyntaxError:
+        return None
+
+    def ev(n):
+        if isinstance(n, ast.Constant) and type(n.value) is int:
+            return n.value
+        if isinstance(n, ast.Name) and consts.get(n.id) is not None:
+            return consts[n.id]
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.UAdd, ast.USub)):
+            v = ev(n.operand)
+            return v if isinstance(n.op, ast.UAdd) else -v
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod)):
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Add):
+                return a + b
+            if isinstance(n.op, ast.Sub):
+                return a - b
+            if isinstance(n.op, ast.Mult):
+                return a * b
+            if b == 0:
+                raise ValueError('a division by zero')
+            q = abs(a) // abs(b) * (1 if (a < 0) == (b < 0) else -1)
+            return q if isinstance(n.op, ast.Div) else a - b * q
+        raise ValueError('not an integer constant expression')
+    try:
+        return ev(tree)
+    except (ValueError, RecursionError):
+        return None
 
 
 def defines(texts):
-    out = {}
+    """{name: integer} of the headers' object-like #defines with an integer value: a literal, or a constant expression
+    of literals and other such names (const_expr), which a bound like `[6][MAP_PAGE_STRIPS]` needs; the first
+    definition of a name counts"""
+    out, exprs = {}, {}
     for text in texts.values():
         for m in re.finditer(r'^\s*#\s*define\s+(\w+)\s+\(?\s*(0[xX][0-9A-Fa-f]+|\d+)\s*\)?\s*(?:/[*/].*)?$', text, re.M):
             out.setdefault(m.group(1), int(m.group(2), 0))
+    for text in texts.values():
+        s = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n') or ' ', text, flags=re.S)
+        s = re.sub(r'//[^\n]*', '', s)
+        for m in re.finditer(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?![\w(])[ \t]+([^\n]*?)[ \t]*$', s, re.M):
+            if m.group(1) not in out and not m.group(2).endswith('\\'):
+                exprs.setdefault(m.group(1), m.group(2))
+    changed = True
+    while changed:
+        changed = False
+        for name, e in list(exprs.items()):
+            v = const_expr(e, out)
+            if v is not None:
+                out[name] = v
+                del exprs[name]
+                changed = True
+    return out
+
+
+def unsized_roots(decls, symaddrs, config, lay):
+    """the element types of main's arrays declared without a length (`extern SignObject gSigns[];`): a record's count is
+    then the build's size over its element's, so the element is laid out, and checked by the compiler, with the root
+    tables' types. One reading for check-src and records(), so the two lay out the same types. Main's arrays are those
+    symbol_addrs.txt names in main's image (the root tables are found through it too); the types those the project's
+    headers define (`lay`: a c_layout.Layouts of them), not the SDK's or a function pointer's typedef"""
+    main = next((s for s in config if s.get('name') == 'main'), None)
+    if main is None or main.get('vram') is None or main.get('end') is None:
+        return set()
+    lo, hi = main['vram'], main['vram'] + main['end'] - main['start']
+    out = set()
+    for name, (header, base, bounds, elem) in decls.items():
+        if not bounds or bounds[0].strip() or base.endswith('*') or '(*' in elem:
+            continue
+        t = base.strip()
+        if t in c_layout.SCALARS or not (t in lay.defs or t in lay.tags):
+            continue
+        a = symaddrs.get(name)
+        if a and lo <= a[0] < hi:
+            out.add(t)
     return out
 
 
@@ -401,10 +491,16 @@ def blocks(build, mem_rows, where, problem):
     return out
 
 
-def symbols(build, blist, decls, consts, layouts):
+def symbols(build, blist, decls, consts, layouts, problem=None, defined=()):
     """main's variables: every variable a project header declares that the build places in main's link range (its
     data, read-only data and .bss), with its link address, its ROM place where it has bytes, its declared type and
-    length, and its size from them (the buffers a loader copies the game's data into are among them)"""
+    length, and its size from them (the buffers a loader copies the game's data into are among them). `count` is the
+    declaration's first bound, `size` every bound's product times the element's size (an array of arrays: `u8
+    gFadeRamp[256][4]` is 256 of u8[4], 0x400 bytes); an array declared without a length takes its count from the
+    build's size over its element's (its definition's rows). Two checks (problems): a size that is not the build's own
+    (the ELF symbol's, where it has one), and an array declared without a length whose element type the project's
+    headers define (`defined`) but the catalogue did not lay out, which would leave its record without a count"""
+    problem = problem or (lambda m: None)
     main = next((b for b in blist if b['segment'] == 'main'), None)
     if main is None:
         return []
@@ -414,9 +510,9 @@ def symbols(build, blist, decls, consts, layouts):
         if name not in decls or not (lo <= value < hi) or typ not in (0, 1) or shndx >= len(build.elf.sections):
             continue                                    # (an absolute name, fixed by a link file, is not placed here)
         header, base, bounds, elem = decls[name]
-        count = eval_bound(bounds[0], consts) if bounds else 1
         t = base.rstrip('*').strip()
-        if base.endswith('*') or '(*' in elem:               # a pointer, a function pointer included
+        pointer = base.endswith('*') or '(*' in elem          # a pointer, a function pointer included
+        if pointer:
             esize = 4
         elif t in c_layout.SCALARS:
             esize = c_layout.SCALARS[t][0]
@@ -424,10 +520,30 @@ def symbols(build, blist, decls, consts, layouts):
             esize = layouts[t]['size']
         else:
             esize = None
+        dims = [eval_bound(b, consts) for b in bounds]
+        count = dims[0] if dims else 1
+        inner = 1                                       # the bounds after the first: one element's own length
+        for d in dims[1:]:
+            inner = inner * d if inner is not None and d is not None else None
+        if bounds and not bounds[0].strip():            # declared without a length: the build's (its definition's rows)
+            count = None
+            if esize and inner and size:
+                if size % (esize * inner):
+                    problem('%s is declared without a length and its symbol in the build is 0x%X bytes, not a whole '
+                            'number of 0x%X-byte elements' % (name, size, esize * inner))
+                else:
+                    count = size // (esize * inner)
+            elif esize is None and not pointer and t in defined:
+                problem('%s is declared without a length and its element type %s is not laid out: its record has no '
+                        'count (main\'s arrays declared without a length are found through symbol_addrs.txt)' % (name, t))
+        total = esize * count * inner if None not in (esize, count, inner) else None
+        if total is not None and size and total != size:
+            problem('%s: 0x%X bytes by its declaration (%s %s[%s]), 0x%X in the build (its symbol)' % (
+                name, total, base, name, ']['.join(b.strip() for b in bounds), size))
         sec = build.elf.sections[shndx]
         rom = build.elf.rom_of(shndx, value) if sec['type'] != 8 else None
         out.append(dict(name=name, vram=hx(value), rom=hx(rom) if rom is not None else None, type=elem,
-                        count=count, size=hx(esize * count) if esize is not None and count is not None else None,
+                        count=count, size=hx(total) if total is not None else None,
                         header=header, bss=sec['type'] == 8))
     return out
 
@@ -524,10 +640,19 @@ def tables(build, rows, decls, consts, layouts, blist, problem):
         value, size, typ, shndx = build.symbol(name)
         brom = build.elf.rom_of(shndx, value)
         tsec = build.elf.sections[shndx]['name']                 # the table's own output section
+        by = 'its declaration'
+        if len(bounds) == 1 and not bounds[0].strip():
+            # declared unsized: the definition's rows give the length (ARRAY_COUNT counts them), so the build's symbol
+            # size does, a whole number of elements
+            if not size or size % esize:
+                problem('%s: %s is declared unsized and its symbol in the build is 0x%X bytes, not a whole number of '
+                        '0x%X-byte elements' % (r['id'], name, size, esize))
+                continue
+            count, by = size // esize, 'its definition (declared unsized: the build\'s size)'
         total = esize * (count or 1)
         if r['size'] != total:
-            problem('%s: %s is %d x 0x%X bytes = 0x%X by its declaration, 0x%X by the registry' % (
-                r['id'], name, count or 1, esize, total, r['size']))
+            problem('%s: %s is %d x 0x%X bytes = 0x%X by %s, 0x%X by the registry' % (
+                r['id'], name, count or 1, esize, total, by, r['size']))
         blk = block_of_section(blist, tsec)
         links = []
         data = build.elf.read(shndx, value, total) or b''
@@ -727,6 +852,8 @@ def records(cat):
     for ptab, stab, wm, hm, fmt, bits, why in PARALLEL_TABLES:
         if stab in decls:
             root_types.add(decls[stab][1].rstrip('*').strip())
+    lay = c_layout.Layouts(list(texts.values()))
+    root_types |= unsized_roots(decls, symbol_addrs, config, lay)
     layouts = layout_closure(sorted(root_types), texts, problem)
     tlist = tables(build, rows, decls, consts, layouts, blist, problem)
     geometry = {}
@@ -737,7 +864,7 @@ def records(cat):
         g['start'] = dict(symbol=build.name_at(g['word']), vram=hx(g['word']),
                           rom=hx(build.rom_at(g['word'])) if build.rom_at(g['word']) is not None else None)
         geometry[(ptab, g['site'])] = g
-    slist = symbols(build, blist, decls, consts, layouts)
+    slist = symbols(build, blist, decls, consts, layouts, problem, set(lay.defs) | set(lay.tags))
     for b in blist:
         del b['_orig'], b['_build']
     rlist = regions(mem_rows, where, by, sym, blist, problem)
@@ -876,6 +1003,7 @@ def check_src(out):
     for ptab, stab, wm, hm, fmt, bits, why in PARALLEL_TABLES:
         if stab in decls:
             types.add(decls[stab][1].rstrip('*').strip())
+    types |= unsized_roots(decls, sa, config, c_layout.Layouts(list(texts.values())))
     layouts = layout_closure(sorted(types), texts, lambda m: None)
     for name in layouts:                                        # the headers that define the types laid out
         pat = re.compile(r'\}\s*%s\s*;|\b(?:struct|union)\s+%s\s*\{' % (re.escape(name), re.escape(name)))

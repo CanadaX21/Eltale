@@ -38,7 +38,7 @@ last boss: `FIELD_MODE_LAST_BOSS`) and the item menu, and in the staff credits t
 
 ## gGameState
 
-`gGameState` (`include/variables.h`, every bit named there) is the word the loops and the field share.
+`gGameState` (`src/game/main.c`; `include/game/main.h`, every bit named there) is the word the loops and the field share.
 
 | Bit | Name | Set by | What it does |
 |---|---|---|---|

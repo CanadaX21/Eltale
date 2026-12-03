@@ -12,7 +12,8 @@ game's tables and the ROM's sound data. The names of the sounds and songs are in
 | The requests: `PlaySound`, `RequestMusic`, `FindMapBGM`, the music change each frame (`UpdateSound`), the volumes | `src/game/sound.c` (`include/game/sound.h`) |
 | The sound and song names | `include/game/sound_ids.h` |
 | The music bank's and the sound-effect bank's records | `assets/audio/music_bank.audiobank.inc.c`, `assets/audio/sfx_bank.audiobank.inc.c` (segments `instrument_ctl`, `sfx_ctl`) |
-| Their sample data | segments `instrument_tbl`, `sfx_tbl`: the ROM's compressed bytes |
+| Their 75 samples | `assets/audio/samples/music/sample_NN.wav` (47) and `assets/audio/samples/sfx/sample_NN.wav` (28), encoded at build time into the tables `assets/audio/music_samples.samplebank.s` and `sfx_samples.samplebank.s` (segments `instrument_tbl`, `sfx_tbl`) |
+| The codec the build encodes them with | `tools/vadpcm/` (ZeldaRET's CC0 VADPCM code, `PROVENANCE.md`) and `tools/vadpcm.py` |
 | The 44 songs | `assets/audio/songs.seqbank.s` and `assets/audio/songs/song_NN.cmf` (segment `sequence_bank`) |
 | The audio microcode | `aspMain` in main's data (an SDK binary, outside this source's C) |
 
@@ -191,8 +192,10 @@ the `ALEnvelope`s, `ALKeyMap`s, `ALWaveTable`s, ADPCM codebooks and loops the so
 - **The sound-effect bank:** 1 instrument with 64 sounds, 28 samples.
 
 `./configure` writes each file as typed records (splat's `audiobank` type, `tools/splat_ext/audiobank.py`):
-- **One variable per record, in the file's order.** Each pointer is the name of the record it leads to; a wavetable's
-  sample is its offset and length in the bank's .tbl.
+- **One variable per record, in the file's order.** Each pointer is the name of the record it leads to. A wavetable's
+  sample is named too: its base is the sample's label in the bank's table (`gMusicSample05`), and its length the
+  label's `_len` symbol (`gMusicSample05_len`). Both follow the table, so a sample that changes size moves the ones
+  after it, and every wavetable keeps up.
 - **Pointers as offsets.** The file stores offsets from its own start where the types hold pointers, and
   `alBnkfNew` turns them into pointers once the game has read the file into the heap. The build links each bank file
   at address 0, so a record's name is its offset: a change of layout keeps every pointer right.
@@ -204,8 +207,39 @@ the `ALEnvelope`s, `ALKeyMap`s, `ALWaveTable`s, ADPCM codebooks and loops the so
 
 ### The samples
 
-Each bank's .tbl is its samples' VADPCM data, kept as the ROM's bytes (one piece each, `instrument_tbl` and `sfx_tbl`).
-The synthesizer streams it from the ROM as voices need it.
+Each bank's samples are VADPCM data in its table (.tbl), which the synthesizer streams from the ROM as voices need it.
+The source keeps every sample as PCM.
+
+- **The files.** `assets/audio/samples/music/sample_NN.wav` (47) and `assets/audio/samples/sfx/sample_NN.wav` (28).
+  - Each is 16-bit, one channel, at its bank's sample rate: 22,050 Hz for the music bank, 44,100 Hz for the effects.
+  - A sample's number is its place in its table, by offset.
+  - The table's file lists, beside each label, the wavetables that play it and the instruments or sounds that use them.
+- **What they are.** The extraction decodes each sample from the ROM with ZeldaRET's VADPCM code
+  ([tools/vadpcm/PROVENANCE.md](../tools/vadpcm/PROVENANCE.md)).
+  - The decoder searches, frame by frame, for PCM whose encoding is exactly the ROM's frame.
+  - For 2,428 of the 42,832 frames that PCM differs from the plain decode's.
+  - So a WAV is PCM that encodes to the game's data. It is not the original recording, which the ROM does not hold.
+- **The pad byte, which nothing plays.** 38 samples' lengths end in one zero byte: their frames are odd in number, and
+  each is padded to an even length (9N+1).
+  - The library never plays that byte. The first time a voice uses a wavetable, `alLoadParam` rounds the wavetable's
+    length down to whole 9-byte frames, in RAM.
+  - Seen in ares: `SFX_DECIDE`'s sample 0, 3,934 bytes in the bank, read 3,933 bytes from its second voice on.
+  - The encoder writes the same pad for a new sample of an odd number of frames.
+- **The tables.** `assets/audio/music_samples.samplebank.s` and `sfx_samples.samplebank.s` (`tools/splat_ext/samplebank.py`).
+  - Each sample has its label, the `.incbin` of its encoding, its end label and its `_len` symbol.
+  - Each sample starts on an 8-byte boundary and each table ends on a 16-byte one, as the originals do.
+  - The tables are linked at address 0, so a label is the sample's offset in its table.
+- **The build.** configure.py writes one rule for each `.incbin`.
+  - `tools/vadpcm.py encode` encodes the WAV with the codebook of the wavetables that play the sample, read from the
+    bank's typed records.
+  - It also checks that the encoding gives the loop state the bank's loop record holds.
+  - For the original samples the encodings are the ROM's bytes, so the build stays byte-identical.
+- **The checks.**
+  - At every extraction, each sample is decoded, encoded again by the same tool and compared with the ROM, and each
+    loop's state with the bank's. Any difference stops `./configure`.
+  - A sample is never kept as the ROM's bytes instead.
+- **The codec.** `./configure` builds `tools/vadpcm/` with the host's C compiler (`cc`, or `$CC`), so the build needs
+  one. The flags are fixed; `PROVENANCE.md` says why.
 
 ### The songs
 
@@ -335,16 +369,59 @@ To keep any change to a generated file, save it with `python3 tools/asset_patche
 
   The header's offset and length, and every song after it, follow. Any compressed-MIDI file of any length up to
   0x8000 bytes can be pointed at the same way.
-- **A sample.** A new sample is VADPCM data with its codebook: an outside encoder such as depp/vadpcm (MPL-2.0) writes
-  both in an AIFC file. This source has no step yet that adds a sample to a .tbl; the wavetables can point at any
-  sample already there.
+- **A sample.** Each change is kept with `python3 tools/asset_patches.py save`. A sample's WAV is 16-bit PCM, one
+  channel, of any length. There are two routes.
+  - **Replace one in place.** Edit or overwrite its WAV under `assets/audio/samples/`, then:
+    1. Design a codebook for it: `python3 tools/vadpcm.py book <the WAV>` prints a `BookRec2x4` record. Put its
+       coefficients in the codebook record that the sample's wavetable names.
+    2. If it loops, set the loop record's start and end (in samples) and its state.
+       `python3 tools/vadpcm.py loop --bank <the bank file> --book <the codebook> --start S --end E <the WAV>` prints
+       the record. If the state is wrong, the build stops and prints the right one.
+    3. Save the WAV (kept whole, as an image is) and the bank file (kept as a patch).
+
+    Every wavetable that plays the sample changes with it. Its length and the later samples' offsets follow by
+    themselves.
+  - **Add one.** Put the WAV outside `assets/`, such as `mods/audio/new.wav` (`./configure` rewrites `assets/`). Then:
+    1. In the table's file, before its last `.balign 16`, add `.balign 8` and the sample's entry, written as the others
+       are: its label (the next number), `.incbin "build/mods/audio/new.vadpcm"` (the encoding of
+       `mods/audio/new.wav`), its end label and its `_len` symbol.
+    2. In the bank file, add:
+       - a codebook record (`tools/vadpcm.py book`);
+       - a wavetable that names the label and its `_len`, and a loop record if the sample loops;
+       - the new records' and labels' declarations, with the others at the top.
+
+       Then point the sound or the instrument that should play it at the wavetable.
+    3. Save both files.
+
+  The codebook design is ZeldaRET's CC0 version of the SDK's `tabledesign`, with its defaults: order 2, 4 predictors.
+  A sample has one encoding, so two wavetables that play it must name the same codebook and loop.
 
 ### Limits a change must respect
 
+- **The music rows** are `MAP_BGM_ROWS` (0x48, `include/game/sound.h`), which `FindMapBGM` counts down from; an added
+  row needs it raised (the compiler refuses more rows than it, and `tools/check_decls.py` fewer). The first row that
+  matches wins, so a room's own row must come before its map's default row (room -1). A row's song is a signed byte.
 - **A song must fit 0x8000 bytes,** the slot's buffer (`InitMusicPlayer`). The build stops on a longer one (an
   assertion in `songs.seqbank.s`), and `cmf.py encode` refuses one.
 - **The heap.** `InitMusicPlayer` and `InitSoundEffects` read each bank file into the 0x68000-byte heap whole, so a
-  larger bank file takes more of it. The heap's free space after start-up is not measured here.
+  larger bank file takes more of it.
+  - An added wavetable takes 0x18 bytes of the bank file (its 0x14-byte record, on an 8-byte boundary), and a
+    codebook of order 2 with 4 predictors 0x90 (with its 8-byte tail). One of each made the demonstration's
+    sound-effect bank 0xA0 bytes larger: the bank's end is padded to 16 bytes.
+  - The samples stream from the ROM and take no heap.
+  - The heap's free space: start-up allocates 321,440 of its 425,984 bytes, and in the run that tracked the heap's
+    cursor the top 104,544 were never allocated (docs/MEMORY.md).
+- **A sample's encoding.**
+  - The build encodes a sample with the codebook of the wavetables that play it. A sample that no wavetable plays
+    cannot be built, since nothing gives it a codebook.
+  - A looping sample's loop state must be the one the encoding computes.
+  - The build stops on either, with the reason.
+  - Give a wavetable's base and length as its sample's names, as the extraction writes them
+    (`(u8*)gSfxSample28, (s32)gSfxSample28_len`). The build reads a sample's codebook from the wavetables whose
+    base names it, and stops when such a wavetable's length is not the sample's `_len`, or when a wavetable is
+    written in another form (a length without its `(s32)` cast, for one). A wavetable whose base is a number is
+    not checked, and its number stays as it is when a sample before it changes size. A sample that no
+    wavetable names gets no codebook, and the build stops.
 - **Sound numbers.** `gSoundIds` has an entry for each of the bank's 64 sounds. `gSoundVolumes` has 72 entries and
   `gSoundScripts` 71, so a number from 64 to 69 has a volume (250) and a script but reads past `gSoundIds`. 70 has a
   volume of 0 and a NULL script, which `ProcessSoundQueue` would read through. Any number outside 0-70, 71 among
@@ -390,8 +467,10 @@ The game uses the library as follows:
 
 A port can keep the library as it is and run the command lists with a host implementation of `aspMain`. Or it can
 replace the library with a host synthesizer that gives the same calls the same meaning: it reads the bank records,
-plays compressed MIDI, and decodes VADPCM. The data a host needs is all in the forms above: the bank files' records,
-the .tbl bytes, the songs.
+plays compressed MIDI, and decodes VADPCM. The data a host needs is all in the forms above:
+- the bank files' records;
+- the samples, as PCM in the WAV files, or as the VADPCM the build encodes them to;
+- the songs.
 
 ## Not covered, and known limits
 
@@ -400,6 +479,16 @@ the .tbl bytes, the songs.
 - **Larger songs.** `cmf.py` writes no pattern compression, so an edited song is larger than the original. The
   largest re-encoded song (20) leaves 2,796 bytes of the buffer; a song edited beyond the buffer would need
   compression, which this source does not write.
-- **No sample step.** Adding a sample to a .tbl is not a step of this source.
+- **The samples are not the original recordings.** Each WAV is PCM that the decoder found to encode to the ROM's
+  frames. 2,428 frames differ from the plain decode.
+- **The codec's determinism is shown on x86-64 with gcc 14.2 only.**
+  - At -O0, -O2 and -O3, with and without FMA contraction, every build gave the same PCM and the same encodings.
+  - With -O3 -march=native, 6 samples decoded to other PCM, which still encodes to the ROM's bytes.
+  - Other compilers and architectures were not tried.
+  - The extraction's own check (decode, encode, compare) stops `./configure` on a host whose codec encodes other
+    bytes. A host whose codec decodes other PCM that still encodes to the ROM's bytes passes it, with other WAV
+    files. A kept WAV edit then stops `./configure` there, because the WAV it replaces is not the one that host
+    extracted.
 - **Unrequested songs and unused sounds:** listed above, as not found rather than unused.
-- **No measurements.** The heap's free space and the DMA buffers' peak use are not measured.
+- **Few measurements.** The heap's free space is measured in one run only (docs/MEMORY.md), the DMA buffers'
+  peak use not at all.

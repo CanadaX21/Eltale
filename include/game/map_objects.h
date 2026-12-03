@@ -28,6 +28,6 @@ extern u8 gObjectsOpened[32];   /* a bit per map object id (ResetMapObjectFlags 
 /* The data src/game/map_objects.c defines. */
 extern u8 gPickupMessageHead[8];
 extern u8 gPickupMessageTail[20];
-extern MapObjTable gMapObjectTable[19];
+extern MapObjTable gMapObjectTable[];
 
 #endif

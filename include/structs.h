@@ -14,6 +14,8 @@ typedef struct Vec3f {
 
 /* The spell record: gSpellDefs[element] points at each element's first one;
    field names from vbhayden's Quest 64 scratches. Used by spells.c (the spells) and player.c (Brian casting). */
+#define STATUS_SLOT_COUNT 12   /* the status slots: SpellDef.effects, and the tables a slot indexes in spells.c */
+
 typedef struct {
     u16 minSpirits;
     u16 on_hit;         /* 0x02: SPELL_IN_BATTLE, SPELL_IN_FIELD, SPELL_PIERCES, SPELL_AIM_ALONG (below) */
@@ -38,8 +40,8 @@ typedef struct {
     u16 gravity;        /* 0x2A: bit 0 = falls 0.3 per frame (movements 0-2) */
     u16 spawn_pattern;  /* 0x2C: start of the offset table 0x800C1878 */
     u16 speed;          /* 0x2E: movement 0, index into its speed table (gSpellSpeeds) */
-    s16 spawn_radius;   /* 0x30: index into 0x8004ED54 */
-    u8 effects[12];     /* 0x32 */
+    s16 spawn_radius;   /* 0x30: index into gSpellSpawnRadii */
+    u8 effects[STATUS_SLOT_COUNT];   /* 0x32: each status slot's level, 0 for none (gApplyStatusHandlers) */
     char unk3E[6];
 } SpellDef;             /* 0x44: the spell record (gSpellDefs[element][index]) */
 

@@ -113,7 +113,7 @@ void FindMapBGM(s32 map, s32 room, u16 fade) {
     s32 i;
     s8 song;
 
-    for (i = 0x48; i != 0; i--, entry++) {
+    for (i = ARRAY_COUNT(gMapBgmTable); i != 0; i--, entry++) {
         if (map == entry->map && (room == entry->room || entry->room == -1)) {
             break;
         }
@@ -171,7 +171,7 @@ void SetBGMVolume(void) {
    assets/opening_speech.textrecords.inc.c): the pictures are PNGs, the speech is source text. */
 
 /* -- the sound tables: this file's own (FindMapBGM, SetBGMVolume, PlaySound) -- */
-BgmEntry gMapBgmTable[0x48] = {      /* map, room (-1 = any room of the map), song */
+BgmEntry gMapBgmTable[] = {      /* map, room (-1 = any room of the map), song */
     { 0, 2, SONG_MAP34, 0 },
     { 0, 3, SONG_MAP34, 0 },
     { 0, 4, SONG_MAP34, 0 },
@@ -495,7 +495,7 @@ RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' m
 /* maps 0, 1, 3, 5, 6, 7, 30, built from typed sources */
 /* maps 2, 11, 27, 28, 29, built from typed sources */
 /* maps 34, built from typed sources */
-sMapData gMapTable[36] = {   /* flags, ROM block, load address, then pointers into the map as loaded, encounters, encounterSets, NPC list, region block, unk40 */
+sMapData gMapTable[] = {   /* flags, ROM block, load address, then pointers into the map as loaded, encounters, encounterSets, NPC list, region block, unk40 */
     /*  0 */ { MAP_TOWN | MAP_FOG_SKY, { 0, 0 }, map_00_ROM_START, map_00_ROM_END, map_00_VRAM,   /* Melrode: typed sources */
              gMap00Geometry, gMap00ModelSets, gMap00Submaps, gMap00Lights,
              gMap00PropGfx, gMap00Cameras, gMap00CameraNavmesh, gMap00ActorNavmesh,
@@ -880,7 +880,7 @@ SkyRecord gSkyRecords[8] = {   /* the skies: the ROM block LoadMap reads (0x800 
     { sky_6_ROM_START, gSegment1DL_03630 },
     { sky_7_ROM_START, gSegment1DL_03630 },
 };
-u8 gPropAlpha[36] = {   /* per map: the props' alpha (DrawMapProps) */
+u8 gPropAlpha[] = {   /* per map: the props' alpha (DrawMapProps) */
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 200, 120, 120, 120, 120, 120, 150, 150, 150, 120, 120,

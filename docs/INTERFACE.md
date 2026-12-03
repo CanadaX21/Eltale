@@ -278,7 +278,7 @@ its M2 and M3-M5):
 
 | Hazard | The original | A modder or a port |
 |---|---|---|
-| `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are 8-byte texts (`gSaveChoiceYes`, `gSaveChoiceNo`) | reads 16 bytes past each; nothing after a text's end mark is drawn | a port with bounds faults: copy to the end mark, or pad the two texts to 24 bytes |
+| `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are texts of 6 and 7 bytes, 8 apart (`gSaveChoiceYes`, `gSaveChoiceNo`, `src/game/enemy.c`) | reads past each, into the next text and the enemy action handlers; nothing after a text's end mark is drawn | a port with bounds faults: copy to the end mark, or pad the two texts to 24 bytes |
 | item 25 (闇の牢獄のカギ, given by `gMap34Npcs[0]`) has no `ItemData` record | `gItemData[25]` reads the first item name's bytes: `canBeUsed` 0xA0C0, the name's `{pal 0}{font 0}`, has no use bit, so the item is never usable and the handler tables are never indexed with its `type` (0x9119) | a first name opening with other codes can make it usable and call through `gItemCheckHandlers[0x9119]`. A port can add the record; an N64 build has no room for one (the bank cannot grow): make room inside the unit (the texts' 4-byte spans must give up at least 8 bytes: the record's 12 less the unit's 4 bytes of pad; nothing after the records needs more than 4-byte alignment) or keep the first name's opening codes |
 | `gFontMetrics` has one entry; `{font N}` sets `gFont` to any N below 16 | every font code in the game is `{font 0}` | a text with another font code reads its glyph sizes from what follows the table (16 bytes a font): fonts 1 to 7 from `gMenuRenderDL`, 8 from its end and `D_800617E8`, 9 and 10 from `D_800617E8` and the unit's pad, 11 to 14 from controller.c's note templates, 15 from `gQuillPalette` |
 | ten sprite kinds point at 8-byte blocks | no `DrawMenuSprite` call passes them, nor `DrawMenuNumber` and `DrawMenuNumberZeros` (kinds 10 to 19 and 72 to 81) | drawing one reads the following blocks as pixels |
@@ -298,7 +298,6 @@ supply, and the findings a port must handle.
 
 ## Not covered, and known limits
 
-- The data of dust.c, encounter.c and screen_fade.c beside hud.c's is a binary piece (not interface units).
 - The Start menu's pages are named here by their functions; their layouts are in the code.
 - Numbers kept, with the reason: the message windows' flags (this work did not trace them; `src/game/message.c` holds
   their uses), and item ids (no code names one: the records, the texts and the game's data give them; Items above).

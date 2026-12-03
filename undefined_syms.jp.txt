@@ -16,39 +16,11 @@ osViModeTable = _6D950_bin + 0x0; /* the SDK's VI mode table, in the SDK data bl
 rspbootTextStart = _4C580_bin + 0x0; /* 0x8004B980 as built: in main's binary piece at ROM 0x4C580 */
 rspbootTextEnd = _4C580_bin + 0xD0; /* 0x8004BA50 as built: in main's binary piece at ROM 0x4C580 */
 aspMainTextStart = _4C7B0_bin + 0x12D0; /* 0x8004CE80 as built: in main's binary piece at ROM 0x4C7B0 */
-gGameState = _4C7B0_bin + 0x20F0; /* 0x8004DCA0 as built: in main's binary piece at ROM 0x4C7B0 */
-gDisplayListLength = _4C7B0_bin + 0x20F4; /* 0x8004DCA4 as built: in main's binary piece at ROM 0x4C7B0 */
-gSaveChoiceYes = _4E910_bin + 0x0; /* 0x8004DD10 as built: in main's binary piece at ROM 0x4E910 */
-gSaveChoiceNo = _4E910_bin + 0x8; /* 0x8004DD18 as built: in main's binary piece at ROM 0x4E910 */
-gBossHpBonus = _4E940_bin + 0x10; /* 0x8004DD50 as built: in main's binary piece at ROM 0x4E910 */
-gBossMpBonus = _4E940_bin + 0x20; /* 0x8004DD60 as built: in main's binary piece at ROM 0x4E910 */
 D_8004DEF4 = gDayPalettePeriods + 0x24; /* 0x8004DEF4 as built: gDayPalettePeriods[3], as the reference assembly names it */
 D_8004E6A4 = gSigns + 0x4; /* 0x8004E6A4 as built: inside gSigns (signs.c's .data) */
 D_8004E6C0 = gSigns + 0x20; /* 0x8004E6C0 as built: inside gSigns (signs.c's .data) */
 D_8004E6C4 = gSigns + 0x24; /* 0x8004E6C4 as built: inside gSigns (signs.c's .data) */
 D_8004E6E0 = gSigns + 0x40; /* 0x8004E6E0 as built: inside gSigns (signs.c's .data) */
-gSpellSpawnRadii = _4F940_bin + 0x14; /* 0x8004ED54 as built: in main's binary piece at ROM 0x4F890 */
-gSpellHomingStrength = _4F940_bin + 0x28; /* 0x8004ED68 as built: in main's binary piece at ROM 0x4F890 */
-gSpellSpeeds = _4F940_bin + 0x3C; /* 0x8004ED7C as built: in main's binary piece at ROM 0x4F890 */
-gElementPowerOrder = _4F940_bin + 0x50; /* 0x8004ED90 as built: in main's binary piece at ROM 0x4F890 */
-gAccuracyResults = _4F940_bin + 0x64; /* 0x8004EDA4 as built: in main's binary piece at ROM 0x4F890 */
-gStatusChances = _4F940_bin + 0x70; /* 0x8004EDB0 as built: in main's binary piece at ROM 0x4F890 */
-gStatusDurationOther = _4F940_bin + 0x7C; /* 0x8004EDBC as built: in main's binary piece at ROM 0x4F890 */
-gStatusDurationSelf = _4F940_bin + 0xAC; /* 0x8004EDEC as built: in main's binary piece at ROM 0x4F890 */
-gBattleCameraMapAdjust = _4FCB0_bin + 0x0; /* 0x8004F0B0 as built: in main's binary piece at ROM 0x4FCB0 */
-gBossBattleRadii = _4FCB0_bin + 0x1EC; /* 0x8004F29C as built: in main's binary piece at ROM 0x4FCB0 */
-gScreenFadeGfx = _500D0_bin + 0x40; /* 0x8004F510 as built: in main's binary piece at ROM 0x4FC60 */
-gScreenFadeSetupGfx = _50140_bin + 0x10; /* 0x8004F550 as built: in main's binary piece at ROM 0x4FC60 */
-gFadeRampBlack16 = _50140_bin + 0x60; /* 0x8004F5A0 as built: in main's binary piece at ROM 0x4FC60 */
-D_8004F5B4 = _50140_bin + 0x74; /* 0x8004F5B4 as built: in main's binary piece at ROM 0x4FC60 */
-D_8004F5DC = _50140_bin + 0x9C; /* 0x8004F5DC as built: in main's binary piece at ROM 0x4FC60 */
-gFadeRampWhite16 = _50140_bin + 0xA0; /* 0x8004F5E0 as built: in main's binary piece at ROM 0x4FC60 */
-D_8004F61C = _50140_bin + 0xDC; /* 0x8004F61C as built: in main's binary piece at ROM 0x4FC60 */
-gFadeRampBlack32 = _50140_bin + 0xE0; /* 0x8004F620 as built: in main's binary piece at ROM 0x4FC60 */
-D_8004F69C = _50140_bin + 0x15C; /* 0x8004F69C as built: in main's binary piece at ROM 0x4FC60 */
-gFadeRampWhite32 = _50140_bin + 0x180; /* 0x8004F6C0 as built: in main's binary piece at ROM 0x4FC60 */
-D_8004F73C = _50140_bin + 0x1FC; /* 0x8004F73C as built: in main's binary piece at ROM 0x4FC60 */
-gCritFade = _50140_bin + 0x220; /* 0x8004F760 as built: in main's binary piece at ROM 0x4FC60 */
 D_8005685A = gEnemySpellEffects + 0x142; /* 0x8005685A as built: inside gEnemySpellEffects (sound.c); nothing built reads it */
 __osPiDevMgr = _6D920_bin + 0x0; /* 0x8006CD20 as built: in main's binary piece at ROM 0x6D920 */
 D_8006CD28 = _6D920_bin + 0x8; /* 0x8006CD28 as built: in main's binary piece at ROM 0x6D920 */
@@ -97,7 +69,6 @@ main_bss_clear_size_hi = main_bss_clear_size >> 16;
    together may grow by 0x26A40 bytes; nothing else is loaded in that room. */
 ASSERT(gSegment1Gfx + (segment1_gfx_ROM_END - segment1_gfx_ROM_START) <= gEffectsBlock,
        "main has outgrown its RAM: segment 1 would be loaded over the spell bank (gEffectsBlock)");
-D_8004F4D0 = _500D0_bin + 0x0; /* 0x8004F4D0 as built: a vertex array a display list in a binary piece points at */
 /* Names inside main's binary pieces, defined from the piece so they follow a layout change */
 /* Places the pointer tables in the binary piece after start_menu.c's .data point at, defined from the piece */
 /* A ROM offset inside a segment after main, defined from the segment so it follows a change in the ROM's layout */

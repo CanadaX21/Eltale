@@ -1,0 +1,4 @@
+# the vendored files of ZeldaRET's VADPCM code (PROVENANCE.md): path here, SHA-1, licence, upstream path at zeldaret/oot 62a67e2fecc66386f054973d9557dc327da90e30
+codec/vadpcm.c	063a3136ff6c022855398d3d22ffdd7120b3578f	CC0-1.0	tools/audio/sampleconv/src/codec/vadpcm.c
+codec/vadpcm.h	5747a004b69e92baaf547b8fe20baac41e6d76e3	CC0-1.0	tools/audio/sampleconv/src/codec/vadpcm.h
+codec/vadpcm_tabledesign.c	367a363880c63af5396cef0cd5cff33dab6a3453	CC0-1.0	tools/audio/sampleconv/src/codec/vadpcm_tabledesign.c

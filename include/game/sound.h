@@ -15,7 +15,7 @@ void PlaySound(u8 delay, s8 id, u8 level);   /* sound.c */
 void PlaySoundNow(s8 id, u8 level);
 void SetBGMVolume(void);
 
-/* background music by place: 0x48 entries (FindMapBGM); room -1 = any room of the map */
+/* background music by place: MAP_BGM_ROWS entries (gMapBgmTable, FindMapBGM); room -1 = any room of the map */
 typedef struct {
     s16 map;
     s16 room;
@@ -33,7 +33,8 @@ extern u16 gMusicChangeDelay;
 extern DelayedSound gDelayedSounds[16];   /* sounds waiting for their delay (PlaySound) */
 
 /* The data src/game/sound.c defines. */
-extern BgmEntry gMapBgmTable[0x48];
+#define MAP_BGM_ROWS 0x48   /* gMapBgmTable's rows: FindMapBGM, defined before the table, counts them from here */
+extern BgmEntry gMapBgmTable[MAP_BGM_ROWS];
 extern u8 gMusicVolumeLevels[5];   /* the music volume per setting (SetBGMVolume) */
 extern u8 gSoundVolumes[72];
 extern AnimEntry* gBrianAnims[1];   /* Brian's animation table per model */
@@ -46,7 +47,7 @@ extern MonsterSet gMonsterSets[6];
 extern BossFxEntry* gBossEffectScripts[20];   /* the boss effect scripts, by a boss action's low tag byte */
 extern SpellAnimStage gEnemySpellEffects[22];   /* the enemies' effect stages: the boss scripts count them flat; stages 18-21 with the 8 bytes after them are the landing burst's SpellAnimDef */
 extern RomRange gNpcBlobs[7];   /* each area's NPC blob in ROM: its NPCs' models and names (LoadNPCArea loads it to gNpcFileBuffer) */
-extern sMapData gMapTable[36];   /* every map's header */
+extern sMapData gMapTable[MAP_COUNT];   /* every map's header */
 extern u8* gRegionBlocks[18];   /* extra ROM blocks, 3 words each: start, end, RAM (sMapData.regionBlock; Quest D_800558A0) */
 extern s8 gTileOffsets0[2];   /* tile neighbourhoods: (dx, dz) pairs, one table per tile mode */
 extern s8 gTileOffsets1[314];
@@ -63,7 +64,7 @@ extern u32** gFlameFrameTables[2];   /* their 8 texture frames, [kind - 0x11] (D
 extern Gfx gMapDustGfx[16];   /* their display list */
 extern Gfx gDustGfx2[10];   /* its display list */
 extern SkyRecord gSkyRecords[8];
-extern u8 gPropAlpha[36];   /* per map: the props' alpha */
+extern u8 gPropAlpha[MAP_COUNT];   /* per map: the props' alpha */
 
 /* What sound.c includes in its data that other units read, declared here once: the records writer reads this
    header too, so the records files define them with these types (include/included_data.h declares the records

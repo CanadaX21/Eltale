@@ -29,6 +29,12 @@ s32 D_8007C144;                         /* unreferenced */
 EnemyAction gBoss;                 /* the boss (an EnemyAction: battleData at 0x2C) */
 s32 D_8007C278[2];                      /* unreferenced */
 
+/* ---- boss.c's .data (0x8004DD50-0x8004DD70, ROM 0x4E950): what a boss's defeat adds to
+   Brian's maximum HP and MP, by placement row (OnBossDefeated). The last boss's row is never read: its defeat leads to
+   the ending instead (LAST_BOSS). ---- */
+u16 gBossHpBonus[] = { 10, 10, 15, 20, 20, 25, 25, 0 };
+u16 gBossMpBonus[] = { 5, 5, 5, 10, 10, 15, 15, 0 };
+
 
 //#pragma GLOBAL_ASM("asm/nonmatchings/game/boss/ResetStoryFlags.s")
 void ResetStoryFlags(void) {
@@ -44,7 +50,7 @@ void LoadMapBoss(void)
   BossPlacement *data;
   gBossLoaded = 0;
     
-  for (i = 0; i < 8; i++)
+  for (i = 0; i < ARRAY_COUNT(gBossPlacements); i++)
   {
     data = &gBossPlacements[i];
     if ((gCurrentMap == data->bossMap) && (gCurrentSubmap == data->bossSubmap))

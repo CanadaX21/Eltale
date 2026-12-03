@@ -144,6 +144,42 @@ compares it with the original but for the intended records. The worked example t
 (map 29) and a mode-4 tile (map 9) with the lists and offsets that follow, a pack no zone named made the one a zone
 draws, a floor raised by 40 under a spirit spot, and a prop of a type no prop had placed (map 25).
 
+## Rows in main's map tables
+
+A row can be added to the tables in main's data that list the maps' signs, spirits and objects with no other edit: each
+loop over one counts its rows. The maps' own tables share a count, a named constant: the compiler refuses a table with
+more rows than it, and `tools/check_decls.py` one with fewer. What each row may hold is bounded by the arrays the game
+copies it into:
+- **The maps** are `MAP_COUNT` (36, `include/quest_types.h`): `gMapTable` (the headers) and `gPropAlpha` (the props'
+  alpha, both `src/game/sound.c`) and `gBattleCameraMapAdjust` (`src/game/encounter.c`) have a row per map. A save stores the map as a
+  word and the respawn map as a half-word; `gMapBgmTable`'s rows store it in 16 bits ([AUDIO.md](AUDIO.md)).
+- **Signs** (`gSigns`, `src/game/signs.c`): `LoadRoomSigns` copies every row for the current map and room into
+  `gRoomSigns`, which holds 16 with no bound check: at most 16 signs in a room. A sign's name and text are offsets
+  into the dialogue bank (`LoadSignText` reads 0x20 and 0x200 bytes).
+- **Spirits** (`gSubmapSpiritTable`, `src/game/spirits.c`): `SetupMapSpirits` takes the first row for the current map and
+  submap and copies its spots into `gSubmapSpirits`, which holds 8 with no bound check: at most 8 spirits in a
+  submap. A spot's flag is a bit of `gSpiritsFound` (16 bytes, flags 0-127), which a save keeps.
+- **Map objects** (`gMapObjectTable`, `src/game/map_objects.c`): `SpawnMapObjects` takes the first row for the current map, then
+  that map's list for the submap; `gMapObjects` holds 16 with no bound check: at most 16 objects in a submap. An
+  object's opened flag is a bit of `gObjectsOpened` (32 bytes, flags 0-255), which a save keeps.
+
+**A row added, demonstrated**: a build from this source with a 39th `gSigns` row, a third sign on map 2 submap 0 with
+the first one's strings, and no other edit (with the changed rule table and boss row in [BATTLE.md](BATTLE.md)).
+- **What moved**: the table grew by its row, 32 bytes (signs.c's data from 0x4D0 to 0x4F0 bytes), and the code that reads
+  it grew too: `LoadRoomSigns` handles the rows its unrolled loop does not cover ahead of the loop, two with 38 rows and
+  three with 39, so it is 68 bytes longer (signs.c's code from 0x420 to 0x460 bytes, its padding taking 4). The code and
+  data between signs.c's code and its data moved 0x40, and everything after its data 0x60, main's .bss included. The ROM
+  grew 96 bytes, to 16,777,312.
+- **The checks the tools make all passed**: 2,793 main symbols follow their input sections (the changed units' own
+  symbols, and those outside any input section, 183, are not judged by an offset: the ROM diff covers the changed
+  units); the 551 words in the binary pieces equal to a main symbol follow; the 44 ROM offsets
+  built in code with lui + addiu that point after main follow (72 other constants in that range, lui + ori or a load or
+  store base, are not counted); the boss files' table follows; the ROM diff explains every changed byte. Words in binary
+  data that might hold a ROM offset cannot be classified by value, as for every changed build. Configured again from the
+  ROM, the tree built the same ROM: the changes are source.
+- **In the game**: map 2 submap 0 loaded three signs, rows 9, 10 and 38, the new one at its position with its strings
+  (the original build: two, rows 9 and 10) [traced; the warp to the room forced].
+
 ## Not typed, and known limits
 
 - The shared blocks' bytes no reader reaches stay raw pieces (gameplay_common 13,456 B in four pieces,

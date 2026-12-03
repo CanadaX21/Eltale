@@ -13,7 +13,10 @@ The rules (docs/DECLARATIONS.md):
      lines right after it); and never one that a header the file includes, directly or through other headers,
      already declares: the reason is for a header the file does not include;
   4. one type: every declaration of a variable, in a header, in a C file or as its definition, has the same type and
-     the same array bounds (an unsized `[]` agrees with any bound);
+     the same array bounds (an unsized `[]` agrees with any bound), and an unsized definition's initialiser gives as
+     many rows as a header's bound (a named bound by its integer #define in include/; a bound this cannot read, an
+     expression or a name no one integer #define gives, is reported): with a sized declaration in view the compiler
+     refuses more rows, but fills fewer with zeros;
   5. checked by the compiler: the unit that defines a declared variable includes the header that declares it, so the
      compiler compares the two;
   6. headers declare, units define: a project header holds no variable definition (no tentative definition, no static
@@ -198,6 +201,33 @@ def include_closure(rel, includes, files):
     return seen
 
 
+def c_int(v):
+    """a C integer literal's value (0x hex, a leading 0 octal)"""
+    v = v.rstrip('uUlL')
+    if v[:2] in ('0x', '0X'):
+        return int(v, 16)
+    return int(v, 8) if len(v) > 1 and v[0] == '0' else int(v)
+
+
+def int_defines():
+    """the object-like #defines in include/ (the SDK's headers apart) whose value is one integer literal, comments
+    ignored (one may span lines); a name defined twice with different values is None"""
+    out = {}
+    pat = re.compile(r'(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*[ \t]*$')
+    for dp, dn, fn in os.walk(os.path.join(ROOT, 'include')):
+        if os.path.relpath(dp, ROOT).replace(os.sep, '/').startswith('include/2.0I'):
+            continue
+        for f in fn:
+            if f.endswith('.h'):
+                text = open(os.path.join(dp, f), encoding='utf-8', errors='replace').read()
+                text = re.sub(r'/\*.*?\*/', lambda m: ' ' + '\n' * m.group(0).count('\n'), text, flags=re.S)
+                text = re.sub(r'//[^\n]*', ' ', text)
+                for m in pat.finditer(text):
+                    v = c_int(m.group(2))
+                    out[m.group(1)] = v if out.get(m.group(1), v) == v else None
+    return out
+
+
 def bound(b):
     try:
         return int(b, 0)
@@ -216,6 +246,7 @@ def main():
     header_decl = collections.defaultdict(list)      # name -> [(header, sig, bounds)]
     local_decl = collections.defaultdict(list)       # name -> [(file, line, sig, bounds, allowed)]
     definition = {}                                  # name -> (unit, sig, bounds)
+    rows = {}                                        # name -> the rows an unsized definition's initialiser gives
     includes = {}
     problems = []
     for rel in sorted(files):
@@ -249,8 +280,13 @@ def main():
                 t = ' '.join(s[a:e].split())
                 if not t or re.match(r'(extern|static|typedef)\b', t):
                     continue
-                for name, sig, bounds in declarators(t):
+                ds = declarators(t)
+                for name, sig, bounds in ds:
                     definition.setdefault(name, (rel, sig, bounds))
+                if len(ds) == 1 and ds[0][2] and ds[0][2][0] == '' and '=' in t:
+                    init = t.split('=', 1)[1].strip()
+                    if init.startswith('{'):
+                        rows[ds[0][0]] = len([x for x in split_top(init[1:close_brace(init, 0)]) if x.strip()])
         else:
             # 6. a header holds no variable definition (a tentative definition, a static variable)
             for a, e in file_statements(s):
@@ -318,6 +354,19 @@ def main():
             given = {bound(b[k]) for f, s, b in ds if len(b) > k and b[k]}
             if len(given) > 1:
                 problems.append(f'4 {name}: array bound {k + 1} differs: {", ".join(str(x) for x in sorted(given, key=str))}')
+    # 4, the rows: an unsized definition gives as many rows as its declared bound (the compiler fills fewer with zeros)
+    defines, n_rows = int_defines(), 0
+    for name, n in sorted(rows.items()):
+        for b in sorted({b[0] for h, s, b in header_decl.get(name, []) if b and b[0]}):
+            v = bound(b)
+            v = v if isinstance(v, int) else defines.get(b)
+            if isinstance(v, int):
+                n_rows += 1
+                if n != v:
+                    problems.append(f'4 {name}: {definition[name][0]} gives {n} rows, its declaration [{b}] {v}')
+            else:
+                problems.append(f'4 {name}: {definition[name][0]} gives {n} rows; its declared bound [{b}] is not a '
+                                f'number this rule reads (a literal, or a name one integer #define in include/ gives)')
     # 5. checked by the compiler
     for name, (unit, sig, bounds) in sorted(definition.items()):
         if name in header_decl and unit not in LIBRARY:
@@ -328,7 +377,7 @@ def main():
     print(f'check_decls: {len(header_decl)} variables declared in headers ({n_decl} declarations), '
           f'{sum(1 for n in definition if n in header_decl)} of them defined in C; '
           f'{sum(len(v) for v in local_decl.values())} declarations in C files ({allowed} with a stated reason); '
-          f'{len(problems)} problem(s)')
+          f'{n_rows} unsized definitions\' rows checked against their declared bounds; {len(problems)} problem(s)')
     for p in problems[:200]:
         print('  rule ' + p)
     if len(problems) > 200:

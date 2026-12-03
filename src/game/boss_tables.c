@@ -21,7 +21,7 @@ bossFile gBossFiles[8] = {
 
 /* Each boss placement: its room (map, submap), its boss file (gBossFiles[]), its model's animation table (the
  * same as its gBossAnimTables entry; no code reads this copy) and where it stands. */
-BossPlacement gBossPlacements[8] = {
+BossPlacement gBossPlacements[] = {
     { 0x1F, 0x01, 0, 0, gSolvaringAnims, -3.0f, -17.5f, 0.0f },   /* 0: Solvaring */
     { 0x21, 0x00, 1, 0, gZelseAnims, 375.0f, -260.0f, -2.8f },   /* 1: Zelse */
     { 0x23, 0x00, 2, 0, gNeptyAnims, 420.0f, -173.0f, -1.77f },   /* 2: Nepty */

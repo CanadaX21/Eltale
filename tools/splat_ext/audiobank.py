@@ -6,14 +6,20 @@ point at. The file stores offsets from its start where the types hold pointers (
 the game has loaded it); the segment is linked at address 0, so a pointer written as a record's name is that offset.
 Every record is one variable, in the file's order, of the record's type wrapped by BANK_RECORD (include/audiobank.h):
 the SDK's instrument compiler (ic) put every record on an 8-byte boundary with zero fill, which the wrapper's
-alignment reproduces. A wavetable's base stays a number: its sample's offset in the bank's .tbl (the ROM's bytes).
+alignment reproduces. A wavetable's sample is named: its base is the sample's label in the bank's sample
+table and its length the label's _len symbol (tools/splat_ext/samplebank.py writes the table, linked at address 0 too,
+so a label is the sample's offset in it, and the assembler counts each sample's bytes): a sample that changes size moves
+the ones after it, and every wavetable follows.
 
-yaml: [start, audiobank, name, prefix, what]: the C names begin with prefix (gMusicCtl: gMusicCtlInst09, gMusicCtlInst09Sound3,
-gMusicCtlEnv03, ...); what is said in the file's comment. Written as assets/<dir>/<name>.audiobank.inc.c, which configure.py
-compiles as a C unit; authored changes are kept as the anim type's are (tools/asset_patches.py save <file>).
+yaml: [start, audiobank, name, prefix, what, tbl, sample prefix]: the C names begin with prefix (gMusicCtl: gMusicCtlInst09,
+gMusicCtlInst09Sound3, gMusicCtlEnv03, ...); what is said in the file's comment; tbl is the sample table's segment; the
+samples' labels begin with the sample prefix (gMusicSample: gMusicSample00, ...), numbered in the table's order
+(samples(), which samplebank.py uses too). Written as assets/<dir>/<name>.audiobank.inc.c, which configure.py compiles as
+a C unit; authored changes are kept as the anim type's are (tools/asset_patches.py save <file>).
 It stops on anything it cannot represent: a record that is not 8-aligned, overlapping records, bytes between records
 that are not zero fill, a codebook not followed by its 8 zero bytes, bytes after the last record but IDO's pad to 16,
-a record type it does not know (the raw-sample wavetables' loops are written; nothing else of type 1 is).
+a record type it does not know, a raw-sample (type 1) wavetable (the sample tables hold VADPCM samples only; this
+game's banks have none), a sample two wavetables play with different lengths, codebooks or loops.
 """
 import hashlib
 import importlib.util
@@ -51,6 +57,155 @@ def a8(n):
     return (n + 7) & ~7
 
 
+def walk(c):
+    """every record of a bank file (its bytes c), by offset: (kind, size, info); and the number of banks"""
+    if c[:2] != b'B1':
+        raise ValueError("no B1 revision at the file's start")
+    recs = {}        # offset -> (kind, size, info)
+
+    def add(off, kind, size, **info):
+        if off % 8:
+            raise ValueError(f"{kind} at 0x{off:X} is not on an 8-byte boundary")
+        if off in recs:
+            if recs[off][0] != kind:
+                raise ValueError(f"0x{off:X} read as {recs[off][0]} and {kind}")
+            return False
+        recs[off] = (kind, size, info)
+        return True
+
+    nb = s16(c, 2)
+    add(0, 'file', 4 + 4 * nb, banks=[u32(c, 4 + 4 * b) for b in range(nb)])
+    for bi, bo in enumerate(recs[0][2]['banks']):
+        ni = s16(c, bo)
+        perc = u32(c, bo + 8)
+        insts = [u32(c, bo + 0xC + 4 * i) for i in range(ni)]
+        add(bo, 'bank', 0xC + 4 * ni, index=bi, insts=insts, perc=perc)
+        for ii, io in enumerate(insts + ([perc] if perc else [])):
+            if not io:
+                continue
+            ns = s16(c, io + 0xE)
+            sounds = [u32(c, io + 0x10 + 4 * k) for k in range(ns)]
+            add(io, 'inst', 0x10 + 4 * ns, bank=bi, index=ii if ii < ni else 'perc', sounds=sounds)
+            for k, so in enumerate(sounds):
+                add(so, 'sound', 0x10, inst=ii if ii < ni else 'perc', slot=k)
+                env, km, wt = u32(c, so), u32(c, so + 4), u32(c, so + 8)
+                add(env, 'env', 0x10)
+                add(km, 'keymap', 6)
+                typ = c[wt + 8]
+                if typ not in (0, 1):
+                    raise ValueError(f"wavetable 0x{wt:X}: type {typ}")
+                add(wt, 'wave', 0x14)
+                loop, book = u32(c, wt + 0xC), u32(c, wt + 0x10)
+                if loop:
+                    add(loop, 'loop' if typ == 0 else 'rawloop', 0x2C if typ == 0 else 0xC)
+                if typ == 0:
+                    if not book:
+                        raise ValueError(f"ADPCM wavetable 0x{wt:X} without a book")
+                    order, npred = s32(c, book), s32(c, book + 4)
+                    add(book, 'book', 8 + 16 * order * npred + 8, order=order, npred=npred)
+
+    # the layout: every byte is a record's, a record's own pad to 8, or IDO's pad of the unit to 16
+    pos = 0
+    for off in sorted(recs):
+        kind, size, info = recs[off]
+        if off < pos:
+            raise ValueError(f"{kind} at 0x{off:X} overlaps the record before it")
+        if any(c[pos:off]):
+            raise ValueError(f"non-zero bytes between records at 0x{pos:X}-0x{off:X}")
+        if off - pos >= 8:
+            raise ValueError(f"a gap of {off - pos} bytes at 0x{pos:X} (more than a record's pad to 8)")
+        if kind == 'book' and any(c[off + size - 8:off + size]):
+            raise ValueError(f"the codebook at 0x{off:X} is not followed by its 8 zero bytes")
+        pos = off + size
+    if any(c[pos:]) or len(c) - a8(pos) >= 16 or len(c) % 16:
+        raise ValueError(f"bytes after the last record at 0x{pos:X}: not IDO's pad to 16 ({len(c)} bytes)")
+    return recs, nb
+
+
+def _sfx_bank(recs):
+    """the sound-effect bank: one bank of one instrument (its sounds are the game's sound numbers)"""
+    insts = [r for r in recs.values() if r[0] == 'inst']
+    return len(insts) == 1
+
+
+def names_of(c, recs, nb, P):
+    """each record's C name (prefix P), and the names of the records that point at each record"""
+    names = {}
+    order = sorted(recs)
+    counters = {}
+    for off in order:
+        kind, size, info = recs[off]
+        if kind == 'file':
+            names[off] = f"{P}BankFile"
+        elif kind == 'bank':
+            names[off] = f"{P}Bank" if nb == 1 else f"{P}Bank{info['index']}"
+        elif kind == 'inst':
+            names[off] = f"{P}Percussion" if info['index'] == 'perc' else f"{P}Inst{info['index']:02d}"
+        elif kind == 'sound':
+            names[off] = (f"{P}Sound{info['slot']:02d}" if _sfx_bank(recs) else
+                          f"{P}Inst{info['inst'] if info['inst'] == 'perc' else '%02d' % info['inst']}Sound{info['slot']}")
+        else:
+            n = counters.get(kind, 0)
+            counters[kind] = n + 1
+            label = {'env': 'Env', 'keymap': 'KeyMap', 'wave': 'Wave', 'loop': 'Loop', 'rawloop': 'RawLoop',
+                     'book': 'Book'}[kind]
+            names[off] = f"{P}{label}{n:02d}"
+    users = {}
+    for off in order:
+        kind, size, info = recs[off]
+        if kind == 'sound':
+            for f in (0, 4, 8):
+                users.setdefault(u32(c, off + f), []).append(names[off])
+        if kind == 'wave':
+            for f in (0xC, 0x10):
+                t = u32(c, off + f)
+                if t:
+                    users.setdefault(t, []).append(names[off])
+    return names, users
+
+
+def samples(c, recs):
+    """the bank's samples in its sample table's order (by offset), each a dict: index, base, len, the offsets of the
+    wavetables that play it, its codebook (order, npredictors, coefficients) and its loop (start, end, count, state)
+    or None. A sample's index in this list is its identity: its label is the sample prefix and the index (gMusicSample05),
+    which this type and samplebank.py both write. Every wavetable of one sample must agree on its length, codebook and
+    loop: a sample has one encoding."""
+    by_base = {}
+    for off in sorted(recs):
+        if recs[off][0] != 'wave':
+            continue
+        base, ln, typ = u32(c, off), s32(c, off + 4), c[off + 8]
+        if typ != 0:
+            raise ValueError(f"wavetable 0x{off:X}: a raw (type {typ}) sample, which the sample table does not hold")
+        loop, book = u32(c, off + 0xC), u32(c, off + 0x10)
+        s = by_base.setdefault(base, dict(base=base, len=ln, waves=[], book_off=book, loop_off=loop))
+        if (s['len'], s['book_off'], s['loop_off']) != (ln, book, loop):
+            raise ValueError(f"the sample at 0x{base:X} is played with two lengths, codebooks or loops "
+                             f"(wavetables 0x{s['waves'][0]:X} and 0x{off:X})")
+        s['waves'].append(off)
+    out = []
+    for i, base in enumerate(sorted(by_base)):
+        s = by_base[base]
+        bo = s['book_off']
+        order, npred = s32(c, bo), s32(c, bo + 4)
+        book = (order, npred, [s16(c, bo + 8 + 2 * k) for k in range(8 * order * npred)])
+        loop = None
+        if s['loop_off']:
+            lo = s['loop_off']
+            loop = dict(start=u32(c, lo), end=u32(c, lo + 4), count=u32(c, lo + 8),
+                        state=[s16(c, lo + 12 + 2 * k) for k in range(16)])
+        out.append(dict(index=i, base=base, len=s['len'], waves=s['waves'], book=book, loop=loop))
+    return out
+
+
+def sample_rate(c, recs):
+    """the bank's sampleRate (ALBank), the rate its samples play at a sound's natural pitch"""
+    rates = {s32(c, off + 4) for off, (kind, size, info) in recs.items() if kind == 'bank'}
+    if len(rates) != 1:
+        raise ValueError(f"the file's banks have {len(rates)} sample rates")
+    return rates.pop()
+
+
 class N64SegAudiobank(anim.N64SegAnim):
     SUFFIX = "audiobank"
     WHAT = "a sound bank file (.ctl)"
@@ -65,103 +220,14 @@ class N64SegAudiobank(anim.N64SegAnim):
 
     def render(self, rom_bytes: bytes) -> str:
         args = [a for a in (self.args or []) if isinstance(a, str)]
-        if len(args) < 2:
-            raise ValueError("yaml: [start, audiobank, name, prefix, what]")
-        P, what = args[0], args[1]
+        if len(args) < 4:
+            raise ValueError("yaml: [start, audiobank, name, prefix, what, tbl, sample prefix]")
+        P, what, tbl, SP = args[0], args[1], args[2], args[3]
         c = bytes(rom_bytes[self.rom_start:self.rom_end])
-        if c[:2] != b'B1':
-            raise ValueError("no B1 revision at the file's start")
-        recs = {}        # offset -> (kind, size, info)
-        users = {}       # offset -> [user names], filled after naming
-
-        def add(off, kind, size, **info):
-            if off % 8:
-                raise ValueError(f"{kind} at 0x{off:X} is not on an 8-byte boundary")
-            if off in recs:
-                if recs[off][0] != kind:
-                    raise ValueError(f"0x{off:X} read as {recs[off][0]} and {kind}")
-                return False
-            recs[off] = (kind, size, info)
-            return True
-
-        nb = s16(c, 2)
-        add(0, 'file', 4 + 4 * nb, banks=[u32(c, 4 + 4 * b) for b in range(nb)])
-        for bi, bo in enumerate(recs[0][2]['banks']):
-            ni = s16(c, bo)
-            perc = u32(c, bo + 8)
-            insts = [u32(c, bo + 0xC + 4 * i) for i in range(ni)]
-            add(bo, 'bank', 0xC + 4 * ni, index=bi, insts=insts, perc=perc)
-            for ii, io in enumerate(insts + ([perc] if perc else [])):
-                if not io:
-                    continue
-                ns = s16(c, io + 0xE)
-                sounds = [u32(c, io + 0x10 + 4 * k) for k in range(ns)]
-                add(io, 'inst', 0x10 + 4 * ns, bank=bi, index=ii if ii < ni else 'perc', sounds=sounds)
-                for k, so in enumerate(sounds):
-                    add(so, 'sound', 0x10, inst=ii if ii < ni else 'perc', slot=k)
-                    env, km, wt = u32(c, so), u32(c, so + 4), u32(c, so + 8)
-                    add(env, 'env', 0x10)
-                    add(km, 'keymap', 6)
-                    typ = c[wt + 8]
-                    if typ not in (0, 1):
-                        raise ValueError(f"wavetable 0x{wt:X}: type {typ}")
-                    add(wt, 'wave', 0x14)
-                    loop, book = u32(c, wt + 0xC), u32(c, wt + 0x10)
-                    if loop:
-                        add(loop, 'loop' if typ == 0 else 'rawloop', 0x2C if typ == 0 else 0xC)
-                    if typ == 0:
-                        if not book:
-                            raise ValueError(f"ADPCM wavetable 0x{wt:X} without a book")
-                        order, npred = s32(c, book), s32(c, book + 4)
-                        add(book, 'book', 8 + 16 * order * npred + 8, order=order, npred=npred)
-
-        # the layout: every byte is a record's, a record's own pad to 8, or IDO's pad of the unit to 16
-        pos = 0
-        for off in sorted(recs):
-            kind, size, info = recs[off]
-            if off < pos:
-                raise ValueError(f"{kind} at 0x{off:X} overlaps the record before it")
-            if any(c[pos:off]):
-                raise ValueError(f"non-zero bytes between records at 0x{pos:X}-0x{off:X}")
-            if off - pos >= 8:
-                raise ValueError(f"a gap of {off - pos} bytes at 0x{pos:X} (more than a record's pad to 8)")
-            if kind == 'book' and any(c[off + size - 8:off + size]):
-                raise ValueError(f"the codebook at 0x{off:X} is not followed by its 8 zero bytes")
-            pos = off + size
-        if any(c[pos:]) or len(c) - a8(pos) >= 16 or len(c) % 16:
-            raise ValueError(f"bytes after the last record at 0x{pos:X}: not IDO's pad to 16 ({len(c)} bytes)")
-
-        # names
-        names = {}
+        recs, nb = walk(c)
+        names, users = names_of(c, recs, nb, P)
         order = sorted(recs)
-        counters = {}
-        for off in order:
-            kind, size, info = recs[off]
-            if kind == 'file':
-                names[off] = f"{P}BankFile"
-            elif kind == 'bank':
-                names[off] = f"{P}Bank" if nb == 1 else f"{P}Bank{info['index']}"
-            elif kind == 'inst':
-                names[off] = f"{P}Percussion" if info['index'] == 'perc' else f"{P}Inst{info['index']:02d}"
-            elif kind == 'sound':
-                names[off] = (f"{P}Sound{info['slot']:02d}" if self._sfx_bank(recs) else
-                              f"{P}Inst{info['inst'] if info['inst'] == 'perc' else '%02d' % info['inst']}Sound{info['slot']}")
-            else:
-                n = counters.get(kind, 0)
-                counters[kind] = n + 1
-                label = {'env': 'Env', 'keymap': 'KeyMap', 'wave': 'Wave', 'loop': 'Loop', 'rawloop': 'RawLoop',
-                         'book': 'Book'}[kind]
-                names[off] = f"{P}{label}{n:02d}"
-        for off in order:
-            kind, size, info = recs[off]
-            if kind == 'sound':
-                for f in (0, 4, 8):
-                    users.setdefault(u32(c, off + f), []).append(names[off])
-            if kind == 'wave':
-                for f in (0xC, 0x10):
-                    t = u32(c, off + f)
-                    if t:
-                        users.setdefault(t, []).append(names[off])
+        label = {s['base']: f"{SP}{s['index']:02d}" for s in samples(c, recs)}
 
         # types: one typedef per shape
         typedefs = {}
@@ -192,12 +258,11 @@ class N64SegAudiobank(anim.N64SegAnim):
             return 'NULL' if off == 0 else f"({t}*)&{names[off]}"
 
         lines = []
-        tbl = self._tbl_name(args)
         lines += [
             f"/* {self.name}: {what}, the bank file (.ctl) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original,",
             f"   as typed records ({self.WRITER} writes this file from the ROM). The format, the address-0 link and the",
-            f"   8-byte records: include/audiobank.h. {len(recs)} records in the file's order; a wavetable's base is its",
-            f"   sample's offset in {tbl}.",
+            f"   8-byte records: include/audiobank.h. {len(recs)} records in the file's order; a wavetable's sample is its",
+            f"   label in {tbl} ({SP}NN, linked at address 0: its offset there) and the label's _len symbol (its length).",
             f"   To keep a change: python3 tools/asset_patches.py save <this file> (./configure rewrites it from the ROM). */",
             '#include "audiobank.h"', '']
         for tn, decl in typedefs.items():
@@ -205,6 +270,12 @@ class N64SegAudiobank(anim.N64SegAnim):
         lines.append('')
         for off in order:
             lines.append(f"extern {types[off]} {names[off]};")
+        lines.append('')
+        lines.append(f"/* the samples ({tbl}, tools/splat_ext/samplebank.py): each label's address is the sample's offset "
+                     f"in the table, its _len symbol's its length */")
+        for base in sorted(label):
+            lines.append(f"extern u8 {label[base]}[];")
+            lines.append(f"extern u8 {label[base]}_len[];")
         lines.append('')
         for off in order:
             kind, size, info = recs[off]
@@ -227,7 +298,7 @@ class N64SegAudiobank(anim.N64SegAnim):
                              f"{b[9]}, {b[10]}, {b[11]}, {s16(c, off + 12)}, {len(info['sounds'])}, {{ {sounds} }} }} }};")
             elif kind == 'sound':
                 note = ''
-                if self._sfx_bank(recs):
+                if _sfx_bank(recs):
                     note = f" /* sound 0x{info['slot']:02X}{': ' + SFX_NAMES[info['slot']] if info['slot'] in SFX_NAMES else ''} */"
                 lines.append(f"{t} {n} = {{ {{ {ptr('ALEnvelope', u32(c, off))}, {ptr('ALKeyMap', u32(c, off + 4))}, "
                              f"{ptr('ALWaveTable', u32(c, off + 8))}, {c[off + 12]}, {c[off + 13]}, {c[off + 14]} }} }};"
@@ -243,9 +314,10 @@ class N64SegAudiobank(anim.N64SegAnim):
             elif kind == 'wave':
                 base, ln, typ, fl = u32(c, off), s32(c, off + 4), c[off + 8], c[off + 9]
                 loop, book = u32(c, off + 0xC), u32(c, off + 0x10)
-                lines.append(f"{t} {n} = {{ {{ (u8*)0x{base:X}, {ln}, {'AL_ADPCM_WAVE' if typ == 0 else 'AL_RAW16_WAVE'}, "
+                lab = label[base]
+                lines.append(f"{t} {n} = {{ {{ (u8*){lab}, (s32){lab}_len, {'AL_ADPCM_WAVE' if typ == 0 else 'AL_RAW16_WAVE'}, "
                              f"{fl}, {{ {{ {ptr('ALADPCMloop', loop)}, {ptr('ALADPCMBook', book) if typ == 0 else 'NULL'} }} }} }} }};"
-                             f"   /* the sample at 0x{base:X} in the .tbl, {ln} bytes; {', '.join(used)} */")
+                             f"   /* {lab}: at 0x{base:X} in the original's .tbl, {ln} bytes; {', '.join(used)} */")
             elif kind == 'loop':
                 st = ', '.join(str(s16(c, off + 12 + 2 * i)) for i in range(16))
                 cnt = u32(c, off + 8)
@@ -261,12 +333,3 @@ class N64SegAudiobank(anim.N64SegAnim):
                 lines.append(f"/* order {o}, {p} predictors of 8 coefficients; {', '.join(used)} */")
                 lines.append(f"{t} {n} = {{ {{ {o}, {p}, {{\n      {rows} }}, {{ 0, 0, 0, 0 }} }} }};")
         return "\n".join(lines) + "\n"
-
-    @staticmethod
-    def _sfx_bank(recs):
-        """the sound-effect bank: one bank of one instrument (its sounds are the game's sound numbers)"""
-        insts = [r for r in recs.values() if r[0] == 'inst']
-        return len(insts) == 1
-
-    def _tbl_name(self, args):
-        return args[2] if len(args) > 2 else "the bank's .tbl"

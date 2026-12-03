@@ -1459,7 +1459,7 @@ gFogColourG = 0x80084B70; // (was D_80084B70)
 gFogColourB = 0x80084B74; // (was D_80084B74)
 rspbootTextStart = 0x8004B980; // (was D_8004B980) defined:True
 rspbootTextEnd = 0x8004BA50; // (was D_8004BA50) defined:True
-gBossBattleRadii = 0x8004F29C; // (was D_8004F29C) defined:True
+gBossBattleRadii = 0x8004F2A0; // (was D_8004F29C, the address the code forms from the placement row + 1) defined:True
 gChoiceBoxSize = 0x800616A8; // (was D_800616A8) defined:True
 gQuillLift = 0x800616B8; // (was D_800616B8) defined:True
 gQuillWidth = 0x800616C0; // (was D_800616C0) defined:True
@@ -1583,11 +1583,6 @@ D_8004E6C0 = 0x8004E6C0; // defined:True
 D_8004E6C4 = 0x8004E6C4; // defined:True
 D_8004E6E0 = 0x8004E6E0; // defined:True
 D_8004F4C0 = 0x8004F4C0; // defined:True
-D_8004F5B4 = 0x8004F5B4; // defined:True
-D_8004F5DC = 0x8004F5DC; // defined:True
-D_8004F61C = 0x8004F61C; // defined:True
-D_8004F69C = 0x8004F69C; // defined:True
-D_8004F73C = 0x8004F73C; // defined:True
 D_8005685A = 0x8005685A; // defined:True
 D_80061650 = 0x80061650; // defined:True
 D_80061660 = 0x80061660; // defined:True
@@ -1630,10 +1625,12 @@ D_8006EBF0 = 0x8006EBF0; // defined:True
 D_8006EC40 = 0x8006EC40; // defined:True
 D_8006EC54 = 0x8006EC54; // defined:True
 send_mesg = 0x8003F594; // defined:True  the libultra exception-handler routine that posts an OS event's message to its queue (was func_8003F594); its 58 words also hold handle_CpU (0x8003F648), which __osException enters by a branch
-// Unnamed targets of pointers in main's pointer windows
+// Data in main these lines name (targets of pointers, and two texts no code reads)
 __osBaseTimer = 0x800957A0;
 gSparkleVertices = 0x8004E1C8; // (was D_8004E1C8) defined:True
-D_8004F4D0 = 0x8004F4D0; // defined:True
+gScreenFadeQuad = 0x8004F4D0; // (was D_8004F4D0) defined:True
+gBattleEscapedTextUnused = 0x8004F260; // (no code reads it) defined:True
+gBattleWonTextUnused = 0x8004F284; // (no code reads it) defined:True
 // Names the code uses at fixed places in main, defined in undefined_syms.jp.txt or by splat's
 // own .bss and assembly labels, so they follow a change in main's layout
 D_8006CC74 = 0x8006CC74; // size:0x1 defined:True (the intro's Intro_Update, in assembly, stores 0xFF here; no code reads it)

@@ -92,8 +92,8 @@ refers to `gBattleState`: only a memory edit can set it, and a battle's start cl
 When the message closes, `BrianFieldMovement` calls `StartScriptedBattle` [traced]. It sets
 `BATTLE_ACTIVE | BATTLE_TURN_START | BATTLE_BOSS | BATTLE_INTRO`, gives Brian the first turn with no delay, and
 centres the battle on the boss. Boss 6's battle is centred at 0, 0 instead. Bosses are numbered 0 to 7 in the code
-(`gBossLoaded` and `gBattleBoss` are the boss number + 1). The battle radius is `gBossBattleRadii[gBattleBoss]`: 85,
-140, 100, 150, 150, 100, 100 and 190 for bosses 0 to 7. The music is 0, or 0x29 for the last boss, Mammon (boss 7). The boss's movement bound is
+(`gBossLoaded` and `gBattleBoss` are the boss number + 1). The battle radius is `gBossBattleRadii[gBattleBoss - 1]`:
+85, 140, 100, 150, 150, 100, 100 and 190 for bosses 0 to 7. The music is 0, or 0x29 for the last boss, Mammon (boss 7). The boss's movement bound is
 `sqrtf(agi) * 3.846 + 17.838` [traced: 59.9688 for an agility of 120, radius 100 for boss 5].
 
 **`SetupBrianForBattle`** [static; its results read in every trace]: `gBattleExp` and `gBattleStone` go to 0.
@@ -470,14 +470,14 @@ element (`SpiritGainWindow`). An element reaching 50 sets `PLAYER_AT_50(element)
 |---|---|---|
 | monster records (`MonsterBaseData`: HP, agility, defence, attack, element, experience, stone, drop, AI options) | the monster sets (`include/monster_sets.h`) | `SpawnEnemy`, the AI, the damage |
 | AI options (`EnemyAIOption`) | the monster sets | `PickEnemyAIOption`, `CommitEnemyAIOption`, `EnemyMeleeAttack` |
-| boss records `gBossBaseData`, names, talk radii, scene names | main's binary pieces (`include/variables.h`) | `SpawnBoss`, `IsNearBoss`, `StartBossScene`, `OnBossDefeated` |
-| `gBossBattleRadii`, `gBossHpBonus`, `gBossMpBonus` | main's binary pieces | the boss start, `OnBossDefeated` |
+| boss records `gBossBaseData`, names, talk radii, scene names | the cutscene bank, typed (`include/game/boss_tables.h`) | `SpawnBoss`, `IsNearBoss`, `StartBossScene`, `OnBossDefeated` |
+| `gBossBattleRadii` (`src/game/encounter.c`), `gBossHpBonus`, `gBossMpBonus` (`src/game/boss.c`), by placement row | C data | the boss start, `OnBossDefeated` |
 | encounter fight spots, zones, packs | each map's typed data (`docs/MAPS.md`) | the encounter functions |
 | spells `gSpellDefs[element][index]` (the bosses' in a fifth row), `gSpellMpCosts` | the spell bank (`include/spell_bank.h`) | casting, `CalcSpellPower`, the effects |
-| `gElementMasks`, `gElementPowerOrder`, `gAccuracyResults`, `gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf` | main's binary pieces | the damage, spell power, accuracy, statuses |
+| `gElementMasks` (`src/game/enemy.c`), `gElementPowerOrder`, `gAccuracyResults`, `gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf` (`src/game/spells.c`) | C data | the damage, spell power, accuracy, statuses |
 | `gXPTable`, `gSpiritExpTable` | `src/game/sound.c` | `UpdateBrianGrowth`, the status page |
 | `gStaffSpiritScale` | `src/game/player.c` | `CalcStaffPower` |
-| item records `gItemData`, `gWingData` | main's binary pieces | item use |
+| item records `gItemData`, `gWingData` | the cutscene bank, typed (`include/interface_data.h`) | item use |
 | Brian's animations by state | `docs/PLAYER.md` | his battle states |
 
 ## What each side can cast
@@ -518,9 +518,49 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
 - **The encounter rate**: the 50-unit step and the 50-in-2,000 growth in `RollRandomEncounter`.
 - **Growth**: `gXPTable` and `gSpiritExpTable` (`src/game/sound.c`), the multipliers in `UpdateBrianGrowth`, and the
   counters where they are incremented.
-- **Status chances and durations, the element masks and the accuracy results** are main's binary pieces (named in
-  `include/variables.h`, not yet C data). Change them there as data, or replace them with C tables.
+- **Status chances and durations, the element masks and the accuracy results** are C data: `gStatusChances`,
+  `gStatusDurationOther`, `gStatusDurationSelf`, `gAccuracyResults` and `gElementPowerOrder` in `src/game/spells.c`,
+  `gElementMasks` in `src/game/enemy.c`; the bosses' HP and MP bonuses in `src/game/boss.c` and their battle radii in
+  `src/game/encounter.c`. Edit the values in place; a modified build is checked as [ASSETS.md](ASSETS.md) describes.
 - **Monster, spell and encounter data** are typed sources (the monster sets, the spell bank, the maps).
+
+### Limits a change must respect
+
+- **The status slots** are `STATUS_SLOT_COUNT` (12, `include/structs.h`): a spell record's `effects[]`, the four tables
+  a slot indexes (`gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf`, `gApplyStatusHandlers`) and the two
+  loops over them (`UpdateSpells`, `CountDownStatuses`) follow it. The compiler refuses a table with more rows than it,
+  and `tools/check_decls.py` one with fewer (the compiler would fill the missing rows with zeros: a missing handler
+  would be called as NULL). A thirteenth slot also changes the spell records' layout (0x44 bytes each, the spell
+  bank's), and needs a status bit and a timer: an actor's `statusFlags` has 16 bits and it has 16 `statusTimers`, so 16
+  slots at most.
+- **The boss rows** are `BOSS_COUNT` (8, `include/quest_types.h`): the placement rows (`gBossPlacements`) and the main
+  tables a row indexes (`gBossHpBonus`, `gBossMpBonus`, `gBossBattleRadii`) follow it. The cutscene bank's tables a row
+  indexes are generated records with 8 rows each, the base records `SpawnBoss` reads (`gBossBaseData`), the talk radii
+  (`gBossTalkRadii`), the camera setups (`gBossCameraSetups`) and the scene names (`gBossSceneNames`): a ninth row needs
+  a record in each. A row's defeat is a bit of `gStoryFlags` (4 bytes, 32 rows), but a save keeps only `gStoryFlags[0]`:
+  a ninth row's defeat would not survive a load. `LAST_BOSS` (row 7) leads to the ending, and its bonuses are never
+  read.
+- **The spell handlers** (`gSpellOriginHandlers` and the rest, `src/game/spells.c`) are indexed by a spell record's 16-bit
+  fields with no bound check: a new kind is a function and a row, and a record that names a row past the table's end
+  calls what lies after it.
+- **The elements** are five (`ELEMENT_FIRE` to `ELEMENT_NONE`): `gElementMasks` gives each one bit, and the pair rule
+  ORs two.
+
+**A changed rule table and boss row, demonstrated**: a build from this source with two of the battle's tables changed as
+data, together with an added sign row ([MAPS.md](MAPS.md)): the revealed status lasts `rand(6) + 2` turns on another
+target (`gStatusDurationOther[7]`, was 3: `rand(3) + 2`), and boss row 5 (Guilty) has an arena radius of 160
+(`gBossBattleRadii`, was 100) and bonuses of 100 HP and 60 MP (`gBossHpBonus`, `gBossMpBonus`, were 25 and 15). The four
+values change in place, so nothing moves for them; what the sign row moved, and the checks the tools make, are in
+[MAPS.md](MAPS.md).
+- **The rule, in battle**: the revealed status's duration roll on an enemy ranged over 6 (the original build: 3); made
+  to return 5 mod its range (the top of ranges 3 and 6), it set the status's timer to 7 turns, which the original's rule
+  cannot give (its roll returned 2 of 3: 4 turns); the three other statuses rolled and timed as in the original build
+  [traced; the trace forces its way there: the warp to map 2, an encounter, Brian's spirits, HP and MP, the enemies' HP
+  held at 200, each status roll made to succeed and each duration roll to return 5 mod its range].
+- **The boss row, in battle**: the battle with Guilty began with an arena radius of 160.0 (the original build: 100.0),
+  and its defeat (`OnBossDefeated` with row 5) raised Brian's maximum HP from 300 to 400 and his maximum MP from 15 to
+  75 (the original build: to 325 and 30) [traced; the trace forces its way there: the first five bosses' story flags,
+  the warp to Guilty's room, Brian's HP 300 and defence 150, the boss's HP 1 before a staff swing].
 
 **A changed rule, demonstrated**: a build from this source with `DamageEnemy`'s pair rule changed, the same element
 dealing three quarters (`damage -= damage >> 2`) and the opposed element half again (`damage += damage >> 1`).

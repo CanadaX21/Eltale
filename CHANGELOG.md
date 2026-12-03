@@ -3,6 +3,47 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The music and sound samples as source, the main image's game data in C, and the catalogue's variable records
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The music and sound-effect samples as source** ([docs/AUDIO.md](docs/AUDIO.md), "The samples"). `./configure`
+  writes each of the 75 samples (47 for the music, 28 for the sound effects) as a WAV file, 16-bit PCM decoded from
+  your ROM (`assets/audio/samples/`). The build encodes each back to VADPCM with the codebook of the wavetables that
+  play it, and all 75 come out byte-identical. The two sample tables are generated in the original order, with its
+  alignment, padding and tails (`tools/splat_ext/samplebank.py`). The banks' wavetables name each sample's label and
+  length, so a sample that changes size moves the ones after it and every wavetable follows. A sample changed in
+  place or added is kept by `tools/asset_patches.py`; `tools/vadpcm.py` designs its codebook and loop state. The
+  codec is ZeldaRET's VADPCM code (CC0-1.0, unmodified; `tools/vadpcm/PROVENANCE.md`), which `./configure` builds with
+  your C compiler.
+- **The main image's game data in C.** The game tables the main image still held as binary pieces are C in the units
+  whose code reads them:
+  - the save prompt's choices, the enemies' action handlers and the element masks;
+  - the bosses' HP and MP bonuses;
+  - the spells' handler tables and motion tables, the element order, and the status and accuracy tables;
+  - the battle camera's per-map adjustments and the bosses' arena radii;
+  - the screen fade's quad, display lists and ramps;
+  - the game state.
+
+  Each table's count is stated once, and the loops over it follow (`ARRAY_COUNT`, or a named count such as `MAP_COUNT`,
+  `BOSS_COUNT`, `STATUS_SLOT_COUNT` or `MAP_BGM_ROWS`). BATTLE.md, MAPS.md and AUDIO.md give the limits a row added to
+  these tables meets. `tools/check_main_data.py` checks after a build that no name resolves into a binary piece of the
+  main image but the listed ones of the RSP microcode, the SDK and the interface. `tools/check_decls.py` checks that a
+  table defined without a length has the rows its declaration counts.
+- **The catalogue's variable records** ([docs/CATALOGUE.md](docs/CATALOGUE.md), `symbols`). An array of arrays is
+  sized by all of its bounds: 14 records gave too small a size. The element types of the main image's arrays declared
+  without a length are laid out, so their records have counts again (`gSigns`: 38). Two checks guard them: a size that
+  differs from the build's own, and an array declared without a length whose element type is not laid out.
+- **Names:** no function was renamed, and no type, constant or macro was removed from the headers; four counts were
+  added (`MAP_COUNT`, `BOSS_COUNT`, `STATUS_SLOT_COUNT`, `MAP_BGM_ROWS`). The tables' names are the same, now defined
+  in C, but for the screen fade's: `D_8004F4D0` → `gScreenFadeQuad`; `D_8004F5B4` → `&gFadeRampBlack16[5]`, where the
+  HUD's fade starts; `D_8004F5DC`, `D_8004F61C`, `D_8004F69C` and `D_8004F73C`, addresses inside the ramps, are gone.
+  `gBossBattleRadii` now names the first radius (0x8004F2A0), one word after the address the code forms: it reads
+  `gBossBattleRadii[gBattleBoss - 1]`. Two English battle texts no code reads are named `gBattleEscapedTextUnused`
+  and `gBattleWonTextUnused`.
+- **Docs:** ARCHITECTURE, ASSETS, AUDIO, BATTLE, CATALOGUE, DECLARATIONS, GAME_FLOW, INTERFACE, MAPS, METHODOLOGY,
+  PORTING and VIEW.
+
 ## The Controller Pak manager's data in C, the effects' art, the game's memory, and the catalogue's records
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

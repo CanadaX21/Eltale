@@ -7,7 +7,7 @@
 
 /* The data src/game/boss_tables.c defines. */
 extern bossFile gBossFiles[8];
-extern BossPlacement gBossPlacements[8];
+extern BossPlacement gBossPlacements[BOSS_COUNT];
 
 /* The bosses' data in the cutscene bank, typed (assets/boss_data.records.inc.c, assets/boss_texts.textrecords.inc.c,
    which src/game/boss_anims.c includes): the talk radii, the camera setups, the AI options and the base records; the

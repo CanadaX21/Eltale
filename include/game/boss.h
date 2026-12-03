@@ -35,4 +35,8 @@ extern s32 D_8007C144;   /* unreferenced */
 extern EnemyAction gBoss;   /* the boss (an EnemyAction: battleData at 0x2C) */
 extern s32 D_8007C278[2];   /* unreferenced */
 
+/* The initialised data src/game/boss.c defines (.data), in its storage order. */
+extern u16 gBossHpBonus[BOSS_COUNT];   /* by placement row: added to Brian's maximum HP when the boss falls (OnBossDefeated) */
+extern u16 gBossMpBonus[BOSS_COUNT];   /* and to his maximum MP */
+
 #endif

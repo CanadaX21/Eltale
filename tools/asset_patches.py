@@ -9,6 +9,8 @@ after each extraction:
     assets/boss_guilty/vtx_00.vtx.inc.c    ->  asset_patches/boss_guilty/vtx_00.vtx.inc.c.patch
     assets/boss_guilty/tex_00.rgba16.png   ->  asset_patches/boss_guilty/tex_00.rgba16.png (the whole edited image)
                                                asset_patches/boss_guilty/tex_00.rgba16.png.base (the image it replaces)
+    assets/audio/samples/sfx/sample_05.wav ->  asset_patches/audio/samples/sfx/sample_05.wav (the whole edited sound)
+                                               asset_patches/audio/samples/sfx/sample_05.wav.base (the sound it replaces)
 
 Each generated file has its extracted form beside it as FILE.pristine; a change is made against that.
 
@@ -29,6 +31,11 @@ only when the freshly extracted image is that one; otherwise ./configure stops a
 or the extraction changed what it replaces: look at the new image and save the edit again). No delta: the kept image is
 the developer's whole image. Two images with the same content compare equal whatever wrote them.
 
+A sound (a sample table's WAV file, tools/splat_ext/samplebank.py) is kept whole as an image is: its
+.base file names the sound it replaces by a SHA-1 of its content (channels, sample width, rate and the sample values,
+not the file's other header bytes). A sound of another length needs the codebook and loop of the wavetables that play
+it to suit it (docs/AUDIO.md); the build's encoding checks the loop.
+
 assets/.asset_state.tsv records, for each generated file, its SHA-1 and its pristine copy's as the last ./configure
 left them. ./configure runs, in order:
   guard      before the split: a file as the last ./configure left it is no edit (kept changes added or removed since
@@ -40,15 +47,15 @@ left them. ./configure runs, in order:
              named `save` removes it (`save --all` leaves it). When its pristine copy changed too, or is gone, what the
              file holds cannot be told, and ./configure stops as well. It also stops when the last ./configure was cut
              off during its split (assets/.split_running is still there): see `resync`; `save` and `restore` refuse
-             then. Passing, it writes the marker with each display list, vertex run and image's SHA-1 as it is.
+             then. Passing, it writes the marker with the SHA-1 of each display list, vertex run, image and sound.
   (splat)    the split; splat's anim, records and maprecords types (tools/splat_ext/) write the record files' pristine
              copies and apply their patches themselves. When the split fails, ./configure runs `resync` at once: the
              files that changed since the marker was written are the split's output (nothing else runs meanwhile).
-  extracted  after it: the display lists, vertex runs and textures (*.gfx.inc.c, *.vtx.inc.c, *.png) get their pristine
-             copies and their kept changes, and the state file is written. A kept change that does not apply, whose
-             generated file the split no longer writes, or a file under asset_patches/ that is no kept change, stops
-             ./configure; a file whose kept change does not apply is removed with its build objects (as the record
-             types do), so that `ninja` run alone stops instead of building it without the change.
+  extracted  after it: the display lists, vertex runs, textures and sounds (*.gfx.inc.c, *.vtx.inc.c, *.png, *.wav)
+             get their pristine copies and their kept changes, and the state file is written. A kept change that does
+             not apply, whose generated file the split no longer writes, or a file under asset_patches/ that is no kept
+             change, stops ./configure; a file whose kept change does not apply is removed with its build objects (as
+             the record types do), so that `ninja` run alone stops instead of building it without the change.
 So a change survives re-extraction, and a clean clone with the original ROM and the asset_patches/ folder rebuilds the
 same ROM. The folder holds the developer's own changes: the project ships none (the original build uses no patch).
 
@@ -58,12 +65,12 @@ same ROM. The folder holds the developer's own changes: the project ships none (
                                                     change, as the next extraction would write it
     python3 tools/asset_patches.py check            apply every kept change to its pristine copy in memory and report
     python3 tools/asset_patches.py list             the kept changes and the generated files they change
-    python3 tools/asset_patches.py resync           after a split that stopped: take each display list, vertex run and
-                                                    image that changed since the guard wrote the marker as the split's
-                                                    output (its new pristine copy), record the state, remove the marker.
-                                                    ./configure runs it when its split fails; run it by hand only after
-                                                    a ./configure cut off during its split, and only if no generated
-                                                    file was edited since
+    python3 tools/asset_patches.py resync           after a split that stopped: take each display list, vertex run,
+                                                    image and sound that changed since the guard wrote the marker
+                                                    as the split's output (its new pristine copy), record the state,
+                                                    remove the marker. ./configure runs it when its split fails; run it
+                                                    by hand only after a ./configure cut off during its split, and only
+                                                    if no generated file was edited since
     python3 tools/asset_patches.py guard [--begin-split] | extracted   ./configure's steps (above)
 
 Run from the project's root. Python 3 standard library only.
@@ -84,16 +91,18 @@ TEXT_KINDS = ('.gfx.inc.c', '.vtx.inc.c', '.dialogue.txt',     # the dialogue ba
               '.npcnames.txt',                                # and the NPC files' name pools
               '.strings.txt')                                 # and the textrecords type's texts
 IMAGE_KIND = '.png'
+SOUND_KIND = '.wav'             # the sample tables' samples (tools/splat_ext/samplebank.py), kept whole as images are
+WHOLE_KINDS = (IMAGE_KIND, SOUND_KIND)
 # the record files, whose pristine copies and patches splat's anim, records and maprecords types handle
 RECORD_KINDS = ('.anim.inc.c', '.records.inc.c', '.maprecords.inc.c', '.spellrecords.inc.c', '.npcrecords.inc.c',
-                '.gfxrecords.inc.c', '.textrecords.inc.c', '.audiobank.inc.c', '.seqbank.s')
+                '.gfxrecords.inc.c', '.textrecords.inc.c', '.audiobank.inc.c', '.seqbank.s', '.samplebank.s')
 BASE = '.base'
 STATE = '.asset_state.tsv'      # under assets/: each generated file's SHA-1 and its pristine copy's, as last left
 MARKER = '.split_running'       # under assets/: written before the split, removed by `extracted` or `resync`
 BUILD = 'build'
 _HEADER = re.compile(r'# asset_patches: made against ([0-9a-f]{40}), (\d+) hunks?$')
 _HUNK = re.compile(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
-_BASE = re.compile(r'# asset_patches: replaces the extracted image ([0-9a-f]{40})\b')
+_BASE = re.compile(r'# asset_patches: replaces the extracted (?:image|sound) ([0-9a-f]{40})\b')
 
 
 class PatchError(Exception):
@@ -123,6 +132,15 @@ def image_path(asset_file, root='.'):
 
 def is_image(path):
     return path.endswith(IMAGE_KIND)
+
+
+def is_whole(path):
+    """a generated file kept whole when changed (an image or a sound), not as a text patch"""
+    return path.endswith(WHOLE_KINDS)
+
+
+def _what(path):
+    return 'image' if is_image(path) else 'sound'
 
 
 # -- text ----------------------------------------------------------------------------------------------------------
@@ -343,7 +361,29 @@ def ci_palette_problem(f, kept_data, pristine_data):
     return None
 
 
+def sound_key(data, name='sound'):
+    """(SHA-1 of a WAV file's sound, ('sound', channels, sample width, rate, frames)): its format and sample values, so
+    the same sound written by another WAV writer (other chunks, another header) has the same key; raises PatchError for
+    anything that is not a WAV file this reads"""
+    import io
+    import wave
+    try:
+        with wave.open(io.BytesIO(data), 'rb') as w:
+            fmt = ('sound', w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes())
+            frames = w.readframes(w.getnframes())
+    except (wave.Error, EOFError) as ex:
+        raise PatchError('%s: not a WAV file this reads (%s)' % (name, ex))
+    return hashlib.sha1(('%d %d %d\n' % fmt[1:4]).encode() + frames).hexdigest(), fmt
+
+
+def whole_key(path, data, name=None):
+    """the content key of a file kept whole (by the generated file's kind): image_key's or sound_key's"""
+    return (sound_key if path.endswith(SOUND_KIND) else image_key)(data, name or path)
+
+
 def _describe(fmt):
+    if fmt[0] == 'sound':
+        return '%d channel(s), %d-bit, %d Hz, %d samples' % (fmt[1], 8 * fmt[2], fmt[3], fmt[4])
     w, h, depth, ctype = fmt
     return '%dx%d, colour type %d, depth %d' % (w, h, ctype, depth)
 
@@ -424,19 +464,20 @@ def expected(f, root='.', notes=None):
     """what the extraction leaves at generated file f: its pristine copy with its kept change (bytes for an image,
     text otherwise); raises PatchError when the kept change does not apply"""
     pf = f + PRISTINE
-    if is_image(f):
+    if is_whole(f):
         kept = image_path(f, root)
         if os.path.isfile(kept):
             if not os.path.isfile(kept + BASE):
-                raise PatchError('%s has no %s naming the image it replaces: save the edit again' % (kept, kept + BASE))
+                raise PatchError('%s has no %s naming the %s it replaces: save the edit again' % (
+                    kept, kept + BASE, _what(f)))
             base = _read_base(kept + BASE)
-            key, _ = image_key(_read_bytes(pf), pf)
+            key, _ = whole_key(f, _read_bytes(pf), pf)
             if key != base:
-                raise PatchError('%s: the extracted image is not the one %s replaces (it was %s, it is now %s): look at '
-                                 'the new image and save the edit again, or remove the kept image' % (
-                                     f, kept, base[:12], key[:12]))
-            image_key(_read_bytes(kept), kept)          # it must still be a PNG this reads
-            problem = ci_palette_problem(f, _read_bytes(kept), _read_bytes(pf))
+                raise PatchError('%s: the extracted %s is not the one %s replaces (it was %s, it is now %s): look at '
+                                 'the new %s and save the edit again, or remove the kept %s' % (
+                                     f, _what(f), kept, base[:12], key[:12], _what(f), _what(f)))
+            whole_key(f, _read_bytes(kept), kept)       # it must still be a PNG (a WAV file) this reads
+            problem = ci_palette_problem(f, _read_bytes(kept), _read_bytes(pf)) if is_image(f) else None
             if problem:
                 raise PatchError(problem)
             return _read_bytes(kept)
@@ -456,14 +497,14 @@ def same_content(f, exp):
         if data == exp:
             return True
         try:
-            return image_key(data, f)[0] == image_key(exp, 'the expected image')[0]
+            return whole_key(f, data)[0] == whole_key(f, exp, 'the expected content')[0]
         except PatchError:
             return False
     return ''.join(_lines(_read(f))) == ''.join(_lines(exp))
 
 
 def _has_kept(f, root='.'):
-    return os.path.isfile(image_path(f, root)) if is_image(f) else os.path.isfile(patch_path(f, root))
+    return os.path.isfile(image_path(f, root)) if is_whole(f) else os.path.isfile(patch_path(f, root))
 
 
 def edits(root='.'):
@@ -492,7 +533,7 @@ def edits(root='.'):
                 continue                                # no record and no pristine copy: nothing to compare it with
             if same_content(f, expected(f, root)):
                 continue                                # its pristine copy with its kept change (as save and restore leave it)
-            pristine = _read_bytes(pf) if is_image(f) else _read(pf)
+            pristine = _read_bytes(pf) if is_whole(f) else _read(pf)
             if _has_kept(f, root) and same_content(f, pristine):
                 unapplied.append(f)                     # a revert, or the split run outside ./configure
             else:
@@ -508,7 +549,8 @@ def _remove_built(f, root='.'):
     gone = []
     rel = _norm(f, root)
     for p in (f, os.path.join(root, BUILD, rel + '.o'), os.path.join(root, BUILD, rel + '.j'),
-              os.path.join(root, BUILD, rel[:-len(IMAGE_KIND)] + '.j') if is_image(f) else None):
+              os.path.join(root, BUILD, rel[:-len(IMAGE_KIND)] + '.j') if is_image(f) else None,
+              os.path.join(root, BUILD, rel[:-len(SOUND_KIND)] + '.vadpcm') if f.endswith(SOUND_KIND) else None):
         if p and os.path.isfile(p):
             os.remove(p)
             gone.append(p)
@@ -527,30 +569,34 @@ def save(f, root='.'):
         return False, ('%s: not saved: its pristine copy %s changed since the last ./configure, so a change made '
                        'against it would not be the one made against the extracted file' % (f, pf))
     rel = _rel(f, root)
-    if is_image(f):
+    if is_whole(f):
         pdata, edata = _read_bytes(pf), _read_bytes(f)
         try:
-            pkey, pfmt = image_key(pdata, pf)
-            ekey, efmt = image_key(edata, f)
+            pkey, pfmt = whole_key(f, pdata, pf)
+            ekey, efmt = whole_key(f, edata, f)
         except PatchError as ex:
             return False, '%s: not saved: %s' % (f, ex)
         kept = image_path(f, root)
-        problem = ci_palette_problem(f, edata, pdata) if ekey != pkey else None
+        problem = ci_palette_problem(f, edata, pdata) if ekey != pkey and is_image(f) else None
         if problem:
             return False, problem + ': not saved'
         if ekey == pkey:
             removed = [x for x in (kept, kept + BASE) if os.path.isfile(x)]
             for x in removed:
                 os.remove(x)
-            return True, ('%s: the extracted image%s' % (f, '; removed %s' % kept if removed else ''))
+            return True, ('%s: the extracted %s%s' % (f, _what(f), '; removed %s' % kept if removed else ''))
         os.makedirs(os.path.dirname(kept), exist_ok=True)
         with open(kept, 'wb') as w:
             w.write(edata)
         with open(kept + BASE, 'w', encoding='utf-8', newline='\n') as w:
-            w.write('# asset_patches: replaces the extracted image %s (%s) of %s/%s\n' % (
-                pkey, _describe(pfmt), ASSETS, rel))
-        note = '' if efmt == pfmt else (' (it was %s, it is %s: the display list that loads it must load the new '
-                                        'one)' % (_describe(pfmt), _describe(efmt)))
+            w.write('# asset_patches: replaces the extracted %s %s (%s) of %s/%s\n' % (
+                _what(f), pkey, _describe(pfmt), ASSETS, rel))
+        if is_image(f):
+            note = '' if efmt == pfmt else (' (it was %s, it is %s: the display list that loads it must load the new '
+                                            'one)' % (_describe(pfmt), _describe(efmt)))
+        else:
+            note = (' (it was %s, it is %s: the codebook and loop of the wavetables that play it must suit it: '
+                    'docs/AUDIO.md)' % (_describe(pfmt), _describe(efmt)))
         return True, '%s: saved %s whole%s' % (f, kept, note)
     pristine, edited = _read(pf), _read(f)
     diff = make(pristine, edited, rel)
@@ -601,7 +647,7 @@ def guard(root='.', begin_split=False):
             tmp = _marker_path(root) + '.tmp'           # written whole, then put in place: never a marker cut short
             with open(tmp, 'w', encoding='utf-8', newline='\n') as w:
                 w.write('# asset_patches split snapshot: %d files (written by tools/asset_patches.py guard before the '
-                        'split: each display list, vertex run and image as it was then; removed when the split is '
+                        'split: each display list, vertex run, image and sound as it was; removed when the split is '
                         'followed, by extracted or resync)\n' % len(rows))
                 w.writelines(sorted(rows))
             os.replace(tmp, _marker_path(root))
@@ -614,12 +660,12 @@ CUT_OFF = ('the last ./configure was cut off during its split (%s is still there
 
 
 def _split_written(root='.'):
-    """the generated files splat's own types write (display lists, vertex runs, images), whose pristine copies this
-    tool keeps"""
+    """the generated files splat's own types write (display lists, vertex runs, images, sounds), whose pristine
+    copies this tool keeps"""
     base = os.path.join(root, ASSETS)
     for d, _, files in os.walk(base):
         for name in sorted(files):
-            if name.endswith(TEXT_KINDS) or name.endswith(IMAGE_KIND):
+            if name.endswith(TEXT_KINDS) or name.endswith(WHOLE_KINDS):
                 yield os.path.normpath(os.path.join(d, name))
 
 
@@ -643,8 +689,8 @@ def _read_marker(root='.'):
 
 
 def resync(root='.'):
-    """after a split that stopped: each display list, vertex run and image that changed since the guard ran just
-    before it (the marker holds them as they were then) is the split's output and becomes its new pristine copy; a
+    """after a split that stopped: each display list, vertex run, image and sound that changed since the guard ran
+    just before it (the marker holds them as they were then) is the split's output and becomes its new pristine copy; a
     file the split did not reach keeps its own (a record file's type writes its own). Writes the state, removes the
     marker. Returns False when there is no marker (no split to follow)"""
     if not os.path.isfile(_marker_path(root)):
@@ -664,8 +710,8 @@ def resync(root='.'):
             taken += 1
     _write_state(root)
     os.remove(_marker_path(root))
-    print('asset_patches: resync: %d display lists, vertex runs and images the split rewrote taken as their pristine '
-          'copies; the state recorded' % taken)
+    print('asset_patches: resync: %d display lists, vertex runs, images and sounds the split rewrote taken as '
+          'their pristine copies; the state recorded' % taken)
     return True
 
 
@@ -676,14 +722,14 @@ def extracted(root='.'):
     try:
         for d, _, files in os.walk(base):
             for name in files:
-                if name.endswith(TEXT_KINDS) or name.endswith(IMAGE_KIND):
+                if name.endswith(TEXT_KINDS) or name.endswith(WHOLE_KINDS):
                     f = os.path.join(d, name)
                     shutil.copyfile(f, f + PRISTINE)
                     copies += 1
         for kind, p, f in _kept(root):
             if kind == 'other':
-                errors.append('%s: not a kept change (a text patch ends in .patch, a kept image is a .png with its '
-                              '.png.base): remove it or save the change again' % p)
+                errors.append('%s: not a kept change (a text patch ends in .patch, a kept image or sound is a .png or '
+                              '.wav file with its .base): remove it or save the change again' % p)
                 continue
             if not os.path.isfile(f):
                 errors.append('%s: the split wrote no %s, the file it changes: remove it or remake it' % (p, f))
@@ -731,9 +777,9 @@ def _kept(root='.'):
             rel = os.path.relpath(p, base).replace(os.sep, '/')
             if name.endswith('.patch'):
                 yield 'text', p, os.path.normpath(os.path.join(root, ASSETS, rel[:-len('.patch')]))
-            elif name.endswith(IMAGE_KIND):
+            elif name.endswith(WHOLE_KINDS):
                 yield 'image', p, os.path.normpath(os.path.join(root, ASSETS, rel))
-            elif name.endswith(IMAGE_KIND + BASE):
+            elif name.endswith(tuple(k + BASE for k in WHOLE_KINDS)):
                 if not os.path.isfile(p[:-len(BASE)]):
                     yield 'other', p, None          # a .base whose image is missing
             else:

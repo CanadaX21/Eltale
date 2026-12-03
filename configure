@@ -32,6 +32,9 @@ if ! command -v "${CPP:-cpp}" > /dev/null; then
 fi
 # authored asset changes (tools/asset_patches.py): stop before the split would overwrite an edit that is not kept
 "$PYTHON" tools/asset_patches.py guard --begin-split || { echo "Error: an edit in assets/ is not kept: nothing split" >&2; exit 1; }
+# the VADPCM codec (tools/vadpcm/, PROVENANCE.md): the split decodes the sample tables with it, the build encodes
+# with it; if it does not build, nothing is split and the guard's marker is taken back, as for a split that stops
+"$PYTHON" tools/vadpcm.py build || { "$PYTHON" tools/asset_patches.py resync; echo "Error: the VADPCM codec (tools/vadpcm) did not build: nothing split" >&2; exit 1; }
 # stop when the split fails: configure.py would otherwise write a build from the files an earlier split left (what
 # the split did rewrite becomes the new pristine copies first, so the next guard does not read it as edits)
 "$PYTHON" tools/splat/split.py eltail.jp.yaml || { "$PYTHON" tools/asset_patches.py resync; echo "Error: splat failed: configure.py not run" >&2; exit 1; }

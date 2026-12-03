@@ -306,7 +306,9 @@ The blocks and the root tables get identities in `tools/record_ids.tsv`.
 ### `layouts`
 
 One for each record type the root tables reach: their element types, and every type a member names, through pointers
-and arrays.
+and arrays. Also one for the element type of each of main's arrays declared without a length (`extern SignObject
+gSigns[];`), whose count in `symbols` is the build's size over that element's: the types the project's headers define,
+not the SDK's or a function pointer's typedef.
 - `name`, `kind` (`struct` or `union`), `size`, `align` and `members`.
 - Each member has `name`, `offset`, `size` and `kind`:
   - `scalar`, with `type`, `signed` and `float`;
@@ -375,9 +377,14 @@ from the bytes at `build.rom`.
 ### `symbols`
 
 The variables of main that a project header declares (main's data, read-only data and .bss), where this build put them:
-`name`, `vram`, `rom` (null for .bss), `type` (the declared element type, a function pointer's included) and `count`
-from the declaration, `size` (null where the declaration gives no length, or the type is not laid out here), `header`,
-`bss`. The buffers a loader copies the game's data into are among them: LoadMap's sky palettes,
+`name`, `vram`, `rom` (null for .bss), `type` (the declared element type, a function pointer's included; an array of
+arrays gives its innermost type) and `count` from the declaration (its first bound; an array declared without a length
+takes the build's size over its element's), `size` (every bound's product times the element's size: `u8
+gFadeRamp[256][4]` is 0x400; a bound is a literal, a `#define` or a constant expression of them, as
+`[6][MAP_PAGE_STRIPS]`; null where a bound is none of these, or the type is not laid out here), `header`, `bss`. Two
+problems guard them: a size that is not the build's own (the ELF symbol's), and an array declared without a length
+whose element type the project's headers define but the catalogue did not lay out (main's arrays are found through
+`symbol_addrs.txt`). The buffers a loader copies the game's data into are among them: LoadMap's sky palettes,
 sky texture and day palettes (`gSkyPalettes`, `gSkyTexture`, `gMapDayPalettes`), the palettes the map and sky lists load
 (`gMapPalette`, `gFadingPalette`), `gRotatingPalette`.
 

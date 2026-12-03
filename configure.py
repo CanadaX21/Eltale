@@ -50,7 +50,7 @@ PNG_ARRAY = _png_re.compile(r'^(?:u8|u16|u32|u64)\s+\w+\[\](?:\[\d+\])?\s*=\s*\w
 # splat wrote in this ./configure (eltail.ld) links its object (build/<file>.o), or when a file in use reads it: a
 # records file a C file includes (its first line says so), a PNG-backed array's picture (PNG_ARRAY), a textrecords
 # file's .strings.txt. The others are an old split's leftovers: they get no rule and are listed here, to be deleted.
-ASSET_RULE_KINDS = ASSET_C + ('.seqbank.s', '.bin', '.dialogue.txt', '.npcnames.txt', '.strings.txt', 'ia4.png',
+ASSET_RULE_KINDS = ASSET_C + ('.seqbank.s', '.samplebank.s', '.bin', '.dialogue.txt', '.npcnames.txt', '.strings.txt', 'ia4.png',
                               'rgba16.png', '.i8.png', '.ci8.png', '.ci4.png', 'i4.png')
 
 
@@ -112,10 +112,11 @@ for root, dirs, files in os.walk(asm_path):
     for file in files:
         if file.endswith('.s'):
             s_files.append(os.path.join(root, file))
-# the sequence bank (tools/splat_ext/seqbank.py): assembler data whose songs the s_file rule's depfile lists
+# the sequence bank (tools/splat_ext/seqbank.py): assembler data whose songs the s_file rule's depfile lists; the
+# sample tables (tools/splat_ext/samplebank.py) too, whose samples are encoded first (below)
 for root, dirs, files in _walk_assets():
     for file in files:
-        if file.endswith('.seqbank.s'):
+        if file.endswith('.seqbank.s') or file.endswith('.samplebank.s'):
             s_files.append(os.path.join(root, file))
 
 bin_files = []
@@ -399,10 +400,44 @@ for c_file in c_files:
         ninja_file.build("build/" + append_extension(c_file), "O2g0_cc", c_file, order_only=generated_headers, variables=keep)
     else:
         ninja_file.build("build/" + append_extension(c_file), "main_cc", c_file, order_only=generated_headers, variables=keep)
+# the samples: a sample table's .incbin "build/X.vadpcm" is the encoding of the PCM file X.wav
+# (assets/audio/samples/... as extracted, or a developer's own outside assets/, docs/AUDIO.md), which
+# tools/vadpcm.py makes with the codebook and loop of the wavetables that play the sample, in the bank file the
+# table names (its "vadpcm-bank:" line). The table's object needs every encoding before it assembles: its depfile
+# lists them only after the first assembly. tools/vadpcm.py build makes the codec (./configure runs it first).
+SAMPLE_INCBIN = _png_re.compile(r'^(\w+):[^\n]*\n\.incbin "build/([^"]+)\.vadpcm"', _png_re.M)
+VADPCM_TOOL = 'tools/vadpcm/bin/vadpcm_tool'
+VADPCM_SOURCES = ['tools/vadpcm.py', 'tools/vadpcm/upstream.tsv', 'tools/vadpcm/vadpcm_tool.c', 'tools/vadpcm/glue.h',
+                  'tools/vadpcm/util.h', 'tools/vadpcm/codec/codec.h', 'tools/vadpcm/codec/vadpcm.c',
+                  'tools/vadpcm/codec/vadpcm.h', 'tools/vadpcm/codec/vadpcm_tabledesign.c']
+ninja_file.rule('vadpcm_tool', command='$PYTHON tools/vadpcm.py build', restat=True,
+                description='Building the VADPCM codec')
+ninja_file.rule('vadpcm_encode', command='$PYTHON tools/vadpcm.py encode --bank $bank --sample $sample $in $out',
+                description='Encoding a sample')
+sample_encodings = {}
+if any(f.endswith('.samplebank.s') for f in s_files):
+    ninja_file.build(VADPCM_TOOL, 'vadpcm_tool', implicit=VADPCM_SOURCES)
+for s_file in s_files:
+    if not s_file.endswith('.samplebank.s'):
+        continue
+    with open(s_file, encoding='utf-8') as fh:
+        text = fh.read()
+    bank = _png_re.search(r'vadpcm-bank: (\S+)', text)
+    if bank is None:
+        sys.exit('configure.py: %s names no bank file (its "vadpcm-bank:" line)' % s_file)
+    outs = []
+    for label, stem in SAMPLE_INCBIN.findall(text):
+        out = 'build/' + stem + '.vadpcm'
+        ninja_file.build(out, 'vadpcm_encode', stem + '.wav', implicit=[VADPCM_TOOL, 'tools/vadpcm.py', bank.group(1)],
+                         variables={'bank': bank.group(1), 'sample': label})
+        outs.append(out)
+    if not outs:
+        sys.exit('configure.py: %s holds no sample' % s_file)
+    sample_encodings[s_file] = outs
 for s_file in s_files:
     if "asm/nonmatchings" in s_file:
         continue
-    ninja_file.build("build/" + append_extension(s_file), "s_file", s_file)
+    ninja_file.build("build/" + append_extension(s_file), "s_file", s_file, implicit=sample_encodings.get(s_file))
 for f, h in zip(dialogue_files, dialogue_headers):
     ninja_file.build("build/" + append_extension(f), "dialogue_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
@@ -485,6 +520,8 @@ ninja_file.close()
 # The records (tools/record_catalogue.py): their layouts come from the project's headers, and the
 # compiler checks them first: check-src writes a C unit of switch statements whose two case labels are equal (an
 # error) where a size, an offset or a table's length differs from that reading, compiled as the game's units are.
+# check-src finds the types it checks through the yaml and symbol_addrs.txt too (the root tables, main's arrays
+# declared without a length), so both are its inputs.
 _catalogue_headers = sorted(os.path.join(r, f).replace(os.sep, '/') for r, _, fs in os.walk('include') for f in fs
                             if f.endswith('.h') and not r.replace(os.sep, '/').startswith('include/2.0I'))
 _catalogue_tools = ('tools/record_catalogue.py tools/record_ids.tsv tools/c_layout.py tools/check_decls.py '
@@ -495,8 +532,8 @@ with open('catalogue.ninja', 'w', encoding='utf-8') as _f:
              'rule catalogue_check_src\n'
              '  command = $PYTHON tools/record_catalogue.py check-src $out\n'
              '  description = Writing the compiler check of the records\' layouts\n\n'
-             'build build/catalogue_layouts.c: catalogue_check_src | ' + _catalogue_tools + ' '
-             + ' '.join(_catalogue_headers) + '\n'
+             'build build/catalogue_layouts.c: catalogue_check_src | ' + _catalogue_tools + ' eltail.jp.yaml '
+             'symbol_addrs.txt ' + ' '.join(_catalogue_headers) + '\n'
              'build build/catalogue_layouts.o: O2g0_cc build/catalogue_layouts.c\n\n'
              'rule asset_catalogue\n'
              '  command = $PYTHON tools/asset_catalogue.py build $out\n'

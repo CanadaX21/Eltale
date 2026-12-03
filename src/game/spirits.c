@@ -19,7 +19,7 @@ u8 gSpiritsFound[0x10];                    /* spirits found: one bit per spirit 
    then (below, before UpdateSpiritSparkles) the sparkle's quad, display list and frames, the sparkle template and its
    colours. SetupMapSpirits finds the row of gCurrentMap and gCurrentSubmap; its spots lie in the map as loaded, and
    every row names its map's record of them. ---- */
-SubmapSpirits gSubmapSpiritTable[43] = {
+SubmapSpirits gSubmapSpiritTable[] = {
     { 0, 0, 1, gMap00Room00Spirits },   /* Melrode: built from typed sources */
     { 0, 1, 1, gMap00Room01Spirits },   /* Melrode: built from typed sources */
     { 1, 0, 1, gMap01Room00Spirits },   /* Dondoran: built from typed sources */
@@ -78,12 +78,12 @@ void SetupMapSpirits(void) {
     SpiritSpot* spot;
     Spirit* spirit;
 
-    for (i = 0; i < 43; i++) {
+    for (i = 0; i < ARRAY_COUNT(gSubmapSpiritTable); i++) {
         if (gCurrentMap == gSubmapSpiritTable[i].map && gCurrentSubmap == gSubmapSpiritTable[i].submap) {
             break;
         }
     }
-    if (i < 43) {
+    if (i < ARRAY_COUNT(gSubmapSpiritTable)) {
         map = &gSubmapSpiritTable[i];
         spot = map->spots;
         spirit = gSubmapSpirits;

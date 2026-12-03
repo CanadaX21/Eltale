@@ -29,7 +29,7 @@ family's own page has its format and its limits.
 | the Controller Pak manager's data | `pak_menu_module/` | `pak_menu_data.textrecords.inc.c`, which `src/pak_menu_module/pak_menu.c` includes as its .data: the five sprite lists, the frame count and the two frame buffers' addresses, the font metrics; the six messages as source text (`pak_menu_data.strings.txt`); its 37 images and 17 palettes as PNG-backed arrays (`*.ci4.png`, `*.tlut.rgba16.png`; below) | [SAVE.md](SAVE.md) |
 | the effects' art in main's data | `effects/` | the flames' palettes and frames, the map dust's palette and frames, the second dust's texture, the spirit sparkle's frames: PNGs of the records files `src/game/sound.c` and `src/game/spirits.c` include in their .data (`flame_art`, `map_dust_art`, `dust2_art`, `sparkle_art`) | [EFFECTS.md](EFFECTS.md) |
 | the opening speech | (`assets/` itself) | `opening_speech.textrecords.inc.c`, which `src/game/sound.c` includes in its .data, its text as source text (`opening_speech.strings.txt`) | [TEXT.md](TEXT.md) |
-| the sound banks and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C; `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf`; the samples (.tbl) stay the ROM's bytes | [AUDIO.md](AUDIO.md) |
+| the sound banks, their samples and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C, each wavetable naming its sample; `music_samples.samplebank.s`, `sfx_samples.samplebank.s`: the two sample tables, each sample an `.incbin` of the build's encoding of its PCM file `samples/music/sample_NN.wav` or `samples/sfx/sample_NN.wav` (75 WAV files; `tools/vadpcm.py`); `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf` | [AUDIO.md](AUDIO.md) |
 
 Every image and palette above is in the asset catalogue a build can write, with an identity that does not change,
 its uses by the game's lists, code and tables, and the checks that hold its definition to those loads:
@@ -40,14 +40,14 @@ tables, every block with where the build put it, and the layouts of the records 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
 `monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in
 `undefined_syms.jp.txt`. The names are structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`,
-`gMonSet0BaseData`). A few families stay binary pieces of the ROM, among them
-the audio banks, the cutscene bank's HUD records and lists and its boss data, and the ending's data: [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not
-in C.
+`gMonSet0BaseData`). What stays binary pieces of the ROM (content nothing reads, the asset tool's packing, the SDK's
+data and the RSP microcode) is listed in [ARCHITECTURE.md](ARCHITECTURE.md), with what is not in C.
 
 The records are written by this repository's own splat segment types (`tools/splat_ext/`, which splat loads through
 `extensions_path` in `eltail.jp.yaml`). They take each record's layout and field names from the project's C types,
 which `tools/c_layout.py` reads from the headers. So the headers are the one definition of these formats, for the
-build and for the tools alike. splat's own types write the display lists, vertices and textures, and each texture is
+build and for the tools alike. A member's array size is a number or a name that an integer `#define` in the headers
+read gives (`SpellDef.effects[STATUS_SLOT_COUNT]`). splat's own types write the display lists, vertices and textures, and each texture is
 declared in the format the game draws it in.
 
 ## How the records are written
@@ -126,6 +126,8 @@ A text may change length: the arrays after it move, and every pointer to one fol
   kept beside the file as `FILE.pristine`;
 - **an image** is kept whole (an edited PNG; its size may change, with the display list that loads it), with a
   `.base` file that names the image it replaces;
+- **a sound** (a sample's WAV file under `audio/samples/`) is kept whole the same way; its length may change, with
+  the codebook and loop of the wavetables that play it ([AUDIO.md](AUDIO.md), "A sample");
 - **source text** (the dialogue bank, the NPC files' name pools) is kept the same way, and the build encodes it.
 
 1. Run `./configure` once, so that `assets/` exists.
@@ -147,7 +149,7 @@ At every later `./configure`, the generated files are written from the ROM again
   line it names. Made against an earlier text (a newer version of the tools or the definitions changed the file), each
   hunk's context must occur exactly once after the previous hunk, and the extraction reports each hunk it placed so.
   Otherwise `./configure` stops and names the patch: make the change again and `save` it.
-- **An image is put back** only when the freshly extracted image is the one its `.base` names; otherwise
+- **An image or a sound is put back** only when the freshly extracted one is the one its `.base` names; otherwise
   `./configure` stops and names it.
 - **An edit not kept yet stops `./configure`** before the split would overwrite it: keep it with `save`, or drop it with
   `python3 tools/asset_patches.py restore FILE`.
@@ -158,9 +160,10 @@ changes: the original build uses none.
 
 ## Kept changes hold lines of the original game's data
 
-A kept change is a diff of generated text, or an image, and both are written from your ROM. A patch's context lines,
-and the lines it replaces, are the original game's records; a kept image is the whole picture. Sharing them shares that
-data.
+A kept change is a diff of generated text, an image or a sound, and all of them are written from your ROM. A patch's
+context lines, and the lines it replaces, are the original game's records; a kept image is the whole picture. Sharing
+them shares that data. A kept sound is the WAV you saved: the game's sample if you edited it, or your own recording if
+you replaced it.
 
 ## Limits
 

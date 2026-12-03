@@ -12,7 +12,7 @@ BSS_ORDER_PAD(0)
 #include "game/map.h"
 #include "game/player.h"
 #include "segment_symbols.h"
-BSS_ORDER_PAD(72)
+BSS_ORDER_PAD(70)
 #include "interface_data.h"
 /* The Start menu (InitStartMenu to MapCursorToWorld): its own file after the music functions of sound.c. Its .data
    (0x80060CB0-0x80061650) opens with the menu's tables, defined before DrawMapPage, whose static follows them. */

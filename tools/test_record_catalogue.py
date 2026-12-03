@@ -13,7 +13,8 @@ given back), a block without an identity, a table row where no symbol of the bui
 is not the registry's, a pointer the build does not relocate, an address held as a number in an integer member, a place
 resolved through another block than the one that defines it, a type the headers define that cannot be laid out
 (reached only through pointers), a region whose first occupant is linked elsewhere, a parallel table that is not in the
-build. Last, the
+build, a variable's size by its first bound alone (an array of arrays: gFadeRamp), an array declared without a length
+whose element type is not laid out (gSigns, its record without a count). Last, the
 compiler's check: the layouts' C unit with one member's offset changed must not compile (`ninja -f catalogue.ninja
 build/catalogue_layouts.o`; the unit and its object are rebuilt afterwards, as they were).
 """
@@ -32,7 +33,8 @@ CAUGHT, FAILED = [], []
 def run(cat, rows=None, mark=None, committed=None, patch=None):
     cat.problems = []
     saved = (rc.read_registry, rc.committed_registry, rc.Build.object_relocations, list(rc.PARALLEL_TABLES))
-    more = (rc.segment_of_section, rc.c_layout.Layouts.get, rc.c_layout.Layouts._tag, rc.memory_layout.placed)
+    more = (rc.segment_of_section, rc.c_layout.Layouts.get, rc.c_layout.Layouts._tag, rc.memory_layout.placed,
+            rc.declarations, rc.unsized_roots)
     try:
         if rows is not None:
             rc.read_registry = lambda path=rc.REGISTRY: (rows, mark)
@@ -43,7 +45,8 @@ def run(cat, rows=None, mark=None, committed=None, patch=None):
     finally:
         rc.read_registry, rc.committed_registry, rc.Build.object_relocations = saved[:3]
         rc.PARALLEL_TABLES[:] = saved[3]
-        rc.segment_of_section, rc.c_layout.Layouts.get, rc.c_layout.Layouts._tag, rc.memory_layout.placed = more
+        (rc.segment_of_section, rc.c_layout.Layouts.get, rc.c_layout.Layouts._tag, rc.memory_layout.placed,
+         rc.declarations, rc.unsized_roots) = more
     return list(cat.problems)
 
 
@@ -154,6 +157,25 @@ def main():
     def bad_pair():
         rc.PARALLEL_TABLES[:] = [(p, 'gNoSuchSizeTable', w, h, f, b, why) for p, s, w, h, f, b, why in rc.PARALLEL_TABLES]
     fault('a parallel table that is not in the build', run(cat, rows, mark, patch=bad_pair), 'not both in the build')
+
+    decl_orig, roots_orig = rc.declarations, rc.unsized_roots
+
+    def first_bound_only():
+        # gFadeRamp (u8 [256][4]) read by its first bound alone, as the records were before every bound counted
+        def d(texts):
+            out = decl_orig(texts)
+            h, base, bounds, elem = out['gFadeRamp']
+            out['gFadeRamp'] = (h, base, bounds[:1], elem)
+            return out
+        rc.declarations = d
+    fault('a variable\'s size by its first bound alone', run(cat, rows, mark, patch=first_bound_only),
+          'gFadeRamp: 0x100 bytes by its declaration')
+
+    def unsized_not_laid_out():
+        # SignObject left out of the layouts, as before main's arrays declared without a length had theirs
+        rc.unsized_roots = lambda *a: roots_orig(*a) - {'SignObject'}
+    fault('an array declared without a length whose element type is not laid out',
+          run(cat, rows, mark, patch=unsized_not_laid_out), 'gSigns is declared without a length and its element type')
 
     # the compiler's check: one offset changed in the generated unit must stop its compile
     src, obj = 'build/catalogue_layouts.c', 'build/catalogue_layouts.o'

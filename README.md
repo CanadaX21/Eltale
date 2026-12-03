@@ -28,8 +28,8 @@ music and sound samples from your own copy of the game, which you need. What is 
 - the boot entry's 20 instructions (`asm/entry.s`), the only assembly source file, kept by hand because a modified
   build needs its .bss clear to take its size from the linker; every other piece of assembly, the overlays' functions
   still in assembly included, is disassembled from your ROM when you build;
-- at most about 69 KB of the game's initialised data, which the reconstructed C holds beside the code that uses it
-  (tables, strings, the sound-effect scripts, 25 display lists and the vertices of five quads, the intro's scene
+- at most about 71 KB of the game's initialised data, which the reconstructed C holds beside the code that uses it
+  (tables, strings, the sound-effect scripts, 27 display lists and the vertices of six quads, the intro's scene
   tables and Brian's model tables);
 - two glyph tables (`text/`): which character each cell of the game's two fonts draws;
 - short quotations of the game's Japanese text in the documentation and comments (names, menu strings).
@@ -47,7 +47,7 @@ harmless.
 | Built ROM | byte-identical to the original (SHA-1 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) |
 | Kept as assembly, outside the C figures | the hand-written boot entry (80 bytes) and the SDK library code (libultra, its audio library and the gu math routines): 83,664 bytes in 121 segments, **27.1%** of the 308,608 bytes of CPU code in the main image (ROM 0x1000-0x4C580) |
 | Game code loaded at run time, counted apart | the title screen overlay: all 8 of its functions in C (12,552 bytes of function code); the boot-time Controller Pak manager: 15 of its 16 functions in C (3,332 of 8,088 bytes); the splash and intro overlay: 29 of its 32 functions in C (16,276 of 24,920 bytes); the epilogue overlay (its segment keeps the historical name `credits_overlay`): 20 of its 23 functions in C (8,536 of 13,760 bytes). The intro and the epilogue each compile their own copy of one 2D scene engine, all 18 of its functions in C |
-| The game's data | built from typed sources the build writes from your ROM: the 36 maps and the shared world blocks and skies they use, the NPC files, the monster sets and boss files, the spell bank, Brian's model and animations, the dialogue bank as editable text, the dialogue font's sheet, the interface's art and the Start menu's Map page, the item records and the menus' texts (editable text), the sound banks and the songs, the ending's scenes and texts, the epilogue's scene and art, the staff credits, the title's art and prompts, the Controller Pak manager's art, sprite lists and messages, the effects' art, the opening speech (editable text), and the resident bank's HUD records and art and the bosses' data and texts ([docs/ASSETS.md](docs/ASSETS.md), [docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/EFFECTS.md](docs/EFFECTS.md)); a few blocks stay binary pieces of your ROM ([docs/ROM_MAP.md](docs/ROM_MAP.md)) |
+| The game's data | built from typed sources the build writes from your ROM: the 36 maps and the shared world blocks and skies they use, the NPC files, the monster sets and boss files, the spell bank, Brian's model and animations, the dialogue bank as editable text, the dialogue font's sheet, the interface's art and the Start menu's Map page, the item records and the menus' texts (editable text), the sound banks, the songs and the music and sound samples (WAV files), the ending's scenes and texts, the epilogue's scene and art, the staff credits, the title's art and prompts, the Controller Pak manager's art, sprite lists and messages, the effects' art, the opening speech (editable text), and the resident bank's HUD records and art and the bosses' data and texts ([docs/ASSETS.md](docs/ASSETS.md), [docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/EFFECTS.md](docs/EFFECTS.md)); a few blocks stay binary pieces of your ROM ([docs/ROM_MAP.md](docs/ROM_MAP.md)) |
 
 "Tracked compiled C functions" means every function in the 40 C translation units of the main image (`src/game/`,
 `src/sched/`, `src/libultra/`): the game's own code and six libultra modules that are written in C here as well. The
@@ -106,7 +106,8 @@ sudo apt-get install git curl ca-certificates python3 python3-venv python3-dev b
 
 `build-essential` and `python3-dev` are there because pip builds one pinned package (rabbitizer) from source on
 Python 3.12 and later; `build-essential` also gives the C preprocessor (`cpp`) that the build uses to list each C
-file's headers, so that `ninja` recompiles a file after a header it includes changes.
+file's headers, so that `ninja` recompiles a file after a header it includes changes, and the C compiler (`cc`)
+that `./configure` builds the sound samples' codec with (`tools/vadpcm/`).
 
 ### 2. Clone the repository
 
@@ -216,7 +217,7 @@ dialogue) and keep the change across `./configure`, how to build the changed ROM
 checksum with `tools/n64crc.py`. A change to the C is built the same way. A changed ROM fails the original's checksum
 comparison by design: that comparison is for the original build. `tools/eltale_save.py` reads and edits saves in a
 Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song into a standard MIDI file and back
-([docs/AUDIO.md](docs/AUDIO.md)). [docs/MOVEMENT.md](docs/MOVEMENT.md) says where Brian's speeds are set and how to change a collision face's
+([docs/AUDIO.md](docs/AUDIO.md)), and a music or sound sample is a WAV file you can replace or add, with its codebook designed by `tools/vadpcm.py` (the same page). [docs/MOVEMENT.md](docs/MOVEMENT.md) says where Brian's speeds are set and how to change a collision face's
 flags or a wall. [docs/PRESENTATION.md](docs/PRESENTATION.md) says how far the ending's, the epilogue's, the staff
 credits' and the title's data may change (a text's and a name's limits, the scene counts, what may grow).
 [docs/EFFECTS.md](docs/EFFECTS.md) says what an edit of the effects' art and data can change.
@@ -241,7 +242,7 @@ them names. The Eltale Texture Tool reads both.
 | The maps, the NPCs, the monsters and bosses, the spells, Brian's model, the dialogue | the files `./configure` writes in `assets/`, declared in `include/maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h`, `brian.h`, `dialogue.h` ([docs/ASSETS.md](docs/ASSETS.md)) |
 | The game's text and its two fonts | [docs/TEXT.md](docs/TEXT.md), `text/`, `tools/text_codec.py` |
 | The menus, the HUD, the message windows and the items | [docs/INTERFACE.md](docs/INTERFACE.md), `include/interface_data.h` |
-| The sounds and songs | [docs/AUDIO.md](docs/AUDIO.md), `include/game/sound_ids.h` |
+| The sounds, the songs and the samples | [docs/AUDIO.md](docs/AUDIO.md), `include/game/sound_ids.h`; the samples' WAV files `./configure` writes in `assets/audio/samples/` |
 | The camera, the lights and how a frame is drawn | [docs/VIEW.md](docs/VIEW.md), `tools/gfx_census.py` |
 | How Brian and the actors move, and what the maps' collision data means | [docs/MOVEMENT.md](docs/MOVEMENT.md), `include/game/collision.h` |
 | The splash and intro, the title, the ending's scenes, the epilogue and the staff credits | [docs/PRESENTATION.md](docs/PRESENTATION.md), `include/scene2d.h` (the 2D scene format the intro and the epilogue share) |
@@ -272,13 +273,14 @@ them names. The Eltale Texture Tool reads both.
 | `tools/c_layout.py`, `tools/asset_patches.py`, `tools/check_asset_names.py`, `tools/check_pak_menu_data.py` | the C types' layouts the segment types use; kept asset changes; the name checks `./configure` runs |
 | `tools/text_codec.py`, `tools/text_build.py`, `tools/test_hud_text.py` | the two text encodings; the build's text encoder; the HUD font's test over every HUD string |
 | `tools/cmf.py`, `tools/test_cmf.py` | the songs to and from standard MIDI files, and its test |
+| `tools/vadpcm.py`, `tools/vadpcm/` | the samples' build step: each sample encoded with its wavetable's codebook, and a codebook and loop state for a new one; the VADPCM codec, ZeldaRET's CC0 code with the project's own glue (`tools/vadpcm/PROVENANCE.md`), which `./configure` builds |
 | `tools/gfx_census.py` | what the game's display lists use: from the typed data, from the C, or from captured frames |
 | `tools/shared_assets.py` | the shared world blocks' records and what uses each (the maps, the C, the skies) |
 | `tools/asset_catalogue.py`, `tools/asset_ids.tsv`, `tools/asset_constraints.tsv`, `tools/asset_undrawn.tsv`, `tools/test_asset_catalogue.py` | the asset catalogue: its generator and checks, the identities (append-only), the accepted constraints and the assets nothing is known to draw that it reads, and its fault test |
 | `tools/record_catalogue.py`, `tools/record_ids.tsv`, `tools/test_record_catalogue.py` | the catalogue's records: their generator and the layouts' compiler check, the records' identities (append-only), and their fault test |
 | `tools/memory_layout.py`, `tools/memory_layout.tsv` | the RAM layout: its one definition, the managed regions' link addresses, and the check of the link against it |
 | `tools/png_arrays.py`, `tools/test_png_arrays.py` | the PNG-backed arrays: images and palettes in a C unit's data whose bytes come from PNGs when you build, and their test |
-| `tools/bss_order.py`, `tools/check_decls.py`, `tools/make_bss_order_h.py`, `tools/check_storage.py` | IDO 5.3's `.bss` order, the declaration rules, the padding header's generator, the storage check the build runs |
+| `tools/bss_order.py`, `tools/check_decls.py`, `tools/make_bss_order_h.py`, `tools/check_storage.py`, `tools/check_main_data.py` | IDO 5.3's `.bss` order, the declaration rules, the padding header's generator, the storage check the build runs, the check that the main image's game data stays C |
 | `tools/save_format.py`, `tools/save_format.json`, `tools/eltale_save.py`, `tools/test_eltale_save.py` | the save format (checked by the build), the save tool and its tests |
 | `tools/n64crc.py` | a changed ROM's boot checksum |
 | `tools/n64recomp.toml` | [N64Recomp](https://github.com/N64Recomp/N64Recomp)'s configuration for this build's ELF ([docs/PORTING.md](docs/PORTING.md)) |
@@ -338,7 +340,7 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/PLAYER.md](docs/PLAYER.md) | Brian's model and animations |
 | [docs/SAVE.md](docs/SAVE.md) | saves and the Controller Pak |
 | [docs/INTERFACE.md](docs/INTERFACE.md) | the Start menu, the save pages, the message windows, the HUD, the items and how the 2D layer draws |
-| [docs/AUDIO.md](docs/AUDIO.md) | the sound driver, the sounds and songs, the sound scripts and banks, and how to change a song or a sound |
+| [docs/AUDIO.md](docs/AUDIO.md) | the sound driver, the sounds and songs, the sound scripts and banks, the samples, and how to change a song, a sound or a sample |
 | [docs/VIEW.md](docs/VIEW.md) | the camera, the projection, the lights and the time of day, how a frame is built, the graphics census, notes for a port |
 | [docs/MOVEMENT.md](docs/MOVEMENT.md) | the collision service and its callers, the maps' collision data, Brian's step frame by frame, the doors, how to change them, notes for a port |
 | [docs/PRESENTATION.md](docs/PRESENTATION.md) | the splash and intro, the title, the ending's scenes, the epilogue and the staff credits: their data, the 2D scene engine, how far they may change, notes for a port |

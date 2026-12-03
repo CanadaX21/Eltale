@@ -215,10 +215,12 @@ code contradicts is replaced, with the Quest name in the comment: for example `M
   `credits_overlay`; its data is typed);
 - the Controller Pak manager's entry, `ControllerPakMenu`;
 - the SDK library code;
-- data defined only in assembly (`asm/data/`): main's handler and mask tables and six doubles (`include/variables.h`,
-  "Storage defined by assembly") and libultra's own data;
-- the binary pieces of main's data, named by address in `include/variables.h` (the cutscene bank keeps one, 32 bytes
-  nothing refers to).
+- data defined only in assembly (`asm/data/`): six doubles (`include/variables.h`, "Storage defined by assembly") and
+  libultra's own data;
+- main's binary pieces: the RSP microcode's text, libultra's data, the asset tool's packing and a few interface pieces
+  (the message window's edge, two stored blocks of the menu sheet no view names, eight-byte sprite stubs); main's game
+  `.data` is all C, which `tools/check_main_data.py` checks after a build (no name resolves into a binary piece but the
+  ones it lists, each with its reason). The cutscene bank keeps one binary piece, 32 bytes nothing refers to.
 
 [PORTING.md](PORTING.md) says what these mean for a port.
 

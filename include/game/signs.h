@@ -20,7 +20,7 @@ extern SignSlot gRoomSigns[16];   /* the room's signs: LoadRoomSigns writes one 
                                             fill the space to the next file (15 would too, with padding) */
 
 /* The data src/game/signs.c defines. */
-extern SignObject gSigns[38];
+extern SignObject gSigns[];
 extern s32 D_8004EB60;   /* the table's length; no code reads it */
 
 #endif

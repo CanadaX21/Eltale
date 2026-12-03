@@ -37,9 +37,9 @@ def problem(text):
 
 
 hdr = read('include/game/save_format.h')
-# the record's sizes are in save_format.h; gGameState's bits (GAME_STATE_CLEARED) in include/variables.h
+# the record's sizes are in save_format.h; gGameState's bits (GAME_STATE_CLEARED) in include/game/main.h
 K = {m.group(1): int(m.group(2), 0) for m in re.finditer(r'^#define (\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b',
-                                                       hdr + '\n' + read('include/variables.h'), re.M)}
+                                                       hdr + '\n' + read('include/game/main.h'), re.M)}
 qt, menu = read('include/quest_types.h'), read('src/game/save_menu.c')
 lay = c_layout.Layouts([qt, hdr])
 

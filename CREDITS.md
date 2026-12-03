@@ -8,6 +8,7 @@ The matching in this project was done by Claude (Anthropic's AI model) through d
 
 - **Mallos31 (Eltale_Librarian)**: Mallos31/EM, the Eltale Monsters decomp this project started from (splits, build, first matches); Mallos31/Quest, the Quest 64 decomp whose matched C was ported: 121 functions came over byte-identical; and EltaleLibrarian/Quest64-Decomp (data names, migrated Mallos31-era C).
 - **Rain (Rainchus)**: Rainchus/Quest64-Decomp (libultra matching, data and symbol work), Quest64-Recomp, and the Eltale recomp setup Rainchus/EltaleMonsters-Decomp.
+- **zeldaret/oot** (the Ocarina of Time decompilation): tools/vadpcm/codec/ holds three files of its sample converter, sampleconv (vadpcm.c, vadpcm.h and vadpcm_tabledesign.c, CC0-1.0, revision 62a67e2fecc6), unmodified: the VADPCM codec that decodes the audio samples to PCM at extraction and encodes them back at build time (tools/vadpcm/PROVENANCE.md).
 - **pmret/papermario** (the Paper Mario decompilation): earlier versions of tools/image_converter.py came from its image build script (tools/build/img/build.py), through Mallos31/EM, and remain in this repository's history. The current converter was written anew for this project from the N64 texel formats: it keeps the command line the build uses and the bytes it writes, not that code.
 
 ## Names

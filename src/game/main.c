@@ -78,6 +78,13 @@ NNScClient gMainSchedClient;                  /* the main thread's scheduler cli
 OSMesgQueue gSchedDoneQueue;                 /* the scheduler's task-done queue */
 OSMesg gSchedDoneMesgBuf[8];
 
+/* ---- main.c's .data (0x8004DCA0-0x8004DCA8, ROM 0x4E8A0): the game state and this frame's
+   display list length. The first .data after the RSP microcode's text: 1000 and nnsched.c, linked before this unit, have
+   none, and this is the only unit that reads gDisplayListLength. IDO 5.3 pads a unit's .data to 16: the eight zero
+   bytes after gDisplayListLength are that pad. ---- */
+s32 gGameState = 0;                      /* the GAME_STATE_ bits (game/main.h) */
+s32 gDisplayListLength = 0;              /* this frame's display list length (BuildFrame) */
+
 void mainproc(s32 arg) {
     osCreateViManager(0xFE);
     osCreateMesgQueue(&gDmaQueue, gDmaMesgBuf, 1);
@@ -785,16 +792,16 @@ void WaitForScheduler(s16 type) {
 void FadeScreenIn(void) {
     switch (gTransitionStyle) {
         case TRANSITION_BLACK:
-            StartScreenFade(0x10, FADE_BRIGHTEN, gFadeRampBlack16[15]);
+            StartScreenFade(0x10, FADE_BRIGHTEN, &gFadeRampBlack16[15]);
             break;
         case TRANSITION_WHITE:
-            StartScreenFade(0x10, FADE_BRIGHTEN, gFadeRampWhite16[15]);
+            StartScreenFade(0x10, FADE_BRIGHTEN, &gFadeRampWhite16[15]);
             break;
         case TRANSITION_BLACK_SLOW:
-            StartScreenFade(0x20, FADE_BRIGHTEN, gFadeRampBlack32[31]);
+            StartScreenFade(0x20, FADE_BRIGHTEN, &gFadeRampBlack32[31]);
             break;
         case TRANSITION_WHITE_SLOW:
-            StartScreenFade(0x20, FADE_BRIGHTEN, gFadeRampWhite32[31]);
+            StartScreenFade(0x20, FADE_BRIGHTEN, &gFadeRampWhite32[31]);
             break;
         case TRANSITION_GREY_SLOW:
             StartScreenFade(0x100, FADE_BRIGHTEN, gFadeRamp[255]);

@@ -80,4 +80,11 @@ extern CollisionPollingResult gEnemyFloorPoll;   /* an enemy's spawn floor poll 
 extern s32 D_8007C09C;   /* unreferenced */
 extern s32 D_8007C0A0[4];   /* unreferenced */
 
+/* The initialised data src/game/enemy.c defines (.data), in its storage order. */
+typedef void (*EnemyActionHandler)(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* anims);
+extern u8 gSaveChoiceYes[];   /* the save prompt's yes (はい), in the dialogue font (StartNPCTalk) */
+extern u8 gSaveChoiceNo[];   /* and its no (いいえ) */
+extern EnemyActionHandler gEnemyActionHandlers[];   /* by EnemyAction.actionID (UpdateEnemies; Quest D_8004C290) */
+extern s32 gElementMasks[];   /* by element, one bit each (DamageEnemy's pair rule) */
+
 #endif

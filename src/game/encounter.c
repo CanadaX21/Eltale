@@ -58,6 +58,58 @@ s32 gBattleBoss;
 f32 gEncounterWalkDistance;              /* distance walked toward the next encounter roll */
 u16 gEncounterChance;                    /* encounter chance out of 2000, +50 per 50 units walked */
 
+/* ---- encounter.c's .data (0x8004F0B0-0x8004F2C0, ROM 0x4FCB0): the battle camera's per-map
+   adjustments, two English battle texts no code reads, and the bosses' battle radii, in their storage order. ---- */
+Vec3f gBattleCameraMapAdjust[] = {   /* by map: x is added to the battle camera's height, y to its planar distance
+                                       (BattleStartCamera); z is 0 in every row and no code reads it */
+    { 40.0f, 50.0f, 0.0f },   /* map 0 */
+    { 40.0f, 50.0f, 0.0f },   /* map 1 */
+    { 40.0f, 50.0f, 0.0f },   /* map 2 */
+    { 40.0f, 50.0f, 0.0f },   /* map 3 */
+    { 40.0f, 50.0f, 0.0f },   /* map 4 */
+    { 40.0f, 50.0f, 0.0f },   /* map 5 */
+    { 40.0f, 50.0f, 0.0f },   /* map 6 */
+    { 40.0f, 50.0f, 0.0f },   /* map 7 */
+    { 40.0f, 50.0f, 0.0f },   /* map 8 */
+    { 40.0f, 50.0f, 0.0f },   /* map 9 */
+    { 40.0f, 50.0f, 0.0f },   /* map 10 */
+    { 40.0f, 50.0f, 0.0f },   /* map 11 */
+    { 40.0f, 50.0f, 0.0f },   /* map 12 */
+    { 40.0f, 50.0f, 0.0f },   /* map 13 */
+    { 40.0f, 50.0f, 0.0f },   /* map 14 */
+    { 40.0f, 50.0f, 0.0f },   /* map 15 */
+    { 40.0f, 50.0f, 0.0f },   /* map 16 */
+    { 40.0f, 50.0f, 0.0f },   /* map 17 */
+    { 40.0f, 50.0f, 0.0f },   /* map 18 */
+    { 40.0f, 50.0f, 0.0f },   /* map 19 */
+    { 40.0f, 50.0f, 0.0f },   /* map 20 */
+    { 40.0f, 50.0f, 0.0f },   /* map 21 */
+    { 40.0f, 50.0f, 0.0f },   /* map 22 */
+    { 40.0f, 50.0f, 0.0f },   /* map 23 */
+    { 40.0f, 50.0f, 0.0f },   /* map 24 */
+    { 40.0f, 50.0f, 0.0f },   /* map 25 */
+    { 30.0f, 40.0f, 0.0f },   /* map 26 */
+    { 30.0f, 40.0f, 0.0f },   /* map 27 */
+    { 30.0f, 40.0f, 0.0f },   /* map 28 */
+    { 30.0f, 40.0f, 0.0f },   /* map 29 */
+    { 30.0f, 40.0f, 0.0f },   /* map 30 */
+    { 30.0f, 40.0f, 0.0f },   /* map 31 */
+    { 30.0f, 40.0f, 0.0f },   /* map 32 */
+    { 30.0f, 40.0f, 0.0f },   /* map 33 */
+    { 30.0f, 40.0f, 0.0f },   /* map 34 */
+    { 30.0f, 40.0f, 0.0f },   /* map 35 */
+};
+u8 gBattleEscapedTextUnused[] = {   /* "{pal 0}{font 0}Brian {run}escape {run}from {run}battle..." in English, the dialogue font: no code reads it */
+    0xA0, 0xC0, 0x81, 0x01, 0x82, 0x11, 0x08, 0x00, 0x0D, 0x7F, 0x04, 0x12, 0x02, 0x00, 0x0F, 0x04,
+    0x7F, 0x05, 0x11, 0x0E, 0x0C, 0x7F, 0x01, 0x00, 0x13, 0x13, 0x0B, 0x04, 0x80, 0x10, 0x10, 0x10,
+    0xFF,
+};
+u8 gBattleWonTextUnused[] = {   /* "{pal 0}{font 0}Brian {run}won {run}the {run}battle!" in English, the dialogue font: no code reads it */
+    0xA0, 0xC0, 0x81, 0x01, 0x82, 0x11, 0x08, 0x00, 0x0D, 0x7F, 0x16, 0x0E, 0x0D, 0x7F, 0x13, 0x07,
+    0x04, 0x7F, 0x01, 0x00, 0x13, 0x13, 0x0B, 0x04, 0x80, 0x0A, 0xFF,
+};
+f32 gBossBattleRadii[] = { 85.0f, 140.0f, 100.0f, 150.0f, 150.0f, 100.0f, 100.0f, 190.0f };   /* by placement row: the arena's radius (StartScriptedBattle) */
+
 void InitEncounters(void) {
 
     gBattleState &= BATTLE_NO_ENCOUNTERS;
@@ -168,7 +220,7 @@ void StartScriptedBattle(void) {
     RequestMusic(music);
     SetupBrianForBattle();
     Init_MISS_Icon();
-    gBattleRadius = gBossBattleRadii[gBattleBoss];
+    gBattleRadius = gBossBattleRadii[gBattleBoss - 1];   /* gBattleBoss is the placement row + 1 */
     gBattleCircleRing = SpawnBattleRing(0, gBattleCenterX, gBoss.battleData.transform.pos.y, gBattleCenterZ, gBattleRadius * 1.04);
 }
 void BattleStartCamera(void) {

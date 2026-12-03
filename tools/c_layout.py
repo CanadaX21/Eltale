@@ -12,7 +12,10 @@ unions. Anything else in a type it is asked for stops it with a LayoutError nami
 guess: a bit field, a function pointer, a name it does not know, a declaration with no name that is not an inline
 struct or union, a preprocessor conditional inside the type's body (this module does not evaluate #if), a typedef name
 defined twice differently, a typedef of an array type. A pointer's target is not laid out (a struct may point to its own
-type). Definitions it is not asked for are never examined.
+type). Definitions it is not asked for are never examined. An array size is a number, or a name that an object-like
+`#define NAME <integer>` in the headers read gives (`u8 effects[STATUS_SLOT_COUNT]`): a name
+defined twice with different values, an integer in one header and an expression in another, or any other expression,
+stops it too (a #define inside `#if 0` still counts: this module does not evaluate #if).
 
     layouts = c_layout.Layouts([open('include/structs.h').read(), open('include/quest_types.h').read()])
     part = layouts.get('ModelPart')          # .size, .align, .members (Member: name, offset, type)
@@ -109,6 +112,27 @@ class Aggregate(object):
 # comments and literals in one left-to-right pass, so a "/*" inside a // comment or a string opens nothing
 _LEX = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 _CONDITIONAL = re.compile(r'\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b')
+_INT_DEFINE = re.compile(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*[ \t]*$', re.M)
+
+
+def _int_defines(text):
+    """the object-like #defines whose value is one integer literal: (name, value) pairs, comments ignored"""
+    def sub(m):
+        s = m.group(0)
+        return (' ' + '\n' * s.count('\n')) if s.startswith('/*') else (' ' if s.startswith('//') else s)
+    return [(n, _int(v)) for n, v in _INT_DEFINE.findall(_LEX.sub(sub, text))]
+
+
+_ANY_DEFINE = re.compile(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?![\w(])[ \t]*([^\n]*)$', re.M)
+
+
+def _other_defines(text):
+    """the names an object-like #define gives anything but one integer literal (comments ignored)"""
+    def sub(m):
+        s = m.group(0)
+        return (' ' + '\n' * s.count('\n')) if s.startswith('/*') else (' ' if s.startswith('//') else s)
+    return set(n for n, v in _ANY_DEFINE.findall(_LEX.sub(sub, text))
+               if not re.fullmatch(r'(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*', v.strip()))
 
 
 def _strip(text):
@@ -185,8 +209,15 @@ class Layouts(object):
         self.tags = {}          # struct / union tag -> (kind, body tokens)
         self.cache = {}
         self.busy = set()
+        self.consts = {}        # an array size's name -> its integer (None: defined twice differently)
+        texts = list(texts)
         for text in texts:
+            for name, value in _int_defines(text):
+                self.consts[name] = value if self.consts.get(name, value) == value else None
             self._scan(_tokens(_strip(text)))
+        for text in texts:                              # an integer in one header, an expression in another
+            for name in _other_defines(text) & set(self.consts):
+                self.consts[name] = None
 
     def _define(self, name, entry):
         old = self.defs.get(name)
@@ -329,9 +360,15 @@ class Layouts(object):
                     mtype = self._resolve(spec, '%s.%s' % (name, mname))
                 dims = []
                 while body[i] == '[':
-                    if not isinstance(body[i + 1], int) or body[i + 2] != ']':
+                    n = body[i + 1]
+                    if _ident(n) and n in self.consts:
+                        if self.consts[n] is None:
+                            raise LayoutError('%s.%s: the array size %s is defined twice differently in the headers '
+                                              'read' % (name, mname, n))
+                        n = self.consts[n]
+                    if not isinstance(n, int) or body[i + 2] != ']':
                         raise LayoutError('%s.%s: an array size that is not a number' % (name, mname))
-                    dims.append(body[i + 1])
+                    dims.append(n)
                     i += 3
                 if body[i] == ':':
                     raise LayoutError('%s.%s: a bit field' % (name, mname))

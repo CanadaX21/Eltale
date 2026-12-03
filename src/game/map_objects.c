@@ -29,7 +29,7 @@ u8 gObjectsOpened[32];                   /* a bit per map object id (ResetMapObj
    map's table. ---- */
 u8 gPickupMessageHead[8] = { 0xA0, 0xC0, 0x7F, 0xE0, 0x80, 0x0E, 0xFF, 0x00 };
 u8 gPickupMessageTail[20] = { 0xA0, 0xC0, 0x80, 0x0F, 0x84, 0x0E, 0x8F, 0x0C, 0x83, 0x15, 0x95, 0x19, 0x84, 0x0B, 0x83, 0x0F, 0x80, 0x0A, 0xFF, 0x00 };
-MapObjTable gMapObjectTable[19] = {
+MapObjTable gMapObjectTable[] = {
     { 13, gMap13MapObjects },   /* Melrode Monastery: built from typed sources */
     { 14, gMap14MapObjects },   /* Dondoran Castle: built from typed sources */
     { 15, gMap15MapObjects },   /* Melrode buildings: built from typed sources */
@@ -67,12 +67,12 @@ void SpawnMapObjects(void) {
     u32 i;
     s32 anim;
 
-    for (i = 0; i < 19; i++) {
+    for (i = 0; i < ARRAY_COUNT(gMapObjectTable); i++) {
         if (gCurrentMap == gMapObjectTable[i].map) {
             break;
         }
     }
-    if (i != 19) {
+    if (i != ARRAY_COUNT(gMapObjectTable)) {
         entry = &gMapObjectTable[i];
         list = &entry->submaps[gCurrentSubmap];
         gMapObjectCount = list->count;

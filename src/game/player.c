@@ -377,7 +377,7 @@ void UpdateBrian(void) {
         }
     } else if ((gGameState & GAME_STATE_ITEM_MENU) && (gButtonsPressed & (B_BUTTON | R_TRIG))) {
         gGameState ^= GAME_STATE_ITEM_MENU;
-        StartScreenFade(6, FADE_BRIGHTEN, gFadeRampBlack16[5]);
+        StartScreenFade(6, FADE_BRIGHTEN, &gFadeRampBlack16[5]);
         PlaySound(0, SFX_CANCEL, 0xFF);
         brian->stateFlags &= ~ACTOR_BUSY;
     }

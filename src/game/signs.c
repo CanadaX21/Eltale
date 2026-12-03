@@ -11,7 +11,7 @@ BSS_ORDER_PAD(0)
    the zero words before this file's first literal mark the boundary). */
 /* the signs, doors and shelves Brian can read, by map and submap (LoadRoomSigns): map, submap, x, z, yaw,
    radius, flags, and the strings LoadSignText reads, named in the dialogue bank's sign part */
-SignObject gSigns[38] = {
+SignObject gSigns[] = {
     { 0, 3, 58.0f, -324.0f, -1.5707964f, 10.0f, 0x0, DLG_SIGN_0070, DLG_SIGN_0078 },
     { 0, 3, 168.0f, -295.0f, 1.2217305f, 10.0f, 0x0, DLG_SIGN_0070, DLG_SIGN_0078 },
     { 0, 3, -384.0f, -146.0f, -2.3561945f, 10.0f, 0x0, DLG_SIGN_0070, DLG_SIGN_0078 },
@@ -51,7 +51,7 @@ SignObject gSigns[38] = {
     { 31, 0, -42.0f, -328.0f, 2.9670596f, 10.0f, 0x0, DLG_SIGN_0D48, DLG_SIGN_0D50 },
     { 33, 0, 858.5f, -438.0f, 0.0f, 10.0f, 0x0, DLG_SIGN_0D88, DLG_SIGN_0D90 },
 };
-s32 D_8004EB60 = 38;                    /* the table's length; no code reads it */
+s32 D_8004EB60 = ARRAY_COUNT(gSigns);   /* the table's length; no code reads it */
 /* ---- signs.c's .bss (0x80085AB0-0x80085B80): the current room's signs. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8 bytes or more. The D_
    name marked unreferenced is space no code addresses (an unknown variable). ---- */
@@ -68,7 +68,7 @@ void LoadRoomSigns(void) {
 
     gRoomSignCount = 0;
     entry = gRoomSigns;
-    for (i = 0; i < 38; i++) {
+    for (i = 0; i < ARRAY_COUNT(gSigns); i++) {
         if (gSigns[i].map == gCurrentMap && gSigns[i].submap == gCurrentSubmap) {
             entry->sign = &gSigns[i];
             entry->unk8 = 0;

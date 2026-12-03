@@ -70,4 +70,11 @@ extern s32 gBattleBoss;
 extern f32 gEncounterWalkDistance;   /* distance walked toward the next encounter roll */
 extern u16 gEncounterChance;   /* encounter chance out of 2000, +50 per 50 units walked */
 
+/* The initialised data src/game/encounter.c defines (.data), in its storage order. */
+extern Vec3f gBattleCameraMapAdjust[MAP_COUNT];   /* by map: x is added to the battle camera's height, y to its planar
+                                                     distance (BattleStartCamera); z no code reads */
+extern u8 gBattleEscapedTextUnused[];   /* "Brian escape from battle..." in English: no code reads it */
+extern u8 gBattleWonTextUnused[];   /* "Brian won the battle!" in English: no code reads it */
+extern f32 gBossBattleRadii[BOSS_COUNT];   /* by placement row: a boss battle's arena radius (StartScriptedBattle) */
+
 #endif

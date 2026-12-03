@@ -78,6 +78,46 @@ extern s32 D_8007A864;   /* unreferenced */
 extern NNScClient gMainSchedClient;   /* the main thread's scheduler client */
 extern OSMesgQueue gSchedDoneQueue;   /* the scheduler's task-done queue */
 extern OSMesg gSchedDoneMesgBuf[8];
+
+/* The initialised data src/game/main.c defines (.data), in its storage order. */
+extern s32 gGameState;   /* game state flags: GAME_STATE_ (below) */
+
+/* gGameState's bits, all of them here: the mode loops (src/game/main.c) and the field run on them
+   (docs/GAME_FLOW.md); tools/save_format.py reads GAME_STATE_CLEARED here. */
+#define GAME_STATE_ITEM_MENU      0x001  /* the item menu is open (R; ItemMenu closes it) */
+#define GAME_STATE_MESSAGE        0x002  /* a message window holds play (OpenMessageWindow) */
+#define GAME_STATE_SPELL_INPUT    0x004  /* a spell's directions are being entered (BrianSpellInput) */
+#define GAME_STATE_SPIRIT_WINDOW  0x008  /* the spirit window: a spirit to give (SpiritGainWindow ends it) */
+#define GAME_STATE_INN_CHOICE    0x010  /* an inn's Yes / No is up (StartNPCTalk, NPC_TALK_INN): BrianState_TalkEnd clears
+                                           it and, on Yes, starts the rest and the save */
+#define GAME_STATE_FADE_IN       0x020  /* fade the screen in once the mode loop has loaded its next place (FadeScreenIn,
+                                           by gTransitionStyle) */
+#define GAME_STATE_LOAD_NEXT     0x040  /* the mode loop loads its next place at its top: FieldLoop the map and submap
+                                           gNextMap / gNextSubmap, EndingLoop its next scene, StaffCreditsLoop its scene */
+#define GAME_STATE_MAP_CHANGE     0x080  /* a countdown runs (gModeCountdown). At its end FieldLoop leaves for the next
+                                            place (a door, a warp, a defeat, the last boss, the restart) or, after the inn's
+                                            rest, for the save pages; the ending's and the staff credits' loops load their next scene */
+#define GAME_STATE_MAP_MUSIC     0x100  /* the next field start picks the map's music (FindMapBGM) */
+#define GAME_STATE_STOP_MUSIC    0x200  /* the mode loop stops the music and waits for it as it ends (set by
+                                           EndSequenceScene after the last scene) */
+#define GAME_STATE_SAVE_MENU     0x400  /* a visit to the save menu: set by the inn's Yes (with GAME_STATE_MAP_CHANGE: the
+                                           rest restores HP and MP, advances the time of day, sets the respawn place,
+                                           then the save mode opens) and by the title's Continue and Delete; MenuLoop
+                                           plays the save music while it is set */
+#define GAME_STATE_RESPAWN        0x800  /* the next field start puts Brian at his save point (a defeat) */
+#define GAME_STATE_UNSET_1000   0x1000  /* no code sets it: while set, Start opens no menu (FieldLoop) and Brian does not
+                                           move (BrianFieldMovement) */
+#define GAME_STATE_UNSET_2000   0x2000  /* no code sets it: while set, Brian does not move (BrianFieldMovement) */
+#define GAME_STATE_UNSET_4000   0x4000  /* no code sets it: while set, the HUD is not drawn (BuildFrame) and Brian finds no
+                                           one to talk to (FindTalkTarget) */
+#define GAME_STATE_RESTART      0x8000  /* mainproc leaves its mode loop and sets a new game up again (InitNewGame, then
+                                           the splash screen): EndSequenceScene after the last scene; a NPC_TALK_BOSS_FLAG
+                                           NPC whose flag is LAST_BOSS would too (no record has that) */
+#define GAME_STATE_HIDE_BRIAN  0x10000  /* Brian is not drawn (BuildFrame): the ending's scenes without him and the
+                                           staff credits' scenes set it, SpawnBrian clears it */
+#define GAME_STATE_CLEARED     0x20000  /* the game was finished: saved (SaveSlot.cleared); a load, the save list's scan
+                                           and the end of the staff credits set it, InitNewGame keeps it */
+extern s32 gDisplayListLength;   /* this frame's display list length (BuildFrame) */
 extern u64 gLastFrameTime;   /* osGetTime() when the last frame went out */
 extern u64 gFrameTime;   /* osGetTime() this frame */
 extern u64 gFrameDeltaMicros;   /* the microseconds in between */

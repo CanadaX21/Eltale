@@ -45,68 +45,11 @@ extern u16 gInventoryPalette[];   /* the item icons' two palettes, after the res
 extern u16 gFramebuffer0[320 * 240];   /* framebuffer 0 */
 extern u16 gFramebuffer1[320 * 240];   /* framebuffer 1 */
 
-/* Main's data not yet in C: tables in the binary pieces of main's image, named by link names
- * (`name = _<rom>_bin + offset`) or by the pieces' own labels. */
-extern s32 gGameState;   /* game state flags: GAME_STATE_ (below) */
-
-/* gGameState's bits, all of them here: the mode loops (src/game/main.c) and the field run on them
-   (docs/GAME_FLOW.md); tools/save_format.py reads GAME_STATE_CLEARED here. */
-#define GAME_STATE_ITEM_MENU      0x001  /* the item menu is open (R; ItemMenu closes it) */
-#define GAME_STATE_MESSAGE        0x002  /* a message window holds play (OpenMessageWindow) */
-#define GAME_STATE_SPELL_INPUT    0x004  /* a spell's directions are being entered (BrianSpellInput) */
-#define GAME_STATE_SPIRIT_WINDOW  0x008  /* the spirit window: a spirit to give (SpiritGainWindow ends it) */
-#define GAME_STATE_INN_CHOICE    0x010  /* an inn's Yes / No is up (StartNPCTalk, NPC_TALK_INN): BrianState_TalkEnd clears
-                                           it and, on Yes, starts the rest and the save */
-#define GAME_STATE_FADE_IN       0x020  /* fade the screen in once the mode loop has loaded its next place (FadeScreenIn,
-                                           by gTransitionStyle) */
-#define GAME_STATE_LOAD_NEXT     0x040  /* the mode loop loads its next place at its top: FieldLoop the map and submap
-                                           gNextMap / gNextSubmap, EndingLoop its next scene, StaffCreditsLoop its scene */
-#define GAME_STATE_MAP_CHANGE     0x080  /* a countdown runs (gModeCountdown). At its end FieldLoop leaves for the next
-                                            place (a door, a warp, a defeat, the last boss, the restart) or, after the inn's
-                                            rest, for the save pages; the ending's and the staff credits' loops load their next scene */
-#define GAME_STATE_MAP_MUSIC     0x100  /* the next field start picks the map's music (FindMapBGM) */
-#define GAME_STATE_STOP_MUSIC    0x200  /* the mode loop stops the music and waits for it as it ends (set by
-                                           EndSequenceScene after the last scene) */
-#define GAME_STATE_SAVE_MENU     0x400  /* a visit to the save menu: set by the inn's Yes (with GAME_STATE_MAP_CHANGE: the
-                                           rest restores HP and MP, advances the time of day, sets the respawn place,
-                                           then the save mode opens) and by the title's Continue and Delete; MenuLoop
-                                           plays the save music while it is set */
-#define GAME_STATE_RESPAWN        0x800  /* the next field start puts Brian at his save point (a defeat) */
-#define GAME_STATE_UNSET_1000   0x1000  /* no code sets it: while set, Start opens no menu (FieldLoop) and Brian does not
-                                           move (BrianFieldMovement) */
-#define GAME_STATE_UNSET_2000   0x2000  /* no code sets it: while set, Brian does not move (BrianFieldMovement) */
-#define GAME_STATE_UNSET_4000   0x4000  /* no code sets it: while set, the HUD is not drawn (BuildFrame) and Brian finds no
-                                           one to talk to (FindTalkTarget) */
-#define GAME_STATE_RESTART      0x8000  /* mainproc leaves its mode loop and sets a new game up again (InitNewGame, then
-                                           the splash screen): EndSequenceScene after the last scene; a NPC_TALK_BOSS_FLAG
-                                           NPC whose flag is LAST_BOSS would too (no record has that) */
-#define GAME_STATE_HIDE_BRIAN  0x10000  /* Brian is not drawn (BuildFrame): the ending's scenes without him and the
-                                           staff credits' scenes set it, SpawnBrian clears it */
-#define GAME_STATE_CLEARED     0x20000  /* the game was finished: saved (SaveSlot.cleared); a load, the save list's scan
-                                           and the end of the staff credits set it, InitNewGame keeps it */
-extern s32 gDisplayListLength;   /* this frame's display list length */
-extern u8 gSaveChoiceYes[];   /* link name: _4E910_bin + 0x0 */
-extern u8 gSaveChoiceNo[];   /* link name: _4E910_bin + 0x8 */
-extern u16 gBossHpBonus[];   /* link name: _4E940_bin + 0x10 */
-extern u16 gBossMpBonus[];   /* link name: _4E940_bin + 0x20 */
-extern u16 gElementPowerOrder[];   /* per element: the opposite element (counts /16), then the other two (/8 each) */
-extern u32 gAccuracyResults[];   /* link name: _4F940_bin + 0x64 */
-extern u8 gStatusChances[];   /* each status slot's chance, out of 32 for Brian (28 with 0x8000) or 64 for enemies */
-extern u32 gStatusDurationOther[];   /* each status slot's duration range on another target: rand(3) + 2 */
-extern u32 gStatusDurationSelf[];   /* on the caster itself: rand(5) + 3 */
-extern Vec3f gBattleCameraMapAdjust[];   /* per map: battle camera height / distance adjustments */
-extern f32 gBossBattleRadii[];   /* link name: _4FCB0_bin + 0x1ec */
-extern Gfx gScreenFadeGfx[];   /* link name: _500C0_bin + 0x50 */
-extern Gfx gScreenFadeSetupGfx[];   /* link name: _50140_bin + 0x10 */
-extern u8 gFadeRampBlack16[16][4];   /* screen fade settings (StartScreenFade) */
-extern u8 D_8004F5B4[];   /* link name: _50140_bin + 0x74 */
-extern u8 gFadeRampWhite16[16][4];   /* link name: _50140_bin + 0xa0 */
-extern u8 gFadeRampBlack32[32][4];   /* link name: _50140_bin + 0xe0 */
-extern u8 gFadeRampWhite32[32][4];   /* link name: _50140_bin + 0x180 */
-extern u8 gCritFade[];   /* the critical hit cue */
+/* Main's RSP microcode, kept as its binary pieces. */
 extern u64 gspF3DEXTextStart[];   /* the graphics microcode (its data says F3DEX 1.23): text at the address where the boot code ends */
 
-/* The cutscene bank (resident from boot, 0x8039ADB0): its records the C uses, still binary, named by address. */
+/* The cutscene bank (resident from boot, 0x8039ADB0): images the C names, typed from PNG sources by the bank's
+   config and linked by name in undefined_syms.jp.txt. */
 extern u8 gNumberPalette[];   /* 0x8039ADB0 */
 extern u8 gHudTexture[];   /* 0x8039AFB0 */
 extern u16 gDigitSheet[];   /* the digit sheet: 128 x 10, RGBA16 */
@@ -121,10 +64,6 @@ extern u16 gLavaPalette[];   /* a palette map 0x1D loads, rotated here */
 extern u64 gspF3DEXDataStart[];   /* link name: main_VRAM + (main_tail_ROM_START - main_ROM_START)) + 0x910 */
 
 /* Storage defined by assembly. */
-extern void (*gEnemyActionHandlers[])(MonsterBattleData*, EnemyAction*, AnimEntry*);   // enemy action handlers (Quest D_8004C290)
-extern s32 gElementMasks[];   /* element bits per element */
-extern void (*gApplyStatusHandlers[])(s32, MonsterBattleData*);   /* assembly: asm/data/4F890.data.s; each entry takes the status level (ApplyStatusSlot0 ...) */
-extern u16 gHitMaskBits[];   /* assembly: asm/data/4F890.data.s */
 extern f64 D_8006F570;   /* assembly: asm/data/70170.rodata.s */
 extern f64 D_8006F578;   /* assembly: asm/data/70170.rodata.s */
 extern f64 D_8006F580;   /* assembly: asm/data/70170.rodata.s */

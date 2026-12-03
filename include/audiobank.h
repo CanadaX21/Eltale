@@ -12,8 +12,9 @@
    - The SDK's instrument compiler (ic), which wrote the original files, put every record on an 8-byte boundary, with
      zero fill: BANK_RECORD gives a record that alignment (the s64), so the records lay out as ic's did and a record
      added anywhere keeps the ones after it aligned. ALADPCMBook's own comment asks for 8-byte alignment.
-   - A wavetable's base is its sample's offset in the bank's .tbl file, which stays the ROM's compressed sample bytes;
-     the .tbl is streamed from the ROM as the synthesizer needs it.
+   - A wavetable's base and length name its sample in the bank's sample table (assets/audio/<name>.samplebank.s,
+     built from the samples' PCM files). The table is linked at address 0 too, so the base is the sample's offset
+     in it, as the file stores it; the table is streamed from the ROM as the synthesizer needs it.
    - The sized forms below give a variable-length record (the types' [1] arrays) its real length. */
 #define BANK_RECORD(type) union { type r; s64 align; }
 

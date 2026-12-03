@@ -16,6 +16,8 @@ expected/
 # Written by ./configure (splat and configure.py)
 build.ninja
 memory_layout.ld
+# Built by ./configure: the VADPCM codec (tools/vadpcm.py build)
+tools/vadpcm/bin/
 .ninja_log
 .ninja_deps
 objdiff.ninja

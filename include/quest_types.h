@@ -890,7 +890,11 @@ typedef struct {
      f32 x;
      f32 z;
      f32 yrot;               /* the boss's facing (SpawnBoss's yrot) */
-}BossPlacement;                   /* 0x18: one boss placement (gBossPlacements[8], LoadMapBoss) */
+}BossPlacement;                   /* 0x18: one boss placement (gBossPlacements, LoadMapBoss) */
+#define BOSS_COUNT 8   /* the bosses' placement rows: gBossPlacements and the tables a placement row indexes
+                          (gBossHpBonus, gBossMpBonus, gBossBattleRadii; the cutscene bank's gBossBaseData,
+                          gBossTalkRadii, gBossCameraSetups and gBossSceneNames, generated records the records
+                          writer declares with 8) */
 /* C120.c */
 typedef struct {
     s32 fileStart;
@@ -1224,6 +1228,8 @@ typedef struct map_data_s{
     s32 regionBlock;        /* the region block loaded with the map (gRegionBlocks[]) */
     char unk40[4];          /* the last byte is the number of submaps the data gives the map; no code reads it */
 }sMapData;                  /* 0x44: a map's header (gMapTable[map]; the current one is gMapHeader) */
+#define MAP_COUNT 36   /* the maps: gMapTable and the tables a map number indexes (gBattleCameraMapAdjust,
+                          gPropAlpha) */
 /* sMapData.flags (gMapFlags): the kind of place. gMapTable gives 0x1 to maps 0, 1, 4, 6 and 8, 0x2 to maps 13 to 25,
    0x4 to maps 2, 3, 5, 7 and 9 to 12, 0x8 to maps 26 to 35; the names say what each holds and what the code does
    with it */
@@ -1346,7 +1352,7 @@ typedef struct {
 typedef struct {
     s32 map;
     MapObjList* submaps;
-} MapObjTable;                      /* gMapObjectTable[19]: the maps that place these objects */
+} MapObjTable;                      /* a row of gMapObjectTable: the maps that place these objects */
 typedef struct {
     char unk0[0x1C];
     u16 nameOffset;                      /* offset into D_D37700 of the 0x20 bytes for gSpeakerName */

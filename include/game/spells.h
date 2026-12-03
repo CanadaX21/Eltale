@@ -142,14 +142,29 @@ typedef struct {
     f32 v[5];
 } SpellTable5;          /* a small per-index table copied to the stack (struct copy) */
 
-/* Storage the C does not define yet (assembly or binary), declared here for its type. */
-extern void (*gSpellOriginHandlers[])(SpellSlot*, MonsterBattleData*);   /* assembly */
-extern void (*gSpellTargetHandlers[])(SpellSlot*);   /* assembly */
-extern void (*gSpellMovementHandlers[])(SpellSlot*);   /* assembly */
-extern MonsterBattleData* (*gSpellCollisionHandlers[])(SpellSlot*, s32);   /* assembly */
-extern void (*gSpellEffectHandlers[])(SpellSlot*, MonsterBattleData*);   /* assembly */
+/* The spell system's handlers, each table indexed by the SpellDef field that selects one. */
+typedef void (*SpellOriginHandler)(SpellSlot* spell, MonsterBattleData* caster);
+typedef void (*SpellTargetHandler)(SpellSlot* spell);
+typedef void (*SpellMovementHandler)(SpellSlot* spell);
+typedef MonsterBattleData* (*SpellCollisionHandler)(SpellSlot* spell, s32 slot);
+typedef void (*SpellEffectHandler)(SpellSlot* spell, MonsterBattleData* hit);
+typedef void (*ApplyStatusHandler)(s32 level, MonsterBattleData* target);
+
+/* The initialised data src/game/spells.c defines (.data), in its storage order. */
+extern SpellOriginHandler gSpellOriginHandlers[];   /* by SpellDef.originType: where the spell starts */
+extern SpellTargetHandler gSpellTargetHandlers[];   /* by SpellDef.target_type */
+extern SpellMovementHandler gSpellMovementHandlers[];   /* by SpellDef.projectile_type */
+extern SpellCollisionHandler gSpellCollisionHandlers[];   /* by SpellDef.auto_hit */
+extern SpellEffectHandler gSpellEffectHandlers[];   /* by SpellDef.spell_type */
+extern ApplyStatusHandler gApplyStatusHandlers[STATUS_SLOT_COUNT];   /* by status slot; each takes the slot's level */
+extern u16 gHitMaskBits[16];   /* by spell slot (gSpellSlots): the slot's bit in an actor's hitMask */
 extern SpellTable5 gSpellSpawnRadii;   /* spawn radius by SpellDef.spawn_radius */
 extern SpellTable5 gSpellHomingStrength;   /* movement 0: steering strength by SpellDef.homing */
 extern SpellTable5 gSpellSpeeds;   /* movement 0: speed by SpellDef.speed */
+extern u16 gElementPowerOrder[];   /* per element: the opposite element (counts /16), then the other two (/8 each) */
+extern u32 gAccuracyResults[];   /* RollSpellAccuracy's result, by its roll's outcome */
+extern u8 gStatusChances[STATUS_SLOT_COUNT];   /* by status slot: out of 32 for Brian (28 with wind at 50) or 64 for enemies */
+extern u32 gStatusDurationOther[STATUS_SLOT_COUNT];   /* by status slot: turns on another target, rand(n) + 2 */
+extern u32 gStatusDurationSelf[STATUS_SLOT_COUNT];   /* on the caster itself, rand(n) + 3 */
 
 #endif

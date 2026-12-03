@@ -56,6 +56,18 @@ s32 D_8007C07C;                         /* unreferenced */
 CollisionPollingResult gEnemyFloorPoll;      /* an enemy's spawn floor poll */
 s32 D_8007C09C;                         /* unreferenced */
 s32 D_8007C0A0[4];                      /* unreferenced */
+
+/* ---- enemy.c's .data (0x8004DD10-0x8004DD4C, ROM 0x4E910): the save prompt's two choices
+   (StartNPCTalk), the enemy action handlers and the element masks, in their storage order. IDO 5.3 lays a unit's .data
+   out in source order, every array and byte variable on a 4-byte boundary, and pads the unit to 16 (the four zero
+   bytes after gElementMasks are that pad: DamageEnemy reads the five elements, ELEMENT_FIRE to ELEMENT_NONE). ---- */
+u8 gSaveChoiceYes[] = { 0xA0, 0xC0, 0x83, 0x19, 0x01, 0xFF };   /* "{pal 0}{font 0}はい" (yes) in the dialogue font */
+u8 gSaveChoiceNo[] = { 0xA0, 0xC0, 0x83, 0x01, 0x01, 0x03, 0xFF };   /* "{pal 0}{font 0}いいえ" (no) */
+EnemyActionHandler gEnemyActionHandlers[] = {   /* by EnemyAction.actionID (UpdateEnemies) */
+    EnemyIdle, SelectEnemyAction, EnemyKnockback, EnemyFaceBrian, EnemyMeleeAttack, EnemyCastAttack,
+};
+s32 gElementMasks[] = { 1, 2, 4, 8, 16 };   /* by element, one bit each: DamageEnemy's pair rule ORs two */
+
 void SetupNPCs(void) {
     sMapList* list;
 
