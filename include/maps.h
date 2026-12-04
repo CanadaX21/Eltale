@@ -9604,13 +9604,14 @@ extern Vtx gRegion5Vtx_03380[];
 /* region_0 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
 extern u8 gRegion0Raw_00000[];  /* not read by any map */
 extern u16 gRegion0Tex_016B0[];
-extern u8 gRegion0Raw_036B0[];  /* not read by any map */
+extern u16 gRegion0Tex_036B0[];  /* only a mesh no table names loads it */
 extern u16 gRegion0Tex_046B0[];
 extern u16 gRegion0Tex_056B0[];
 extern Vtx gRegion0Vtx_066B0[];
 extern Vtx gRegion0Vtx_067D0[];
 extern Vtx gRegion0Vtx_068F0[];
-extern u8 gRegion0Raw_06A10[];  /* not read by any map */
+extern RawVtx gRegion0Orphan06A90Vtx[];
+extern RawGfx gRegion0Orphan06A90DL[];
 extern Vtx gRegion0Vtx_06B30[];
 extern Vtx gRegion0Vtx_06C50[];
 extern Vtx gRegion0Vtx_06D70[];
@@ -9636,7 +9637,8 @@ extern Vtx gRegion1Vtx_06BA0[];
 extern Vtx gRegion1Vtx_06CC0[];
 extern Vtx gRegion1Vtx_06DE0[];
 extern Vtx gRegion1Vtx_06F00[];
-extern u8 gRegion1Raw_07020[];  /* not read by any map */
+extern RawVtx gRegion1Orphan070C0Vtx[];
+extern RawGfx gRegion1Orphan070C0DL[];
 extern Vtx gRegion1Vtx_07170[];
 extern Vtx gRegion1Vtx_07290[];
 extern Vtx gRegion1Vtx_073B0[];
@@ -9682,17 +9684,23 @@ extern u8 gRegion4Raw_00000[];  /* not read by any map */
 extern u16 gRegion4Tex_00480[];
 extern u16 gRegion4Tex_01480[];
 extern u16 gRegion4Tex_02480[];
-extern u8 gRegion4Raw_03480[];  /* not read by any map */
+extern u16 gRegion4Tex_03480[];  /* only a mesh no table names loads it */
 extern u16 gRegion4Tex_04480[];
 extern Vtx gRegion4Vtx_06480[];
 extern Vtx gRegion4Vtx_065A0[];
 extern Vtx gRegion4Vtx_066C0[];
-extern u8 gRegion4Raw_067E0[];  /* not read by any map */
+extern RawVtx gRegion4Orphan06860Vtx[];
+extern RawGfx gRegion4Orphan06860DL[];
+extern RawVtx gRegion4Orphan06980Vtx[];
+extern RawGfx gRegion4Orphan06980DL[];
 extern Vtx gRegion4Vtx_06A20[];
 extern Vtx gRegion4Vtx_06B40[];
 extern Vtx gRegion4Vtx_06C60[];
 extern Vtx gRegion4Vtx_06D80[];
-extern u8 gRegion4Raw_06EA0[];  /* not read by any map */
+extern RawVtx gRegion4Orphan06F20Vtx[];
+extern RawGfx gRegion4Orphan06F20DL[];
+extern RawVtx gRegion4Orphan07040Vtx[];
+extern RawGfx gRegion4Orphan07040DL[];
 
 /* field_shared (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
 extern RawWord gFieldSharedRaw_00248[];
@@ -9756,7 +9764,8 @@ extern Vtx gFieldSharedVtx_0D530[];
 extern Vtx gFieldSharedVtx_0D5F0[];
 extern Vtx gFieldSharedVtx_0D650[];
 extern Vtx gFieldSharedVtx_0D6D0[];
-extern u8 gFieldSharedRaw_0DFA0[];  /* not read by any map */
+extern RawVtx gFieldSharedOrphan0E0A0Vtx[];
+extern RawGfx gFieldSharedOrphan0E0A0DL[];
 extern Vtx gFieldSharedVtx_0E160[];
 extern Vtx gFieldSharedVtx_0E1A0[];
 extern Vtx gFieldSharedVtx_0E220[];
@@ -9861,7 +9870,8 @@ extern Vtx gIntCommonVtx_23C10[];
 extern Vtx gIntCommonVtx_23C90[];
 extern Vtx gIntCommonVtx_23D10[];
 extern Vtx gIntCommonVtx_23F10[];
-extern u8 gIntCommonRaw_242C0[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan24940Vtx[];
+extern RawGfx gIntCommonOrphan24940DL[];
 extern Vtx gIntCommonVtx_24B10[];
 extern Vtx gIntCommonVtx_24C10[];
 extern Vtx gIntCommonVtx_24D10[];
@@ -9875,7 +9885,8 @@ extern Vtx gIntCommonVtx_25310[];
 extern Vtx gIntCommonVtx_25410[];
 extern Vtx gIntCommonVtx_25550[];
 extern Vtx gIntCommonVtx_25750[];
-extern u8 gIntCommonRaw_25A40[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan26220Vtx[];
+extern RawGfx gIntCommonOrphan26220DL[];
 extern Vtx gIntCommonVtx_263E0[];
 extern Vtx gIntCommonVtx_264E0[];
 extern Vtx gIntCommonVtx_265E0[];
@@ -9893,7 +9904,10 @@ extern Vtx gIntCommonVtx_26DD0[];
 extern Vtx gIntCommonVtx_26E50[];
 extern Vtx gIntCommonVtx_26E90[];
 extern Vtx gIntCommonVtx_26EF0[];
-extern u8 gIntCommonRaw_27090[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan27750Vtx[];
+extern RawGfx gIntCommonOrphan27750DL[];
+extern RawVtx gIntCommonOrphan27B00Vtx[];
+extern RawGfx gIntCommonOrphan27B00DL[];
 extern Vtx gIntCommonVtx_27C20[];
 extern Vtx gIntCommonVtx_27CA0[];
 extern Vtx gIntCommonVtx_27D00[];
@@ -9954,7 +9968,8 @@ extern Vtx gIntCommonVtx_2B7C0[];
 extern Vtx gIntCommonVtx_2BA70[];
 extern Vtx gIntCommonVtx_2BB30[];
 extern Vtx gIntCommonVtx_2BBB0[];
-extern u8 gIntCommonRaw_2BDB0[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan2C4F0Vtx[];
+extern RawGfx gIntCommonOrphan2C4F0DL[];
 extern Vtx gIntCommonVtx_2C750[];
 extern Vtx gIntCommonVtx_2C7D0[];
 extern Vtx gIntCommonVtx_2C850[];
@@ -9987,7 +10002,8 @@ extern Vtx gIntCommonVtx_2E200[];
 extern Vtx gIntCommonVtx_2E320[];
 extern Vtx gIntCommonVtx_2E3C0[];
 extern Vtx gIntCommonVtx_2E5B0[];
-extern u8 gIntCommonRaw_2E900[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan2EE70Vtx[];
+extern RawGfx gIntCommonOrphan2EE70DL[];
 extern Vtx gIntCommonVtx_2F190[];
 extern Vtx gIntCommonVtx_2F4E0[];
 extern Vtx gIntCommonVtx_2F520[];
@@ -10063,7 +10079,8 @@ extern Vtx gIntCommonVtx_32860[];
 extern Vtx gIntCommonVtx_328A0[];
 extern Vtx gIntCommonVtx_328E0[];
 extern Vtx gIntCommonVtx_32920[];
-extern u8 gIntCommonRaw_32B10[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan32E30Vtx[];
+extern RawGfx gIntCommonOrphan32E30DL[];
 extern Vtx gIntCommonVtx_32F90[];
 extern Vtx gIntCommonVtx_33050[];
 extern Vtx gIntCommonVtx_33150[];
@@ -10073,7 +10090,8 @@ extern Vtx gIntCommonVtx_33540[];
 extern Vtx gIntCommonVtx_335A0[];
 extern Vtx gIntCommonVtx_33660[];
 extern Vtx gIntCommonVtx_33720[];
-extern u8 gIntCommonRaw_33960[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan33D80Vtx[];
+extern RawGfx gIntCommonOrphan33D80DL[];
 extern Vtx gIntCommonVtx_33EB0[];
 extern Vtx gIntCommonVtx_33F30[];
 extern Vtx gIntCommonVtx_33FD0[];
@@ -10183,7 +10201,10 @@ extern Vtx gIntCommonVtx_39640[];
 extern Vtx gIntCommonVtx_396C0[];
 extern Vtx gIntCommonVtx_39700[];
 extern Vtx gIntCommonVtx_397E0[];
-extern u8 gIntCommonRaw_39AC0[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan3A000Vtx[];
+extern RawGfx gIntCommonOrphan3A000DL[];
+extern RawVtx gIntCommonOrphan3AB60Vtx[];
+extern RawGfx gIntCommonOrphan3AB60DL[];
 extern Vtx gIntCommonVtx_3ADF0[];
 extern Vtx gIntCommonVtx_3AE50[];
 extern Vtx gIntCommonVtx_3AEA0[];
@@ -10229,7 +10250,8 @@ extern Vtx gIntCommonVtx_3D390[];
 extern Vtx gIntCommonVtx_3D590[];
 extern Vtx gIntCommonVtx_3D650[];
 extern Vtx gIntCommonVtx_3D6D0[];
-extern u8 gIntCommonRaw_3D8D0[];  /* not read by any map */
+extern RawVtx gIntCommonOrphan3DBD0Vtx[];
+extern RawGfx gIntCommonOrphan3DBD0DL[];
 extern Vtx gIntCommonVtx_3DD50[];
 extern Vtx gIntCommonVtx_3DDB0[];
 extern Vtx gIntCommonVtx_3DE70[];
@@ -10334,7 +10356,8 @@ extern Vtx gIntCommonVtx_43920[];
 /* gameplay_common (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
 extern u8 gGameplayCommonRaw_00000[];  /* not read by any map */
 extern u16 gGameplayCommonTex_00BB0[];
-extern u8 gGameplayCommonRaw_013B0[];  /* not read by any map */
+extern u16 gGameplayCommonTex_013B0[];  /* only a mesh no table names loads it */
+extern u8 gGameplayCommonRaw_01BB0[];  /* not read by any map */
 extern u16 gGameplayCommonTex_033B0[];
 extern u16 gGameplayCommonTex_03BB0[];
 extern u16 gGameplayCommonTex_043B0[];
@@ -10344,7 +10367,8 @@ extern u16 gGameplayCommonTex_093B0[];
 extern u16 gGameplayCommonTex_0A3B0[];
 extern Vtx gGameplayCommonVtx_0B5B0[];
 extern Vtx gGameplayCommonVtx_0B6B0[];
-extern u8 gGameplayCommonRaw_0B980[];  /* not read by any map */
+extern RawVtx gGameplayCommonOrphan0B9E0Vtx[];
+extern RawGfx gGameplayCommonOrphan0B9E0DL[];
 extern Vtx gGameplayCommonVtx_0BA60[];
 extern Vtx gGameplayCommonVtx_0BAE0[];
 extern Vtx gGameplayCommonVtx_0BD40[];

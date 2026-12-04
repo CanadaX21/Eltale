@@ -125,7 +125,7 @@ states it), and the entries after it are raw data (177 of the 466 the models' ta
 tables, display lists and textures. A shared record is written once, named after the first model that reaches it, and
 its note lists the others.
 
-**Textures.** 600 RGBA16 and 69 I4 images; no texture uses a palette. An I4 texture is loaded as I8 at half its width
+**Textures.** 640 RGBA16 and 69 I4 images; no texture uses a palette. An I4 texture is loaded as I8 at half its width
 and drawn on a 4-bit tile. Most I4 textures are grey: the list's `gsDPSetPrimColor` command colours them (texture x
 shade x the primitive colour), so one grey texture draws in many colours, and an NPC's colours are edited in its display
 lists, not in the image.
@@ -155,10 +155,11 @@ Each file is a code segment at its load address, of, in ROM order:
 
 - `anim` units: the animation records (typed C through the project's types, `tools/splat_ext/anim.py`);
 - images (`rgba16`, `i4`: PNG files), each display list a `gfx` unit (gbi macros) and each vertex run a `vtx` unit;
+  a texture only the lists of animations the code never plays, or the meshes no table names, load is an image
+  too, shaped by those loads (they agree on one shape, which is its bytes; its note says so);
 - `records` units: raw display lists and vertex runs (below);
 - `bin` pieces: bytes no played animation reads (no played list loads them and no record the code uses names them):
-  textures only lists no played animation draws load, shaped by those loads (each piece's note gives the shape), bytes
-  no list reads at all, lone end-of-display-list commands, zero pads before a texture-aligned unit;
+  bytes no list reads at all, lone end-of-display-list commands, zero pads before a texture-aligned unit;
 - the name pool, one `npcnames` part (`tools/splat_ext/npcnames.py`): source text, `assets/<file>/names.npcnames.txt`,
   through the dialogue's encoding (`text/encoding.json`, its `npc_names` bank; `tools/text_build.py` encodes it at build
   time and defines each name as a label).
@@ -185,12 +186,14 @@ map. Raw here:
 | models no record or code reaches (found by the animation table's structural test): area 0 +0xD90 (3 animations), area 4 +0x3600 and +0x5634 (3 each), area 5 +0x1423C and +0x142BC (6 each) | 5 | 85,616 only they reach |
 | animations no table names (a part table and its keyframes): area 0 +0x3EA8 (17 parts, 75 frames), area 1 +0x1116C and +0x18984 (7 parts, 95 frames each) | 3 | 13,836 |
 | meshes in the held objects no table names, each a vertex run and the list after it that loads it: 25 vertices and a 31-command list (+0x1FA0), 35 vertices and a 55-command list (+0x2230) | 2 | 1,648 |
-| textures only lists no played animation draws load (raw pieces, each shaped by its loads) | 40 | |
 | bytes no list, record or pointer reaches (the held objects +0x988; area 5 +0x16A90, +0x1A230, +0x1A4B0; area 6 +0x23560) | 5 | 2,824 |
 | lone end-of-display-list commands after a texture | 41 | 328 |
 | names no record points at: area 4 ドルレイ, ハンプ; area 5 赤バラ騎士, 白バラ騎士 (Red Rose Knight, White Rose Knight) | 4 | |
 
-Of the 2,132,000 bytes, 1,879,823 are typed records and 245,252 raw; the rest are the compiler's pads.
+Of the 2,132,000 bytes, 1,905,551 are typed and 219,524 raw; the rest are the compiler's pads. A texture is typed
+where its loads settle its format: the 40 that only lists no played animation draws load (38 through animations
+the code never plays, 2 through the held objects' meshes no table names) are images shaped by those loads, and
+nothing the original game plays draws them (`tools/asset_undrawn.tsv` lists them).
 
 ## Changing an NPC
 

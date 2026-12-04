@@ -54,10 +54,44 @@ SDK_DIR = os.path.join('include', '2.0I')
 # The parallel tables: a table of pointers into an image and a table of the sizes the code draws each entry at, read
 # at one index by one function. The pair is the code's (the function named, as cited here); the build checks only that
 # both tables are in it and that the size table is declared. Each pointer-table reference then carries the size it is
-# drawn at (docs/CATALOGUE.md, `table`).
+# drawn at (docs/CATALOGUE.md, `table`). A table named `symbol.member` is that array member of the symbol's struct.
 PARALLEL_TABLES = [
     ('gMenuDigitTextures', 'gMenuSpriteSizes', 'w', 'h', 'CI', 8, 'src/game/start_menu.c: the menu sprite drawing loads '
      'gMenuDigitTextures[sprite] as CI 8-bit, gMenuSpriteSizes[sprite].w wide and .h high'),
+    ('D_800616D0.tex', 'D_800616E4.e', 'width', 'height', 'CI', 8, 'src/game/message.c: DrawBoxTexture copies both structs to '
+     'the stack and loads D_800616D0.tex[i] as a CI 8-bit tile, D_800616E4.e[i].width wide and .height high'),
+]
+# The records that select their texture at run time: a variable of a record type whose texture pointer
+# member the code loads in a shape the same record's fields give, by the function cited. The catalogue reads the fields
+# from the build's bytes for each of the variable's records (its symbol's size over the type's, or one record), and
+# each reference to the texture then carries the shape it is drawn at, as a parallel table's does (docs/CATALOGUE.md,
+# `table`). `shape` takes the record's integer fields by name and gives (format, bits, width, height); a format of
+# None is a record the code draws nothing for.
+DUST_FORMATS = {0: ('RGBA', 16), 1: ('RGBA', 32), 2: ('I', 8), 3: ('IA', 8), 4: ('I', 4), 5: ('IA', 4), 6: ('CI', 4),
+                7: ('CI', 8)}                    # LoadDustTexture's switch (src/game/dust.c), case by case; no other case
+_dust = lambda f: DUST_FORMATS.get(f['texFmt'], (None, None)) + (f['texWidth'], f['texHeight'])
+_material_side = lambda f: 16 if f['flags'] & 1 else 32
+SELECTED_TEXTURES = [
+    ('gProjModelDefs', 'ProjModelDef', 'texture',
+     lambda f: ('I' if f['flags'] & 2 else 'CI', 8, _material_side(f), _material_side(f)),
+     "src/game/effects.c: SetProjectileTexture loads a slot's material (a copy of gProjModelDefs[i]): its texture as I 8-bit "
+     "where flags & 2, else CI 8-bit, 16 x 16 where flags & 1, else 32 x 32 (frame 0: flags 4 and 8 step on by frames)"),
+    ('gBurstTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust passes a dust's texFmt, dustTexture, texWidth and texHeight to LoadDustTexture, whose switch "
+     "gives the format; src/game/effects.c: UpdateSparkleBursts' template"),
+    ('gBurstDustTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: SpawnSparkleBurst's template"),
+    ('gRunDustTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c and src/game/player.c spawn it as it is"),
+    ('gSparkleTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: SpawnSparkle's template, which no code calls"),
+    ('gDustEmitterTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: TickDustEmitter spawns it as it is"),
+    ('gFadingPuffTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: UpdatePuffTimers spawns it, its texture as it is"),
+    ('gMapDustTemplate', 'Dust', 'dustTexture', _dust,
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: UpdateDustEmitter spawns it with its texture "
+     "moved on 0x400 bytes a frame, so the record's own texture is the first frame"),
 ]
 
 REGISTRY_HEAD = '''\
@@ -850,20 +884,45 @@ def records(cat):
                 base = decls[n][1]
                 root_types.add(base.rstrip('*').strip())
     for ptab, stab, wm, hm, fmt, bits, why in PARALLEL_TABLES:
-        if stab in decls:
-            root_types.add(decls[stab][1].rstrip('*').strip())
+        for t in (ptab, stab):
+            tsym = parallel_table(t)[0]          # (not `sym`: that name holds the link map, read above)
+            if tsym in decls:
+                root_types.add(decls[tsym][1].rstrip('*').strip())
+    for var, typ, tmem, shape, why in SELECTED_TEXTURES:
+        root_types.add(typ)
     lay = c_layout.Layouts(list(texts.values()))
     root_types |= unsized_roots(decls, symbol_addrs, config, lay)
     layouts = layout_closure(sorted(root_types), texts, problem)
     tlist = tables(build, rows, decls, consts, layouts, blist, problem)
     geometry = {}
-    for (ptab, k), g in parallel_geometry(build, decls, layouts, problem).items():
+    found = list(parallel_geometry(build, decls, layouts, problem).items()) + \
+        list(selected_geometry(build, layouts, problem).items())
+    for (ptab, k), g in found:
         value, size, typ, shndx = build.symbol(ptab)
-        g['site'] = build.elf.rom_of(shndx, value + 4 * k)
+        g['site'] = build.elf.rom_of(shndx, value + g.pop('poff'))
+        g['table'] = ptab
         g['entry'] = k
         g['start'] = dict(symbol=build.name_at(g['word']), vram=hx(g['word']),
                           rom=hx(build.rom_at(g['word'])) if build.rom_at(g['word']) is not None else None)
         geometry[(ptab, g['site'])] = g
+    # the record rules' formats against the assets they draw: a record may draw its texture in a format
+    # other than the asset's type (gProjTex32: material 12 draws it I 8-bit, material 32 CI 8-bit, its type), but some
+    # record draws each asset in its own type; an asset the records only ever draw otherwise is a wrong rule or type
+    # (each entry's asset is the one the catalogue's own table reference at that site resolves to: overlays share RAM,
+    # so an address alone can name two assets)
+    at_site = dict(((r['symbol'], r.get('site')), r['asset']) for r in cat.refs if r['by'] == 'table')
+    drawn_as = {}
+    for key, g in geometry.items():
+        a = at_site.get(key)
+        if g.get('rule') == 'record' and a is not None and a.get('kind') == 'texture':
+            s = drawn_as.setdefault(id(a), [a, set(), []])
+            s[1].add((g['fmt'], g['bits']))
+            s[2].append('%s[%d]' % (g['table'], g['entry']))
+    for a, fmts, who in drawn_as.values():
+        if (a['fmt'], a['bits']) not in fmts:
+            problem('%s: the records that draw it (%s) draw it as %s, never as its type, %s %d-bit' % (
+                a.get('id') or a.get('piece'), ', '.join(who[:4]), ' or '.join('%s %d-bit' % f for f in sorted(fmts)),
+                a['fmt'], a['bits']))
     slist = symbols(build, blist, decls, consts, layouts, problem, set(lay.defs) | set(lay.tags))
     for b in blist:
         del b['_orig'], b['_build']
@@ -872,39 +931,110 @@ def records(cat):
                 blocks=blist, tables=tlist, symbols=slist, geometry=geometry)
 
 
+def parallel_table(name):
+    """a PARALLEL_TABLES name: (the symbol, the struct's array member or None)"""
+    sym, _, mem = name.partition('.')
+    return sym, mem or None
+
+
+def array_member(layouts, base, mem):
+    """the array member `mem` of the laid-out struct `base`: (its offset, its count, its element's layout dict or the
+    member's own type dict for a pointer), or None"""
+    lay = layouts.get(base)
+    m = next((m for m in (lay or {}).get('members', []) if m['name'] == mem), None)
+    if m is None or m.get('kind') != 'array':
+        return None
+    of = m['of']
+    return m['offset'], m['count'], (layouts.get(of.get('type')) if of.get('kind') in ('struct', 'union') else of)
+
+
 def parallel_geometry(build, decls, layouts, problem):
-    """{(pointer table, element index): dict(width, height, fmt, bits, word)} from PARALLEL_TABLES, read from the
-    build's bytes (a NULL pointer, the table's end, has none)"""
+    """{(pointer table's symbol, element index): dict(width, height, fmt, bits, word, poff, rule)} from PARALLEL_TABLES,
+    read from the build's bytes (a NULL pointer, the table's end, has none); poff: the entry's offset in the symbol"""
     out = {}
+    unpack = {1: '>B', 2: '>H', 4: '>I'}
     for ptab, stab, wm, hm, fmt, bits, why in PARALLEL_TABLES:
-        ps, ss = build.symbol(ptab), build.symbol(stab)
-        if ps is None or ss is None or stab not in decls:
+        (psym, pmem), (ssym, smem) = parallel_table(ptab), parallel_table(stab)
+        ps, ss = build.symbol(psym), build.symbol(ssym)
+        if ps is None or ss is None or ssym not in decls:
             problem('the parallel tables %s and %s: not both in the build (%s)' % (ptab, stab, why))
             continue
-        base = decls[stab][1]
-        lay = layouts.get(base)
+        base = decls[ssym][1]
+        soff, count, lay = 0, (eval_bound(decls[ssym][2][0], {}) if decls[ssym][2] else None), layouts.get(base)
+        if smem:
+            got = array_member(layouts, base, smem)
+            if got is None or got[2] is None or 'members' not in got[2]:
+                problem('the parallel tables: %s is no array of a laid-out struct' % stab)
+                continue
+            soff, count, lay = got
         if lay is None or 'members' not in lay:
             problem('the parallel tables: %s\'s type %s is not laid out' % (stab, base))
             continue
+        poff = 0
+        if pmem:
+            got = array_member(layouts, decls.get(psym, (None, None))[1], pmem)
+            if got is None or not got[2] or got[2].get('kind') != 'pointer' or got[1] != count:
+                problem('the parallel tables: %s is no array of %s pointers' % (ptab, count))
+                continue
+            poff = got[0]
         mw = next((m for m in lay['members'] if m['name'] == wm), None)
         mh = next((m for m in lay['members'] if m['name'] == hm), None)
-        count = eval_bound(decls[stab][2][0], {}) if decls[stab][2] else None
         if mw is None or mh is None or count is None:
             problem('the parallel tables: %s has no %s and %s, or no length' % (stab, wm, hm))
             continue
-        data = build.elf.read(ss[3], ss[0], lay['size'] * count)
+        data = build.elf.read(ss[3], ss[0] + soff, lay['size'] * count)
         if data is None:
             problem('the parallel tables: %s\'s bytes are not in the build' % stab)
             continue
-        unpack = {1: '>B', 2: '>H', 4: '>I'}
-        pdata = build.elf.read(ps[3], ps[0], 4 * count) or b''
+        pdata = build.elf.read(ps[3], ps[0] + poff, 4 * count) or b''
         for k in range(count):
             o = k * lay['size']
             w = struct.unpack_from(unpack[mw['size']], data, o + mw['offset'])[0]
             h = struct.unpack_from(unpack[mh['size']], data, o + mh['offset'])[0]
             word = struct.unpack_from('>I', pdata, 4 * k)[0] if 4 * k + 4 <= len(pdata) else 0
             if word:
-                out[(ptab, k)] = dict(width=w, height=h, fmt=fmt, bits=bits, word=word)
+                out[(psym, k)] = dict(width=w, height=h, fmt=fmt, bits=bits, word=word, poff=poff + 4 * k,
+                                      rule='parallel')
+    return out
+
+
+def selected_geometry(build, layouts, problem):
+    """{(variable, record index): dict(width, height, fmt, bits, word, poff, rule)} from SELECTED_TEXTURES, read from
+    the build's bytes: per record, its texture member's word and the shape the rule gives from its fields (a NULL
+    texture has none); poff: the texture member's offset in the variable"""
+    out = {}
+    unpack = {(1, False): '>B', (2, False): '>H', (4, False): '>I', (1, True): '>b', (2, True): '>h', (4, True): '>i'}
+    for var, typ, tmem, shape, why in SELECTED_TEXTURES:
+        vs, lay = build.symbol(var), layouts.get(typ)
+        if vs is None or lay is None or 'members' not in lay:
+            problem('the selected textures: %s (%s) is not in the build, or its type is not laid out (%s)' % (var, typ, why))
+            continue
+        mt = next((m for m in lay['members'] if m['name'] == tmem and m.get('kind') == 'pointer'), None)
+        if mt is None:
+            problem('the selected textures: %s has no pointer member %s (%s)' % (typ, tmem, var))
+            continue
+        value, size, styp, shndx = vs
+        count = size // lay['size'] if size else 1
+        if size and size % lay['size'] or not count:
+            problem('the selected textures: %s is 0x%X bytes, not whole %s records' % (var, size, typ))
+            continue
+        data = build.elf.read(shndx, value, lay['size'] * count)
+        if data is None:
+            problem('the selected textures: %s\'s bytes are not in the build' % var)
+            continue
+        for k in range(count):
+            o = k * lay['size']
+            fields = dict((m['name'], struct.unpack_from(unpack[(m['size'], m['signed'])], data, o + m['offset'])[0])
+                          for m in lay['members'] if m.get('kind') == 'scalar' and not m.get('float')
+                          and (m['size'], m['signed']) in unpack)
+            word = struct.unpack_from('>I', data, o + mt['offset'])[0]
+            if not word:
+                continue
+            fmt, bits, w, h = shape(fields)
+            if fmt is None:
+                problem('the selected textures: %s[%d] names a texture the code draws in no format (%s)' % (var, k, why))
+                continue
+            out[(var, k)] = dict(width=w, height=h, fmt=fmt, bits=bits, word=word, poff=o + mt['offset'], rule='record')
     return out
 
 

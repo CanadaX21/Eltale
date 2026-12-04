@@ -182,12 +182,15 @@ the first one's strings, and no other edit (with the changed rule table and boss
 
 ## Not typed, and known limits
 
-- The shared blocks' bytes no reader reaches stay raw pieces (gameplay_common 13,456 B in four pieces,
-  interiors_common 45,568 B, the others 320-6,400 B each). Some of them are lists of models no map draws, whose
-  texture and vertex addresses point into their own block: they do not follow a change before them (nothing reads
-  them). They are gameplay_common's raw_0b980; interiors_common's raw_242c0, raw_25a40, raw_27090, raw_2bdb0,
-  raw_2e900, raw_32b10, raw_33960, raw_39ac0 and raw_3d8d0; region_0's raw_06a10, region_1's raw_07020, region_4's
-  raw_067e0 and raw_06ea0, and field_shared's raw_0dfa0. Type one before drawing it. Room to grow: a region block up to Brian's animation buffer (0x80200000; 1,424-19,296 B today),
+- The shared blocks' bytes no reader reaches stay raw pieces (gameplay_common 11,184 B in three pieces,
+  interiors_common 24,784 B, the others 112-1,824 B each). The meshes no table names are raw records: each a vertex run
+  and the list after it that loads it, found by their structure (the ROM map's orphan-mesh reader), 19 of them
+  (gameplay_common 1, interiors_common 11, region_0 1, region_1 1, region_4 4, field_shared 1), declared `RawVtx`
+  and `RawGfx` and named `<block>Orphan<the list's offset>Vtx` and `DL`. Their texture and vertex addresses are
+  written as names, so they follow a change before them; nothing reads them, so check one before drawing it. The
+  three textures only they load are images shaped by those loads (gameplay_common +0x13B0, 32x32; region_0
+  +0x36B0 and region_4 +0x3480, 32x64; RGBA16), and nothing the original game plays draws them
+  (`tools/asset_undrawn.tsv`). Room to grow: a region block up to Brian's animation buffer (0x80200000; 1,424-19,296 B today),
   field_shared up to the region block (29,936 B), gameplay_common and interiors_common through the maps above them
   (about 100 KB, bounded by map 21 under gEventBlob).
 - The NPC files are built from typed sources (`docs/NPCS.md`); the maps' NPC records name their records.

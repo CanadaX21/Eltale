@@ -32,7 +32,8 @@ CAUGHT, FAILED = [], []
 
 def run(cat, rows=None, mark=None, committed=None, patch=None):
     cat.problems = []
-    saved = (rc.read_registry, rc.committed_registry, rc.Build.object_relocations, list(rc.PARALLEL_TABLES))
+    saved = (rc.read_registry, rc.committed_registry, rc.Build.object_relocations, list(rc.PARALLEL_TABLES),
+             list(rc.SELECTED_TEXTURES))
     more = (rc.segment_of_section, rc.c_layout.Layouts.get, rc.c_layout.Layouts._tag, rc.memory_layout.placed,
             rc.declarations, rc.unsized_roots)
     try:
@@ -45,6 +46,7 @@ def run(cat, rows=None, mark=None, committed=None, patch=None):
     finally:
         rc.read_registry, rc.committed_registry, rc.Build.object_relocations = saved[:3]
         rc.PARALLEL_TABLES[:] = saved[3]
+        rc.SELECTED_TEXTURES[:] = saved[4]
         (rc.segment_of_section, rc.c_layout.Layouts.get, rc.c_layout.Layouts._tag, rc.memory_layout.placed,
          rc.declarations, rc.unsized_roots) = more
     return list(cat.problems)
@@ -157,6 +159,34 @@ def main():
     def bad_pair():
         rc.PARALLEL_TABLES[:] = [(p, 'gNoSuchSizeTable', w, h, f, b, why) for p, s, w, h, f, b, why in rc.PARALLEL_TABLES]
     fault('a parallel table that is not in the build', run(cat, rows, mark, patch=bad_pair), 'not both in the build')
+
+    def no_member():
+        # the window frame's size table named by a member its struct does not have
+        rc.PARALLEL_TABLES[:] = [(p, s.replace('.e', '.f') if s.startswith('D_800616E4') else s, w, h, f, b, why)
+                                 for p, s, w, h, f, b, why in rc.PARALLEL_TABLES]
+    fault('a parallel table named by a struct member that is no array', run(cat, rows, mark, patch=no_member),
+          'is no array of a laid-out struct')
+
+    def no_variable():
+        rc.SELECTED_TEXTURES[:] = [('gNoSuchMaterials',) + t[1:] if t[0] == 'gProjModelDefs' else t
+                                   for t in rc.SELECTED_TEXTURES]
+    fault('a record rule whose variable is not in the build', run(cat, rows, mark, patch=no_variable),
+          'gNoSuchMaterials (ProjModelDef) is not in the build')
+
+    def not_a_pointer():
+        rc.SELECTED_TEXTURES[:] = [t[:2] + ('flags',) + t[3:] if t[0] == 'gProjModelDefs' else t
+                                   for t in rc.SELECTED_TEXTURES]
+    fault('a record rule whose texture member is no pointer', run(cat, rows, mark, patch=not_a_pointer),
+          'has no pointer member flags')
+
+    def swapped_formats():
+        # the materials' rule with I and CI swapped: the assets their records draw, never in their own types
+        side = lambda f: 16 if f['flags'] & 1 else 32
+        rule = lambda f: ('CI' if f['flags'] & 2 else 'I', 8, side(f), side(f))
+        rc.SELECTED_TEXTURES[:] = [t[:3] + (rule,) + t[4:] if t[0] == 'gProjModelDefs' else t
+                                   for t in rc.SELECTED_TEXTURES]
+    fault('a record rule that draws in the wrong format', run(cat, rows, mark, patch=swapped_formats),
+          'never as its type')
 
     decl_orig, roots_orig = rc.declarations, rc.unsized_roots
 

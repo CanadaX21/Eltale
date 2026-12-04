@@ -1436,7 +1436,10 @@ class Catalogue:
             elif r['by'] == 'table' and (r['symbol'], r.get('site')) in getattr(self, 'geometry', {}):
                 # a parallel table gives the size the code draws this entry at (record_catalogue.PARALLEL_TABLES)
                 g = self.geometry[(r['symbol'], r['site'])]
-                if (a['fmt'], a['bits']) != (g['fmt'], g['bits']):
+                # a parallel table's entries are drawn in the one format the code states for the table; a record's rule
+                # gives each record's own, which may differ from its asset's (gProjTex32: drawn I 8-bit by material 12,
+                # CI 8-bit by material 32): that is recorded in `drawn`, not a problem
+                if g.get('rule', 'parallel') == 'parallel' and (a['fmt'], a['bits']) != (g['fmt'], g['bits']):
                     self.problem('%s: %s[%d] is drawn %s %d-bit, but its asset is %s %d-bit' % (
                         a.get('id'), r['symbol'], g['entry'], g['fmt'], g['bits'], a['fmt'], a['bits']))
                 d['entry'] = g['entry']
@@ -1510,7 +1513,11 @@ def write_document(path, c, assets, refs, others, records=None):
     summary['assets nothing is known to draw'] = sum(1 for a in assets if a.get('not_known_drawn'))
     summary['constraints'] = len(c.constraint_list)
     if records is not None:
-        summary['references drawn at a parallel table\'s size'] = sum(1 for r in refs if 'drawn' in r and r['by'] == 'table')
+        rule_of = dict((g['table'], g.get('rule', 'parallel')) for g in records['geometry'].values())
+        drawn_by = lambda rule: sum(1 for r in refs if 'drawn' in r and r['by'] == 'table'
+                                    and rule_of.get(r['in']['symbol']) == rule)
+        summary['references drawn at a parallel table\'s size'] = drawn_by('parallel')
+        summary['references drawn at their record\'s shape'] = drawn_by('record')
         summary['of them starting in no asset'] = sum(1 for r in refs if r['asset'] is None)
         summary['layouts'] = len(records['layouts'])
         summary['regions'] = len(records['regions'])

@@ -224,14 +224,36 @@ particle template names its texture. A static list without a symbol is seen as a
 
 **A parallel table.** Where the code draws a pointer table's entry k at the size another table's entry k gives, each
 reference of the pointer table gives `entry` (k), `drawn` (the format, depth, width and height the code draws it at)
-and `reaches` (the identities of the assets whose bytes that window covers). One pair is known: `gMenuDigitTextures`
-and `gMenuSpriteSizes`, which the menu sprite drawing (`src/game/start_menu.c`) reads at one index and draws CI 8-bit
-(`tools/record_catalogue.py`, `PARALLEL_TABLES`, names it and its code; the build checks that both tables are there).
+and `reaches` (the identities of the assets whose bytes that window covers). Two pairs are known: `gMenuDigitTextures`
+and `gMenuSpriteSizes`, which the menu sprite drawing (`src/game/start_menu.c`) reads at one index and draws CI 8-bit; and the
+window frame's `D_800616D0.tex` and `D_800616E4.e`, array members of two structs that `DrawBoxTexture` (`src/game/message.c`)
+copies to the stack and indexes there, drawn as CI 8-bit tiles (`tools/record_catalogue.py`, `PARALLEL_TABLES`, names
+each pair and its code, a struct's array member as `symbol.member`; the build checks that both tables are there).
 An entry that starts in no asset is a reference with `asset` null and `start`: the symbol, `rom` and `vram` where it
 begins. Ten of the menu sheet's kinds are such: each keeps 8 bytes of its own, a raw piece (`gMenuSprite02`, 03, 08,
 09, 31, 52, 53, 62, 64, 65), and is drawn on past it: into the next kinds' pixels, where `reaches` names them
 (entry 65's 4 x 4 reaches none: its other 8 bytes are a raw piece too). No asset of their own owns those pixels: the
-view is the window and the assets it reaches.
+view is the window and the assets it reaches. The window frame's entry 3 (`D_80061DE8`) is another: drawn 1 x 1, its
+first byte; no load reads the 15 bytes stored after it, so its 16 bytes stay a raw piece.
+
+**A record's selected texture.** Where the code loads a record's texture pointer in a shape the same record's fields
+give, each reference from those records gives `entry` (the record's index in its variable), `drawn` and `reaches`, as
+a parallel table's does; a record whose texture starts in no asset is a reference with `asset` null and `start`
+(`tools/record_catalogue.py`, `SELECTED_TEXTURES`, names each variable, its type, the member, the rule and its code).
+Eight are recorded. `gProjModelDefs`, the projectile materials (`SetProjectileTexture`, `src/game/effects.c`): I 8-bit
+where `flags & 2`, else CI 8-bit; 16 x 16 where `flags & 1`, else 32 x 32; frame 0. And seven dust templates, whose
+`texFmt`, `texWidth` and `texHeight` `DrawDust` passes to `LoadDustTexture` (`src/game/dust.c`), whose switch gives the
+format: `gBurstTemplate` and `gBurstDustTemplate` (naming `gBurstTexture`), `gRunDustTemplate`,
+`gFadingPuffTemplate`, `gSparkleTemplate` (`SpawnSparkle`'s, which no code calls), `gDustEmitterTemplate`, and
+`gMapDustTemplate`, whose own texture is the map
+dust's first frame (`UpdateDustEmitter`, `src/game/map.c`, moves it on 0x400 bytes a frame). Three of them are function
+statics in `src/game/effects.c`, which the build's symbols keep because `configure.py` lists that file in `KEEP_STATICS`.
+Material 33 starts in no asset: its texture, `gSpellBankRaw_15AB0`, is a raw piece of 0x100 bytes; its 32 x 32 CI
+8-bit load reaches on past an end command into the texture after it (`gProjTex37`), and no effect model names
+material 33. A record's format may differ from its asset's: materials
+12 and 32 name the same texture, `gProjTex32`, the first drawing it I 8-bit and the second CI 8-bit (its type, on
+palette 1); each reference says how it is drawn. Some record draws each asset in its own type (`records()` checks
+it: an asset the records only ever draw otherwise is a wrong rule or a wrong type).
 
 ### `other_loads`
 
@@ -253,7 +275,9 @@ original game, and why. Evidence is what the build names, so an asset can be nam
 loads, and still be drawn by nothing: a copy no code loads (the flames' palette copies after each kind's first), a
 texture only unused records name (five spell-bank textures only unused projectile materials name), art whose props
 no map places (the map dust's and the second dust's), art only an uncalled function draws (the framed-puff
-sparkle's four frames: nothing calls SpawnSparkle), an image nothing names (the intro's
+sparkle's four frames: nothing calls SpawnSparkle), a texture only display lists nothing plays load (40 in the NPC
+files, only the lists of animations the code never plays or of meshes no table names; 3 in the shared blocks, only
+meshes no table names), an image nothing names (the intro's
 `gIntroHolyMagicCenturyText` and its palette). The list is `tools/asset_undrawn.tsv`, kept by hand with each row's
 reason; the check fails on a row that names no asset of the build or gives no reason. An asset without the field
 is drawn, or not known either way.
@@ -468,12 +492,12 @@ The registry's table rows are the inventory of the root tables.
   palettes and textures), are the code's. A tool reads them from the code, or keeps them citing it.
 - **Assets it does not reach.** A located asset is found only where the project's own references reach it. The images
   this leaves out are named:
-  - gBurstTexture (the spell bank's 16x16 I8 dust texture): C data names it, and LoadDustTexture draws it with a
-    template's format, but no load names it with literal arguments.
-  - The textures a projectile material's slot selects at run time: records drive those loads.
-  - Five textures drawn only by lists kept as raw bytes, whose words no relocation names: in gameplay_common, region_0,
-    region_4 and the cutscene bank (two).
-  - The images code draws from addresses it computes.
+  - The images code draws from addresses it computes: a projectile material's frames after the first (flags 4 and 8:
+    frame k at its texture + k x size x size; flag 8 holds frameMask + 1 frames, flag 4 as many as the slot's age
+    reaches, a count no record states); the dust frames the code re-points (the framed-puff sparkle's
+    `gFramedPuffTextures`, which `UpdateFramedPuff` points `gSparkleTemplate`'s dust at; the spirit sparkle's
+    `gSparkleFrames` in `src/game/spirits.c`'s template; the map dust's frames after its first); and the
+    windows a draw cuts out of an image by offsets (DrawTexturePart).
 - **Join through an offset.** A located asset joined through its offset (no declared name at it) breaks its join when a
   modified build changes the piece before it. The check then reports it, rather than following it.
 - **Static evidence.** Evidence is what the build names, not what a frame draws. Render modes (whether alpha or colour

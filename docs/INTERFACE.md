@@ -49,8 +49,9 @@ The names are declared in `include/interface_data.h` (the typed units') and the 
 - **The Elements gauge**: per layer a palette and two halves (`gGaugePalettes`, `gGaugeTextures`), 25 x 50, layer 3's
   (the last drawn) 28 x 56 (`DrawElementGauge`).
 - **The message window**: `gQuillPalette` and five textures (`D_800616D0` their images, `D_800616E4` their sizes): the
-  16 x 16 frame tile, the 40 x 13 name plate, two 12 x 12 quill feathers, and a 1 x 1 entry whose 16 stored bytes are
-  not an image of that size (kept raw).
+  16 x 16 frame tile, the 40 x 13 name plate, two 12 x 12 marks (the quill DrawMoreTextQuill draws, entry 2; the
+  choice cursor DrawDialogueBox draws on the chosen line, entry 4), and a 1 x 1 entry whose 16 stored bytes are
+  not an image of that size (kept raw): its first byte, one texel stretched along the frame's edges (clamped).
 - **The HUD's art** (the bank): the HUD sheet (CI8 176 x 74 on `gNumberPalette`: the compass, the HP and MP frame, the
   item box, the gems), the digit sheet (RGBA16 128 x 10), the info window (CI8 216 x 80 on `gInfoWindowPalette`: the
   element select, the monster card), the HUD font (CI4 144 x 45, four 16-colour palettes in `gHudFontPalettes`), the

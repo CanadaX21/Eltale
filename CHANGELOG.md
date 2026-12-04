@@ -3,6 +3,46 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## Textures typed where their own loads settle them, unused meshes as raw records, and the catalogue's references to textures chosen at run time
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The NPC files' textures that only unplayed lists load** ([docs/NPCS.md](docs/NPCS.md)). 40 textures were raw
+  pieces:
+  - 38 are loaded only by the lists of animations the code never plays;
+  - 2, in the held objects, only by meshes no table names.
+
+  Each one's loads agree on one RGBA16 shape whose bytes are the piece, so each is now an image of that shape, named
+  by its file's texture numbering. `tools/asset_undrawn.tsv` lists them: nothing the game plays draws them.
+- **The shared blocks' unused meshes as raw records** ([docs/MAPS.md](docs/MAPS.md)).
+  - 19 meshes no table names were raw pieces in gameplay_common, interiors_common, field_shared and three region
+    blocks. Each is a vertex run, then the display list after it that loads exactly those rows.
+  - Each is now a records unit of a `RawVtx` and a `RawGfx` record, named `<block>Orphan<offset>Vtx` and `DL`. Their
+    texture and vertex addresses are names, so a mesh follows a change before it.
+  - The three textures only these meshes load are images: gameplay_common +0x13B0, 32x32; region_0 +0x36B0 and
+    region_4 +0x3480, 32x64; all RGBA16.
+- **The evidence is static.** The unused content above is shown unused by its structure and the code's paths. None of
+  it was seen in play.
+- **The catalogue's references to textures chosen at run time** ([docs/CATALOGUE.md](docs/CATALOGUE.md), "A parallel
+  table" and "A record's selected texture").
+  - The window frame's two tables (`D_800616D0`, `D_800616E4`) join the parallel tables. The frame's 1x1 edge
+    (`D_80061DE8`) is drawn from its first byte, and its 16 stored bytes stay raw.
+  - `SELECTED_TEXTURES` gives the shape the code draws a record's texture at, from the record's own fields: the
+    projectile materials (`gProjModelDefs`) and seven dust templates. Material 33's texture, a raw piece, is a
+    reference starting in no asset.
+  - A check holds that some record draws each asset in its own type: materials 12 and 32 draw the same texture as I8
+    and as CI8.
+  - The catalogue holds 3,487 assets, 74 of them nothing is known to draw, and 56 record layouts.
+- **Names:** no function, type or constant was renamed or removed. The 58 data names of the retyped pieces were
+  replaced at their addresses:
+  - the 40 textures' `g<File>Raw_<offset>` by `g<File>Tex_<number>` (for example `gNpcHeldRaw_0E90` → `gNpcHeldTex_09`);
+  - the three world textures' by `Tex_<offset>` names (`gGameplayCommonRaw_013B0` → `gGameplayCommonTex_013B0`, with
+    the 0x1800 bytes after it `gGameplayCommonRaw_01BB0`; `gRegion0Raw_036B0` → `gRegion0Tex_036B0`;
+    `gRegion4Raw_03480` → `gRegion4Tex_03480`);
+  - the 15 pieces that held the meshes by each mesh's two records (for example `gGameplayCommonRaw_0B980` →
+    `gGameplayCommonOrphan0B9E0Vtx` and `gGameplayCommonOrphan0B9E0DL`).
+- **Docs:** CATALOGUE, INTERFACE, MAPS and NPCS.
+
 ## The music and sound samples as source, the main image's game data in C, and the catalogue's variable records
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

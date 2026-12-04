@@ -319,7 +319,7 @@ segments:
       - [0x62650, ci8tex, ui_window_0.ci8, 16, 16, 0x62450]  # the window frame (DrawBoxTexture 0)
       - [0x62750, ci8tex, ui_window_1.ci8, 40, 13, 0x62450]  # DrawBoxTexture 1
       - [0x62958, ci8tex, ui_window_2.ci8, 12, 12, 0x62450]  # DrawBoxTexture 2
-      - [0x629E8, bin]  # DrawBoxTexture 3: a 1x1 texture, 16 bytes stored
+      - [0x629E8, bin]  # DrawBoxTexture 3: drawn 1x1 at its first byte (D_800616E4.e[3]); 16 bytes stored
       - [0x629F8, ci8tex, ui_window_4.ci8, 12, 12, 0x62450]  # DrawBoxTexture 4
       - [0x62A88, bin]  # 8 zero bytes stored after the window art
       - [0x62A90, bin]  # the asset tool's end command after ui_window (gsSPEndDisplayList)
@@ -782,7 +782,8 @@ segments:
     subsegments:
       - [0x753F0, bin, raw_00000]  # not read by any map
       - [0x75FA0, rgba16, tex_00bb0.rgba16, 32, 32]  # read by map_00, map_01, map_02, map_03, map_04, map_05, map_06, map_07, map_08, map_12
-      - [0x767A0, bin, raw_013b0]  # not read by any map
+      - [0x767A0, rgba16, tex_013b0.rgba16, 32, 32]  # read by no map: only a mesh no table names loads it
+      - [0x76FA0, bin, raw_01bb0]  # not read by any map
       - [0x787A0, rgba16, tex_033b0.rgba16, 64, 16]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
       - [0x78FA0, rgba16, tex_03bb0.rgba16, 32, 32]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
       - [0x797A0, rgba16, tex_043b0.rgba16, 32, 32]  # read by map_00, map_01, map_04, map_06, map_08, map_09, map_11
@@ -799,7 +800,7 @@ segments:
       - [0x809A0, vtx, vtx_0b5b0]  # read by map_01, map_08
       - [0x80AA0, vtx, vtx_0b6b0]  # read by map_01, map_08
       - [0x80C60, gfx, dl_0b870]  # read by map_01, map_08
-      - [0x80D70, bin, raw_0b980]  # not read by any map
+      - [0x80D70, records, raw_gfx_0b980]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0x80E50, vtx, vtx_0ba60]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
       - [0x80ED0, vtx, vtx_0bae0]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
       - [0x81050, gfx, dl_0bc60]  # read by map_00, map_01, map_03, map_04, map_06, map_08, map_09, map_11
@@ -965,7 +966,7 @@ segments:
       - [0xA8F00, vtx, vtx_23d10]  # read by map_17, map_18, map_20, map_22, map_25
       - [0xA9100, vtx, vtx_23f10]  # read by map_17, map_18, map_20, map_22, map_25
       - [0xA9300, gfx, dl_24110]  # read by map_17, map_18, map_20, map_22, map_25
-      - [0xA94B0, bin, raw_242c0]  # not read by any map
+      - [0xA94B0, records, raw_gfx_242c0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xA9D00, vtx, vtx_24b10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
       - [0xA9E00, vtx, vtx_24c10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
       - [0xA9F00, vtx, vtx_24d10]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23
@@ -981,7 +982,7 @@ segments:
       - [0xAA740, vtx, vtx_25550]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
       - [0xAA940, vtx, vtx_25750]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
       - [0xAAA40, gfx, dl_25850]  # read by map_15, map_16, map_17, map_18, map_20, map_22, map_23, map_25
-      - [0xAAC30, bin, raw_25a40]  # not read by any map
+      - [0xAAC30, records, raw_gfx_25a40]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xAB5D0, vtx, vtx_263e0]  # read by map_14, map_21
       - [0xAB6D0, vtx, vtx_264e0]  # read by map_14, map_21
       - [0xAB7D0, vtx, vtx_265e0]  # read by map_14, map_21
@@ -1002,7 +1003,8 @@ segments:
       - [0xAC080, vtx, vtx_26e90]  # read by map_13, map_14, map_16, map_18, map_21
       - [0xAC0E0, vtx, vtx_26ef0]  # read by map_13, map_14, map_16, map_18, map_21
       - [0xAC160, gfx, dl_26f70]  # read by map_13, map_14, map_16, map_18, map_21
-      - [0xAC280, bin, raw_27090]  # not read by any map
+      - [0xAC280, records, raw_gfx_27090]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
+      - [0xACBB0, records, raw_gfx_279c0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xACE10, vtx, vtx_27c20]  # read by map_20, map_22
       - [0xACE90, vtx, vtx_27ca0]  # read by map_20, map_22
       - [0xACEF0, vtx, vtx_27d00]  # read by map_20, map_22
@@ -1075,7 +1077,7 @@ segments:
       - [0xB0D20, vtx, vtx_2bb30]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
       - [0xB0DA0, vtx, vtx_2bbb0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
       - [0xB0EA0, gfx, dl_2bcb0]  # read by map_14, map_15, map_16, map_18, map_20, map_22, map_23, map_25
-      - [0xB0FA0, bin, raw_2bdb0]  # not read by any map
+      - [0xB0FA0, records, raw_gfx_2bdb0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xB1940, vtx, vtx_2c750]  # read by map_13, map_14, map_15, map_16, map_18, map_22
       - [0xB19C0, vtx, vtx_2c7d0]  # read by map_13, map_14, map_15, map_16, map_18, map_22
       - [0xB1A40, vtx, vtx_2c850]  # read by map_13, map_14, map_15, map_16, map_18, map_22
@@ -1113,7 +1115,7 @@ segments:
       - [0xB36B0, gfx, dl_2e4c0]  # read by map_15, map_20, map_23
       - [0xB37A0, vtx, vtx_2e5b0]  # read by map_13
       - [0xB39A0, gfx, dl_2e7b0]  # read by map_13
-      - [0xB3AF0, bin, raw_2e900]  # not read by any map
+      - [0xB3AF0, records, raw_gfx_2e900]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xB4380, vtx, vtx_2f190]  # read by map_14, map_16, map_18, map_20, map_22, map_23
       - [0xB4580, gfx, dl_2f390]  # read by map_14, map_16, map_18, map_20, map_22, map_23
       - [0xB46D0, vtx, vtx_2f4e0]  # read by map_15
@@ -1203,7 +1205,7 @@ segments:
       - [0xB7AD0, vtx, vtx_328e0]  # read by map_16, map_21
       - [0xB7B10, vtx, vtx_32920]  # read by map_16, map_21
       - [0xB7B50, gfx, dl_32960]  # read by map_16, map_21
-      - [0xB7D00, bin, raw_32b10]  # not read by any map
+      - [0xB7D00, records, raw_gfx_32b10]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xB8180, vtx, vtx_32f90]  # read by map_13, map_15, map_17, map_18, map_23
       - [0xB8240, vtx, vtx_33050]  # read by map_13, map_15, map_17, map_18, map_23
       - [0xB8340, vtx, vtx_33150]  # read by map_13, map_15, map_17, map_18, map_23
@@ -1215,7 +1217,7 @@ segments:
       - [0xB8850, vtx, vtx_33660]  # read by map_15, map_16, map_17, map_20, map_22, map_23
       - [0xB8910, vtx, vtx_33720]  # read by map_15, map_16, map_17, map_20, map_22, map_23
       - [0xB8990, gfx, dl_337a0]  # read by map_15, map_16, map_17, map_20, map_22, map_23
-      - [0xB8B50, bin, raw_33960]  # not read by any map
+      - [0xB8B50, records, raw_gfx_33960]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xB90A0, vtx, vtx_33eb0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
       - [0xB9120, vtx, vtx_33f30]  # read by map_14, map_15, map_16, map_20, map_22, map_23
       - [0xB91C0, vtx, vtx_33fd0]  # read by map_14, map_15, map_16, map_20, map_22, map_23
@@ -1342,7 +1344,8 @@ segments:
       - [0xBE8F0, vtx, vtx_39700]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
       - [0xBE9D0, vtx, vtx_397e0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
       - [0xBEA90, gfx, dl_398a0]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
-      - [0xBECB0, bin, raw_39ac0]  # not read by any map
+      - [0xBECB0, records, raw_gfx_39ac0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
+      - [0xBF390, records, raw_gfx_3a1a0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xBFFE0, vtx, vtx_3adf0]  # read by map_14, map_16, map_21
       - [0xC0040, vtx, vtx_3ae50]  # read by map_14, map_16, map_21
       - [0xC0090, vtx, vtx_3aea0]  # read by map_14, map_16, map_21
@@ -1396,7 +1399,7 @@ segments:
       - [0xC2840, vtx, vtx_3d650]  # read by map_18, map_22, map_23
       - [0xC28C0, vtx, vtx_3d6d0]  # read by map_18, map_22, map_23
       - [0xC29C0, gfx, dl_3d7d0]  # read by map_18, map_22, map_23
-      - [0xC2AC0, bin, raw_3d8d0]  # not read by any map
+      - [0xC2AC0, records, raw_gfx_3d8d0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xC2F40, vtx, vtx_3dd50]  # read by map_15, map_16, map_22
       - [0xC2FA0, vtx, vtx_3ddb0]  # read by map_15, map_16, map_22
       - [0xC3060, vtx, vtx_3de70]  # read by map_15, map_16, map_22
@@ -1528,7 +1531,7 @@ segments:
       - [0xC9490, rgba16, tex_006b0.rgba16, 32, 64]  # read by map_00, map_13, map_15
       - [0xCA490, rgba16, tex_016b0.rgba16, 32, 64]  # read by map_00, map_13, map_15
       - [0xCB490, rgba16, tex_026b0.rgba16, 32, 64]  # read by map_00, map_15
-      - [0xCC490, bin, raw_036b0]  # not read by any map
+      - [0xCC490, rgba16, tex_036b0.rgba16, 32, 64]  # read by no map: only a mesh no table names loads it
       - [0xCD490, rgba16, tex_046b0.rgba16, 32, 64]  # read by map_00, map_13
       - [0xCE490, rgba16, tex_056b0.rgba16, 32, 64]  # read by map_00, map_13
       - [0xCF490, vtx, vtx_066b0]  # read by map_00, map_15
@@ -1537,7 +1540,7 @@ segments:
       - [0xCF630, gfx, dl_06850]  # read by map_00, map_13, map_15
       - [0xCF6D0, vtx, vtx_068f0]  # read by map_00, map_15
       - [0xCF750, gfx, dl_06970]  # read by map_00, map_15
-      - [0xCF7F0, bin, raw_06a10]  # not read by any map
+      - [0xCF7F0, records, raw_gfx_06a10]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xCF910, vtx, vtx_06b30]  # read by map_00, map_13
       - [0xCF990, gfx, dl_06bb0]  # read by map_00, map_13
       - [0xCFA30, vtx, vtx_06c50]  # read by map_00, map_13
@@ -1590,7 +1593,7 @@ segments:
       - [0xD73D0, gfx, dl_06e60]  # read by map_14
       - [0xD7470, vtx, vtx_06f00]  # read by map_14
       - [0xD74F0, gfx, dl_06f80]  # read by map_14
-      - [0xD7590, bin, raw_07020]  # not read by any map
+      - [0xD7590, records, raw_gfx_07020]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xD76E0, vtx, vtx_07170]  # read by map_01, map_16
       - [0xD7760, gfx, dl_071f0]  # read by map_01, map_16
       - [0xD7800, vtx, vtx_07290]  # read by map_01, map_02, map_14, map_16
@@ -1687,7 +1690,7 @@ segments:
       - [0xE5180, rgba16, tex_00480.rgba16, 32, 64]  # read by map_11
       - [0xE6180, rgba16, tex_01480.rgba16, 32, 64]  # read by map_09, map_11, map_23
       - [0xE7180, rgba16, tex_02480.rgba16, 32, 64]  # read by map_09, map_23
-      - [0xE8180, bin, raw_03480]  # not read by any map
+      - [0xE8180, rgba16, tex_03480.rgba16, 32, 64]  # read by no map: only a mesh no table names loads it
       - [0xE9180, rgba16, tex_04480.rgba16, 32, 64]  # read by map_09, map_11, map_23
       - [0xEA180, rgba16, tex_05480.rgba16, 32, 64]  # read by map_23
       - [0xEB180, vtx, vtx_06480]  # read by map_11
@@ -1696,7 +1699,8 @@ segments:
       - [0xEB320, gfx, dl_06620]  # read by map_09, map_11, map_23
       - [0xEB3C0, vtx, vtx_066c0]  # read by map_09, map_23
       - [0xEB440, gfx, dl_06740]  # read by map_09, map_23
-      - [0xEB4E0, bin, raw_067e0]  # not read by any map
+      - [0xEB4E0, records, raw_gfx_067e0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
+      - [0xEB600, records, raw_gfx_06900]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0xEB720, vtx, vtx_06a20]  # read by map_11
       - [0xEB7A0, gfx, dl_06aa0]  # read by map_11
       - [0xEB840, vtx, vtx_06b40]  # read by map_11
@@ -1705,7 +1709,8 @@ segments:
       - [0xEB9E0, gfx, dl_06ce0]  # read by map_11
       - [0xEBA80, vtx, vtx_06d80]  # read by map_09, map_11, map_23
       - [0xEBB00, gfx, dl_06e00]  # read by map_09, map_11, map_23
-      - [0xEBBA0, bin, raw_06ea0]  # not read by any map
+      - [0xEBBA0, records, raw_gfx_06ea0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
+      - [0xEBCC0, records, raw_gfx_06fc0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
   - name: region_5  # 0xEBDE0-0xEF280 (LoadMap loads it for maps 12 and 25: gRegionBlocks' row 5), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0xEBDE0
@@ -3311,7 +3316,7 @@ segments:
       - [0x3EE6E0, vtx, vtx_0d650]  # read by map_03, map_05, map_07, map_12
       - [0x3EE760, vtx, vtx_0d6d0]  # read by map_03, map_05, map_07, map_12
       - [0x3EE7E0, gfx, dl_0d750]  # read by map_03, map_05, map_07, map_12
-      - [0x3EF030, bin, raw_0dfa0]  # not read by any map
+      - [0x3EF030, records, raw_gfx_0dfa0]  # raw display lists and vertex runs: a mesh no table names, a vertex run and the list that loads it
       - [0x3EF1F0, vtx, vtx_0e160]  # read by map_03, map_05, map_07, map_12
       - [0x3EF230, vtx, vtx_0e1a0]  # read by map_03, map_05, map_07, map_12
       - [0x3EF2B0, vtx, vtx_0e220]  # read by map_03, map_05, map_07, map_12
@@ -6962,14 +6967,14 @@ segments:
       - [0x86FDF8, rgba16, tex_07.rgba16, 16, 16]
       - [0x86FFF8, i4, tex_08.i4, 16, 16]
       - [0x870078, bin, raw_00988]  # raw data: 1288 bytes no list, record or pointer reaches
-      - [0x870580, bin, raw_0E90]  # raw data: by its loads a 8x8 RGBA16 image, drawn only by lists no played animation draws
+      - [0x870580, rgba16, tex_09.rgba16, 8, 8]  # by its loads: only lists no played animation draws load it
       - [0x870600, rgba16, tex_10.rgba16, 16, 17]
       - [0x870820, rgba16, tex_11.rgba16, 16, 16]
       - [0x870A20, i4, tex_12.i4, 16, 24]
       - [0x870AE0, i4, tex_13.i4, 16, 24]
-      - [0x870BA0, bin, raw_14B0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x870DA0, bin, raw_16B0]  # raw data: by its loads a 8x8 RGBA16 image, drawn only by lists no played animation draws
-      - [0x870E20, bin, raw_1730]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
+      - [0x870BA0, rgba16, tex_14.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x870DA0, rgba16, tex_15.rgba16, 8, 8]  # by its load: only a mesh no table names loads it
+      - [0x870E20, rgba16, tex_16.rgba16, 16, 16]  # by its load: only a mesh no table names loads it
       - [0x871020, records, raw_gfx_01930]  # raw display lists and vertex runs
       - [0x871540, vtx, vtx_01]
       - [0x8715E0, gfx, dl_01]
@@ -7017,9 +7022,9 @@ segments:
       - [0x8A1F40, rgba16, tex_000.rgba16, 8, 16]
       - [0x8A2040, rgba16, tex_001.rgba16, 16, 16]
       - [0x8A2240, rgba16, tex_002.rgba16, 32, 32]
-      - [0x8A2A40, bin, raw_30D30]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x8A2C40, bin, raw_30F30]  # raw data: by its loads a 24x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0x8A3240, bin, raw_31530]  # raw data: by its loads a 8x16 RGBA16 image, drawn only by lists no played animation draws
+      - [0x8A2A40, rgba16, tex_003.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x8A2C40, rgba16, tex_004.rgba16, 24, 32]  # by its loads: only lists no played animation draws load it
+      - [0x8A3240, rgba16, tex_005.rgba16, 8, 16]  # by its loads: only lists no played animation draws load it
       - [0x8A3340, rgba16, tex_006.rgba16, 8, 16]
       - [0x8A3440, rgba16, tex_007.rgba16, 16, 16]
       - [0x8A3640, rgba16, tex_008.rgba16, 16, 16]
@@ -7677,7 +7682,7 @@ segments:
       - [0x8FBE78, rgba16, tex_035.rgba16, 16, 16]
       - [0x8FC078, bin, raw_2A718]  # raw data: one end-of-display-list command no list or pointer reaches
       - [0x8FC080, rgba16, tex_036.rgba16, 16, 16]
-      - [0x8FC280, bin, raw_2A920]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
+      - [0x8FC280, rgba16, tex_037.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
       - [0x8FC480, bin, raw_2AB20]  # raw data: one end-of-display-list command no list or pointer reaches
       - [0x8FC488, rgba16, tex_038.rgba16, 32, 1]
       - [0x8FC4C8, bin, raw_2AB68]  # raw data: one end-of-display-list command no list or pointer reaches
@@ -8852,26 +8857,26 @@ segments:
       - [0x9A48C0, rgba16, tex_005.rgba16, 8, 8]
       - [0x9A4940, rgba16, tex_006.rgba16, 16, 64]
       - [0x9A5140, rgba16, tex_007.rgba16, 16, 16]
-      - [0x9A5340, bin, raw_1CDC0]  # raw data: by its loads a 32x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A5740, bin, raw_1D1C0]  # raw data: by its loads a 16x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A5B40, bin, raw_1D5C0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A5D40, bin, raw_1D7C0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A5F40, bin, raw_1D9C0]  # raw data: by its loads a 16x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A6340, bin, raw_1DDC0]  # raw data: by its loads a 8x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A6440, bin, raw_1DEC0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A6640, bin, raw_1E0C0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A6840, bin, raw_1E2C0]  # raw data: by its loads a 32x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A7040, bin, raw_1EAC0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A7240, bin, raw_1ECC0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A7440, bin, raw_1EEC0]  # raw data: by its loads a 16x24 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A7740, bin, raw_1F1C0]  # raw data: by its loads a 8x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A7840, bin, raw_1F2C0]  # raw data: by its loads a 32x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A8040, bin, raw_1FAC0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A8240, bin, raw_1FCC0]  # raw data: by its loads a 16x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A8640, bin, raw_200C0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A8840, bin, raw_202C0]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A8A40, bin, raw_204C0]  # raw data: by its loads a 8x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0x9A8B40, bin, raw_205C0]  # raw data: by its loads a 16x8 RGBA16 image, drawn only by lists no played animation draws
+      - [0x9A5340, rgba16, tex_008.rgba16, 32, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A5740, rgba16, tex_009.rgba16, 16, 32]  # by its loads: only lists no played animation draws load it
+      - [0x9A5B40, rgba16, tex_010.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A5D40, rgba16, tex_011.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A5F40, rgba16, tex_012.rgba16, 16, 32]  # by its loads: only lists no played animation draws load it
+      - [0x9A6340, rgba16, tex_013.rgba16, 8, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A6440, rgba16, tex_014.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A6640, rgba16, tex_015.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A6840, rgba16, tex_016.rgba16, 32, 32]  # by its loads: only lists no played animation draws load it
+      - [0x9A7040, rgba16, tex_017.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A7240, rgba16, tex_018.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A7440, rgba16, tex_019.rgba16, 16, 24]  # by its loads: only lists no played animation draws load it
+      - [0x9A7740, rgba16, tex_020.rgba16, 8, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A7840, rgba16, tex_021.rgba16, 32, 32]  # by its loads: only lists no played animation draws load it
+      - [0x9A8040, rgba16, tex_022.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A8240, rgba16, tex_023.rgba16, 16, 32]  # by its loads: only lists no played animation draws load it
+      - [0x9A8640, rgba16, tex_024.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A8840, rgba16, tex_025.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A8A40, rgba16, tex_026.rgba16, 8, 16]  # by its loads: only lists no played animation draws load it
+      - [0x9A8B40, rgba16, tex_027.rgba16, 16, 8]  # by its loads: only lists no played animation draws load it
       - [0x9A8C40, rgba16, tex_028.rgba16, 16, 32]
       - [0x9A9040, i4, tex_029.i4, 16, 16]
       - [0x9A90C0, rgba16, tex_030.rgba16, 16, 16]
@@ -9491,18 +9496,18 @@ segments:
       - [0x9FFC70, rgba16, tex_063.rgba16, 8, 8]
       - [0x9FFCF0, rgba16, tex_064.rgba16, 16, 16]
       - [0x9FFEF0, rgba16, tex_065.rgba16, 16, 16]
-      - [0xA000F0, bin, raw_1EA30]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA002F0, bin, raw_1EC30]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA004F0, bin, raw_1EE30]  # raw data: by its loads a 16x8 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA005F0, bin, raw_1EF30]  # raw data: by its loads a 8x8 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA00670, bin, raw_1EFB0]  # raw data: by its loads a 16x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA00A70, bin, raw_1F3B0]  # raw data: by its loads a 8x8 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA00AF0, bin, raw_1F430]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA00CF0, bin, raw_1F630]  # raw data: by its loads a 16x16 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA00EF0, bin, raw_1F830]  # raw data: by its loads a 16x8 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA00FF0, bin, raw_1F930]  # raw data: by its loads a 8x8 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA01070, bin, raw_1F9B0]  # raw data: by its loads a 16x32 RGBA16 image, drawn only by lists no played animation draws
-      - [0xA01470, bin, raw_1FDB0]  # raw data: by its loads a 32x32 RGBA16 image, drawn only by lists no played animation draws
+      - [0xA000F0, rgba16, tex_066.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0xA002F0, rgba16, tex_067.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0xA004F0, rgba16, tex_068.rgba16, 16, 8]  # by its loads: only lists no played animation draws load it
+      - [0xA005F0, rgba16, tex_069.rgba16, 8, 8]  # by its loads: only lists no played animation draws load it
+      - [0xA00670, rgba16, tex_070.rgba16, 16, 32]  # by its loads: only lists no played animation draws load it
+      - [0xA00A70, rgba16, tex_071.rgba16, 8, 8]  # by its loads: only lists no played animation draws load it
+      - [0xA00AF0, rgba16, tex_072.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0xA00CF0, rgba16, tex_073.rgba16, 16, 16]  # by its loads: only lists no played animation draws load it
+      - [0xA00EF0, rgba16, tex_074.rgba16, 16, 8]  # by its loads: only lists no played animation draws load it
+      - [0xA00FF0, rgba16, tex_075.rgba16, 8, 8]  # by its loads: only lists no played animation draws load it
+      - [0xA01070, rgba16, tex_076.rgba16, 16, 32]  # by its loads: only lists no played animation draws load it
+      - [0xA01470, rgba16, tex_077.rgba16, 32, 32]  # by its loads: only lists no played animation draws load it
       - [0xA01C70, vtx, chr01a90_vtx_00]
       - [0xA020D0, gfx, chr01a90_dl_00]
       - [0xA02370, vtx, chr01a90_vtx_01]
