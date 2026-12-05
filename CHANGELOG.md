@@ -3,6 +3,61 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## How the original stored its graphics, how its lists use a texture's alpha, the signs checked by the build, and the bytes a drawn window reads that no image holds
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **How the original stored its graphics** ([docs/ASSETS.md](docs/ASSETS.md), "How the original stored its graphics").
+  - 4,516 8-aligned words in the original ROM equal `gsSPEndDisplayList()`. 3,964 of them end display lists. The other
+    552 are end-command words stored between two items, after an item's zero bytes up to the next 8-byte boundary. The
+    doc gives the count per block and family, the exceptions and the searches.
+  - What the bytes show is kept apart from how they were made. The words' place and value are what the bytes show.
+    That the developer's asset converter ended each group of stored items with one is the likeliest reading, but it
+    is inferred, not settled: no tool or source file of the developer is known.
+  - No list, code site or pointer word the searches cover reaches one, so the words are unreferenced by those
+    searches. The only loads that cover any are the menu sheet's stub views, which no code draws, and one projectile
+    material's texture. Both read the words as texels.
+  - Quest 64's ROM has the words in the same places: of 560 runs of images both ROMs hold, 557 are followed the same
+    way at their counterpart.
+  - Comments that called these words "the asset tool's" now call them end-command words: 279 in `eltail.jp.yaml`, and
+    those in `docs/ARCHITECTURE.md`, `docs/INTERFACE.md` and `docs/MAPS.md`.
+  - **Stored items nothing reads** ([docs/MAPS.md](docs/MAPS.md)): a 256-colour palette no list loads before 24 of
+    the 26 CI8 map textures (probably the one each texture was converted with), and three 32 x 32 RGBA16 images in
+    the maps that no list loads. Both are unreferenced by the searches the doc names.
+- **How a list's draws use a texture's alpha** ([docs/CATALOGUE.md](docs/CATALOGUE.md), "`alpha`: how a list's draws
+  use a texture's alpha").
+  - For each of the 7,584 texture loads in display lists, the catalogue now records how the draws after it use the
+    texture's alpha, read from the render state the list sets (`alpha`, with `render_modes` and `combiners`).
+  - 284 are cut out by coverage, 64 are translucent and 49 are drawn elsewhere. The rest use opaque modes whose
+    alpha compare the caller sets.
+  - The world's lists draw after `BuildFrame` turns alpha compare off, so for them an opaque mode left to the caller
+    ignores the alpha.
+  - A case the rule cannot settle is `undecided`; none occurs in the original.
+- **The bytes a drawn window reads that no image holds** ([docs/CATALOGUE.md](docs/CATALOGUE.md)).
+  - A drawn window that reads such bytes now gives their spans with their hashes (`unheld`), so a tool can check them
+    as it checks an image's bytes.
+  - There are 12 such windows: the window frame's edge, a projectile material's texture and ten menu-sheet entries.
+- **The signs, checked by the build** ([docs/MAPS.md](docs/MAPS.md), "Rows in main's map tables").
+  - `tools/check_signs.py` runs after the link and before the ROM is written.
+  - It stops the build when a sign's name or text would end past the bytes `LoadSignText` copies (0x20 and 0x200),
+    when a sign's offset is not the start of a string, or when a room has more signs than the 16 slots of
+    `gRoomSigns`, which `LoadRoomSigns` fills with no bound.
+  - These are prevented in builds from source; a patched ROM can still hold them. The fullest room has 9 signs.
+- **The catalogue's other changes:**
+  - The Controller Pak menu's sprites are records: 57 layouts.
+  - A table entry drawn at a size now counts as a load that checks its definition, so "typed definitions no load
+    checks" went from 574 to 401.
+  - Two constraints are now accepted: a projectile texture drawn both as I8 and as CI8, and the Controller Pak menu's
+    up arrow, drawn 16 x 22 from a 16 x 15 image.
+  - The catalogue holds 3,487 assets and 9,978 references, with 0 problems.
+- **Two facts settled:**
+  - Item icon slots 26 to 31 are demonstrably unused by the game's own data: every item id it gives is 0 to 25. An
+    item id of 32 or more would read past the icon block ([docs/INTERFACE.md](docs/INTERFACE.md)).
+  - The audio microcode's text ends at 0x4E8A0, at its last instruction and that instruction's delay slot. Zeros
+    follow up to the RSP's 8-byte DMA unit (`eltail.jp.yaml`).
+- **Names:** no function, type, constant or data name was renamed or removed.
+- **Docs:** ASSETS, ARCHITECTURE, CATALOGUE, INTERFACE and MAPS.
+
 ## Textures typed where their own loads settle them, unused meshes as raw records, and the catalogue's references to textures chosen at run time
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

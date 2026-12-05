@@ -225,7 +225,8 @@ credits' and the title's data may change (a text's and a name's limits, the scen
 can grow; `tools/memory_layout.tsv` is its one definition, and the build checks the link against it.
 [docs/CATALOGUE.md](docs/CATALOGUE.md) describes the asset catalogue that `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes: every
 image and palette the build holds, each with a stable identity, its place in the original ROM and in this build,
-and what loads it; and the records a tool needs to read the game's data in a changed build: the record types'
+what loads it and how each list's draws use its alpha, and the hashes of the bytes a drawn window reads that no
+image holds; and the records a tool needs to read the game's data in a changed build: the record types'
 layouts from the headers, the RAM regions, every segment's place, and the root tables with what each address in
 them names. The Eltale Texture Tool reads both.
 
@@ -282,6 +283,7 @@ them names. The Eltale Texture Tool reads both.
 | `tools/png_arrays.py`, `tools/test_png_arrays.py` | the PNG-backed arrays: images and palettes in a C unit's data whose bytes come from PNGs when you build, and their test |
 | `tools/bss_order.py`, `tools/check_decls.py`, `tools/make_bss_order_h.py`, `tools/check_storage.py`, `tools/check_main_data.py` | IDO 5.3's `.bss` order, the declaration rules, the padding header's generator, the storage check the build runs, the check that the main image's game data stays C |
 | `tools/save_format.py`, `tools/save_format.json`, `tools/eltale_save.py`, `tools/test_eltale_save.py` | the save format (checked by the build), the save tool and its tests |
+| `tools/check_signs.py` | the signs checked against their strings and the room table, after the link and before the ROM is written |
 | `tools/n64crc.py` | a changed ROM's boot checksum |
 | `tools/n64recomp.toml` | [N64Recomp](https://github.com/N64Recomp/N64Recomp)'s configuration for this build's ELF ([docs/PORTING.md](docs/PORTING.md)) |
 | `first_diff.py`, `tools/make_expected.py`, `tools/objdiff_gen.py`, `tools/trim_padding.py`, `tools/c_deps.py`, `tools/image_converter.py` | the build's helpers: the first difference from the last matching build, [objdiff](https://github.com/encounter/objdiff) support, the header dependencies, images |

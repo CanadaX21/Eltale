@@ -34,7 +34,7 @@ extern Scene2DCue gEpilogueCues6[];   /* cue list 6's cues */
 extern Scene2DCue gEpilogueCues7[];   /* cue list 7's cues */
 extern Scene2DCueList gEpilogueCueLists[];   /* the 8 cue lists */
 extern Scene2DSprite gEpilogueSprites[];   /* the 97 sprites */
-extern RawGfx gEpilogueSpritesEnd[];   /* the asset tool's end command after the sprites */
+extern RawGfx gEpilogueSpritesEnd[];   /* an end-command word after the sprites (between stored items; no reader: docs/ASSETS.md) */
 extern Scene2DHeader gEpilogueScene;   /* the 2D scene's header */
 extern RawWord D_80210800_E26DC0[];   /* 16 bytes the assembly addresses, zeros, their use to be read with the code */
 extern u16 gEpiloguePaintingPalette[];   /* the painting's 256 colours (33 sprites) */

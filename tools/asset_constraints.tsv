@@ -18,3 +18,5 @@ asset-01682	drawn-as	I4	1	gNpcArea0Tex_023 (RGBA16 8x16): gNpcArea0Chr049A4DL_01
 asset-01682	row-width	4 bytes	1	the I4 draw's row (8 texels of 4 bits); the typed row is 16 bytes
 asset-01726	reads-past-end	0x20	1	gNpcArea0Tex_067 (16x39): gNpcArea0Chr1C104DL_00 loads 16x40: one row, 0x20 bytes, of the next texture
 asset-02147	reads-past-end	0x340	1	gNpcArea5Tex_044 (16x6): gNpcArea5Chr0E314DL_00 loads 16x32: 26 rows, 0x340 bytes, through the next two textures
+asset-03032	drawn-as	I8	1	gProjTex32 (CI8 32x32): gProjModelDefs[12] draws it I 8-bit (SetProjectileTexture: flags & 2); gProjModelDefs[32] draws it CI 8-bit as typed
+asset-03418	reads-past-end	0x38	1	gPakMenuArrowUpImage (CI4 16x15): gPakMenuArrowUp draws 16x22 (PakMenu_DrawImage mode 2): its last 7 rows, 0x38 bytes, are the down arrow image's first 7, its dot

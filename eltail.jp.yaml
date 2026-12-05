@@ -204,7 +204,9 @@ segments:
       - [0x4B960, asm]
       - [0x4C3F0, asm]
       - [0x4C580, bin]
-      - [0x4C7B0, bin]  # RSP microcode text: F3DEX 1.23 continued, then aspMain (audio)
+      - [0x4C7B0, bin]  # RSP microcode text: F3DEX 1.23 continued, then aspMain (audio), whose text ends at 0x4E8A0: its last
+                        # instruction, a jump at 0x4E894, and the jump's delay slot, then zeros to the RSP's 8-byte DMA unit
+                        # (Quest 64's aspMain is the same 0xE20 bytes)
       - [0x4E8A0, .data, game/boot]  # empty
       - [0x4E8A0, .data, sched/nnsched]  # empty
       - [0x4E8A0, .data, game/main]  # the game state and the display list length
@@ -322,221 +324,221 @@ segments:
       - [0x629E8, bin]  # DrawBoxTexture 3: drawn 1x1 at its first byte (D_800616E4.e[3]); 16 bytes stored
       - [0x629F8, ci8tex, ui_window_4.ci8, 12, 12, 0x62450]  # DrawBoxTexture 4
       - [0x62A88, bin]  # 8 zero bytes stored after the window art
-      - [0x62A90, bin]  # the asset tool's end command after ui_window (gsSPEndDisplayList)
+      - [0x62A90, bin]  # an end-command word after ui_window (between stored items; no reader: docs/ASSETS.md)
       - [0x62A98, rgba16, ui_menu_sheet_palette.tlut.rgba16, 16, 16]  # the menu sprite sheet palette (256 RGBA16)
-      - [0x62C98, bin]  # the asset tool's end command after ui_menu_sheet_palette (gsSPEndDisplayList)
+      - [0x62C98, bin]  # an end-command word after ui_menu_sheet_palette (between stored items; no reader: docs/ASSETS.md)
       - [0x62CA0, ci8tex, ui_sprite_00.ci8, 16, 16, 0x62A98]  # sprite kind 0 (16x16)
-      - [0x62DA0, bin]  # the asset tool's end command after ui_sprite_00 (gsSPEndDisplayList)
+      - [0x62DA0, bin]  # an end-command word after ui_sprite_00 (between stored items; no reader: docs/ASSETS.md)
       - [0x62DA8, ci8tex, ui_sprite_01.ci8, 16, 13, 0x62A98]  # sprite kind 1 (16x13)
-      - [0x62E78, bin]  # the asset tool's end command after ui_sprite_01 (gsSPEndDisplayList)
+      - [0x62E78, bin]  # an end-command word after ui_sprite_01 (between stored items; no reader: docs/ASSETS.md)
       - [0x62E80, bin]  # sprite kind 2 (16x16): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x62E88, bin]  # the asset tool's end command after ui_sprite_02 (gsSPEndDisplayList)
+      - [0x62E88, bin]  # an end-command word after ui_sprite_02 (between stored items; no reader: docs/ASSETS.md)
       - [0x62E90, bin]  # sprite kind 3 (16x16): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x62E98, bin]  # the asset tool's end command after ui_sprite_03 (gsSPEndDisplayList)
+      - [0x62E98, bin]  # an end-command word after ui_sprite_03 (between stored items; no reader: docs/ASSETS.md)
       - [0x62EA0, ci8tex, ui_sprite_04.ci8, 12, 12, 0x62A98]  # sprite kind 4 (12x12)
-      - [0x62F30, bin]  # the asset tool's end command after ui_sprite_04 (gsSPEndDisplayList)
+      - [0x62F30, bin]  # an end-command word after ui_sprite_04 (between stored items; no reader: docs/ASSETS.md)
       - [0x62F38, ci8tex, ui_sprite_05.ci8, 8, 8, 0x62A98]  # sprite kind 5 (8x8)
-      - [0x62F78, bin]  # the asset tool's end command after ui_sprite_05 (gsSPEndDisplayList)
+      - [0x62F78, bin]  # an end-command word after ui_sprite_05 (between stored items; no reader: docs/ASSETS.md)
       - [0x62F80, ci8tex, ui_sprite_06.ci8, 16, 11, 0x62A98]  # sprite kind 6 (16x11)
-      - [0x63030, bin]  # the asset tool's end command after ui_sprite_06 (gsSPEndDisplayList)
+      - [0x63030, bin]  # an end-command word after ui_sprite_06 (between stored items; no reader: docs/ASSETS.md)
       - [0x63038, ci8tex, ui_sprite_07.ci8, 16, 11, 0x62A98]  # sprite kind 7 (16x11)
-      - [0x630E8, bin]  # the asset tool's end command after ui_sprite_07 (gsSPEndDisplayList)
+      - [0x630E8, bin]  # an end-command word after ui_sprite_07 (between stored items; no reader: docs/ASSETS.md)
       - [0x630F0, bin]  # sprite kind 8 (12x10): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x630F8, bin]  # the asset tool's end command after ui_sprite_08 (gsSPEndDisplayList)
+      - [0x630F8, bin]  # an end-command word after ui_sprite_08 (between stored items; no reader: docs/ASSETS.md)
       - [0x63100, bin]  # sprite kind 9 (12x10): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x63108, bin]  # the asset tool's end command after ui_sprite_09 (gsSPEndDisplayList)
+      - [0x63108, bin]  # an end-command word after ui_sprite_09 (between stored items; no reader: docs/ASSETS.md)
       - [0x63110, ci8tex, ui_sprite_10.ci8, 8, 10, 0x62A98]  # sprite kind 10 (8x10)
-      - [0x63160, bin]  # the asset tool's end command after ui_sprite_10 (gsSPEndDisplayList)
+      - [0x63160, bin]  # an end-command word after ui_sprite_10 (between stored items; no reader: docs/ASSETS.md)
       - [0x63168, ci8tex, ui_sprite_11.ci8, 8, 10, 0x62A98]  # sprite kind 11 (8x10)
-      - [0x631B8, bin]  # the asset tool's end command after ui_sprite_11 (gsSPEndDisplayList)
+      - [0x631B8, bin]  # an end-command word after ui_sprite_11 (between stored items; no reader: docs/ASSETS.md)
       - [0x631C0, ci8tex, ui_sprite_12.ci8, 8, 10, 0x62A98]  # sprite kind 12 (8x10)
-      - [0x63210, bin]  # the asset tool's end command after ui_sprite_12 (gsSPEndDisplayList)
+      - [0x63210, bin]  # an end-command word after ui_sprite_12 (between stored items; no reader: docs/ASSETS.md)
       - [0x63218, ci8tex, ui_sprite_13.ci8, 8, 10, 0x62A98]  # sprite kind 13 (8x10)
-      - [0x63268, bin]  # the asset tool's end command after ui_sprite_13 (gsSPEndDisplayList)
+      - [0x63268, bin]  # an end-command word after ui_sprite_13 (between stored items; no reader: docs/ASSETS.md)
       - [0x63270, ci8tex, ui_sprite_14.ci8, 8, 10, 0x62A98]  # sprite kind 14 (8x10)
-      - [0x632C0, bin]  # the asset tool's end command after ui_sprite_14 (gsSPEndDisplayList)
+      - [0x632C0, bin]  # an end-command word after ui_sprite_14 (between stored items; no reader: docs/ASSETS.md)
       - [0x632C8, ci8tex, ui_sprite_15.ci8, 8, 10, 0x62A98]  # sprite kind 15 (8x10)
-      - [0x63318, bin]  # the asset tool's end command after ui_sprite_15 (gsSPEndDisplayList)
+      - [0x63318, bin]  # an end-command word after ui_sprite_15 (between stored items; no reader: docs/ASSETS.md)
       - [0x63320, ci8tex, ui_sprite_16.ci8, 8, 10, 0x62A98]  # sprite kind 16 (8x10)
-      - [0x63370, bin]  # the asset tool's end command after ui_sprite_16 (gsSPEndDisplayList)
+      - [0x63370, bin]  # an end-command word after ui_sprite_16 (between stored items; no reader: docs/ASSETS.md)
       - [0x63378, ci8tex, ui_sprite_17.ci8, 8, 10, 0x62A98]  # sprite kind 17 (8x10)
-      - [0x633C8, bin]  # the asset tool's end command after ui_sprite_17 (gsSPEndDisplayList)
+      - [0x633C8, bin]  # an end-command word after ui_sprite_17 (between stored items; no reader: docs/ASSETS.md)
       - [0x633D0, ci8tex, ui_sprite_18.ci8, 8, 10, 0x62A98]  # sprite kind 18 (8x10)
-      - [0x63420, bin]  # the asset tool's end command after ui_sprite_18 (gsSPEndDisplayList)
+      - [0x63420, bin]  # an end-command word after ui_sprite_18 (between stored items; no reader: docs/ASSETS.md)
       - [0x63428, ci8tex, ui_sprite_19.ci8, 8, 10, 0x62A98]  # sprite kind 19 (8x10)
-      - [0x63478, bin]  # the asset tool's end command after ui_sprite_19 (gsSPEndDisplayList)
+      - [0x63478, bin]  # an end-command word after ui_sprite_19 (between stored items; no reader: docs/ASSETS.md)
       - [0x63480, ci8tex, ui_sprite_20.ci8, 8, 10, 0x62A98]  # sprite kind 20 (8x10)
-      - [0x634D0, bin]  # the asset tool's end command after ui_sprite_20 (gsSPEndDisplayList)
+      - [0x634D0, bin]  # an end-command word after ui_sprite_20 (between stored items; no reader: docs/ASSETS.md)
       - [0x634D8, ci8tex, ui_sprite_21.ci8, 8, 10, 0x62A98]  # sprite kind 21 (8x10)
-      - [0x63528, bin]  # the asset tool's end command after ui_sprite_21 (gsSPEndDisplayList)
+      - [0x63528, bin]  # an end-command word after ui_sprite_21 (between stored items; no reader: docs/ASSETS.md)
       - [0x63530, ci8tex, ui_sprite_22.ci8, 8, 10, 0x62A98]  # sprite kind 22 (8x10)
-      - [0x63580, bin]  # the asset tool's end command after ui_sprite_22 (gsSPEndDisplayList)
+      - [0x63580, bin]  # an end-command word after ui_sprite_22 (between stored items; no reader: docs/ASSETS.md)
       - [0x63588, ci8tex, ui_sprite_23.ci8, 8, 10, 0x62A98]  # sprite kind 23 (8x10)
-      - [0x635D8, bin]  # the asset tool's end command after ui_sprite_23 (gsSPEndDisplayList)
+      - [0x635D8, bin]  # an end-command word after ui_sprite_23 (between stored items; no reader: docs/ASSETS.md)
       - [0x635E0, ci8tex, ui_sprite_24.ci8, 8, 10, 0x62A98]  # sprite kind 24 (8x10)
-      - [0x63630, bin]  # the asset tool's end command after ui_sprite_24 (gsSPEndDisplayList)
+      - [0x63630, bin]  # an end-command word after ui_sprite_24 (between stored items; no reader: docs/ASSETS.md)
       - [0x63638, ci8tex, ui_sprite_25.ci8, 8, 10, 0x62A98]  # sprite kind 25 (8x10)
-      - [0x63688, bin]  # the asset tool's end command after ui_sprite_25 (gsSPEndDisplayList)
+      - [0x63688, bin]  # an end-command word after ui_sprite_25 (between stored items; no reader: docs/ASSETS.md)
       - [0x63690, ci8tex, ui_sprite_26.ci8, 82, 13, 0x62A98]  # sprite kind 26 (82x13)
-      - [0x63AC0, bin]  # the asset tool's end command after ui_sprite_26 (gsSPEndDisplayList)
+      - [0x63AC0, bin]  # an end-command word after ui_sprite_26 (between stored items; no reader: docs/ASSETS.md)
       - [0x63AC8, ci8tex, ui_sprite_27.ci8, 24, 15, 0x62A98]  # sprite kind 27 (24x15)
-      - [0x63C30, bin]  # the asset tool's end command after ui_sprite_27 (gsSPEndDisplayList)
+      - [0x63C30, bin]  # an end-command word after ui_sprite_27 (between stored items; no reader: docs/ASSETS.md)
       - [0x63C38, ci8tex, ui_sprite_28.ci8, 28, 13, 0x62A98]  # sprite kind 28 (28x13)
-      - [0x63DA8, bin]  # the asset tool's end command after ui_sprite_28 (gsSPEndDisplayList)
+      - [0x63DA8, bin]  # an end-command word after ui_sprite_28 (between stored items; no reader: docs/ASSETS.md)
       - [0x63DB0, ci8tex, ui_sprite_29.ci8, 36, 15, 0x62A98]  # sprite kind 29 (36x15)
-      - [0x63FD0, bin]  # the asset tool's end command after ui_sprite_29 (gsSPEndDisplayList)
+      - [0x63FD0, bin]  # an end-command word after ui_sprite_29 (between stored items; no reader: docs/ASSETS.md)
       - [0x63FD8, ci8tex, ui_sprite_30.ci8, 28, 15, 0x62A98]  # sprite kind 30 (28x15)
-      - [0x64180, bin]  # the asset tool's end command after ui_sprite_30 (gsSPEndDisplayList)
+      - [0x64180, bin]  # an end-command word after ui_sprite_30 (between stored items; no reader: docs/ASSETS.md)
       - [0x64188, bin]  # sprite kind 31 (36x13): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x64190, bin]  # the asset tool's end command after ui_sprite_31 (gsSPEndDisplayList)
+      - [0x64190, bin]  # an end-command word after ui_sprite_31 (between stored items; no reader: docs/ASSETS.md)
       - [0x64198, ci8tex, ui_sprite_32.ci8, 20, 11, 0x62A98]  # sprite kind 32 (20x11)
-      - [0x64278, bin]  # the asset tool's end command after ui_sprite_32 (gsSPEndDisplayList)
+      - [0x64278, bin]  # an end-command word after ui_sprite_32 (between stored items; no reader: docs/ASSETS.md)
       - [0x64280, ci8tex, ui_sprite_33.ci8, 86, 14, 0x62A98]  # sprite kind 33 (86x14)
-      - [0x64738, bin]  # the asset tool's end command after ui_sprite_33 (gsSPEndDisplayList)
+      - [0x64738, bin]  # an end-command word after ui_sprite_33 (between stored items; no reader: docs/ASSETS.md)
       - [0x64740, ci8tex, ui_sprite_34.ci8, 54, 12, 0x62A98]  # sprite kind 34 (54x12)
-      - [0x649C8, bin]  # the asset tool's end command after ui_sprite_34 (gsSPEndDisplayList)
+      - [0x649C8, bin]  # an end-command word after ui_sprite_34 (between stored items; no reader: docs/ASSETS.md)
       - [0x649D0, ci8tex, ui_sprite_35.ci8, 42, 12, 0x62A98]  # sprite kind 35 (42x12)
-      - [0x64BC8, bin]  # the asset tool's end command after ui_sprite_35 (gsSPEndDisplayList)
+      - [0x64BC8, bin]  # an end-command word after ui_sprite_35 (between stored items; no reader: docs/ASSETS.md)
       - [0x64BD0, ci8tex, ui_sprite_36.ci8, 84, 7, 0x62A98]  # sprite kind 36 (84x7)
-      - [0x64E20, bin]  # the asset tool's end command after ui_sprite_36 (gsSPEndDisplayList)
+      - [0x64E20, bin]  # an end-command word after ui_sprite_36 (between stored items; no reader: docs/ASSETS.md)
       - [0x64E28, ci8tex, ui_sprite_37.ci8, 80, 3, 0x62A98]  # sprite kind 37 (80x3)
-      - [0x64F18, bin]  # the asset tool's end command after ui_sprite_37 (gsSPEndDisplayList)
+      - [0x64F18, bin]  # an end-command word after ui_sprite_37 (between stored items; no reader: docs/ASSETS.md)
       - [0x64F20, ci8tex, ui_sprite_38.ci8, 8, 11, 0x62A98]  # sprite kind 38 (8x11)
-      - [0x64F78, bin]  # the asset tool's end command after ui_sprite_38 (gsSPEndDisplayList)
+      - [0x64F78, bin]  # an end-command word after ui_sprite_38 (between stored items; no reader: docs/ASSETS.md)
       - [0x64F80, ci8tex, ui_sprite_39.ci8, 8, 11, 0x62A98]  # sprite kind 39 (8x11)
-      - [0x64FD8, bin]  # the asset tool's end command after ui_sprite_39 (gsSPEndDisplayList)
+      - [0x64FD8, bin]  # an end-command word after ui_sprite_39 (between stored items; no reader: docs/ASSETS.md)
       - [0x64FE0, ci8tex, ui_sprite_40.ci8, 8, 11, 0x62A98]  # sprite kind 40 (8x11)
-      - [0x65038, bin]  # the asset tool's end command after ui_sprite_40 (gsSPEndDisplayList)
+      - [0x65038, bin]  # an end-command word after ui_sprite_40 (between stored items; no reader: docs/ASSETS.md)
       - [0x65040, ci8tex, ui_sprite_41.ci8, 26, 9, 0x62A98]  # sprite kind 41 (26x9)
-      - [0x65130, bin]  # the asset tool's end command after ui_sprite_41 (gsSPEndDisplayList)
+      - [0x65130, bin]  # an end-command word after ui_sprite_41 (between stored items; no reader: docs/ASSETS.md)
       - [0x65138, ci8tex, ui_sprite_42.ci8, 26, 9, 0x62A98]  # sprite kind 42 (26x9)
-      - [0x65228, bin]  # the asset tool's end command after ui_sprite_42 (gsSPEndDisplayList)
+      - [0x65228, bin]  # an end-command word after ui_sprite_42 (between stored items; no reader: docs/ASSETS.md)
       - [0x65230, ci8tex, ui_sprite_43.ci8, 58, 16, 0x62A98]  # sprite kind 43 (58x16)
-      - [0x655D0, bin]  # the asset tool's end command after ui_sprite_43 (gsSPEndDisplayList)
+      - [0x655D0, bin]  # an end-command word after ui_sprite_43 (between stored items; no reader: docs/ASSETS.md)
       - [0x655D8, ci8tex, ui_sprite_44.ci8, 12, 16, 0x62A98]  # sprite kind 44 (12x16)
-      - [0x65698, bin]  # the asset tool's end command after ui_sprite_44 (gsSPEndDisplayList)
+      - [0x65698, bin]  # an end-command word after ui_sprite_44 (between stored items; no reader: docs/ASSETS.md)
       - [0x656A0, ci8tex, ui_sprite_45.ci8, 86, 13, 0x62A98]  # sprite kind 45 (86x13)
-      - [0x65B00, bin]  # the asset tool's end command after ui_sprite_45 (gsSPEndDisplayList)
+      - [0x65B00, bin]  # an end-command word after ui_sprite_45 (between stored items; no reader: docs/ASSETS.md)
       - [0x65B08, ci8tex, ui_sprite_46.ci8, 12, 12, 0x62A98]  # sprite kind 46 (12x12)
-      - [0x65B98, bin]  # the asset tool's end command after ui_sprite_46 (gsSPEndDisplayList)
+      - [0x65B98, bin]  # an end-command word after ui_sprite_46 (between stored items; no reader: docs/ASSETS.md)
       - [0x65BA0, ci8tex, ui_sprite_47.ci8, 12, 12, 0x62A98]  # sprite kind 47 (12x12)
-      - [0x65C30, bin]  # the asset tool's end command after ui_sprite_47 (gsSPEndDisplayList)
+      - [0x65C30, bin]  # an end-command word after ui_sprite_47 (between stored items; no reader: docs/ASSETS.md)
       - [0x65C38, ci8tex, ui_sprite_48.ci8, 12, 12, 0x62A98]  # sprite kind 48 (12x12)
-      - [0x65CC8, bin]  # the asset tool's end command after ui_sprite_48 (gsSPEndDisplayList)
+      - [0x65CC8, bin]  # an end-command word after ui_sprite_48 (between stored items; no reader: docs/ASSETS.md)
       - [0x65CD0, ci8tex, ui_sprite_49.ci8, 12, 12, 0x62A98]  # sprite kind 49 (12x12)
-      - [0x65D60, bin]  # the asset tool's end command after ui_sprite_49 (gsSPEndDisplayList)
+      - [0x65D60, bin]  # an end-command word after ui_sprite_49 (between stored items; no reader: docs/ASSETS.md)
       - [0x65D68, ci8tex, ui_sprite_50.ci8, 60, 8, 0x62A98]  # sprite kind 50 (60x7, 8 rows stored)
-      - [0x65F48, bin]  # the asset tool's end command after ui_sprite_50 (gsSPEndDisplayList)
+      - [0x65F48, bin]  # an end-command word after ui_sprite_50 (between stored items; no reader: docs/ASSETS.md)
       - [0x65F50, ci8tex, ui_sprite_51.ci8, 52, 3, 0x62A98]  # sprite kind 51 (52x3)
-      - [0x65FF0, bin]  # the asset tool's end command after ui_sprite_51 (gsSPEndDisplayList)
+      - [0x65FF0, bin]  # an end-command word after ui_sprite_51 (between stored items; no reader: docs/ASSETS.md)
       - [0x65FF8, bin]  # sprite kind 52 (60x20): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x66000, bin]  # the asset tool's end command after ui_sprite_52 (gsSPEndDisplayList)
+      - [0x66000, bin]  # an end-command word after ui_sprite_52 (between stored items; no reader: docs/ASSETS.md)
       - [0x66008, bin]  # sprite kind 53 (32x12): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x66010, bin]  # the asset tool's end command after ui_sprite_53 (gsSPEndDisplayList)
+      - [0x66010, bin]  # an end-command word after ui_sprite_53 (between stored items; no reader: docs/ASSETS.md)
       - [0x66018, ci8tex, ui_sprite_54.ci8, 28, 13, 0x62A98]  # sprite kind 54 (28x13)
-      - [0x66188, bin]  # the asset tool's end command after ui_sprite_54 (gsSPEndDisplayList)
+      - [0x66188, bin]  # an end-command word after ui_sprite_54 (between stored items; no reader: docs/ASSETS.md)
       - [0x66190, ci8tex, ui_sprite_55.ci8, 4, 4, 0x62A98]  # sprite kind 55 (4x4)
-      - [0x661A0, bin]  # the asset tool's end command after ui_sprite_55 (gsSPEndDisplayList)
+      - [0x661A0, bin]  # an end-command word after ui_sprite_55 (between stored items; no reader: docs/ASSETS.md)
       - [0x661A8, ci8tex, ui_sprite_56.ci8, 4, 4, 0x62A98]  # sprite kind 56 (4x4)
-      - [0x661B8, bin]  # the asset tool's end command after ui_sprite_56 (gsSPEndDisplayList)
+      - [0x661B8, bin]  # an end-command word after ui_sprite_56 (between stored items; no reader: docs/ASSETS.md)
       - [0x661C0, ci8tex, ui_sprite_57.ci8, 4, 4, 0x62A98]  # sprite kind 57 (4x4)
-      - [0x661D0, bin]  # the asset tool's end command after ui_sprite_57 (gsSPEndDisplayList)
+      - [0x661D0, bin]  # an end-command word after ui_sprite_57 (between stored items; no reader: docs/ASSETS.md)
       - [0x661D8, ci8tex, ui_sprite_58.ci8, 4, 4, 0x62A98]  # sprite kind 58 (4x4)
-      - [0x661E8, bin]  # the asset tool's end command after ui_sprite_58 (gsSPEndDisplayList)
+      - [0x661E8, bin]  # an end-command word after ui_sprite_58 (between stored items; no reader: docs/ASSETS.md)
       - [0x661F0, ci8tex, ui_sprite_59.ci8, 4, 4, 0x62A98]  # sprite kind 59 (4x4)
-      - [0x66200, bin]  # the asset tool's end command after ui_sprite_59 (gsSPEndDisplayList)
+      - [0x66200, bin]  # an end-command word after ui_sprite_59 (between stored items; no reader: docs/ASSETS.md)
       - [0x66208, ci8tex, ui_sprite_60.ci8, 4, 4, 0x62A98]  # sprite kind 60 (4x4)
-      - [0x66218, bin]  # the asset tool's end command after ui_sprite_60 (gsSPEndDisplayList)
+      - [0x66218, bin]  # an end-command word after ui_sprite_60 (between stored items; no reader: docs/ASSETS.md)
       - [0x66220, ci8tex, ui_sprite_61.ci8, 4, 4, 0x62A98]  # sprite kind 61 (4x4)
-      - [0x66230, bin]  # the asset tool's end command after ui_sprite_61 (gsSPEndDisplayList)
+      - [0x66230, bin]  # an end-command word after ui_sprite_61 (between stored items; no reader: docs/ASSETS.md)
       - [0x66238, bin]  # sprite kind 62 (100x14): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x66240, bin]  # the asset tool's end command after ui_sprite_62 (gsSPEndDisplayList)
+      - [0x66240, bin]  # an end-command word after ui_sprite_62 (between stored items; no reader: docs/ASSETS.md)
       - [0x66248, ci8tex, ui_sprite_63.ci8, 150, 2, 0x62A98]  # sprite kind 63 (150x2)
-      - [0x66378, bin]  # the asset tool's end command after ui_sprite_63 (gsSPEndDisplayList)
+      - [0x66378, bin]  # an end-command word after ui_sprite_63 (between stored items; no reader: docs/ASSETS.md)
       - [0x66380, bin]  # sprite kind 64 (2x120): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x66388, bin]  # the asset tool's end command after ui_sprite_64 (gsSPEndDisplayList)
+      - [0x66388, bin]  # an end-command word after ui_sprite_64 (between stored items; no reader: docs/ASSETS.md)
       - [0x66390, bin]  # sprite kind 65 (4x4): 8 bytes stored; drawn at its size it reads the blocks after it
-      - [0x66398, bin]  # the asset tool's end command after ui_sprite_65 (gsSPEndDisplayList)
+      - [0x66398, bin]  # an end-command word after ui_sprite_65 (between stored items; no reader: docs/ASSETS.md)
       - [0x663A0, ci8tex, ui_sprite_66.ci8, 124, 12, 0x62A98]  # sprite kind 66 (124x12)
-      - [0x66970, bin]  # the asset tool's end command after ui_sprite_66 (gsSPEndDisplayList)
+      - [0x66970, bin]  # an end-command word after ui_sprite_66 (between stored items; no reader: docs/ASSETS.md)
       - [0x66978, ci8tex, ui_sprite_67.ci8, 28, 14, 0x62A98]  # sprite kind 67 (28x14)
-      - [0x66B00, bin]  # the asset tool's end command after ui_sprite_67 (gsSPEndDisplayList)
+      - [0x66B00, bin]  # an end-command word after ui_sprite_67 (between stored items; no reader: docs/ASSETS.md)
       - [0x66B08, ci8tex, ui_sprite_68.ci8, 28, 14, 0x62A98]  # sprite kind 68 (28x14)
-      - [0x66C90, bin]  # the asset tool's end command after ui_sprite_68 (gsSPEndDisplayList)
+      - [0x66C90, bin]  # an end-command word after ui_sprite_68 (between stored items; no reader: docs/ASSETS.md)
       - [0x66C98, ci8tex, ui_sprite_69.ci8, 28, 13, 0x62A98]  # sprite kind 69 (28x13)
-      - [0x66E08, bin]  # the asset tool's end command after ui_sprite_69 (gsSPEndDisplayList)
+      - [0x66E08, bin]  # an end-command word after ui_sprite_69 (between stored items; no reader: docs/ASSETS.md)
       - [0x66E10, ci8tex, ui_sprite_70.ci8, 20, 14, 0x62A98]  # sprite kind 70 (20x14)
-      - [0x66F28, bin]  # the asset tool's end command after ui_sprite_70 (gsSPEndDisplayList)
+      - [0x66F28, bin]  # an end-command word after ui_sprite_70 (between stored items; no reader: docs/ASSETS.md)
       - [0x66F30, ci8tex, ui_sprite_71.ci8, 24, 14, 0x62A98]  # sprite kind 71 (24x14)
-      - [0x67080, bin]  # the asset tool's end command after ui_sprite_71 (gsSPEndDisplayList)
+      - [0x67080, bin]  # an end-command word after ui_sprite_71 (between stored items; no reader: docs/ASSETS.md)
       - [0x67088, ci8tex, ui_sprite_72.ci8, 8, 10, 0x62A98]  # sprite kind 72 (8x10)
-      - [0x670D8, bin]  # the asset tool's end command after ui_sprite_72 (gsSPEndDisplayList)
+      - [0x670D8, bin]  # an end-command word after ui_sprite_72 (between stored items; no reader: docs/ASSETS.md)
       - [0x670E0, ci8tex, ui_sprite_73.ci8, 8, 10, 0x62A98]  # sprite kind 73 (8x10)
-      - [0x67130, bin]  # the asset tool's end command after ui_sprite_73 (gsSPEndDisplayList)
+      - [0x67130, bin]  # an end-command word after ui_sprite_73 (between stored items; no reader: docs/ASSETS.md)
       - [0x67138, ci8tex, ui_sprite_74.ci8, 8, 10, 0x62A98]  # sprite kind 74 (8x10)
-      - [0x67188, bin]  # the asset tool's end command after ui_sprite_74 (gsSPEndDisplayList)
+      - [0x67188, bin]  # an end-command word after ui_sprite_74 (between stored items; no reader: docs/ASSETS.md)
       - [0x67190, ci8tex, ui_sprite_75.ci8, 8, 10, 0x62A98]  # sprite kind 75 (8x10)
-      - [0x671E0, bin]  # the asset tool's end command after ui_sprite_75 (gsSPEndDisplayList)
+      - [0x671E0, bin]  # an end-command word after ui_sprite_75 (between stored items; no reader: docs/ASSETS.md)
       - [0x671E8, ci8tex, ui_sprite_76.ci8, 8, 10, 0x62A98]  # sprite kind 76 (8x10)
-      - [0x67238, bin]  # the asset tool's end command after ui_sprite_76 (gsSPEndDisplayList)
+      - [0x67238, bin]  # an end-command word after ui_sprite_76 (between stored items; no reader: docs/ASSETS.md)
       - [0x67240, ci8tex, ui_sprite_77.ci8, 8, 10, 0x62A98]  # sprite kind 77 (8x10)
-      - [0x67290, bin]  # the asset tool's end command after ui_sprite_77 (gsSPEndDisplayList)
+      - [0x67290, bin]  # an end-command word after ui_sprite_77 (between stored items; no reader: docs/ASSETS.md)
       - [0x67298, ci8tex, ui_sprite_78.ci8, 8, 10, 0x62A98]  # sprite kind 78 (8x10)
-      - [0x672E8, bin]  # the asset tool's end command after ui_sprite_78 (gsSPEndDisplayList)
+      - [0x672E8, bin]  # an end-command word after ui_sprite_78 (between stored items; no reader: docs/ASSETS.md)
       - [0x672F0, ci8tex, ui_sprite_79.ci8, 8, 10, 0x62A98]  # sprite kind 79 (8x10)
-      - [0x67340, bin]  # the asset tool's end command after ui_sprite_79 (gsSPEndDisplayList)
+      - [0x67340, bin]  # an end-command word after ui_sprite_79 (between stored items; no reader: docs/ASSETS.md)
       - [0x67348, ci8tex, ui_sprite_80.ci8, 8, 10, 0x62A98]  # sprite kind 80 (8x10)
-      - [0x67398, bin]  # the asset tool's end command after ui_sprite_80 (gsSPEndDisplayList)
+      - [0x67398, bin]  # an end-command word after ui_sprite_80 (between stored items; no reader: docs/ASSETS.md)
       - [0x673A0, ci8tex, ui_sprite_81.ci8, 8, 10, 0x62A98]  # sprite kind 81 (8x10)
-      - [0x673F0, bin]  # the asset tool's end command after ui_sprite_81 (gsSPEndDisplayList)
+      - [0x673F0, bin]  # an end-command word after ui_sprite_81 (between stored items; no reader: docs/ASSETS.md)
       - [0x673F8, ci8tex, ui_sprite_82.ci8, 8, 10, 0x62A98]  # sprite kind 82 (8x10)
-      - [0x67448, bin]  # the asset tool's end command after ui_sprite_82 (gsSPEndDisplayList)
+      - [0x67448, bin]  # an end-command word after ui_sprite_82 (between stored items; no reader: docs/ASSETS.md)
       - [0x67450, ci8tex, ui_sprite_83.ci8, 12, 16, 0x62A98]  # sprite kind 83 (12x16)
-      - [0x67510, bin]  # the asset tool's end command after ui_sprite_83 (gsSPEndDisplayList)
+      - [0x67510, bin]  # an end-command word after ui_sprite_83 (between stored items; no reader: docs/ASSETS.md)
       - [0x67518, ci8tex, ui_sprite_84.ci8, 12, 16, 0x62A98]  # sprite kind 84 (12x16)
-      - [0x675D8, bin]  # the asset tool's end command after ui_sprite_84 (gsSPEndDisplayList)
+      - [0x675D8, bin]  # an end-command word after ui_sprite_84 (between stored items; no reader: docs/ASSETS.md)
       - [0x675E0, ci8tex, ui_sprite_85.ci8, 8, 1, 0x62A98]  # sprite kind 85 (8x1)
-      - [0x675E8, bin]  # the asset tool's end command after ui_sprite_85 (gsSPEndDisplayList)
+      - [0x675E8, bin]  # an end-command word after ui_sprite_85 (between stored items; no reader: docs/ASSETS.md)
       - [0x675F0, ci8tex, ui_sprite_86.ci8, 26, 9, 0x62A98]  # sprite kind 86 (26x9)
-      - [0x676E0, bin]  # the asset tool's end command after ui_sprite_86 (gsSPEndDisplayList)
+      - [0x676E0, bin]  # an end-command word after ui_sprite_86 (between stored items; no reader: docs/ASSETS.md)
       - [0x676E8, ci8tex, ui_sprite_87.ci8, 26, 9, 0x62A98]  # sprite kind 87 (26x9)
-      - [0x677D8, bin]  # the asset tool's end command after ui_sprite_87 (gsSPEndDisplayList)
+      - [0x677D8, bin]  # an end-command word after ui_sprite_87 (between stored items; no reader: docs/ASSETS.md)
       - [0x677E0, bin]  # a stored block of the sheet no view names (512 bytes)
-      - [0x679E0, bin]  # the asset tool's end command after ui_sheet_raw_4B40 (gsSPEndDisplayList)
+      - [0x679E0, bin]  # an end-command word after ui_sheet_raw_4B40 (between stored items; no reader: docs/ASSETS.md)
       - [0x679E8, bin]  # a stored block of the sheet no view names (152 bytes)
-      - [0x67A80, bin]  # the asset tool's end command after ui_sheet_raw_4D48 (gsSPEndDisplayList)
+      - [0x67A80, bin]  # an end-command word after ui_sheet_raw_4D48 (between stored items; no reader: docs/ASSETS.md)
       - [0x67A88, rgba16, ui_background_palette.tlut.rgba16, 16, 16]  # the menu background palette (256 RGBA16)
-      - [0x67C88, bin]  # the asset tool's end command after ui_background_palette (gsSPEndDisplayList)
+      - [0x67C88, bin]  # an end-command word after ui_background_palette (between stored items; no reader: docs/ASSETS.md)
       - [0x67C90, ci8tex, ui_strip_0.ci8, 64, 32, 0x67A88]  # the menu background strip 0 (gMenuBgTextures)
-      - [0x68490, bin]  # the asset tool's end command after ui_strip_0 (gsSPEndDisplayList)
+      - [0x68490, bin]  # an end-command word after ui_strip_0 (between stored items; no reader: docs/ASSETS.md)
       - [0x68498, ci8tex, ui_strip_1.ci8, 64, 32, 0x67A88]  # the menu background strip 1 (gMenuBgTextures)
-      - [0x68C98, bin]  # the asset tool's end command after ui_strip_1 (gsSPEndDisplayList)
+      - [0x68C98, bin]  # an end-command word after ui_strip_1 (between stored items; no reader: docs/ASSETS.md)
       - [0x68CA0, ci8tex, ui_strip_2.ci8, 64, 32, 0x67A88]  # the menu background strip 2 (gMenuBgTextures)
-      - [0x694A0, bin]  # the asset tool's end command after ui_strip_2 (gsSPEndDisplayList)
+      - [0x694A0, bin]  # an end-command word after ui_strip_2 (between stored items; no reader: docs/ASSETS.md)
       - [0x694A8, ci8tex, ui_strip_3.ci8, 64, 24, 0x67A88]  # the menu background strip 3 (gMenuBgTextures)
-      - [0x69AA8, bin]  # the asset tool's end command after ui_strip_3 (gsSPEndDisplayList)
+      - [0x69AA8, bin]  # an end-command word after ui_strip_3 (between stored items; no reader: docs/ASSETS.md)
       - [0x69AB0, rgba16, ui_gauge_palette_0.tlut.rgba16, 16, 16]  # the gauge palette of layer 0 (gGaugePalettes)
-      - [0x69CB0, bin]  # the asset tool's end command after ui_gauge_palette_0 (gsSPEndDisplayList)
+      - [0x69CB0, bin]  # an end-command word after ui_gauge_palette_0 (between stored items; no reader: docs/ASSETS.md)
       - [0x69CB8, ci8tex, ui_gauge_0a.ci8, 25, 50, 0x69AB0]  # the gauge of layer 0, half 0 (gGaugeTextures)
-      - [0x6A1A0, bin]  # the asset tool's end command after ui_gauge_0a (gsSPEndDisplayList)
+      - [0x6A1A0, bin]  # an end-command word after ui_gauge_0a (between stored items; no reader: docs/ASSETS.md)
       - [0x6A1A8, ci8tex, ui_gauge_0b.ci8, 25, 50, 0x69AB0]  # the gauge of layer 0, half 1 (gGaugeTextures)
-      - [0x6A690, bin]  # the asset tool's end command after ui_gauge_0b (gsSPEndDisplayList)
+      - [0x6A690, bin]  # an end-command word after ui_gauge_0b (between stored items; no reader: docs/ASSETS.md)
       - [0x6A698, rgba16, ui_gauge_palette_3.tlut.rgba16, 16, 16]  # the gauge palette of layer 3 (gGaugePalettes)
-      - [0x6A898, bin]  # the asset tool's end command after ui_gauge_palette_3 (gsSPEndDisplayList)
+      - [0x6A898, bin]  # an end-command word after ui_gauge_palette_3 (between stored items; no reader: docs/ASSETS.md)
       - [0x6A8A0, ci8tex, ui_gauge_3a.ci8, 28, 56, 0x6A698]  # the gauge of layer 3, half 0 (gGaugeTextures)
-      - [0x6AEC0, bin]  # the asset tool's end command after ui_gauge_3a (gsSPEndDisplayList)
+      - [0x6AEC0, bin]  # an end-command word after ui_gauge_3a (between stored items; no reader: docs/ASSETS.md)
       - [0x6AEC8, ci8tex, ui_gauge_3b.ci8, 28, 56, 0x6A698]  # the gauge of layer 3, half 1 (gGaugeTextures)
-      - [0x6B4E8, bin]  # the asset tool's end command after ui_gauge_3b (gsSPEndDisplayList)
+      - [0x6B4E8, bin]  # an end-command word after ui_gauge_3b (between stored items; no reader: docs/ASSETS.md)
       - [0x6B4F0, rgba16, ui_gauge_palette_1.tlut.rgba16, 16, 16]  # the gauge palette of layer 1 (gGaugePalettes)
-      - [0x6B6F0, bin]  # the asset tool's end command after ui_gauge_palette_1 (gsSPEndDisplayList)
+      - [0x6B6F0, bin]  # an end-command word after ui_gauge_palette_1 (between stored items; no reader: docs/ASSETS.md)
       - [0x6B6F8, ci8tex, ui_gauge_1a.ci8, 25, 50, 0x6B4F0]  # the gauge of layer 1, half 0 (gGaugeTextures)
-      - [0x6BBE0, bin]  # the asset tool's end command after ui_gauge_1a (gsSPEndDisplayList)
+      - [0x6BBE0, bin]  # an end-command word after ui_gauge_1a (between stored items; no reader: docs/ASSETS.md)
       - [0x6BBE8, ci8tex, ui_gauge_1b.ci8, 25, 50, 0x6B4F0]  # the gauge of layer 1, half 1 (gGaugeTextures)
-      - [0x6C0D0, bin]  # the asset tool's end command after ui_gauge_1b (gsSPEndDisplayList)
+      - [0x6C0D0, bin]  # an end-command word after ui_gauge_1b (between stored items; no reader: docs/ASSETS.md)
       - [0x6C0D8, rgba16, ui_gauge_palette_2.tlut.rgba16, 16, 16]  # the gauge palette of layer 2 (gGaugePalettes)
-      - [0x6C2D8, bin]  # the asset tool's end command after ui_gauge_palette_2 (gsSPEndDisplayList)
+      - [0x6C2D8, bin]  # an end-command word after ui_gauge_palette_2 (between stored items; no reader: docs/ASSETS.md)
       - [0x6C2E0, ci8tex, ui_gauge_2a.ci8, 25, 50, 0x6C0D8]  # the gauge of layer 2, half 0 (gGaugeTextures)
-      - [0x6C7C8, bin]  # the asset tool's end command after ui_gauge_2a (gsSPEndDisplayList)
+      - [0x6C7C8, bin]  # an end-command word after ui_gauge_2a (between stored items; no reader: docs/ASSETS.md)
       - [0x6C7D0, ci8tex, ui_gauge_2b.ci8, 25, 50, 0x6C0D8]  # the gauge of layer 2, half 1 (gGaugeTextures)
       - [0x6CCB8, bin]  # 8 zero bytes after the last gauge (no end command)
       - [0x6CCC0, textrecords, save_menu, interface_data.h]  # the save and title pages' texts and tables, the save places' names, three bytes of the intro's Controller Pak check: one C unit (texts in assets/save_menu.strings.txt)
@@ -14030,16 +14032,16 @@ segments:
       - [0xDAEC30, ci8tex, PromptIcons.ci8, 128, 14, 0xDAEA30]  # gTitlePromptIcons: the prompts' pointer, a 128 x 14 CI8 sheet
       - [0xDAF330, rgba16, PushStartPalette.tlut.rgba16, 16, 16]  # gTitlePushStartPalette: 256 colours, gTitlePushStartDL loads all
       - [0xDAF530, ci8tex, PushStart.ci8, 100, 15, 0xDAF330]  # gTitlePushStart: PUSH START, 100 x 15 CI8
-      - [0xDAFB0C, bin]  # 4 bytes of padding and the asset tool's end command after PUSH START
+      - [0xDAFB0C, bin]  # 4 bytes of padding and an end-command word after PUSH START (between stored items; no reader: docs/ASSETS.md)
       - [0xDAFB18, ci4tex, Copyright.ci4, 160, 16, 0xDB0020]  # gTitleCopyright: the copyright line, CI4 stored 160 x 16, 147 drawn
-      - [0xDB0018, bin]  # the asset tool's end command after the copyright line
+      - [0xDB0018, bin]  # an end-command word after the copyright line (between stored items; no reader: docs/ASSETS.md)
       - [0xDB0020, rgba16, CopyrightPalette.tlut.rgba16, 16, 1]  # gTitleCopyrightPalette: 16 colours, all the title loads of its table
       - [0xDB0040, bin]  # the rest of the copyright line's 256-colour table (unread)
       - [0xDB0220, rgba16, MenuWordsPalette.tlut.rgba16, 16, 1]  # gTitleMenuWordsPalette: 16 colours
       - [0xDB0240, ci4tex, MenuWords.ci4, 176, 12, 0xDB0220]  # gTitleMenuWords: the menu's three words, 176 x 12 CI4
-      - [0xDB0660, bin]  # the asset tool's end command after the menu words
+      - [0xDB0660, bin]  # an end-command word after the menu words (between stored items; no reader: docs/ASSETS.md)
       - [0xDB0668, ci4tex, Cursor.ci4, 16, 11, 0xDB06C8]  # gTitleCursor: the cursor, 16 x 11 CI4
-      - [0xDB06C0, bin]  # the asset tool's end command after the cursor
+      - [0xDB06C0, bin]  # an end-command word after the cursor (between stored items; no reader: docs/ASSETS.md)
       - [0xDB06C8, rgba16, CursorPalette.tlut.rgba16, 16, 1]  # gTitleCursorPalette: 16 colours, all the title loads of its table
       - [0xDB06E8, bin]  # the rest of the cursor's 256-colour table (unread), but for its last 8 bytes
       - [0xDB08C0, textrecords, title_texts, title_data.h]  # one C unit: the cursor's table's last 8 bytes, then the seven prompt texts (texts in assets/title_overlay/title_texts.strings.txt)
@@ -14048,11 +14050,11 @@ segments:
       - [0xDB4608, bin]  # 8 bytes after the logo
       - [0xDB4610, rgba16, BackgroundPalette.tlut.rgba16, 16, 16]  # gTitleBackgroundPalette: 256 colours
       - [0xDB4810, ci8tex, Background.ci8, 320, 224, 0xDB4610]  # gTitleBackground: the background, 320 x 224 CI8
-      - [0xDC6010, bin]  # the asset tool's end command after the background
+      - [0xDC6010, bin]  # an end-command word after the background (between stored items; no reader: docs/ASSETS.md)
       - [0xDC6018, rgba16, WindowTilePalette.tlut.rgba16, 16, 16]  # gTitleWindowTilePalette: 256 colours
-      - [0xDC6218, bin]  # the asset tool's end command after the window tiles' palette
+      - [0xDC6218, bin]  # an end-command word after the window tiles' palette (between stored items; no reader: docs/ASSETS.md)
       - [0xDC6220, ci8tex, WindowTile0.ci8, 4, 4, 0xDC6018]  # gTitleWindowTile0: a prompt window tile, 4 x 4 CI8
-      - [0xDC6230, bin]  # the asset tool's end command after the first window tile
+      - [0xDC6230, bin]  # an end-command word after the first window tile (between stored items; no reader: docs/ASSETS.md)
       - [0xDC6238, ci8tex, WindowTile1.ci8, 4, 4, 0xDC6018]  # gTitleWindowTile1: a prompt window tile, 4 x 4 CI8
       - [0xDC6248, bin]  # 8 bytes after the second window tile
       - [0xDC6250, .rodata, title_screen]  # TitleScreen_Step's jump table
@@ -14102,85 +14104,85 @@ segments:
       - [0xDFD560, ci8tex, SouthKingdom.ci8, 176, 129, 0xDFD360]  # gIntroSouthKingdom: the south kingdom's city on its cliffs, 176 x 129 CI8
       - [0xE02E10, rgba16, BookPalette.tlut.rgba16, 16, 16]  # gIntroBookPalette: 256 colours
       - [0xE03010, ci8tex, Book.ci8, 92, 103, 0xE02E10]  # gIntroBook: the stolen book, 92 x 103 CI8
-      - [0xE05518, bin]  # 8 zero bytes after the book (padding to 16, after the 4 the link aligns) and the asset tool's end command
+      - [0xE05518, bin]  # 8 zero bytes after the book (padding to 16, after the 4 the link aligns) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE05528, ci4tex, OrbGlow.ci4, 64, 63, 0xE05D10]  # gIntroOrbGlow: a glowing orb, 64 x 63 CI4 (its sprites give 64 x 64 and draw within 63 x 63, and 63 rows are stored)
-      - [0xE05D08, bin]  # the asset tool's end command
+      - [0xE05D08, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE05D10, rgba16, OrbGlowPalette.tlut.rgba16, 16, 1]  # gIntroOrbGlowPalette: 16 colours, all its load reads of its table
-      - [0xE05D30, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE05D30, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE05F18, ci4tex, HolyMagicCenturyText.ci4, 192, 15, 0xE064C0]  # gIntroHolyMagicCenturyText: the words "~ The Holy Magic Century ~", 192 x 15 CI4; no code, table or display list names it
-      - [0xE064B8, bin]  # the asset tool's end command
+      - [0xE064B8, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE064C0, rgba16, HolyMagicCenturyTextPalette.tlut.rgba16, 16, 1]  # gIntroHolyMagicCenturyTextPalette: its 16 colours by their place and by the image's indices 0 to 13 (14 and 15 zero); nothing loads them
-      - [0xE064E0, bin]  # the rest of its 256-colour table (zeros) and the asset tool's end command
+      - [0xE064E0, bin]  # the rest of its 256-colour table (zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE066C8, ci4tex, FrameHorizontal.ci4, 160, 24, 0xE06E50]  # gIntroFrameHorizontal: a frame's top and bottom, 160 x 24 CI4
-      - [0xE06E48, bin]  # the asset tool's end command
+      - [0xE06E48, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE06E50, rgba16, FrameHorizontalPalette.tlut.rgba16, 16, 1]  # gIntroFrameHorizontalPalette: 16 colours, all its load reads of its table
-      - [0xE06E70, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE06E70, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE07058, ci4tex, FrameVertical.ci4, 48, 190, 0xE08230]  # gIntroFrameVertical: a frame's side with its corners, 48 x 190 CI4
-      - [0xE08228, bin]  # the asset tool's end command
+      - [0xE08228, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE08230, rgba16, FrameVerticalPalette.tlut.rgba16, 16, 1]  # gIntroFrameVerticalPalette: 16 colours, all its load reads of its table
-      - [0xE08250, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE08250, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE08438, ci4tex, IslandText.ci4, 208, 114, 0xE0B290]  # gIntroIslandText: the narration of the island, 208 x 114 CI4
-      - [0xE0B288, bin]  # the asset tool's end command
+      - [0xE0B288, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE0B290, rgba16, IslandTextPalette.tlut.rgba16, 16, 1]  # gIntroIslandTextPalette: 16 colours, all its load reads of its table
-      - [0xE0B2B0, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE0B2B0, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE0B498, ci4tex, NorthKingdomText.ci4, 160, 99, 0xE0D390]  # gIntroNorthKingdomText: the narration of the north kingdom, 160 x 99 CI4
-      - [0xE0D388, bin]  # the asset tool's end command
+      - [0xE0D388, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE0D390, rgba16, NorthKingdomTextPalette.tlut.rgba16, 16, 1]  # gIntroNorthKingdomTextPalette: 16 colours, all its load reads of its table
-      - [0xE0D3B0, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE0D3B0, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE0D598, ci4tex, CentralKingdomText.ci4, 176, 78, 0xE0F070]  # gIntroCentralKingdomText: the narration of the central kingdom, 176 x 78 CI4
-      - [0xE0F068, bin]  # the asset tool's end command
+      - [0xE0F068, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE0F070, rgba16, CentralKingdomTextPalette.tlut.rgba16, 16, 1]  # gIntroCentralKingdomTextPalette: 16 colours, all its load reads of its table
-      - [0xE0F090, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE0F090, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE0F278, ci4tex, SouthKingdomText.ci4, 176, 65, 0xE108D8]  # gIntroSouthKingdomText: the narration of the south kingdom, 176 x 65 CI4
-      - [0xE108D0, bin]  # the asset tool's end command
+      - [0xE108D0, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE108D8, rgba16, SouthKingdomTextPalette.tlut.rgba16, 16, 1]  # gIntroSouthKingdomTextPalette: 16 colours, all its load reads of its table
-      - [0xE108F8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE108F8, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE10AE0, ci4tex, PeaceText.ci4, 160, 39, 0xE11718]  # gIntroPeaceText: the narration of the three kingdoms' peace, 160 x 39 CI4
-      - [0xE11710, bin]  # the asset tool's end command
+      - [0xE11710, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE11718, rgba16, PeaceTextPalette.tlut.rgba16, 16, 1]  # gIntroPeaceTextPalette: 16 colours, all its load reads of its table
-      - [0xE11738, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE11738, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE11920, ci4tex, TheftText.ci4, 160, 39, 0xE12558]  # gIntroTheftText: the narration of the book's theft, 160 x 39 CI4
-      - [0xE12550, bin]  # the asset tool's end command
+      - [0xE12550, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE12558, rgba16, TheftTextPalette.tlut.rgba16, 16, 1]  # gIntroTheftTextPalette: 16 colours, all its load reads of its table
-      - [0xE12578, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE12578, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE12760, ci4tex, CrisisText.ci4, 128, 43, 0xE13228]  # gIntroCrisisText: the narration's last line, 128 x 43 CI4
-      - [0xE13220, bin]  # the asset tool's end command
+      - [0xE13220, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE13228, rgba16, CrisisTextPalette.tlut.rgba16, 16, 1]  # gIntroCrisisTextPalette: 16 colours, all its load reads of its table
-      - [0xE13248, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE13248, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE13430, ci4tex, NoPakQuestion.ci4, 208, 112, 0xE161B8]  # gIntroNoPakQuestion: no Controller Pak, play on without saving (Intro_AskNoPak), 208 x 112 CI4
-      - [0xE161B0, bin]  # the asset tool's end command
+      - [0xE161B0, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE161B8, rgba16, NoPakQuestionPalette.tlut.rgba16, 16, 1]  # gIntroNoPakQuestionPalette: 16 colours, all its load reads of its table
-      - [0xE161D8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE161D8, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE163C0, ci4tex, InsertPakRequest.ci4, 208, 42, 0xE174D8]  # gIntroInsertPakRequest: turn the power off, connect a Controller Pak and turn it on (both question screens), 208 x 42 CI4
-      - [0xE174D0, bin]  # the asset tool's end command
+      - [0xE174D0, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE174D8, rgba16, InsertPakRequestPalette.tlut.rgba16, 16, 1]  # gIntroInsertPakRequestPalette: 16 colours, all its load reads of its table
-      - [0xE174F8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE174F8, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE176E0, ci4tex, PakFullMessage.ci4, 208, 112, 0xE1A468]  # gIntroPakFullMessage: the Controller Pak has too little room (Intro_ShowPakFull), 208 x 112 CI4
-      - [0xE1A460, bin]  # the asset tool's end command
+      - [0xE1A460, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1A468, rgba16, PakFullMessagePalette.tlut.rgba16, 16, 1]  # gIntroPakFullMessagePalette: 16 colours, all its load reads of its table
-      - [0xE1A488, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1A488, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1A670, ci4tex, NoControllerMessage.ci4, 208, 42, 0xE1B788]  # gIntroNoControllerMessage: turn the power off and connect a controller (Intro_DrawNoController), 208 x 42 CI4
-      - [0xE1B780, bin]  # the asset tool's end command
+      - [0xE1B780, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1B788, rgba16, NoControllerMessagePalette.tlut.rgba16, 16, 1]  # gIntroNoControllerMessagePalette: 16 colours, all its load reads of its table
-      - [0xE1B7A8, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1B7A8, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1B990, ci4tex, OtherPakQuestion.ci4, 208, 112, 0xE1E718]  # gIntroOtherPakQuestion: another accessory than a Controller Pak, play on without saving (Intro_AskOtherPak), 208 x 112 CI4
-      - [0xE1E710, bin]  # the asset tool's end command
+      - [0xE1E710, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1E718, rgba16, OtherPakQuestionPalette.tlut.rgba16, 16, 1]  # gIntroOtherPakQuestionPalette: 16 colours, all its load reads of its table
-      - [0xE1E738, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1E738, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1E920, ci4tex, LicenseText.ci4, 208, 18, 0xE1F078]  # gIntroLicenseText: the licence line, "Licensed by NINTENDO", 208 x 18 CI4 (Intro_DrawLicenseText)
-      - [0xE1F070, bin]  # the asset tool's end command
+      - [0xE1F070, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1F078, rgba16, LicenseTextPalette.tlut.rgba16, 16, 1]  # gIntroLicenseTextPalette: 16 colours, all its load reads of its table
-      - [0xE1F098, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE1F098, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE1F280, ci4tex, ImagineerLogo.ci4, 176, 92, 0xE21228]  # gIntroImagineerLogo: the Imagineer logo, 176 x 92 CI4 (Intro_DrawImagineerLogo)
-      - [0xE21220, bin]  # the asset tool's end command
+      - [0xE21220, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE21228, rgba16, ImagineerLogoPalette.tlut.rgba16, 16, 1]  # gIntroImagineerLogoPalette: 16 colours, all its load reads of its table
-      - [0xE21248, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE21248, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE21430, ci4tex, InteractiveLogo.ci4, 176, 40, 0xE221F8]  # gIntroInteractiveLogo: the Imagineer Interactive logo, 176 x 40 CI4 (Intro_DrawInteractiveLogo)
-      - [0xE221F0, bin]  # the asset tool's end command
+      - [0xE221F0, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE221F8, rgba16, InteractiveLogoPalette.tlut.rgba16, 16, 1]  # gIntroInteractiveLogoPalette: 16 colours, all its load reads of its table
-      - [0xE22218, bin]  # the rest of its 256-colour table (unread zeros) and the asset tool's end command
+      - [0xE22218, bin]  # the rest of its 256-colour table (unread zeros) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE22400, ci4tex, Cursor.ci4, 16, 11, 0xE22460]  # gIntroCursor: the question screens' cursor, 16 x 11 CI4, the title's gTitleCursor byte for byte (Intro_AskNoPak, Intro_AskOtherPak)
-      - [0xE22458, bin]  # the asset tool's end command
+      - [0xE22458, bin]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE22460, rgba16, CursorPalette.tlut.rgba16, 16, 1]  # gIntroCursorPalette: 16 colours, all its loads read of its table, the title's gTitleCursorPalette's
       - [0xE22480, bin]  # the rest of its 256-colour table (unread zeros; no end command, the overlay's .rodata follows)
       - [0xE22660, .rodata, intro]  # a debug string and Intro_Update's jump table (splat migrates both into its assembly)
@@ -14202,9 +14204,9 @@ segments:
       - [0xE26DD0, rgba16, epilogue_PaintingPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingPalette: the painting's 256 colours (33 sprites)
       - [0xE26FD0, ci8tex, epilogue_Painting.ci8, 304, 224, 0xE26DD0]  # gEpiloguePainting: the painting, 304 x 224 CI8
       - [0xE379D0, rgba16, epilogue_PaintingSepiaPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingSepiaPalette: the painting's sepia colours (33 sprites: the picture turns sepia)
-      - [0xE37BD0, bin]  # the asset tool's end command after the sepia colours
+      - [0xE37BD0, bin]  # an end-command word after the sepia colours (between stored items; no reader: docs/ASSETS.md)
       - [0xE37BD8, ci4tex, epilogue_Narration.ci4, 272, 310, 0xE42090]  # gEpilogueNarration: the narration, CI4 stored 272 x 310 (its sprites draw 267 wide)
-      - [0xE42088, bin]  # the asset tool's end command after the narration
+      - [0xE42088, bin]  # an end-command word after the narration (between stored items; no reader: docs/ASSETS.md)
       - [0xE42090, rgba16, epilogue_NarrationPalette.tlut.rgba16, 16, 1]  # gEpilogueNarrationPalette: the narration's 16 colours
       - [0xE420B0, .rodata, epilogue_overlay/epilogue]  # its floating-point constants (splat migrates each into the function that uses it)
       - { start: 0xE420D0, type: .bss, vram: 0x8022BB10, name: epilogue_overlay/epilogue }
@@ -14228,251 +14230,251 @@ segments:
     dir: event_blob_b
     subsegments:
       - [0xE43780, records, paths, staff_credits_data.h]  # the fourteen camera paths, each its keys and its header (CameraPath): one C unit
-      - [0xE44590, bin]  # the asset tool's end command after the camera paths (gsSPEndDisplayList)
+      - [0xE44590, bin]  # an end-command word after the camera paths (between stored items; no reader: docs/ASSETS.md)
       - [0xE44598, bin]  # 576 bytes no record names and no code reads (raw; they look like a 4-bit image)
-      - [0xE447D8, bin]  # the asset tool's end command after it (gsSPEndDisplayList)
+      - [0xE447D8, bin]  # an end-command word after it (between stored items; no reader: docs/ASSETS.md)
       - [0xE447E0, bin]  # 32 bytes no record names and no code reads (raw; they look like 16 colours)
       - [0xE44800, rgba16, Scene13Image0Palette.tlut.rgba16, 16, 1]  # scene 13, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
       - [0xE44820, ci4tex, Scene13Image0.ci4, 80, 33, 0xE44800]  # scene 13, image 0, 80 x 33, stored 80 wide, CI4, its palette gCreditScene13Image0Palette
-      - [0xE44D48, bin]  # the asset tool's end command after gCreditScene13Image0 (gsSPEndDisplayList)
+      - [0xE44D48, bin]  # an end-command word after gCreditScene13Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE44D50, ci4tex, Scene0Image0.ci4, 144, 12, 0xE450B8]  # scene 0, image 0, 144 x 12, stored 144 wide, CI4, its palette gCreditScene0Image0Palette
-      - [0xE450B0, bin]  # the asset tool's end command after gCreditScene0Image0 (gsSPEndDisplayList)
+      - [0xE450B0, bin]  # an end-command word after gCreditScene0Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE450B8, rgba16, Scene0Image0Palette.tlut.rgba16, 16, 1]  # scene 0, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE450D8, bin]  # the rest of gCreditScene0Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE450D8, bin]  # the rest of gCreditScene0Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE452C0, ci4tex, Scene0Image1.ci4, 192, 14, 0xE45808]  # scene 0, image 1, 188 x 14, stored 192 wide, CI4, its palette gCreditScene0Image1Palette
-      - [0xE45800, bin]  # the asset tool's end command after gCreditScene0Image1 (gsSPEndDisplayList)
+      - [0xE45800, bin]  # an end-command word after gCreditScene0Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE45808, rgba16, Scene0Image1Palette.tlut.rgba16, 16, 1]  # scene 0, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE45828, bin]  # the rest of gCreditScene0Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE45828, bin]  # the rest of gCreditScene0Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE45A10, ci4tex, Scene0Image2.ci4, 96, 12, 0xE45C58]  # scene 0, image 2, 84 x 12, stored 96 wide, CI4, its palette gCreditScene0Image2Palette
-      - [0xE45C50, bin]  # the asset tool's end command after gCreditScene0Image2 (gsSPEndDisplayList)
+      - [0xE45C50, bin]  # an end-command word after gCreditScene0Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE45C58, rgba16, Scene0Image2Palette.tlut.rgba16, 16, 1]  # scene 0, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE45C78, bin]  # the rest of gCreditScene0Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE45C78, bin]  # the rest of gCreditScene0Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE45E60, ci4tex, Scene0Image3.ci4, 128, 14, 0xE461E8]  # scene 0, image 3, 124 x 14, stored 128 wide, CI4, its palette gCreditScene0Image3Palette
-      - [0xE461E0, bin]  # the asset tool's end command after gCreditScene0Image3 (gsSPEndDisplayList)
+      - [0xE461E0, bin]  # an end-command word after gCreditScene0Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE461E8, rgba16, Scene0Image3Palette.tlut.rgba16, 16, 1]  # scene 0, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE46208, bin]  # the rest of gCreditScene0Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE46208, bin]  # the rest of gCreditScene0Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE463F0, ci4tex, Scene1Image0.ci4, 128, 12, 0xE466F8]  # scene 1, image 0, 127 x 12, stored 128 wide, CI4, its palette gCreditScene1Image0Palette
-      - [0xE466F0, bin]  # the asset tool's end command after gCreditScene1Image0 (gsSPEndDisplayList)
+      - [0xE466F0, bin]  # an end-command word after gCreditScene1Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE466F8, rgba16, Scene1Image0Palette.tlut.rgba16, 16, 1]  # scene 1, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE46718, bin]  # the rest of gCreditScene1Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE46718, bin]  # the rest of gCreditScene1Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE46900, ci4tex, Scene1Image1.ci4, 80, 17, 0xE46BB0]  # scene 1, image 1, 68 x 17, stored 80 wide, CI4, its palette gCreditScene1Image1Palette
-      - [0xE46BA8, bin]  # the asset tool's end command after gCreditScene1Image1 (gsSPEndDisplayList)
+      - [0xE46BA8, bin]  # an end-command word after gCreditScene1Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE46BB0, rgba16, Scene1Image1Palette.tlut.rgba16, 16, 1]  # scene 1, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE46BD0, bin]  # the rest of gCreditScene1Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE46BD0, bin]  # the rest of gCreditScene1Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE46DB8, ci4tex, Scene1Image2.ci4, 144, 14, 0xE471B0]  # scene 1, image 2, 142 x 14, stored 144 wide, CI4, its palette gCreditScene1Image2Palette
-      - [0xE471A8, bin]  # the asset tool's end command after gCreditScene1Image2 (gsSPEndDisplayList)
+      - [0xE471A8, bin]  # an end-command word after gCreditScene1Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE471B0, rgba16, Scene1Image2Palette.tlut.rgba16, 16, 1]  # scene 1, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE471D0, bin]  # the rest of gCreditScene1Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE471D0, bin]  # the rest of gCreditScene1Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE473B8, ci4tex, Scene1Image3.ci4, 112, 14, 0xE476D0]  # scene 1, image 3, 107 x 14, stored 112 wide, CI4, its palette gCreditScene1Image3Palette
-      - [0xE476C8, bin]  # the asset tool's end command after gCreditScene1Image3 (gsSPEndDisplayList)
+      - [0xE476C8, bin]  # an end-command word after gCreditScene1Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE476D0, rgba16, Scene1Image3Palette.tlut.rgba16, 16, 1]  # scene 1, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE476F0, bin]  # the rest of gCreditScene1Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE476F0, bin]  # the rest of gCreditScene1Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE478D8, ci4tex, Scene1Image4.ci4, 80, 12, 0xE47AC0]  # scene 1, image 4, 69 x 12, stored 80 wide, CI4, its palette gCreditScene1Image4Palette
-      - [0xE47AB8, bin]  # the asset tool's end command after gCreditScene1Image4 (gsSPEndDisplayList)
+      - [0xE47AB8, bin]  # an end-command word after gCreditScene1Image4 (between stored items; no reader: docs/ASSETS.md)
       - [0xE47AC0, rgba16, Scene1Image4Palette.tlut.rgba16, 16, 1]  # scene 1, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE47AE0, bin]  # the rest of gCreditScene1Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE47AE0, bin]  # the rest of gCreditScene1Image4Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE47CC8, ci4tex, Scene1Image5.ci4, 160, 14, 0xE48130]  # scene 1, image 5, 149 x 14, stored 160 wide, CI4, its palette gCreditScene1Image5Palette
-      - [0xE48128, bin]  # the asset tool's end command after gCreditScene1Image5 (gsSPEndDisplayList)
+      - [0xE48128, bin]  # an end-command word after gCreditScene1Image5 (between stored items; no reader: docs/ASSETS.md)
       - [0xE48130, rgba16, Scene1Image5Palette.tlut.rgba16, 16, 1]  # scene 1, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE48150, bin]  # the rest of gCreditScene1Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE48150, bin]  # the rest of gCreditScene1Image5Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE48338, ci4tex, Scene1Image6.ci4, 192, 14, 0xE48880]  # scene 1, image 6, 191 x 14, stored 192 wide, CI4, its palette gCreditScene1Image6Palette
-      - [0xE48878, bin]  # the asset tool's end command after gCreditScene1Image6 (gsSPEndDisplayList)
+      - [0xE48878, bin]  # an end-command word after gCreditScene1Image6 (between stored items; no reader: docs/ASSETS.md)
       - [0xE48880, rgba16, Scene1Image6Palette.tlut.rgba16, 16, 1]  # scene 1, image 6's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE488A0, bin]  # the rest of gCreditScene1Image6Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE488A0, bin]  # the rest of gCreditScene1Image6Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE48A88, ci4tex, Scene2Image0.ci4, 80, 12, 0xE48C70]  # scene 2, image 0, 80 x 12, stored 80 wide, CI4, its palette gCreditScene2Image0Palette
-      - [0xE48C68, bin]  # the asset tool's end command after gCreditScene2Image0 (gsSPEndDisplayList)
+      - [0xE48C68, bin]  # an end-command word after gCreditScene2Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE48C70, rgba16, Scene2Image0Palette.tlut.rgba16, 16, 1]  # scene 2, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE48C90, bin]  # the rest of gCreditScene2Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE48C90, bin]  # the rest of gCreditScene2Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE48E78, ci4tex, Scene2Image1.ci4, 176, 14, 0xE49350]  # scene 2, image 1, 166 x 14, stored 176 wide, CI4, its palette gCreditScene2Image1Palette
-      - [0xE49348, bin]  # the asset tool's end command after gCreditScene2Image1 (gsSPEndDisplayList)
+      - [0xE49348, bin]  # an end-command word after gCreditScene2Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE49350, rgba16, Scene2Image1Palette.tlut.rgba16, 16, 1]  # scene 2, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE49370, bin]  # the rest of gCreditScene2Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE49370, bin]  # the rest of gCreditScene2Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE49558, ci4tex, Scene2Image2.ci4, 208, 14, 0xE49B10]  # scene 2, image 2, 193 x 14, stored 208 wide, CI4, its palette gCreditScene2Image2Palette
-      - [0xE49B08, bin]  # the asset tool's end command after gCreditScene2Image2 (gsSPEndDisplayList)
+      - [0xE49B08, bin]  # an end-command word after gCreditScene2Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE49B10, rgba16, Scene2Image2Palette.tlut.rgba16, 16, 1]  # scene 2, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE49B30, bin]  # the rest of gCreditScene2Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE49B30, bin]  # the rest of gCreditScene2Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE49D18, ci4tex, Scene2Image3.ci4, 208, 14, 0xE4A2D0]  # scene 2, image 3, 195 x 14, stored 208 wide, CI4, its palette gCreditScene2Image3Palette
-      - [0xE4A2C8, bin]  # the asset tool's end command after gCreditScene2Image3 (gsSPEndDisplayList)
+      - [0xE4A2C8, bin]  # an end-command word after gCreditScene2Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4A2D0, rgba16, Scene2Image3Palette.tlut.rgba16, 16, 1]  # scene 2, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4A2F0, bin]  # the rest of gCreditScene2Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4A2F0, bin]  # the rest of gCreditScene2Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4A4D8, ci4tex, Scene2Image4.ci4, 192, 14, 0xE4AA20]  # scene 2, image 4, 185 x 14, stored 192 wide, CI4, its palette gCreditScene2Image4Palette
-      - [0xE4AA18, bin]  # the asset tool's end command after gCreditScene2Image4 (gsSPEndDisplayList)
+      - [0xE4AA18, bin]  # an end-command word after gCreditScene2Image4 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4AA20, rgba16, Scene2Image4Palette.tlut.rgba16, 16, 1]  # scene 2, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4AA40, bin]  # the rest of gCreditScene2Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4AA40, bin]  # the rest of gCreditScene2Image4Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4AC28, ci4tex, Scene2Image5.ci4, 176, 14, 0xE4B100]  # scene 2, image 5, 162 x 14, stored 176 wide, CI4, its palette gCreditScene2Image5Palette
-      - [0xE4B0F8, bin]  # the asset tool's end command after gCreditScene2Image5 (gsSPEndDisplayList)
+      - [0xE4B0F8, bin]  # an end-command word after gCreditScene2Image5 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4B100, rgba16, Scene2Image5Palette.tlut.rgba16, 16, 1]  # scene 2, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4B120, bin]  # the rest of gCreditScene2Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4B120, bin]  # the rest of gCreditScene2Image5Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4B308, ci4tex, Scene2Image6.ci4, 144, 12, 0xE4B670]  # scene 2, image 6, 135 x 12, stored 144 wide, CI4, its palette gCreditScene2Image6Palette
-      - [0xE4B668, bin]  # the asset tool's end command after gCreditScene2Image6 (gsSPEndDisplayList)
+      - [0xE4B668, bin]  # an end-command word after gCreditScene2Image6 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4B670, rgba16, Scene2Image6Palette.tlut.rgba16, 16, 1]  # scene 2, image 6's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4B690, bin]  # the rest of gCreditScene2Image6Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4B690, bin]  # the rest of gCreditScene2Image6Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4B878, ci4tex, Scene2Image7.ci4, 160, 14, 0xE4BCE0]  # scene 2, image 7, 157 x 14, stored 160 wide, CI4, its palette gCreditScene2Image7Palette
-      - [0xE4BCD8, bin]  # the asset tool's end command after gCreditScene2Image7 (gsSPEndDisplayList)
+      - [0xE4BCD8, bin]  # an end-command word after gCreditScene2Image7 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4BCE0, rgba16, Scene2Image7Palette.tlut.rgba16, 16, 1]  # scene 2, image 7's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4BD00, bin]  # the rest of gCreditScene2Image7Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4BD00, bin]  # the rest of gCreditScene2Image7Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4BEE8, ci4tex, Scene3Image0.ci4, 80, 12, 0xE4C0D0]  # scene 3, image 0, 66 x 12, stored 80 wide, CI4, its palette gCreditScene3Image0Palette
-      - [0xE4C0C8, bin]  # the asset tool's end command after gCreditScene3Image0 (gsSPEndDisplayList)
+      - [0xE4C0C8, bin]  # an end-command word after gCreditScene3Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4C0D0, rgba16, Scene3Image0Palette.tlut.rgba16, 16, 1]  # scene 3, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4C0F0, bin]  # the rest of gCreditScene3Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4C0F0, bin]  # the rest of gCreditScene3Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4C2D8, ci4tex, Scene3Image1.ci4, 144, 14, 0xE4C6D0]  # scene 3, image 1, 144 x 14, stored 144 wide, CI4, its palette gCreditScene3Image1Palette
-      - [0xE4C6C8, bin]  # the asset tool's end command after gCreditScene3Image1 (gsSPEndDisplayList)
+      - [0xE4C6C8, bin]  # an end-command word after gCreditScene3Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4C6D0, rgba16, Scene3Image1Palette.tlut.rgba16, 16, 1]  # scene 3, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4C6F0, bin]  # the rest of gCreditScene3Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4C6F0, bin]  # the rest of gCreditScene3Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4C8D8, ci4tex, Scene3Image2.ci4, 160, 14, 0xE4CD40]  # scene 3, image 2, 149 x 14, stored 160 wide, CI4, its palette gCreditScene3Image2Palette
-      - [0xE4CD38, bin]  # the asset tool's end command after gCreditScene3Image2 (gsSPEndDisplayList)
+      - [0xE4CD38, bin]  # an end-command word after gCreditScene3Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4CD40, rgba16, Scene3Image2Palette.tlut.rgba16, 16, 1]  # scene 3, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4CD60, bin]  # the rest of gCreditScene3Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4CD60, bin]  # the rest of gCreditScene3Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4CF48, ci4tex, Scene3Image3.ci4, 160, 14, 0xE4D3B0]  # scene 3, image 3, 155 x 14, stored 160 wide, CI4, its palette gCreditScene3Image3Palette
-      - [0xE4D3A8, bin]  # the asset tool's end command after gCreditScene3Image3 (gsSPEndDisplayList)
+      - [0xE4D3A8, bin]  # an end-command word after gCreditScene3Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4D3B0, rgba16, Scene3Image3Palette.tlut.rgba16, 16, 1]  # scene 3, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4D3D0, bin]  # the rest of gCreditScene3Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4D3D0, bin]  # the rest of gCreditScene3Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4D5B8, ci4tex, Scene4Image0.ci4, 112, 12, 0xE4D860]  # scene 4, image 0, 107 x 12, stored 112 wide, CI4, its palette gCreditScene4Image0Palette
-      - [0xE4D858, bin]  # the asset tool's end command after gCreditScene4Image0 (gsSPEndDisplayList)
+      - [0xE4D858, bin]  # an end-command word after gCreditScene4Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4D860, rgba16, Scene4Image0Palette.tlut.rgba16, 16, 1]  # scene 4, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4D880, bin]  # the rest of gCreditScene4Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4D880, bin]  # the rest of gCreditScene4Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4DA68, ci4tex, Scene4Image1.ci4, 112, 14, 0xE4DD80]  # scene 4, image 1, 112 x 14, stored 112 wide, CI4, its palette gCreditScene4Image1Palette
-      - [0xE4DD78, bin]  # the asset tool's end command after gCreditScene4Image1 (gsSPEndDisplayList)
+      - [0xE4DD78, bin]  # an end-command word after gCreditScene4Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4DD80, rgba16, Scene4Image1Palette.tlut.rgba16, 16, 1]  # scene 4, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4DDA0, bin]  # the rest of gCreditScene4Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4DDA0, bin]  # the rest of gCreditScene4Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4DF88, ci4tex, Scene4Image2.ci4, 160, 14, 0xE4E3F0]  # scene 4, image 2, 154 x 14, stored 160 wide, CI4, its palette gCreditScene4Image2Palette
-      - [0xE4E3E8, bin]  # the asset tool's end command after gCreditScene4Image2 (gsSPEndDisplayList)
+      - [0xE4E3E8, bin]  # an end-command word after gCreditScene4Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4E3F0, rgba16, Scene4Image2Palette.tlut.rgba16, 16, 1]  # scene 4, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4E410, bin]  # the rest of gCreditScene4Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4E410, bin]  # the rest of gCreditScene4Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4E5F8, ci4tex, Scene4Image3.ci4, 192, 14, 0xE4EB40]  # scene 4, image 3, 184 x 14, stored 192 wide, CI4, its palette gCreditScene4Image3Palette
-      - [0xE4EB38, bin]  # the asset tool's end command after gCreditScene4Image3 (gsSPEndDisplayList)
+      - [0xE4EB38, bin]  # an end-command word after gCreditScene4Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4EB40, rgba16, Scene4Image3Palette.tlut.rgba16, 16, 1]  # scene 4, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4EB60, bin]  # the rest of gCreditScene4Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4EB60, bin]  # the rest of gCreditScene4Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4ED48, ci4tex, Scene5Image0.ci4, 96, 12, 0xE4EF90]  # scene 5, image 0, 85 x 12, stored 96 wide, CI4, its palette gCreditScene5Image0Palette
-      - [0xE4EF88, bin]  # the asset tool's end command after gCreditScene5Image0 (gsSPEndDisplayList)
+      - [0xE4EF88, bin]  # an end-command word after gCreditScene5Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4EF90, rgba16, Scene5Image0Palette.tlut.rgba16, 16, 1]  # scene 5, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4EFB0, bin]  # the rest of gCreditScene5Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4EFB0, bin]  # the rest of gCreditScene5Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4F198, ci4tex, Scene5Image1.ci4, 128, 14, 0xE4F520]  # scene 5, image 1, 125 x 14, stored 128 wide, CI4, its palette gCreditScene5Image1Palette
-      - [0xE4F518, bin]  # the asset tool's end command after gCreditScene5Image1 (gsSPEndDisplayList)
+      - [0xE4F518, bin]  # an end-command word after gCreditScene5Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4F520, rgba16, Scene5Image1Palette.tlut.rgba16, 16, 1]  # scene 5, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4F540, bin]  # the rest of gCreditScene5Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4F540, bin]  # the rest of gCreditScene5Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4F728, ci4tex, Scene5Image2.ci4, 192, 14, 0xE4FC70]  # scene 5, image 2, 186 x 14, stored 192 wide, CI4, its palette gCreditScene5Image2Palette
-      - [0xE4FC68, bin]  # the asset tool's end command after gCreditScene5Image2 (gsSPEndDisplayList)
+      - [0xE4FC68, bin]  # an end-command word after gCreditScene5Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE4FC70, rgba16, Scene5Image2Palette.tlut.rgba16, 16, 1]  # scene 5, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE4FC90, bin]  # the rest of gCreditScene5Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE4FC90, bin]  # the rest of gCreditScene5Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE4FE78, ci4tex, Scene5Image3.ci4, 160, 14, 0xE502E0]  # scene 5, image 3, 159 x 14, stored 160 wide, CI4, its palette gCreditScene5Image3Palette
-      - [0xE502D8, bin]  # the asset tool's end command after gCreditScene5Image3 (gsSPEndDisplayList)
+      - [0xE502D8, bin]  # an end-command word after gCreditScene5Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE502E0, rgba16, Scene5Image3Palette.tlut.rgba16, 16, 1]  # scene 5, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE50300, bin]  # the rest of gCreditScene5Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE50300, bin]  # the rest of gCreditScene5Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE504E8, ci4tex, Scene5Image4.ci4, 144, 14, 0xE508E0]  # scene 5, image 4, 137 x 14, stored 144 wide, CI4, its palette gCreditScene5Image4Palette
-      - [0xE508D8, bin]  # the asset tool's end command after gCreditScene5Image4 (gsSPEndDisplayList)
+      - [0xE508D8, bin]  # an end-command word after gCreditScene5Image4 (between stored items; no reader: docs/ASSETS.md)
       - [0xE508E0, rgba16, Scene5Image4Palette.tlut.rgba16, 16, 1]  # scene 5, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE50900, bin]  # the rest of gCreditScene5Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE50900, bin]  # the rest of gCreditScene5Image4Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE50AE8, ci4tex, Scene5Image5.ci4, 128, 14, 0xE50E70]  # scene 5, image 5, 127 x 14, stored 128 wide, CI4, its palette gCreditScene5Image5Palette
-      - [0xE50E68, bin]  # the asset tool's end command after gCreditScene5Image5 (gsSPEndDisplayList)
+      - [0xE50E68, bin]  # an end-command word after gCreditScene5Image5 (between stored items; no reader: docs/ASSETS.md)
       - [0xE50E70, rgba16, Scene5Image5Palette.tlut.rgba16, 16, 1]  # scene 5, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE50E90, bin]  # the rest of gCreditScene5Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE50E90, bin]  # the rest of gCreditScene5Image5Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE51078, ci4tex, Scene5Image6.ci4, 144, 14, 0xE51470]  # scene 5, image 6, 139 x 14, stored 144 wide, CI4, its palette gCreditScene5Image6Palette
-      - [0xE51468, bin]  # the asset tool's end command after gCreditScene5Image6 (gsSPEndDisplayList)
+      - [0xE51468, bin]  # an end-command word after gCreditScene5Image6 (between stored items; no reader: docs/ASSETS.md)
       - [0xE51470, rgba16, Scene5Image6Palette.tlut.rgba16, 16, 1]  # scene 5, image 6's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE51490, bin]  # the rest of gCreditScene5Image6Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE51490, bin]  # the rest of gCreditScene5Image6Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE51678, ci4tex, Scene6Image0.ci4, 144, 12, 0xE519E0]  # scene 6, image 0, 129 x 12, stored 144 wide, CI4, its palette gCreditScene6Image0Palette
-      - [0xE519D8, bin]  # the asset tool's end command after gCreditScene6Image0 (gsSPEndDisplayList)
+      - [0xE519D8, bin]  # an end-command word after gCreditScene6Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE519E0, rgba16, Scene6Image0Palette.tlut.rgba16, 16, 1]  # scene 6, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE51A00, bin]  # the rest of gCreditScene6Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE51A00, bin]  # the rest of gCreditScene6Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE51BE8, ci4tex, Scene6Image1.ci4, 192, 14, 0xE52130]  # scene 6, image 1, 191 x 14, stored 192 wide, CI4, its palette gCreditScene6Image1Palette
-      - [0xE52128, bin]  # the asset tool's end command after gCreditScene6Image1 (gsSPEndDisplayList)
+      - [0xE52128, bin]  # an end-command word after gCreditScene6Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE52130, rgba16, Scene6Image1Palette.tlut.rgba16, 16, 1]  # scene 6, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE52150, bin]  # the rest of gCreditScene6Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE52150, bin]  # the rest of gCreditScene6Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE52338, ci4tex, Scene7Image0.ci4, 176, 12, 0xE52760]  # scene 7, image 0, 168 x 12, stored 176 wide, CI4, its palette gCreditScene7Image0Palette
-      - [0xE52758, bin]  # the asset tool's end command after gCreditScene7Image0 (gsSPEndDisplayList)
+      - [0xE52758, bin]  # an end-command word after gCreditScene7Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE52760, rgba16, Scene7Image0Palette.tlut.rgba16, 16, 1]  # scene 7, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE52780, bin]  # the rest of gCreditScene7Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE52780, bin]  # the rest of gCreditScene7Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE52968, ci4tex, Scene7Image1.ci4, 208, 14, 0xE52F20]  # scene 7, image 1, 197 x 14, stored 208 wide, CI4, its palette gCreditScene7Image1Palette
-      - [0xE52F18, bin]  # the asset tool's end command after gCreditScene7Image1 (gsSPEndDisplayList)
+      - [0xE52F18, bin]  # an end-command word after gCreditScene7Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE52F20, rgba16, Scene7Image1Palette.tlut.rgba16, 16, 1]  # scene 7, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE52F40, bin]  # the rest of gCreditScene7Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE52F40, bin]  # the rest of gCreditScene7Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE53128, ci4tex, Scene7Image2.ci4, 192, 14, 0xE53670]  # scene 7, image 2, 183 x 14, stored 192 wide, CI4, its palette gCreditScene7Image2Palette
-      - [0xE53668, bin]  # the asset tool's end command after gCreditScene7Image2 (gsSPEndDisplayList)
+      - [0xE53668, bin]  # an end-command word after gCreditScene7Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE53670, rgba16, Scene7Image2Palette.tlut.rgba16, 16, 1]  # scene 7, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE53690, bin]  # the rest of gCreditScene7Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE53690, bin]  # the rest of gCreditScene7Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE53878, ci4tex, Scene7Image3.ci4, 144, 12, 0xE53BE0]  # scene 7, image 3, 138 x 12, stored 144 wide, CI4, its palette gCreditScene7Image3Palette
-      - [0xE53BD8, bin]  # the asset tool's end command after gCreditScene7Image3 (gsSPEndDisplayList)
+      - [0xE53BD8, bin]  # an end-command word after gCreditScene7Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE53BE0, rgba16, Scene7Image3Palette.tlut.rgba16, 16, 1]  # scene 7, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE53C00, bin]  # the rest of gCreditScene7Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE53C00, bin]  # the rest of gCreditScene7Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE53DE8, ci4tex, Scene7Image4.ci4, 160, 14, 0xE54250]  # scene 7, image 4, 157 x 14, stored 160 wide, CI4, its palette gCreditScene7Image4Palette
-      - [0xE54248, bin]  # the asset tool's end command after gCreditScene7Image4 (gsSPEndDisplayList)
+      - [0xE54248, bin]  # an end-command word after gCreditScene7Image4 (between stored items; no reader: docs/ASSETS.md)
       - [0xE54250, rgba16, Scene7Image4Palette.tlut.rgba16, 16, 1]  # scene 7, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE54270, bin]  # the rest of gCreditScene7Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE54270, bin]  # the rest of gCreditScene7Image4Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE54458, ci4tex, Scene8Image0.ci4, 144, 10, 0xE54730]  # scene 8, image 0, 140 x 10, stored 144 wide, CI4, its palette gCreditScene8Image0Palette
-      - [0xE54728, bin]  # the asset tool's end command after gCreditScene8Image0 (gsSPEndDisplayList)
+      - [0xE54728, bin]  # an end-command word after gCreditScene8Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE54730, rgba16, Scene8Image0Palette.tlut.rgba16, 16, 1]  # scene 8, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE54750, bin]  # the rest of gCreditScene8Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE54750, bin]  # the rest of gCreditScene8Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE54938, ci4tex, Scene8Image1.ci4, 176, 14, 0xE54E10]  # scene 8, image 1, 167 x 14, stored 176 wide, CI4, its palette gCreditScene8Image1Palette
-      - [0xE54E08, bin]  # the asset tool's end command after gCreditScene8Image1 (gsSPEndDisplayList)
+      - [0xE54E08, bin]  # an end-command word after gCreditScene8Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE54E10, rgba16, Scene8Image1Palette.tlut.rgba16, 16, 1]  # scene 8, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE54E30, bin]  # the rest of gCreditScene8Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE54E30, bin]  # the rest of gCreditScene8Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE55018, ci4tex, Scene8Image2.ci4, 160, 14, 0xE55480]  # scene 8, image 2, 157 x 14, stored 160 wide, CI4, its palette gCreditScene8Image2Palette
-      - [0xE55478, bin]  # the asset tool's end command after gCreditScene8Image2 (gsSPEndDisplayList)
+      - [0xE55478, bin]  # an end-command word after gCreditScene8Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE55480, rgba16, Scene8Image2Palette.tlut.rgba16, 16, 1]  # scene 8, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE554A0, bin]  # the rest of gCreditScene8Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE554A0, bin]  # the rest of gCreditScene8Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE55688, ci4tex, Scene8Image3.ci4, 112, 14, 0xE559A0]  # scene 8, image 3, 109 x 14, stored 112 wide, CI4, its palette gCreditScene8Image3Palette
-      - [0xE55998, bin]  # the asset tool's end command after gCreditScene8Image3 (gsSPEndDisplayList)
+      - [0xE55998, bin]  # an end-command word after gCreditScene8Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE559A0, rgba16, Scene8Image3Palette.tlut.rgba16, 16, 1]  # scene 8, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE559C0, bin]  # the rest of gCreditScene8Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE559C0, bin]  # the rest of gCreditScene8Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE55BA8, ci4tex, Scene8Image4.ci4, 160, 12, 0xE55F70]  # scene 8, image 4, 148 x 12, stored 160 wide, CI4, its palette gCreditScene8Image4Palette
-      - [0xE55F68, bin]  # the asset tool's end command after gCreditScene8Image4 (gsSPEndDisplayList)
+      - [0xE55F68, bin]  # an end-command word after gCreditScene8Image4 (between stored items; no reader: docs/ASSETS.md)
       - [0xE55F70, rgba16, Scene8Image4Palette.tlut.rgba16, 16, 1]  # scene 8, image 4's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE55F90, bin]  # the rest of gCreditScene8Image4Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE55F90, bin]  # the rest of gCreditScene8Image4Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE56178, ci4tex, Scene8Image5.ci4, 176, 14, 0xE56650]  # scene 8, image 5, 173 x 14, stored 176 wide, CI4, its palette gCreditScene8Image5Palette
-      - [0xE56648, bin]  # the asset tool's end command after gCreditScene8Image5 (gsSPEndDisplayList)
+      - [0xE56648, bin]  # an end-command word after gCreditScene8Image5 (between stored items; no reader: docs/ASSETS.md)
       - [0xE56650, rgba16, Scene8Image5Palette.tlut.rgba16, 16, 1]  # scene 8, image 5's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE56670, bin]  # the rest of gCreditScene8Image5Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE56670, bin]  # the rest of gCreditScene8Image5Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE56858, ci4tex, Scene9Image0.ci4, 208, 12, 0xE56D40]  # scene 9, image 0, 200 x 12, stored 208 wide, CI4, its palette gCreditScene9Image0Palette
-      - [0xE56D38, bin]  # the asset tool's end command after gCreditScene9Image0 (gsSPEndDisplayList)
+      - [0xE56D38, bin]  # an end-command word after gCreditScene9Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE56D40, rgba16, Scene9Image0Palette.tlut.rgba16, 16, 1]  # scene 9, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE56D60, bin]  # the rest of gCreditScene9Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE56D60, bin]  # the rest of gCreditScene9Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE56F48, ci4tex, Scene9Image1.ci4, 160, 14, 0xE573B0]  # scene 9, image 1, 147 x 14, stored 160 wide, CI4, its palette gCreditScene9Image1Palette
-      - [0xE573A8, bin]  # the asset tool's end command after gCreditScene9Image1 (gsSPEndDisplayList)
+      - [0xE573A8, bin]  # an end-command word after gCreditScene9Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE573B0, rgba16, Scene9Image1Palette.tlut.rgba16, 16, 1]  # scene 9, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE573D0, bin]  # the rest of gCreditScene9Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE573D0, bin]  # the rest of gCreditScene9Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE575B8, ci4tex, Scene9Image2.ci4, 80, 12, 0xE577A0]  # scene 9, image 2, 68 x 12, stored 80 wide, CI4, its palette gCreditScene9Image2Palette
-      - [0xE57798, bin]  # the asset tool's end command after gCreditScene9Image2 (gsSPEndDisplayList)
+      - [0xE57798, bin]  # an end-command word after gCreditScene9Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE577A0, rgba16, Scene9Image2Palette.tlut.rgba16, 16, 1]  # scene 9, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE577C0, bin]  # the rest of gCreditScene9Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE577C0, bin]  # the rest of gCreditScene9Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE579A8, ci4tex, Scene9Image3.ci4, 160, 14, 0xE57E10]  # scene 9, image 3, 159 x 14, stored 160 wide, CI4, its palette gCreditScene9Image3Palette
-      - [0xE57E08, bin]  # the asset tool's end command after gCreditScene9Image3 (gsSPEndDisplayList)
+      - [0xE57E08, bin]  # an end-command word after gCreditScene9Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE57E10, rgba16, Scene9Image3Palette.tlut.rgba16, 16, 1]  # scene 9, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE57E30, bin]  # the rest of gCreditScene9Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE57E30, bin]  # the rest of gCreditScene9Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE58018, ci4tex, Scene10Image0.ci4, 144, 12, 0xE58380]  # scene 10, image 0, 130 x 12, stored 144 wide, CI4, its palette gCreditScene10Image0Palette
-      - [0xE58378, bin]  # the asset tool's end command after gCreditScene10Image0 (gsSPEndDisplayList)
+      - [0xE58378, bin]  # an end-command word after gCreditScene10Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE58380, rgba16, Scene10Image0Palette.tlut.rgba16, 16, 1]  # scene 10, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE583A0, bin]  # the rest of gCreditScene10Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE583A0, bin]  # the rest of gCreditScene10Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE58588, ci4tex, Scene10Image1.ci4, 160, 14, 0xE589F0]  # scene 10, image 1, 145 x 14, stored 160 wide, CI4, its palette gCreditScene10Image1Palette
-      - [0xE589E8, bin]  # the asset tool's end command after gCreditScene10Image1 (gsSPEndDisplayList)
+      - [0xE589E8, bin]  # an end-command word after gCreditScene10Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE589F0, rgba16, Scene10Image1Palette.tlut.rgba16, 16, 1]  # scene 10, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE58A10, bin]  # the rest of gCreditScene10Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE58A10, bin]  # the rest of gCreditScene10Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE58BF8, ci4tex, Scene10Image2.ci4, 128, 12, 0xE58F00]  # scene 10, image 2, 113 x 12, stored 128 wide, CI4, its palette gCreditScene10Image2Palette
-      - [0xE58EF8, bin]  # the asset tool's end command after gCreditScene10Image2 (gsSPEndDisplayList)
+      - [0xE58EF8, bin]  # an end-command word after gCreditScene10Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE58F00, rgba16, Scene10Image2Palette.tlut.rgba16, 16, 1]  # scene 10, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE58F20, bin]  # the rest of gCreditScene10Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE58F20, bin]  # the rest of gCreditScene10Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE59108, ci4tex, Scene10Image3.ci4, 160, 14, 0xE59570]  # scene 10, image 3, 160 x 14, stored 160 wide, CI4, its palette gCreditScene10Image3Palette
-      - [0xE59568, bin]  # the asset tool's end command after gCreditScene10Image3 (gsSPEndDisplayList)
+      - [0xE59568, bin]  # an end-command word after gCreditScene10Image3 (between stored items; no reader: docs/ASSETS.md)
       - [0xE59570, rgba16, Scene10Image3Palette.tlut.rgba16, 16, 1]  # scene 10, image 3's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE59590, bin]  # the rest of gCreditScene10Image3Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE59590, bin]  # the rest of gCreditScene10Image3Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE59778, ci4tex, Scene11Image0.ci4, 128, 12, 0xE59A80]  # scene 11, image 0, 121 x 12, stored 128 wide, CI4, its palette gCreditScene11Image0Palette
-      - [0xE59A78, bin]  # the asset tool's end command after gCreditScene11Image0 (gsSPEndDisplayList)
+      - [0xE59A78, bin]  # an end-command word after gCreditScene11Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE59A80, rgba16, Scene11Image0Palette.tlut.rgba16, 16, 1]  # scene 11, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE59AA0, bin]  # the rest of gCreditScene11Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE59AA0, bin]  # the rest of gCreditScene11Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE59C88, ci4tex, Scene11Image1.ci4, 176, 14, 0xE5A160]  # scene 11, image 1, 169 x 14, stored 176 wide, CI4, its palette gCreditScene11Image1Palette
-      - [0xE5A158, bin]  # the asset tool's end command after gCreditScene11Image1 (gsSPEndDisplayList)
+      - [0xE5A158, bin]  # an end-command word after gCreditScene11Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE5A160, rgba16, Scene11Image1Palette.tlut.rgba16, 16, 1]  # scene 11, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE5A180, bin]  # the rest of gCreditScene11Image1Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE5A180, bin]  # the rest of gCreditScene11Image1Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE5A368, ci4tex, Scene11Image2.ci4, 256, 14, 0xE5AA70]  # scene 11, image 2, 245 x 14, stored 256 wide, CI4, its palette gCreditScene11Image2Palette
-      - [0xE5AA68, bin]  # the asset tool's end command after gCreditScene11Image2 (gsSPEndDisplayList)
+      - [0xE5AA68, bin]  # an end-command word after gCreditScene11Image2 (between stored items; no reader: docs/ASSETS.md)
       - [0xE5AA70, rgba16, Scene11Image2Palette.tlut.rgba16, 16, 1]  # scene 11, image 2's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE5AA90, bin]  # the rest of gCreditScene11Image2Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE5AA90, bin]  # the rest of gCreditScene11Image2Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE5AC78, ci4tex, Scene12Image0.ci4, 80, 12, 0xE5AE60]  # scene 12, image 0, 66 x 12, stored 80 wide, CI4, its palette gCreditScene12Image0Palette
-      - [0xE5AE58, bin]  # the asset tool's end command after gCreditScene12Image0 (gsSPEndDisplayList)
+      - [0xE5AE58, bin]  # an end-command word after gCreditScene12Image0 (between stored items; no reader: docs/ASSETS.md)
       - [0xE5AE60, rgba16, Scene12Image0Palette.tlut.rgba16, 16, 1]  # scene 12, image 0's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
-      - [0xE5AE80, bin]  # the rest of gCreditScene12Image0Palette's 256-colour table (zeros; no code reads it) and the asset tool's end command
+      - [0xE5AE80, bin]  # the rest of gCreditScene12Image0Palette's 256-colour table (zeros; no code reads it) and an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE5B068, ci4tex, Scene12Image1.ci4, 192, 14, 0xE5B5B0]  # scene 12, image 1, 177 x 14, stored 192 wide, CI4, its palette gCreditScene12Image1Palette
-      - [0xE5B5A8, bin]  # the asset tool's end command after gCreditScene12Image1 (gsSPEndDisplayList)
+      - [0xE5B5A8, bin]  # an end-command word after gCreditScene12Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE5B5B0, rgba16, Scene12Image1Palette.tlut.rgba16, 16, 1]  # scene 12, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
       - [0xE5B5D0, bin]  # the rest of gCreditScene12Image1Palette's 256-colour table (zeros; no code reads it)
       - [0xE5B7B0, records, lists, staff_credits_data.h]  # the fourteen image lists and gSceneSequence: one C unit

@@ -217,7 +217,7 @@ code contradicts is replaced, with the Quest name in the comment: for example `M
 - the SDK library code;
 - data defined only in assembly (`asm/data/`): six doubles (`include/variables.h`, "Storage defined by assembly") and
   libultra's own data;
-- main's binary pieces: the RSP microcode's text, libultra's data, the asset tool's packing and a few interface pieces
+- main's binary pieces: the RSP microcode's text, libultra's data, the end-command words between stored items and a few interface pieces
   (the message window's edge, two stored blocks of the menu sheet no view names, eight-byte sprite stubs); main's game
   `.data` is all C, which `tools/check_main_data.py` checks after a build (no name resolves into a binary piece but the
   ones it lists, each with its reason). The cutscene bank keeps one binary piece, 32 bytes nothing refers to.

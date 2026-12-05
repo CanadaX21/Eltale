@@ -7,8 +7,8 @@
 Main's image (the `main` segment of eltail.jp.yaml) still holds pieces kept as binary (`bin` subsegments). Six are
 binary by design, the RSP microcode and the SDK's data (SYSTEM_PIECES); the names that resolve into them are theirs
 (SYSTEM_NAMES: the microcode's text bounds, the SDK's variables and its disassembly's labels). The others are the
-game's: small pieces the asset tool stored between the interface textures (its end commands, the sprite stubs, two
-stored blocks of the menu sheet; docs/INTERFACE.md). A name the build resolves into a piece (a link name from
+game's: small pieces stored between the interface textures (the end-command words, the sprite stubs, two
+stored blocks of the menu sheet; docs/INTERFACE.md, docs/ASSETS.md). A name the build resolves into a piece (a link name from
 undefined_syms.jp.txt, or a symbol) that is not listed means code or data reaches into bytes no C defines: a game
 variable left in a binary piece, which belongs in its unit as C. The checks, on the linker map (each piece's address
 and size as built) and the yaml:
@@ -49,7 +49,7 @@ for _n in ('__osPiDevMgr', 'D_8006CD28', 'D_8006DED0', 'D_8006DEEC', 'D_8006DEF0
            'D_8006E9B8', 'D_8006E9E0', 'D_8006EADE', 'D_8006EAE0', 'D_8006EB20', 'D_8006EB30', 'D_8006EB40',
            'D_8006EB44', 'D_8006EB50', 'D_8006EBA0', 'D_8006EBF0', 'D_8006EC40', 'D_8006EC54'):
     SYSTEM_NAMES[_n] = _SDK
-_STORED = 'interface texture bytes the asset tool stored, which no load reads as an image of their size'
+_STORED = 'interface bytes stored between the textures, which no load reads as an image of their size'
 KEPT = {                                  # a name in a game piece -> why (docs/INTERFACE.md)
     'D_80061DE8': _STORED + ": image 3 of the window frame's five (D_800616D0.tex[3]), drawn 1x1 at its first byte "
                             "(D_800616E4.e[3]); 16 bytes stored",

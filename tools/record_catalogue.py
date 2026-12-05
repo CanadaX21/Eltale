@@ -71,6 +71,9 @@ DUST_FORMATS = {0: ('RGBA', 16), 1: ('RGBA', 32), 2: ('I', 8), 3: ('IA', 8), 4: 
                 7: ('CI', 8)}                    # LoadDustTexture's switch (src/game/dust.c), case by case; no other case
 _dust = lambda f: DUST_FORMATS.get(f['texFmt'], (None, None)) + (f['texWidth'], f['texHeight'])
 _material_side = lambda f: 16 if f['flags'] & 1 else 32
+_pak = lambda f: ('CI', 4, f['w'], f['h'])
+_PAK_WHY = ('src/pak_menu_module/pak_menu.c: PakMenu_DrawSprites draws each record with PakMenu_DrawImage mode 2: its '
+            'image as 4-bit pixels, two a byte, w wide and h high, on its palette (colour 0 left out)')
 SELECTED_TEXTURES = [
     ('gProjModelDefs', 'ProjModelDef', 'texture',
      lambda f: ('I' if f['flags'] & 2 else 'CI', 8, _material_side(f), _material_side(f)),
@@ -89,6 +92,12 @@ SELECTED_TEXTURES = [
      "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: TickDustEmitter spawns it as it is"),
     ('gFadingPuffTemplate', 'Dust', 'dustTexture', _dust,
      "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: UpdatePuffTimers spawns it, its texture as it is"),
+    # the Controller Pak menu's sprite records: PakMenu_DrawSprites draws each with PakMenu_DrawImage's mode 2
+    ('gPakMenuScreenSprites', 'PakSprite', 'image', _pak, _PAK_WHY),
+    ('gPakMenuDialogWindow', 'PakSprite', 'image', _pak, _PAK_WHY),
+    ('gPakMenuDialogChoices', 'PakSprite', 'image', _pak, _PAK_WHY),
+    ('gPakMenuArrowUp', 'PakSprite', 'image', _pak, _PAK_WHY),
+    ('gPakMenuArrowDown', 'PakSprite', 'image', _pak, _PAK_WHY),
     ('gMapDustTemplate', 'Dust', 'dustTexture', _dust,
      "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: UpdateDustEmitter spawns it with its texture "
      "moved on 0x400 bytes a frame, so the record's own texture is the first frame"),

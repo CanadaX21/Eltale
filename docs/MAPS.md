@@ -108,7 +108,7 @@ tables and that palette, and otherwise text bytes, the shared blocks' own pointe
 
 RGBA16, CI4 and CI8 images, as the lists load them (a tile's own size, or a block load's render tile). A CI texture's
 palette is a record the lists load (G_LOADTLUT), gameplay_common's, or main's gMapPalette (the maps' palette, faded by
-the time of day; its ROM source 0xD86170 gives the viewing palette). A texture loaded in several shapes is one image record
+the time of day; its ROM source 0xD86170 gives the viewing palette). Before 24 of the 26 CI8 textures is a 256-colour palette no list loads: by its place and content, probably the one the texture was converted with; it changes nothing on screen; three images no list loads are stored with the props' and geometry textures ([ASSETS.md](ASSETS.md), "How the original stored its graphics"). A texture loaded in several shapes is one image record
 in the shape most of its loads use; a run of rows several loads window (map 21: two images back to back, a third load
 across both) is one record in the rows' common width; each other load start is a name at its offset.
 
@@ -154,8 +154,13 @@ copies it into:
   alpha, both `src/game/sound.c`) and `gBattleCameraMapAdjust` (`src/game/encounter.c`) have a row per map. A save stores the map as a
   word and the respawn map as a half-word; `gMapBgmTable`'s rows store it in 16 bits ([AUDIO.md](AUDIO.md)).
 - **Signs** (`gSigns`, `src/game/signs.c`): `LoadRoomSigns` copies every row for the current map and room into
-  `gRoomSigns`, which holds 16 with no bound check: at most 16 signs in a room. A sign's name and text are offsets
-  into the dialogue bank (`LoadSignText` reads 0x20 and 0x200 bytes).
+  `gRoomSigns`, which holds 16 with no bound check in the code: at most 16 signs in a room. A sign's name and text are
+  offsets into the dialogue bank's sign part (`LoadSignText` copies 0x20 and 0x200 bytes). The build refuses what
+  the game would read wrongly (`tools/check_signs.py`, after the link): a 17th sign in a room, a name or text whose
+  end is past the bytes copied, an offset that is no string's start. `tools/text_build.py` already refused a
+  string marked `name` over 0x20 bytes or any over 0x200; the check covers how `gSigns` uses each string. A patch
+  to a built ROM is not checked. A copy that runs past the part's end reads the item icons' palettes after it,
+  harmlessly while the string ends inside its window: five of the original's texts do.
 - **Spirits** (`gSubmapSpiritTable`, `src/game/spirits.c`): `SetupMapSpirits` takes the first row for the current map and
   submap and copies its spots into `gSubmapSpirits`, which holds 8 with no bound check: at most 8 spirits in a
   submap. A spot's flag is a bit of `gSpiritsFound` (16 bytes, flags 0-127), which a save keeps.

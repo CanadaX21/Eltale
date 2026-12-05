@@ -43,6 +43,29 @@ DAY = 0xD86170          # the maps' first day palette (sky_palettes), linked at 
 KEEP = object()
 
 
+def check_unheld(refs, assets):
+    """the unchanged build's `unheld` spans: material 33's view starts in 0x108 bytes no asset holds (the
+    0x100-byte piece and the end-command word after it); menu kind 2's 16 x 16 view in three spans, 0x30 bytes in
+    all; every view has some; none lies inside an asset"""
+    held = sorted((int(a['build']['rom'], 16), int(a['build']['rom'], 16) + int(a['build']['size'], 16)) for a in assets)
+    bad = []
+    for r in refs:
+        for u in r.get('unheld') or []:
+            s, e = int(u['rom'], 16), int(u['rom'], 16) + int(u['size'], 16)
+            if any(hs < e and s < he for hs, he in held):
+                bad.append('%s: an unheld span 0x%X-0x%X overlaps an asset' % (r['in']['symbol'], s, e))
+        if r['asset'] is None and not r.get('unheld'):
+            bad.append('%s[%s]: a view with no unheld span' % (r['in']['symbol'], r.get('entry')))
+    views = dict(((r['in']['symbol'], r.get('entry')), r) for r in refs if r['asset'] is None)
+    m33 = [(u['rom'], u['size']) for u in views[('gProjModelDefs', 33)]['unheld']]
+    if m33 != [('0xD5EB70', '0x108')]:
+        bad.append('material 33\'s view: unheld %s, expected 0x108 bytes at 0xD5EB70' % m33)
+    k2 = [(u['rom'], u['size']) for u in views[('gMenuDigitTextures', 2)]['unheld']]
+    if k2 != [('0x62E80', '0x20'), ('0x62F30', '0x8'), ('0x62F78', '0x8')]:
+        bad.append('menu kind 2\'s view: unheld %s' % k2)
+    return bad
+
+
 def main():
     c = ac.Catalogue().run()
     registry, mark = ac.read_registry(), ac.read_mark()
@@ -65,6 +88,11 @@ def main():
                 u1()
         return list(c.problems)
 
+    # the records' geometry, read before the constraints as asset_catalogue.main reads it: a table entry drawn at
+    # a size is checked as a load is
+    c.identify(registry, mark, committed)
+    import record_catalogue
+    c.geometry = record_catalogue.records(c)['geometry']
     base = run()
     results = []
 
@@ -339,6 +367,41 @@ def main():
               (a.get('default_palette') is None or a['default_palette'].get('type') != 'pngarray')]
     regressions.append(('each colour-indexed PNG-backed array\'s palette is the array its row names', not no_pal,
                         'all of them', no_pal[:3]))
+    # the unheld spans the build's catalogue records (build/eltail.jp.catalogue.json, written before this test)
+    c.problems = []
+    d_assets, d_refs, _ = c.document()             # the catalogue this build gives, not a file left on disk
+    doc = dict(assets=d_assets, references=d_refs)
+    un_bad = check_unheld(doc['references'], doc['assets'])
+    # the alpha a list's draws use: map 13's decal drawn translucent (XLU_DECAL2, the combiner's alpha TEXEL0);
+    # map 1's texture loaded under that mode but drawn after the list sets an opaque decal; a cut-out (TEX_EDGE2)
+    by_rom = dict((a['original']['rom'], a['id']) for a in doc['assets'])
+    uses = lambda rom: sorted(set(u for r in doc['references'] if r['asset'] == by_rom.get(rom) and r['by'] == 'list'
+                                  for u in r.get('alpha') or []))
+    modes = lambda rom: sorted(set(m for r in doc['references'] if r['asset'] == by_rom.get(rom) and r['by'] == 'list'
+                                   for m in r.get('render_modes') or []))
+    alpha_ok = (uses('0x416440') == ['blended'] and uses('0x142670') == ['caller'] and modes('0x142670') == ['0xC8112D18']
+                and 'coverage' in uses('0x1444E0'))
+    regressions.append(('the alpha a list\'s draws use (alpha, render_modes): gMap13Tex_07 blended, gMap01Tex_07 drawn '
+                        'under an opaque decal the list sets after its load, gMap01Tex_11 cut out', alpha_ok, 'as stated',
+                        [uses('0x416440'), uses('0x142670'), modes('0x142670'), uses('0x1444E0')]))
+    regressions.append(('the bytes drawn windows read that no asset holds (unheld): material 33 0x108 bytes, menu kind 2 '
+                        'three spans, every view some, none inside an asset', not un_bad, 'none wrong', un_bad[:3]))
+    # the alpha rule on states the original does not have
+    def comb(Ad0, Ad1):                             # alpha (0 - 0) * 0 + D in each cycle; colour inputs 0
+        return ((7 << 12) | (7 << 9), (7 << 21) | (7 << 18) | (7 << 12) | (Ad0 << 9) | (7 << 3) | Ad1)
+    tex2, shade = comb(1, 0), comb(4, 4)            # TEXEL0 then COMBINED; SHADE in both
+    tex1 = comb(1, 7)                               # TEXEL0 in cycle 0, 0 in cycle 1: the cycles disagree
+    L = lambda low, ac=None: (low | (ac or 0), 0xFFFFFFFF if ac is not None else 0xFFFFFFF8)
+    S = lambda low, cmb, ac=None, cycle=None: L(low, ac) + ((cycle << 20, 0x300000) if cycle is not None else (0, 0)) + (cmb,)
+    rule = [(S(0xC8104DD8, tex2), 'blended'), (S(0xC8113078, tex2), 'coverage'), (S(0xC8113070, tex2), 'undecided'),
+            (S(0xC8104DD8 | 0x2000, tex2, 0), 'ignored'), (S(0xC8104DD8 & ~0x40, tex2), 'undecided'),
+            (S(0xC8112038, tex2), 'caller'), (S(0xC8112038, tex2, 0), 'ignored'), (S(0xC8112038, tex2, 1), 'undecided'),
+            (S(0xC8112038 & ~0x2000, tex2, 1), 'compare'), (S(0xC8104DD8, shade), 'ignored'),
+            (S(0xC8104DD8, tex2, None, 2), 'undecided'), (S(0x00504240, tex2), 'undecided'), (S(0x00504240, tex1, None, 0), 'undecided')]
+    wrong = ['0x%08X: %s, expected %s' % (s[0], ac.alpha_use(s), want) for s, want in rule if ac.alpha_use(s) != want]
+    regressions.append(('the alpha rule on %d synthetic states (copy, a missing AA_EN, IM_RD or a clear ALPHA_CVG_SEL, '
+                        'the cycle type left to the caller, one cycle\'s two combiner cycles disagreeing)' % len(rule),
+                        not wrong, 'each as stated', wrong[:3]))
     print('the unchanged build: %s' % ('no problem' if not base else '%d problem(s): %s' % (len(base), base[:3])))
     for name, ok, expect, got in results:
         print('%-8s %s%s' % ('caught' if ok else 'MISSED', name, '' if ok else ' (expected "%s"; got %s)' % (expect, got[:3])))

@@ -41,7 +41,7 @@ The names are declared in `include/interface_data.h` (the typed units') and the 
   HUD with `gHudRenderSetup` (the bank).
 - **The menu sprite sheet.** `DrawMenuSprite(kind, x, y, w, h)` draws `gMenuDigitTextures[kind]` (88 entries, NULL
   after them) on `gMenuSheetPalette`, sized by `gMenuSpriteSizes[kind]` ({w, h}). The sheet is 90 stored blocks, each
-  closed by the asset tool's end command; an entry points at its block's start (`gMenuSprite00` to `gMenuSprite87`).
+  followed by an end-command word ([ASSETS.md](ASSETS.md), "How the original stored its graphics"); an entry points at its block's start (`gMenuSprite00` to `gMenuSprite87`).
   Sprite 50's block stores 60 x 8 for a 60 x 7 view; ten kinds (2, 3, 8, 9, 31, 52, 53, 62, 64, 65) point at blocks
   of 8 stored bytes and are never drawn; two blocks no entry names.
 - **The menu background**: four CI8 strips 64 wide (`gMenuBgTextures`, heights `gStripTexHeights` 32, 32, 32, 24) on
@@ -232,7 +232,9 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
   `ITEM_USE_BATTLE` 2, `ITEM_NOT_BOSS` 8; items 20 to 24 also carry 4, which no code reads; `type`: `ITEM_TYPE_NONE` 0, `ITEM_TYPE_HEAL` 1 (`itemArg1` HP, `itemArg2`
   MP), `ITEM_TYPE_WINGS` 2 (`itemArg1` the destination), `ITEM_TYPE_SPELL` 3 (`itemArg1` the spell); two fields no
   code reads}. The names and descriptions (`gItemNamePtrs`, `gItemDescriptionPtrs`, 26 each, the dialogue's encoding)
-  and the icons (`item_icon_00` to `item_icon_31`, 16 x 16 CI8, 26 used) are by item id too.
+  and the icons (`item_icon_00` to `item_icon_31`, 16 x 16 CI8, 26 used) are by item id too. Slots 26 to 31 hold
+  zeros, and no item id the game's data gives reaches them (every pickup, drop and gift is 0 to 25): room for six
+  more items' icons. An id of 32 or more would read past the icon block, into the text palettes.
 - **The item bar** (`ItemMenu`, R): the items from `gItemScroll`, the cursor `gItemCursor`; an icon not in the cache
   is read from the ROM (`item_icon_palettes_ROM_START + 0x400 + id * 0x100`). A or Z uses the cursor's item.
 - **Use**: `CheckIfItemUsable(id)` tests the record's use bit for the state (battle or field), then the type's check

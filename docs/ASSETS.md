@@ -17,8 +17,8 @@ family's own page has its format and its limits.
 | the spell bank | `spell_bank/` | the records as typed C (`*.spellrecords.inc.c`); I8 and I4 textures; CI8 textures with the palette their material names (`ci8tex`); raw pieces | below |
 | the dialogue bank | `dialogue_bank/` | the NPCs' and the signs' strings as source text (`npc.dialogue.txt`, `signs.dialogue.txt`) | [TEXT.md](TEXT.md) |
 | the font | `font/` | the dialogue font's sheet (`font_sheet.ci4.png`) and the text palettes | [TEXT.md](TEXT.md) |
-| the title overlay | `title_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the prompts' texts as one C unit (`title_texts.textrecords.inc.c`) with its texts as source text (`title_texts.strings.txt`); the asset tool's end commands and the unread rest of tables as `.bin` | [PRESENTATION.md](PRESENTATION.md) |
-| the splash and intro overlay | `intro_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the asset tool's end commands, the padding and the unread rest of each 16-colour palette's table as binary pieces (`*.bin`) | [PRESENTATION.md](PRESENTATION.md) |
+| the title overlay | `title_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the prompts' texts as one C unit (`title_texts.textrecords.inc.c`) with its texts as source text (`title_texts.strings.txt`); the end-command words between stored items and the unread rest of tables as `.bin` | [PRESENTATION.md](PRESENTATION.md) |
+| the splash and intro overlay | `intro_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the end-command words between stored items, the padding and the unread rest of each 16-colour palette's table as binary pieces (`*.bin`) | [PRESENTATION.md](PRESENTATION.md) |
 | the ending's data | `event_blob_a/` | its texts, NPC records, text pages and scenes as one C unit (`ending.textrecords.inc.c`) with its texts as source text (`ending.strings.txt`) | [PRESENTATION.md](PRESENTATION.md) |
 | the staff credits | `event_blob_b/` | the camera paths (`paths.records.inc.c`), the image lists and the scenes (`lists.records.inc.c`), the credit images and their palettes | [PRESENTATION.md](PRESENTATION.md) |
 | the epilogue | (`assets/` itself) | the 2D scene's tables (`epilogue_tables.records.inc.c`), the painting, its two palettes, the narration and its palette (`epilogue_*.png`) | [PRESENTATION.md](PRESENTATION.md) |
@@ -40,7 +40,7 @@ tables, every block with where the build put it, and the layouts of the records 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
 `monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in
 `undefined_syms.jp.txt`. The names are structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`,
-`gMonSet0BaseData`). What stays binary pieces of the ROM (content nothing reads, the asset tool's packing, the SDK's
+`gMonSet0BaseData`). What stays binary pieces of the ROM (content nothing reads, the end-command words between stored items, the SDK's
 data and the RSP microcode) is listed in [ARCHITECTURE.md](ARCHITECTURE.md), with what is not in C.
 
 The records are written by this repository's own splat segment types (`tools/splat_ext/`, which splat loads through
@@ -157,6 +157,78 @@ At every later `./configure`, the generated files are written from the ROM again
 `python3 tools/asset_patches.py check` applies every kept change in memory and reports; `list` lists them. A clean clone
 of the repository, your ROM and your `asset_patches/` folder rebuild the same changed ROM. The repository ships no kept
 changes: the original build uses none.
+
+## How the original stored its graphics
+
+What the bytes show and what is inferred about how they were made are kept apart here; the ROM map and the catalogue
+use the same words. The figures are from a census of the original ROM (fork ecae8e7c4b5).
+
+**The end-command words (what the bytes show).** An *end-command word* is 8 bytes equal to `gsSPEndDisplayList()`
+(B8 00 00 00 00 00 00 00) stored between two items, outside any display list.
+- Of the 4,516 8-aligned words with that value, 3,964 end display lists: 3,907 the ROM map's readers walk, 49 written
+  in C, and 8 in bytes no reader walks, whose commands decode back to an item boundary (segment 1's
+  `gSegment1Raw_002F8`, a quad list no table names; three in the spell bank's unpartitioned bytes, one of them a mesh
+  of six quads no table names (a six-sided tube), its 24 vertices and the list that draws them; four short lists in the credits
+  overlay's data). The other 552 are end-command words, and none of them has a valid command before it.
+- Where they stand: after a stored item, its zero bytes to the next 8-byte boundary and, for a 16-colour palette kept
+  in a 256-colour table, that table's zero tail; then the next stored item. None closes a block: the last item before
+  collision, vertex or record data has none after it, but for one (below).
+- By family: main's interface block 108 (after each sheet block, the palettes and the window art; INTERFACE.md); the
+  title, intro and credits overlays and the staff credits' scenes (`event_blob_b`) 172 (after each image and each
+  palette's table); the monster sets 170 and the NPC files 41 (between groups of textures); the outdoor maps 40 (after
+  the textures the geometry lists use, a group with none inside it, then around each prop's texture, palette and raw
+  item); the spell bank 17; two in map_29; one each in `interiors_common` and the held objects. None in the boss
+  files, Brian's and Shannon's models, the skies, the item icons, the region blocks, `field_shared`,
+  `gameplay_common`, the cutscene bank or the Controller Pak menu: there, and inside a group, an item starts where the
+  one before ends (2,791 catalogued assets do).
+- Exceptions to the pattern above, by name: the texture groups of map_29 and monsters_4 open with one, after their
+  records; `interiors_common`'s one is after its first 27 textures, directly before a 0x800-byte raw item, and there
+  is none around its 0x1000-byte raw item or the textures after it; the credits overlay's `gEpilogueSpritesEnd`
+  stands between two records, the sprite records and the scene data.
+- Readers: no list the readers walk, and no list in C, reaches one; no code in main or the overlays forms the address
+  of one (`lui` with `addiu`, `ori`, a load or a store); a word elsewhere that equals one's link address names another
+  block linked there (six of main's `gMapPageStrips` words, the Map page images'). The only loads that cover any are
+  the views of ten menu-sheet kinds no code draws (23 words) and material 33's (`gSpellBankRaw_15BB0`; no effect
+  model names material 33, a search of their materials): they read them as texels. So the words are *unreferenced*:
+  no list, code site or pointer word the searches cover reaches one.
+- Quest 64 (the USA ROM): of 560 runs of catalogued images both ROMs hold, 557 are followed the same way, a word or
+  not, at their counterpart (the occurrence whose preceding bytes match longest). Of the other three, one is an 8-byte
+  run whose counterpart cannot be told apart, and two follow the games' own differences: the intro's cursor palette,
+  after which Eltale's overlay has its read-only data where Quest 64 has a word and more stored items, and the
+  epilogue's painting, which Eltale follows with a word and its own narration image and Quest 64 with its next
+  palette. The words are Quest 64's convention as much as Eltale's.
+
+**How they were made (inferred).** The likeliest reading is that the developer's asset converter wrote each group of
+stored items as display-list data (an array of 64-bit words) and ended the group with `gsSPEndDisplayList()`, as a
+source file of display-list data ends; the game never executes such a group. What supports it: the value is exactly
+that command; every word is 8-aligned, with zero bytes before it to the boundary, as an array of 64-bit words is laid
+out; it follows images, palettes, a palette's full 256-colour table and other data alike (the staff credits' camera
+paths), so it marks the end of a stored group, not a kind of data; and Quest 64's data has it in the same places. What
+does not settle it: no source file or tool of the developer is known, and nothing the game reads explains why some
+groups end with one and others not (a map's geometry textures form one group; the boss files have none).
+
+**Stored items nothing reads.**
+- Of the 26 CI8 map textures, 24 follow a 256-colour RGBA16 palette no list loads, 0x200 bytes (map_00's three are
+  before `gMap00Tex_02`, `_03` and `_04`): by its place and content, the palette the texture was converted with.
+  `gMap01Tex_09` follows 0x1F0 bytes like them, after `gMap01Tex_08`, whose loads read all its 0x400 bytes; map_29's
+  lava texture follows none (its lists load `gLavaPalette`). The maps' lists load `gMapPalette` instead, the palette
+  FadeMapPalette fades between the day palettes (sky_palettes, 0xD86170), so a stored palette changes nothing on
+  screen. On the colours its texture uses, it is day palette 0, or within one step, in maps 8, 9 and 11, and differs
+  elsewhere (in map 12 on 14 of 30 colours; `gMap05Tex_51`'s by up to 24 five-bit steps). They are *unreferenced*: no
+  list, palette load or code constant names them, and each of the 12 words elsewhere that equal one's address (ten
+  in other maps' lists, one in `interiors_common`'s, `gMapTable[31]`'s in main) names another block linked there.
+- Three 32 x 32 RGBA16 images no list loads, by their content: a tree canopy in map_01 (+0x2DE90) and in map_06
+  (+0x21B60), each after the first prop's palette, and a brick wall in map_03 (+0x20AC0), before `gMap03Tex_32`'s
+  palette. Quest 64's maps hold them at the same offsets, and no texture load of either game names them. They stay
+  binary pieces: nothing loads them, so nothing proves their format.
+- The ten menu-sheet kinds with 8 stored bytes (2, 3, 8, 9, 31, 52, 53, 62, 64, 65): `DrawMenuSprite` draws only the
+  kinds its callers name and the sliders' three, the numbers only kinds 10 to 19 and 72 to 81, and
+  `gMenuDigitTextures` is read nowhere else, so these kinds are *demonstrably unused*: every reader is enumerated and
+  none reaches them.
+
+**For a modification.** No list, code site or pointer word the searches cover reaches an end-command word, so a new or
+moved item needs none. Only the views of the menu kinds no code draws, and material 33's, read some as texels; the
+catalogue keeps a hash of those bytes ([CATALOGUE.md](CATALOGUE.md)).
 
 ## Kept changes hold lines of the original game's data
 

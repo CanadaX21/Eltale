@@ -314,6 +314,77 @@ def object_of(top, sub, entries):
 DRAWS = {0xBF, 0xB1, 0xB5, 0xE4, 0xE5}       # G_TRI1, G_TRI2, G_LINE3D (F3DEX 1.x), G_TEXRECT, G_TEXRECTFLIP
 
 
+# how a draw uses its texture's alpha, from the RDP state a list sets (docs/CATALOGUE.md, `alpha`). A state is
+# (low word, its known bits, high word, its known bits, the combiner's two words or None), or 'call' where another list
+# draws with the texture. The combiner's alpha inputs (gbi.h): A, B, D: 0 COMBINED, 1 TEXEL0, 2 TEXEL1, 3 PRIMITIVE,
+# 4 SHADE, 5 ENVIRONMENT, 6 ONE, 7 ZERO; C: 0 LOD_FRACTION, 1 TEXEL0, 2 TEXEL1, ..., 7 ZERO.
+def _alpha_takes_texel(eq, combined):
+    a, b, c, d = eq
+
+    def term(x, is_c=False):
+        return x in (1, 2) or (x == 0 and not is_c and combined)
+    return term(d) or (c != 7 and a != b and (term(a) or term(b) or term(c, True)))
+
+
+def alpha_use(s):
+    """blended, coverage, compare, ignored, caller, elsewhere or undecided (see the module's `alpha` notes)"""
+    if s == 'call':
+        return 'elsewhere'
+    low, lmask, high, hmask, comb = s
+    if comb is None or (lmask & 0xFFFFFFF8) != 0xFFFFFFF8:
+        return 'caller'
+    w0, w1 = comb
+    e0 = ((w0 >> 12) & 7, (w1 >> 12) & 7, (w0 >> 9) & 7, (w1 >> 9) & 7)
+    e1 = ((w1 >> 21) & 7, (w1 >> 3) & 7, (w1 >> 18) & 7, w1 & 7)
+    cycle = (high >> 20) & 3 if (hmask >> 20) & 3 == 3 else None
+    if cycle in (2, 3):                                 # G_CYC_COPY, G_CYC_FILL: not this rule's
+        return 'undecided'
+    if cycle is not None:
+        readings = [cycle == 1]
+    elif ((low >> 18) & 0x3333) != ((low >> 16) & 0x3333):
+        readings = [True]                               # a two-cycle render mode (G_RM_FOG_SHADE_A before an ...2 mode)
+    else:
+        readings = [False, True]                        # one blender setting for both cycles: the caller's cycle type
+    uses = set(_alpha_reading(low, lmask, e0, e1, two) for two in readings)
+    return uses.pop() if len(uses) == 1 else 'undecided'
+
+
+def _alpha_reading(low, lmask, e0, e1, two):
+    if two:                                             # cycle 1's alpha, COMBINED being cycle 0's
+        tex = _alpha_takes_texel(e1, _alpha_takes_texel(e0, False))
+    else:                                               # one cycle: the lists set both combiner cycles alike
+        t0, t1 = _alpha_takes_texel(e0, False), _alpha_takes_texel(e1, False)
+        if t0 != t1:
+            return 'undecided'
+        tex = t1
+    if not tex:
+        return 'ignored'
+    alpha_cvg_sel = bool(low & 0x2000)
+
+    def blender(k):                                     # (A, M, B) of blender cycle k
+        return ((low >> 26) & 3, (low >> 22) & 3, (low >> 18) & 3) if k == 0 else ((low >> 24) & 3, (low >> 20) & 3, (low >> 16) & 3)
+    if low & 0x1000:                                    # CVG_X_ALPHA: the coverage times the alpha (with AA_EN)
+        return 'coverage' if low & 0x8 else 'undecided'
+    if low & 0x4000 and not alpha_cvg_sel and any(blender(k) == (0, 1, 0) for k in ((0, 1) if two else (0,))):
+        return 'blended' if low & 0x40 else 'undecided'  # FORCE_BL; A = A_IN, M = memory, B = 1 - A; IM_RD reads memory
+    if lmask & 3 == 3:
+        if low & 3 in (1, 3):
+            return 'undecided' if alpha_cvg_sel else 'compare'
+        return 'ignored'
+    return 'caller'                                     # alpha compare is the caller's
+
+
+def render_facts(states):
+    """(alpha uses, render modes, combiners) of a load's draws, each sorted and distinct"""
+    if not states:
+        return ['elsewhere'], [], []
+    uses = sorted(set(alpha_use(s) for s in states))
+    modes = sorted(set('caller' if s == 'call' or (s[1] & 0xFFFFFFF8) != 0xFFFFFFF8 else '0x%08X' % (s[0] & 0xFFFFFFF8)
+                       for s in states if s != 'call'))
+    combs = sorted(set('caller' if s[4] is None else '0x%06X%08X' % s[4] for s in states if s != 'call'))
+    return uses, modes, combs
+
+
 def decode_list(data, start, end, settimg_target):
     """the texture and palette loads of one display list, in order. A load's state (the image set, the tiles, the
     palette entries loaded into TMEM) is this list's own: what a list it calls changes, or what its caller set, is not
@@ -322,6 +393,8 @@ def decode_list(data, start, end, settimg_target):
     size and before the triangles. A palette this list did not load by then says so ('inherited').
     settimg_target(offset of the G_SETTIMG's address word) -> its resolved target, or None."""
     loads, tiles, tlut, timg, pending, waiting = [], {}, {}, None, None, []
+    state = (0, 0, 0, 0, None)            # the RDP state this list sets (alpha_use); none of it at its start
+    drawing = []                          # the texture load whose bytes the draws that follow use
 
     def finish(p, render, size):
         p['render'] = render
@@ -343,6 +416,8 @@ def decode_list(data, start, end, settimg_target):
         c = w0 >> 24
         if c in DRAWS:
             draw()
+            for p in drawing:
+                p.setdefault('states', []).append(state)
         if c == 0xFD:                                               # G_SETTIMG
             if pending:
                 finish(pending, None, None)
@@ -370,6 +445,7 @@ def decode_list(data, start, end, settimg_target):
                 uls, lrs = (w0 >> 12) & 0xFFF, (w1 >> 12) & 0xFFF
                 s, e = uls * nib // 2, ((lrs + 1) * nib + 1) // 2
                 pending = dict(kind='block', at=o - start, timg=timg, tile=t, start=s, size=e - s, rect=None)
+                drawing = [pending]
             else:
                 uls, ult = ((w0 >> 12) & 0xFFF) >> 2, (w0 & 0xFFF) >> 2
                 lrs, lrt = ((w1 >> 12) & 0xFFF) >> 2, (w1 & 0xFFF) >> 2
@@ -377,18 +453,31 @@ def decode_list(data, start, end, settimg_target):
                 e = ((lrt * timg['width'] + lrs + 1) * nib + 1) // 2
                 pending = dict(kind='tile', at=o - start, timg=timg, tile=t, start=s, size=e - s,
                                rect=(uls, ult, lrs, lrt))
+                drawing = [pending]
         elif c == 0xF2:                                             # G_SETTILESIZE
             t = (w1 >> 24) & 7
             if pending and t != pending['tile']:
                 uls, ult, lrs, lrt = (w0 >> 12) & 0xFFF, w0 & 0xFFF, (w1 >> 12) & 0xFFF, w1 & 0xFFF
                 finish(pending, dict(tiles.get(t, {}), tile=t), ((lrs - uls) // 4 + 1, (lrt - ult) // 4 + 1))
                 pending = None
+        elif c in (0xB9, 0xBA):                                     # G_SETOTHERMODE_L / _H: shift << 8 | length
+            sh, ln = (w0 >> 8) & 0xFF, w0 & 0xFF
+            m = (((1 << ln) - 1) << sh) & 0xFFFFFFFF
+            lo_, lm, hi_, hm, cb = state
+            state = (((lo_ & ~m) | (w1 & m)), lm | m, hi_, hm, cb) if c == 0xB9 else (lo_, lm, ((hi_ & ~m) | (w1 & m)), hm | m, cb)
+        elif c == 0xEF:                                             # G_RDPSETOTHERMODE: both words
+            state = (w1, 0xFFFFFFFF, w0 & 0xFFFFFF, 0xFFFFFF, state[4])
+        elif c == 0xFC:                                             # G_SETCOMBINE
+            state = state[:4] + ((w0 & 0xFFFFFF, w1),)
         elif c == 0x06:                                             # G_DL: the callee draws with TMEM as it is, then
             if pending:                                             # may change it
                 finish(pending, None, None)
                 pending = None
             draw()
             tlut = {}
+            for p in drawing:                                       # the callee draws with it, in a state of its own
+                p.setdefault('states', []).append('call')
+            drawing, state = [], (0, 0, 0, 0, None)
             if (w0 >> 16) & 0xFF:                                   # a branch: this list ends here
                 break
         elif c == 0xB8:                                             # G_ENDDL
@@ -1084,6 +1173,7 @@ class Catalogue:
                 ref['drawn_size'] = ld.get('drawn_size')
                 ref['palette'] = ld.get('palette')
                 ref['rect'] = ld.get('rect')
+                ref['states'] = ld.get('states', [])
             ld['ref'] = ref
             self.refs.append(ref)
             if a['coverage'] != 'typed':
@@ -1301,6 +1391,16 @@ class Catalogue:
                         # a typed row under 8 bytes fills one TMEM word whatever its width, so the line cannot show
                         # it: the render tile's width does (a CI4 16x80 typed 8x160 is caught here)
                         found[(a['id'], 'row-width', '%d bytes' % (r['drawn_size'][0] * a['bits'] // 8))] += 1
+            elif r['by'] == 'table' and (r['symbol'], r.get('site')) in getattr(self, 'geometry', {}):
+                # a table entry a parallel table or a record draws at a size (record_catalogue's rules)
+                g = self.geometry[(r['symbol'], r['site'])]
+                self.checked.add(a['id'])
+                n = g['width'] * g['height'] * g['bits'] // 8
+                if typed and r['offset'] + n > a['size']:
+                    found[(a['id'], 'reads-past-end', '0x%X' % (r['offset'] + n - a['size']))] += 1
+                    self.past_reads.append((a, dict(r, command='entry %d' % g['entry']), r['offset'] + n - a['size']))
+                if (g['fmt'], g['bits']) != (a['fmt'], a['bits']):
+                    found[(a['id'], 'drawn-as', '%s%d' % (g['fmt'], g['bits']))] += 1
             elif r['by'] == 'code':
                 for p in (r['loads'] if isinstance(r.get('loads'), list) else []):
                     if p['tlut'] and p.get('count') or not p['tlut'] and p.get('fmt') and p.get('bits'):
@@ -1353,7 +1453,7 @@ class Catalogue:
             built = self.elf.read(self.secidx[a['out']], a['vma'] + a['size'], past)
             start = a['orig_rom'] + a['orig_size']
             if built != self.rom[start:start + past]:
-                self.problem('%s: %s (command %d) reads 0x%X bytes past its end, and they are no longer the original '
+                self.problem('%s: %s (command %s) reads 0x%X bytes past its end, and they are no longer the original '
                              'ROM\'s: what follows it changed or moved, so that load draws something else' % (
                                  a['id'], r['symbol'], r['command'], past))
         return found
@@ -1429,6 +1529,11 @@ class Catalogue:
                     rd, ds = r.get('render'), r.get('drawn_size')
                     d['drawn'] = dict(fmt=rd['fmt'], bits=rd['bits'], width=ds[0], height=ds[1]) if rd and ds else None
                     d['palette'] = self.palette_of(r)
+                    d['alpha'], d['render_modes'], d['combiners'] = render_facts(r.get('states'))
+                # the bytes this load reads that no asset holds, with their hashes (docs/CATALOGUE.md, `unheld`)
+                un = self.unheld_at(a.get('out'), a['vma'] + r['offset'], r['size'])
+                if un:
+                    d['unheld'] = un
             elif r['by'] == 'code':
                 d['loads'] = [dict((k, p.get(k)) for k in ('macro', 'line', 'fmt', 'bits', 'width', 'height', 'rect',
                                                            'count') if p.get(k) is not None)
@@ -1446,6 +1551,9 @@ class Catalogue:
                 d['drawn'] = dict(fmt=g['fmt'], bits=g['bits'], width=g['width'], height=g['height'])
                 d['reaches'] = self.reaches_at(a.get('out'), a['vma'] + r['offset'],
                                                g['width'] * g['height'] * g['bits'] // 8)
+                un = self.unheld_at(a.get('out'), a['vma'] + r['offset'], g['width'] * g['height'] * g['bits'] // 8)
+                if un:
+                    d['unheld'] = un
             refs.append(d)
         # a parallel table's entries that start in no asset (a raw piece of their own): the window the code draws, with
         # where it starts and the assets it reaches; no asset of its own (docs/CATALOGUE.md, `table`)
@@ -1458,12 +1566,44 @@ class Catalogue:
             refs.append(dict(asset=None, by='table', **{'in': dict(file=files.get(ptab), symbol=ptab)}, offset=None,
                              entry=g['entry'], start=g['start'],
                              drawn=dict(fmt=g['fmt'], bits=g['bits'], width=g['width'], height=g['height']),
-                             reaches=self.reaches_at(out, g['word'], g['width'] * g['height'] * g['bits'] // 8)))
+                             reaches=self.reaches_at(out, g['word'], g['width'] * g['height'] * g['bits'] // 8),
+                             unheld=self.unheld_at(out, g['word'], g['width'] * g['height'] * g['bits'] // 8)))
         refs.sort(key=lambda d: (d['asset'] or '', d['by'], d['in']['file'] or '', d['in']['symbol'] or '',
                                  d['in'].get('command') or 0, d['offset'] or '', d.get('entry', -1)))
         others = sorted(([o['kind'], source_file(o['object']), o['symbol'], o['command'], o['target']]
                          for o in self.other_loads))
         return assets, refs, others
+
+    def unheld_at(self, out, lo, n):
+        """the bytes of [lo, lo + n) in output section `out` that no asset of it holds: [{rom, size, sha1}], the
+        build's ROM offset, the span's length and the SHA-1 of its bytes in the built ELF, in address order. A tool
+        checks them as it checks an asset's bytes, so a window that reads them is checked whole."""
+        if out is None or n <= 0:
+            return []
+        index = getattr(self, '_held_index', None)
+        if index is None:
+            index = self._held_index = {}
+            for b in self.assets:
+                index.setdefault(b.get('out'), []).append((b['vma'], b['vma'] + b['size']))
+            for v in index.values():
+                v.sort()
+        hi, pos, gaps = lo + n, lo, []
+        for s, e in index.get(out, []):
+            if e <= lo or s >= hi:
+                continue
+            if s > pos:
+                gaps.append((pos, s))
+            pos = max(pos, e)
+        if pos < hi:
+            gaps.append((pos, hi))
+        spans = []
+        for s, e in gaps:
+            data = self.elf.read(self.secidx[out], s, e - s)
+            if data is None:
+                self.problem('a drawn window at 0x%08X reads 0x%X bytes past its output section (%s)' % (s, e - s, out))
+                continue
+            spans.append(dict(rom=hx(self.load_address(out, s)), size=hx(e - s), sha1=sha1(data)))
+        return spans
 
     def reaches_at(self, out, lo, n):
         """the identities of the assets of output section `out` whose bytes [lo, lo + n) covers, in address order"""
@@ -1567,6 +1707,9 @@ def main(argv):
                       'no earlier version to compare with (no git history here, or its first version): its rows are '
                       'checked on their own'))
     c.identify(registry, mark, committed)
+    import record_catalogue             # the records (docs/CATALOGUE.md, "Records"): layouts, regions, blocks, tables
+    records = record_catalogue.records(c)
+    c.geometry = records['geometry']    # before the constraints: a table entry drawn at a size is checked too
     if cmd == 'accept':
         found = c.find_constraints()
         old = {(f[0], f[1], f[2]): f for f in read_rows(CONSTRAINTS, 5)}
@@ -1580,9 +1723,6 @@ def main(argv):
     c.check_constraints(read_rows(CONSTRAINTS, 5))
     c.check_undrawn(read_rows(UNDRAWN, 2))
     out = argv[2] if len(argv) > 2 else OUT
-    import record_catalogue             # the records (docs/CATALOGUE.md, "Records"): layouts, regions, blocks, tables
-    records = record_catalogue.records(c)
-    c.geometry = records['geometry']
     assets, refs, others = c.document()
     summary = write_document(out, c, assets, refs, others, records)
     for k, v in summary.items():

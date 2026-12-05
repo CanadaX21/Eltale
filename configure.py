@@ -501,7 +501,14 @@ ninja_file.build("build/eltail.jp.elf", "make_elf ", o_files,
                            "build/check_storage.ok", "build/check_save_format.ok"])
 ninja_file.build("build/memory_layout.ok", "memory_layout_check", "build/eltail.jp.elf",
                  implicit=["tools/memory_layout.tsv", "tools/memory_layout.py"])
-ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf", implicit=["build/memory_layout.ok"])
+# the signs against their strings and the room table (tools/check_signs.py): before the ROM is written
+ninja_file.rule("check_signs", command="$PYTHON tools/check_signs.py build/eltail.jp.elf $out",
+                description="Checking the signs")
+ninja_file.build("build/check_signs.ok", "check_signs", "build/eltail.jp.elf",
+                 implicit=["tools/check_signs.py", "tools/text_codec.py", "tools/c_layout.py", "tools/asset_catalogue.py",
+                           "text/encoding.json", "include/structs.h", "include/quest_types.h"])
+ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf",
+                 implicit=["build/memory_layout.ok", "build/check_signs.ok"])
 ninja_file.build("build/eltail.jp.ok", "make_expected ", "build/eltail.jp.z64")
 # plain `ninja` builds the ROM, checks it against eltail.jp.sha1 and keeps the matching build in expected/
 # (tools/make_expected.py); the objdiff targets added below are built only when asked for

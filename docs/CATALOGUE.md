@@ -67,8 +67,8 @@ and a member's offset the compiler does not give.
   Or a PNG-backed array of a records unit (type `pngarray`; the unit's `images`, [ASSETS.md](ASSETS.md)): an array
   inside its unit's object (a C file's .data where the unit is included in it), found by its own name and checked
   to fit the room the build gives it; its picture is in `assets/` beside the records file. The Controller Pak
-  manager's 54 are the case: the CPU draws them, so no load checks them, and their references are the sprite
-  records' fields and the drawing code.
+  manager's 54 are the case: the CPU draws them; the 35 its sprite records draw are checked by those records' sizes
+  (`PakSprite`, a record rule), and their references are the sprite records' fields and the drawing code.
 - **A located asset** is bytes the game loads as an image or palette inside a piece that is not one: a record file
   (`in-record`), a C unit's data (`in-code-data`) or a raw piece (`in-raw`). The catalogue finds them only through the
   project's own references, and never types them: they stay what the configuration says they are. Two kinds of
@@ -236,11 +236,18 @@ begins. Ten of the menu sheet's kinds are such: each keeps 8 bytes of its own, a
 view is the window and the assets it reaches. The window frame's entry 3 (`D_80061DE8`) is another: drawn 1 x 1, its
 first byte; no load reads the 15 bytes stored after it, so its 16 bytes stay a raw piece.
 
+**The bytes a window reads that no asset holds** (`unheld`). A reference whose drawn window takes in bytes no asset
+holds lists them: each span's `rom`, `size` and `sha1` in the build, in address order, so a tool can check a window
+whole, as it checks an asset by its hash. Every view has some: kind 2's 16 x 16 window, its own 8 bytes, the
+end-command word after them, kind 3's 8 bytes and the word after those (0x20), then the words after the two images
+it reaches (0x30 in all); material 33's, 0x108 (the 0x100-byte piece and the word after it). In the original no list
+load and no other table entry reads bytes no asset holds.
+
 **A record's selected texture.** Where the code loads a record's texture pointer in a shape the same record's fields
 give, each reference from those records gives `entry` (the record's index in its variable), `drawn` and `reaches`, as
 a parallel table's does; a record whose texture starts in no asset is a reference with `asset` null and `start`
 (`tools/record_catalogue.py`, `SELECTED_TEXTURES`, names each variable, its type, the member, the rule and its code).
-Eight are recorded. `gProjModelDefs`, the projectile materials (`SetProjectileTexture`, `src/game/effects.c`): I 8-bit
+Thirteen are recorded. `gProjModelDefs`, the projectile materials (`SetProjectileTexture`, `src/game/effects.c`): I 8-bit
 where `flags & 2`, else CI 8-bit; 16 x 16 where `flags & 1`, else 32 x 32; frame 0. And seven dust templates, whose
 `texFmt`, `texWidth` and `texHeight` `DrawDust` passes to `LoadDustTexture` (`src/game/dust.c`), whose switch gives the
 format: `gBurstTemplate` and `gBurstDustTemplate` (naming `gBurstTexture`), `gRunDustTemplate`,
@@ -248,12 +255,52 @@ format: `gBurstTemplate` and `gBurstDustTemplate` (naming `gBurstTexture`), `gRu
 `gMapDustTemplate`, whose own texture is the map
 dust's first frame (`UpdateDustEmitter`, `src/game/map.c`, moves it on 0x400 bytes a frame). Three of them are function
 statics in `src/game/effects.c`, which the build's symbols keep because `configure.py` lists that file in `KEEP_STATICS`.
+And the Controller Pak menu's five sprite lists (`gPakMenuScreenSprites`, `gPakMenuDialogWindow`,
+`gPakMenuDialogChoices`, `gPakMenuArrowUp`, `gPakMenuArrowDown`): `PakMenu_DrawSprites` draws each record with
+`PakMenu_DrawImage`'s mode 2 (`src/pak_menu_module/pak_menu.c`), on the CPU into the menu's frame buffer: 4-bit pixels,
+two a byte, `w` x `h`, colour 0 left out. The up arrow's record draws 16 x 22 from a 16 x 15 image, so its last 7 rows
+are the down arrow image's first 7, its dot (a read past the end, accepted).
 Material 33 starts in no asset: its texture, `gSpellBankRaw_15AB0`, is a raw piece of 0x100 bytes; its 32 x 32 CI
 8-bit load reaches on past an end command into the texture after it (`gProjTex37`), and no effect model names
 material 33. A record's format may differ from its asset's: materials
 12 and 32 name the same texture, `gProjTex32`, the first drawing it I 8-bit and the second CI 8-bit (its type, on
 palette 1); each reference says how it is drawn. Some record draws each asset in its own type (`records()` checks
 it: an asset the records only ever draw otherwise is a wrong rule or a wrong type).
+
+### `alpha`: how a list's draws use a texture's alpha
+
+A list's texture reference says how the draws that follow its load use the texture's alpha, from the RDP state the
+list itself sets before them (the draws up to the list's next texture load). `alpha` lists the distinct uses,
+`render_modes` the other modes' low words (the render mode), `combiners` the combiner commands, each `caller` where
+the list sets none:
+- `blended`: FORCE_BL, and a blender cycle mixes the colour with the frame by A_IN, the combiner's alpha, which takes
+  a texel's alpha (`G_RM_AA_ZB_XLU_SURF2`, `G_RM_AA_ZB_XLU_DECAL2`): a texel of alpha 0 shows what is behind it;
+- `coverage`: CVG_X_ALPHA, the coverage multiplied by that alpha (`G_RM_AA_ZB_TEX_EDGE2`): a texel of alpha 0 is not
+  drawn;
+- `compare`: alpha compare on;
+- `ignored`: none of these, or the combiner's alpha takes no texel: the texel's alpha changes nothing drawn;
+- `caller`: the list leaves what decides it (the alpha compare, mostly) to the code or list that calls it;
+- `elsewhere`: another list it calls draws with the texture, or no draw follows (a setup list);
+- `undecided`: the rule does not settle it: a copy or fill cycle; one cycle whose two combiner cycles disagree about
+  the texel; a render mode whose two blender cycles match, the cycle type left to the caller, read one way as one
+  cycle and another as two; CVG_X_ALPHA without AA_EN; a blend by A_IN without IM_RD; alpha compare with
+  ALPHA_CVG_SEL. None occurs in the original.
+
+`blended` needs FORCE_BL, IM_RD and ALPHA_CVG_SEL clear (with it set, A_IN is the coverage, not the combiner's alpha);
+`coverage` needs AA_EN. The rule reads the bits as the SDK's `gbi.h` defines them.
+
+Two cycles where the list sets `G_CYC_2CYCLE`, or where its render mode's two blender cycles differ
+(`G_RM_FOG_SHADE_A` before an `...2` mode); then the output alpha is cycle 1's, COMBINED being cycle 0's.
+
+**What the callers set** (the code's, not the catalogue's): `BuildFrame` (`src/game/main.c`) starts each frame with
+`D_1000010`, which sets alpha compare off (`G_AC_NONE`), then sets two-cycle mode; the sky, the map, Brian, the
+NPCs, the map objects and billboards, the enemies and the boss draw before any list that turns alpha compare on
+(`gMenuRenderDL` for the text and the menu sprites; the HUD's `gHudRenderSetup`, `gSpiritFlashGfx` and
+`gSpiritGlowGfx`; the item menu's `gItemMenuSetupGfx` and `D_1000388`; the damage digits' `gDigitRenderSetup`: all
+drawn after them). So for the
+world's lists, `caller` over an opaque render mode means `ignored`. Of the 7,584 texture loads in lists, 284 are
+drawn with `coverage` and 64 `blended` (a few of them otherwise too; map 13's decals among the blended), 49
+`elsewhere`, and nearly all the rest `caller` over opaque render modes of the world's lists.
 
 ### `other_loads`
 
@@ -282,8 +329,9 @@ meshes no table names), an image nothing names (the intro's
 reason; the check fails on a row that names no asset of the build or gives no reason. An asset without the field
 is drawn, or not known either way.
 
-`checked` says whether any load checks the definition: a list's load, or a code load with literal arguments. A
-definition no load checks (the summary counts them) is only as good as the reading that typed it.
+`checked` says whether any load checks the definition: a list's load, a code load with literal arguments, or a
+table entry a parallel table or a record draws at a size (the records are read before the constraints). A definition
+no load checks (the summary counts them) is only as good as the reading that typed it.
 
 `coverage` is `typed`, or where a located asset sits (`in-record`, `in-code-data`, `in-raw`).
 
@@ -315,6 +363,9 @@ on every use, and a 32x64 texture typed 64x32 would show its row.
 **Reads past an asset's end.** Such a load draws the bytes after the asset, so the check also requires those bytes to
 be the original ROM's. An edit to the asset that follows, or a modified build that moves something else there, is
 reported: that load would draw something else.
+
+**A table entry drawn at a size** (a parallel table's or a record's) is checked as a list's load is: a format other
+than its asset's type is `drawn-as`, a window past its end `reads-past-end`.
 
 ## Records
 
@@ -471,6 +522,8 @@ The registry's table rows are the inventory of the root tables.
 - **Decode** by `format`. Find a colour-indexed texture's palette by its identity, and the alternates by its references.
 - **Key** whatever you store by `id`, never by an offset or a symbol: those change, the identity does not.
 - **Respect the constraints** when you replace an asset: a load that reads past an asset's end reads the next one too.
+- **Check a window whole.** A reference's `unheld` spans are the bytes its window reads that no asset holds, each with
+  its hash in the build: a view's own bytes, the end-command words between the images it reaches.
 - **Find a family's records from its root table.**
   - The table's `build.rom` and `type` give its bytes and their layout.
   - Its `links` say which words are addresses and what they name.
@@ -500,5 +553,5 @@ The registry's table rows are the inventory of the root tables.
     windows a draw cuts out of an image by offsets (DrawTexturePart).
 - **Join through an offset.** A located asset joined through its offset (no declared name at it) breaks its join when a
   modified build changes the piece before it. The check then reports it, rather than following it.
-- **Static evidence.** Evidence is what the build names, not what a frame draws. Render modes (whether alpha or colour
-  0 is used) are not recorded.
+- **Static evidence.** Evidence is what the build names, not what a frame draws. A list's render state is recorded
+  where the list sets it (`alpha`); what its caller sets is the code's.
