@@ -16,7 +16,7 @@ BSS_ORDER_PAD(0)
 #include "game/player.h"
 #include "segment_symbols.h"
 #include "maps.h"
-BSS_ORDER_PAD(181)
+BSS_ORDER_PAD(99)
 /* the map loader (LoadMap; Quest func_8000BD10, names from vbhayden's scratch) */
 
 

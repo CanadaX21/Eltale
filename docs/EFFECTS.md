@@ -198,9 +198,44 @@ angle and spins it about its own z axis, 0.9 degrees a frame, then draws the mod
 | the map dust's palette and 8 frames (a fiery burst with embers) | `assets/effects/map_dust_art.records.inc.c` | 32 x 32 CI8 (one picture of 8) | the map dust | not known drawn |
 | the second dust's texture (a blue drop) | `assets/effects/dust2_art.records.inc.c` | 8 x 16 RGBA16 | the second dust | not known drawn |
 | the spirit sparkle's 4 frames | `assets/effects/sparkle_art.records.inc.c` | 16 x 16 I8 (one picture of 4) | the spirits' sparkles | |
-| the puff, the ring, the framed puffs, the sparkle | the spell bank's images | I8, I4 | the running dust and smoke; the rings; (the framed-puff sparkle) | the framed-puff sparkle's four: not known drawn |
+| the puff, the framed puffs, the sparkle | the spell bank's images | I8, I4 | the running dust and smoke; (the framed-puff sparkle) | the framed-puff sparkle's four: not known drawn |
 | the burst | the spell bank's `records_040C0` (a PNG-backed array) | 16 x 16 I8 | the sparkle bursts | |
+| the ring | the spell bank's `records_04748` (a PNG-backed array) | 8 x 8 I8 | the rings | |
 | the projectiles' textures | the spell bank's images | I8 or CI8, 16 or 32 square | the projectiles | five only unused materials name: not known drawn |
+
+**What nothing reaches in the spell bank** (1,933 bytes no table or code reaches, the vertices named only by their
+own lists; the decomp keeps them raw):
+- an effect model no table names at 0x800C42B8 (1,224 bytes): 1,024 bytes of texels (`gSpellBankRaw_042B8` and
+  `gSpellBankRaw_042C0`, raw bytes: no load of this game states their format), a soft round glow, which are
+  Quest 64's ground-ring texture: its `DrawGroundRings` loads them as 32 x 32 I8, where this game's loads
+  `gRingTexture` (8 x 8 I8); a unit quad's four vertices (`gSpellBankOrphan046F8Vtx`), whose texture coordinates
+  span 64 texels each way; the list that draws it (`gSpellBankOrphan046F8DL`: render modes, the four vertices, two
+  triangles; no texture load: the bank's materials give its lists their textures); and a 56-byte list of render
+  modes (`gSpellBankOrphan04748DL`);
+- the mesh of six quads at 0x800C52D8 (464 bytes; [ASSETS.md](ASSETS.md)): 24 vertices
+  (`gSpellBankOrphan05458Vtx`) and the list that draws them (`gSpellBankOrphan05458DL`, three loads of 8);
+- 16 end-command words stored between items, 15 after a texture and one after a palette (`gSpellBankRaw_0B668`
+  and the others, one each);
+- 117 bytes of zero padding: after the spell names' strings, after `gSpellMpCosts` (the code never reads a fourth
+  cost) and at the bank's end.
+
+No word of the ROM holds an address of any of them (as a RAM, ROM, PI or KSEG1 address), and no code builds one: the
+two drawing lists load their own vertices, and nothing loads the lists. Quest 64's bank, loaded at 0x800C0000 too,
+holds the same bytes 0x6E0 and 0x738 bytes further on, only the lists' vertex addresses moved with them; there its
+rings load the texels, and nothing reaches the rest. The RSP reads such data, and a CPU read watch cannot see it, so
+no run watched them: they are unreferenced, not shown unused. A port that loads the bank whole keeps them, and with
+them every later record's address; one that rebuilds the bank from its records may leave them out, at the risk of a
+reader no search covers.
+
+The three lists and the vertices they load are raw records, `RawGfx` and `RawVtx` (`include/raw_data.h`), named
+`gSpellBankOrphan<the list's offset>DL` and `Vtx` as the map blocks' meshes no table names are: no type is claimed,
+and each vertex load's address word is written as the vertices' name, so it follows a change of the bank's layout.
+A C unit of the bank is a multiple of 16 bytes, and the run of records from the ring texture to the mesh is 8
+bytes off, so the mesh's unit needs a run that starts inside the effect model's bytes (at its quad or at either
+list) and takes the ring texture in: `gRingTexture` is a PNG-backed array of `records_04748`, as the burst's
+texture is of `records_040C0`. The quad and the list that draws it are records too, so that the list's vertex
+address is a name; only the texels before them stay raw bytes. (Absorbing the lone end-command word at
+0x800CB668 instead would re-split the units over the 25 KB between.)
 
 ## Changing the effects
 

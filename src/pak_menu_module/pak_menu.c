@@ -1,6 +1,9 @@
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/pak_menu.h"
+#ifdef NON_MATCHING
+#include "game/controller.h"   /* gControllerChannel, for ControllerPakMenu's equivalent C */
+#endif
 /* the module's data, written from the ROM by ./configure (eltail.jp.yaml): this unit's .data, before its
    functions' statics, as the original's one unit (IDO starts and pads a unit on 16 bytes; docs/ASSETS.md) */
 #include "assets/pak_menu_module/pak_menu_data.textrecords.inc.c"
@@ -271,7 +274,592 @@ void PakMenu_DrawScreen(void) {
     gPakMenuFrameReady = 1;
 }
 
+/* The boot-time Controller Pak manager, called by mainproc before the scheduler starts. It reads the pads itself and
+ * draws by the CPU into two framebuffers of its own. It returns at once with no controller, no pak on the game's
+ * controller, a Rumble or Transfer Pak, or another pak error; it shows its menu when Start is held at power-on, or on
+ * its own when a pak's ID area is damaged, and runs its states (gPakMenuState) one pass of its loop a frame until the
+ * player leaves. 0 (nothing to do, or a pak error), 2 (a good pak without Start) or 3 (left by the player), which
+ * mainproc does not read. */
+#ifdef NON_MATCHING
+/* Equivalent C: the original build keeps the assembly. It compiles to the original's instructions but at one place:
+ * the original stores `count = 0` before the arguments of the osPfsNumFiles call that follows it, a block boundary
+ * between the two that no ordinary statement gives; here the store lands in the call's delay slot. Both run it before
+ * the call. */
+/* the stick as four direction bits, in the C buttons' places of a button word: right 1, left 2, down 4, up 8 */
+#define PAD_STICK_BITS(pad) (((u16) ((pad).stick_y > 32) << 3) | ((u16) ((pad).stick_y < -32) << 2) | ((u16) ((pad).stick_x < -32) << 1) | (u16) ((pad).stick_x > 32))
+
+s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
+    OSContPad pads[4];
+    u32* p;
+    u16 btn;
+    u16 dir;
+    u16 dir2;
+    u16 repeat;
+    u16 blink;
+    u32 timer;
+    OSPfs pfs;
+    OSPfs pfs2;
+    s32 count;
+    s32 maxFiles;
+    s32 ret;
+    s32 ret2;
+    s32 ret3;
+    s32 sub;
+    s32 i;
+    u16 held;
+    u16 cur;
+    OSPfsState* file;
+
+    gPakMenuSiQueue = siQueue;
+    gPakMenuRetraceQueue = retraceQueue;
+    if (gControllerBits == 0) {
+        return 0;
+    }
+    osContStartReadData(siQueue);
+    osRecvMesg(siQueue, &gPakMenuRetraceMesg, 1);
+    osContGetReadData(pads);
+    if (!(gContStatus[gControllerChannel].status & 1)) {
+        return 0;
+    }
+    ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+    if (ret == 10) {
+        ret2 = osMotorInit(siQueue, &pfs2, gControllerChannel);
+    } else {
+        ret2 = 11;
+    }
+    if ((ret == 10) && (ret2 == 11)) {
+        ret3 = osGbpakInit(siQueue, &pfs2, gControllerChannel);
+    } else {
+        ret3 = 11;
+    }
+    if ((ret != 0) && (ret != 10)) {
+        return 0;
+    }
+    if (ret2 == 0) {
+        return 0;
+    }
+    if (ret3 == 0) {
+        return 0;
+    }
+    if (ret == 0) {
+        gPakMenuState = 0;
+    } else {
+        gPakMenuState = 5;
+    }
+    if (!(pads[gControllerChannel].button & 0x1000) && (gPakMenuState != 5)) {
+        return 2;
+    }
+    for (p = (u32*) 0x80200000; p != (u32*) 0x8024B000; p++) {
+        *p = 0;
+    }
+    osViBlack(0);
+    gPakMenuFrameReady = 1;
+    PakMenu_SwapFrame();
+    gPakMenuLastGlyph = 0x62;
+    repeat = 0;
+    held = 0;
+    btn = 0x400;
+    blink = 0;
+    sub = 0;
+
+    while (TRUE) {
+        ret2 = gPakMenuNoteRow + gPakMenuScrollAmt;
+        switch (gPakMenuState) {
+            case 0:
+                if (sub == 0) {
+                    count = 0;
+                    ret = osPfsNumFiles(&pfs, &maxFiles, &count);
+                    if (ret == 0) {
+                        for (i = 0; i < 16; i++) {
+                            gPakMenuNoteErrors[i] = osPfsFileState(&pfs, i, (OSPfsState*)(gPakMenuNotes + i));
+                        }
+                        ret = osPfsFreeBlocks(&pfs, &gPakMenuFreePages);
+                    }
+                    switch (ret) {
+                        case 0:
+                            gPakMenuChoice = 1;
+                            gPakMenuState = 1;
+                            gPakMenuFreePages >>= 8;
+                            break;
+                        case 1:
+                            gPakMenuState = 8;
+                            break;
+                        case 2:
+                            sub = 1;
+                            break;
+                        case 10:
+                            gPakMenuState = 5;
+                            break;
+                        default:
+                            return 0;
+                    }
+                }
+                if (sub != 0) {
+                    ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+                    if (ret == 0) {
+                        gPakMenuState = 0;
+                    } else if (ret == 1) {
+                        gPakMenuState = 8;
+                    } else if (ret == 2) {
+                        gPakMenuState = 0;
+                    } else if (ret == 10) {
+                        gPakMenuState = 5;
+                    } else {
+                        return 0;
+                    }
+                }
+                gPakMenuDrawnRow = gPakMenuNoteRow = gPakMenuDrawnScroll = gPakMenuScrollAmt = 0;
+                sub = 0;
+                break;
+            case 1:
+                if (sub == 0) {
+                    sub++;
+                    gPakMenuHandY = 0x36;
+                    if (count == 0) {
+                        gPakMenuChoice = 1;
+                    }
+                    gPakMenuHandX = (gPakMenuChoice != 0) ? 0xBA : 0x4C;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawHand();
+                } else if ((gPakMenuChoice == 0) && (btn & 0x8000)) {
+                    gPakMenuState = 2;
+                    sub = 0;
+                } else if (btn & 0xC000) {
+                    return 3;
+                } else if ((count != 0) && (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0)))) {
+                    if (btn & 2) {
+                        gPakMenuChoice = 0;
+                        gPakMenuHandX = 0x4C;
+                    } else {
+                        gPakMenuChoice = 1;
+                        gPakMenuHandX = 0xBA;
+                    }
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawHand();
+                }
+                break;
+            case 2:
+                if (sub == 0) {
+                    gPakMenuHandX = 0x26;
+                    gPakMenuHandY = (gPakMenuNoteRow * 13) + 0x58;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawHand();
+                    sub++;
+                } else if (btn & 0x4000) {
+                    gPakMenuState = 1;
+                    sub = 0;
+                    gPakMenuChoice = 0;
+                } else if (btn & 0x8000) {
+                    if (gPakMenuNoteErrors[ret2] == 0) {
+                        gPakMenuState = 4;
+                        sub = 0;
+                        gPakMenuChoice = 1;
+                    }
+                } else {
+                    if (held & 4) {
+                        if (gPakMenuNoteRow >= 5) {
+                            if (gPakMenuScrollAmt < 10) {
+                                gPakMenuScrollAmt++;
+                            }
+                            gPakMenuNoteRow = 5;
+                        } else {
+                            gPakMenuNoteRow++;
+                        }
+                    }
+                    if (held & 8) {
+                        if (gPakMenuNoteRow == 0) {
+                            if (gPakMenuScrollAmt != 0) {
+                                gPakMenuScrollAmt--;
+                            }
+                        } else {
+                            gPakMenuNoteRow--;
+                        }
+                    }
+                    if ((gPakMenuNoteRow != gPakMenuDrawnRow) || (gPakMenuScrollAmt != gPakMenuDrawnScroll)) {
+                        gPakMenuDrawnRow = gPakMenuNoteRow;
+                        gPakMenuDrawnScroll = gPakMenuScrollAmt;
+                        PakMenu_DrawScreen();
+                        gPakMenuHandX = 0x26;
+                        gPakMenuHandY = (gPakMenuNoteRow * 13) + 0x58;
+                        PakMenu_DrawHand();
+                    }
+                }
+                break;
+            case 3:
+                if (sub == 0) {
+                    gPakMenuHandY = 0xA2;
+                    sub++;
+                    gPakMenuHandX = (gPakMenuChoice != 0) ? 0xA6 : 0x60;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuDeleteMessage);
+                    PakMenu_DrawHand();
+                }
+                if ((gPakMenuChoice == 0) && (btn & 0x8000)) {
+                    file = &gPakMenuNotes[ret2];
+                    ret = osPfsDeleteFile(&pfs, file->company_code, file->game_code, file->game_name, file->ext_name);
+                    sub = 0;
+                    if (ret != 0) {
+                        if (ret == 1) {
+                            gPakMenuState = 8;
+                        } else {
+                            gPakMenuState = 7;
+                        }
+                    } else {
+                        gPakMenuNoteErrors[ret2] = -1;
+                        gPakMenuFreePages += (u8) ((gPakMenuNotes[ret2].file_size + 0xFF) >> 8);
+                        count--;
+                        if (count != 0) {
+                            gPakMenuState = 2;
+                        } else {
+                            gPakMenuState = 1;
+                        }
+                    }
+                } else if (btn & 0xC000) {
+                    gPakMenuState = 4;
+                    sub = 0;
+                    gPakMenuChoice = 0;
+                } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
+                    if (btn & 2) {
+                        gPakMenuChoice = 0;
+                        gPakMenuHandX = 0x60;
+                    } else {
+                        gPakMenuChoice = 1;
+                        gPakMenuHandX = 0xA6;
+                    }
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuDeleteMessage);
+                    PakMenu_DrawHand();
+                }
+                break;
+            case 4:
+                if (sub == 0) {
+                    gPakMenuHandY = 0xC0;
+                    sub++;
+                    gPakMenuHandX = (gPakMenuChoice != 0) ? 0x9C : 0x59;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawHand();
+                } else if ((gPakMenuChoice == 0) && (btn & 0x8000)) {
+                    gPakMenuState = 3;
+                    sub = 0;
+                    gPakMenuChoice = 1;
+                } else if (btn & 0xC000) {
+                    gPakMenuState = 2;
+                    sub = 0;
+                } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
+                    if (btn & 2) {
+                        gPakMenuChoice = 0;
+                        gPakMenuHandX = 0x59;
+                    } else {
+                        gPakMenuChoice = 1;
+                        gPakMenuHandX = 0x9C;
+                    }
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawHand();
+                }
+                break;
+            case 5:
+                if (sub == 0) {
+                    count = gPakMenuFreePages = 0;
+                    sub++;
+                    for (i = 0; i < 16; i++) {
+                        gPakMenuNoteErrors[i] = -1;
+                    }
+                    if (gPakMenuChoice != 0) {
+                        gPakMenuHandX = 0xA6;
+                    } else {
+                        gPakMenuHandX = 0x60;
+                    }
+                    gPakMenuHandY = 0xA2;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuDamagedMessage);
+                    PakMenu_DrawHand();
+                } else if (sub == 1) {
+                    if (btn & 0x8000) {
+                        sub++;
+                        if (gPakMenuChoice == 0) {
+                            timer = 0;
+                            blink = 0;
+                        } else {
+                            gPakMenuState = 9;
+                            sub = 0;
+                            gPakMenuChoice = 0;
+                        }
+                    } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
+                        if (btn & 2) {
+                            gPakMenuChoice = 0;
+                            gPakMenuHandX = 0x60;
+                        } else {
+                            gPakMenuChoice = 1;
+                            gPakMenuHandX = 0xA6;
+                        }
+                        PakMenu_DrawScreen();
+                        PakMenu_DrawDialog(gPakMenuDamagedMessage);
+                        PakMenu_DrawHand();
+                    }
+                    break;
+                } else {
+                    timer++;
+                    if (blink == 0) {
+                        gPakMenuHandX = (gPakMenuChoice != 0) ? 0xA6 : 0x60;
+                        gPakMenuHandY = 0xA2;
+                        PakMenu_DrawScreen();
+                        PakMenu_DrawDialog(gPakMenuDamagedMessage);
+                        if (gPakMenuFrameCount & 1) {
+                            PakMenu_DrawHand();
+                        }
+                    }
+                    ret = osPfsRepairId(&pfs);
+                    if (ret == 0) {
+                        gPakMenuState = 6;
+                        sub = 0;
+                    } else if (ret == 1) {
+                        gPakMenuState = 8;
+                        sub = 0;
+                    } else if (timer >= 181) {
+                        gPakMenuState = 10;
+                        sub = 0;
+                    }
+                }
+                break;
+            case 6:
+                if (sub == 0) {
+                    sub++;
+                    timer = 0;
+                    blink = 0;
+                } else {
+                    timer++;
+                    if (blink == 0) {
+                        gPakMenuHandX = (gPakMenuChoice != 0) ? 0xA6 : 0x60;
+                        gPakMenuHandY = 0xA2;
+                        PakMenu_DrawScreen();
+                        PakMenu_DrawDialog(gPakMenuDamagedMessage);
+                        if (gPakMenuFrameCount & 1) {
+                            PakMenu_DrawHand();
+                        }
+                    }
+                    ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+                    if (ret == 0) {
+                        gPakMenuState = 0;
+                        sub = 0;
+                    } else if (ret == 1) {
+                        gPakMenuState = 8;
+                        sub = 0;
+                    } else if (timer >= 181) {
+                        gPakMenuState = 10;
+                        sub = 0;
+                    }
+                }
+                break;
+            case 7:
+                if (sub == 0) {
+                    gPakMenuHandX = 0x88;
+                    sub++;
+                    gPakMenuHandY = 0xA2;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuDeleteErrorMessage);
+                    PakMenu_DrawHand();
+                } else if (sub == 1) {
+                    if (btn & 0x8000) {
+                        sub++;
+                    }
+                } else {
+                    ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+                    if (ret == 0) {
+                        gPakMenuState = 0;
+                        sub = 0;
+                    } else if (ret == 10) {
+                        gPakMenuState = 5;
+                        sub = 0;
+                    } else if (ret == 1) {
+                        gPakMenuState = 8;
+                        sub = 0;
+                    }
+                }
+                break;
+            case 8:
+                if (sub == 0) {
+                    count = gPakMenuFreePages = 0;
+                    sub++;
+                    for (i = 0; i < 16; i++) {
+                        gPakMenuNoteErrors[i] = -1;
+                    }
+                    if (gPakMenuChoice != 0) {
+                        gPakMenuHandX = 0xA6;
+                    } else {
+                        gPakMenuHandX = 0x60;
+                    }
+                    gPakMenuHandY = 0xA2;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuNoPakMessage);
+                    PakMenu_DrawHand();
+                } else if (sub == 1) {
+                    if (btn & 0x8000) {
+                        sub++;
+                        timer = 0;
+                    } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
+                        if (btn & 2) {
+                            gPakMenuChoice = 0;
+                            gPakMenuHandX = 0x60;
+                        } else {
+                            gPakMenuChoice = 1;
+                            gPakMenuHandX = 0xA6;
+                        }
+                        PakMenu_DrawScreen();
+                        PakMenu_DrawDialog(gPakMenuNoPakMessage);
+                        PakMenu_DrawHand();
+                    }
+                } else if (sub == 2) {
+                    if (gPakMenuChoice == 0) {
+                        if (blink == 0) {
+                            PakMenu_DrawScreen();
+                            PakMenu_DrawDialog(gPakMenuNoPakMessage);
+                            if (gPakMenuFrameCount & 1) {
+                                PakMenu_DrawHand();
+                            }
+                        }
+                        ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+                        if (ret == 0) {
+                            gPakMenuState = 0;
+                            sub = 0;
+                        } else if (ret == 10) {
+                            gPakMenuState = 5;
+                            sub = 0;
+                        }
+                        if (++timer >= 181) {
+                            sub = 0;
+                        }
+                    } else {
+                        return 3;
+                    }
+                }
+                break;
+            case 9:
+                if (sub == 0) {
+                    sub++;
+                    if (gPakMenuChoice != 0) {
+                        gPakMenuHandX = 0xA6;
+                    } else {
+                        gPakMenuHandX = 0x60;
+                    }
+                    gPakMenuHandY = 0xA2;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuRepairDeclinedMessage);
+                    PakMenu_DrawHand();
+                } else if (sub == 1) {
+                    if (btn & 0x8000) {
+                        sub++;
+                    } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
+                        if (btn & 2) {
+                            gPakMenuChoice = 0;
+                            gPakMenuHandX = 0x60;
+                        } else {
+                            gPakMenuChoice = 1;
+                            gPakMenuHandX = 0xA6;
+                        }
+                        PakMenu_DrawScreen();
+                        PakMenu_DrawDialog(gPakMenuRepairDeclinedMessage);
+                        PakMenu_DrawHand();
+                    }
+                } else if (gPakMenuChoice == 0) {
+                    ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+                    if (ret == 0) {
+                        gPakMenuState = 0;
+                        sub = 0;
+                    } else if (ret == 10) {
+                        gPakMenuState = 5;
+                        sub = 0;
+                    } else if (ret == 1) {
+                        gPakMenuState = 8;
+                        sub = 0;
+                    }
+                } else {
+                    return 3;
+                }
+                break;
+            case 10:
+                if (sub == 0) {
+                    sub++;
+                    if (gPakMenuChoice != 0) {
+                        gPakMenuHandX = 0xA6;
+                    } else {
+                        gPakMenuHandX = 0x60;
+                    }
+                    gPakMenuHandY = 0xA2;
+                    PakMenu_DrawScreen();
+                    PakMenu_DrawDialog(gPakMenuRepairFailedMessage);
+                    PakMenu_DrawHand();
+                } else if (sub == 1) {
+                    if (btn & 0x8000) {
+                        sub++;
+                    } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
+                        if (btn & 2) {
+                            gPakMenuChoice = 0;
+                            gPakMenuHandX = 0x60;
+                        } else {
+                            gPakMenuChoice = 1;
+                            gPakMenuHandX = 0xA6;
+                        }
+                        PakMenu_DrawScreen();
+                        PakMenu_DrawDialog(gPakMenuRepairFailedMessage);
+                        PakMenu_DrawHand();
+                    }
+                } else if (gPakMenuChoice == 0) {
+                    ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
+                    if (ret == 0) {
+                        gPakMenuState = 0;
+                        sub = 0;
+                    } else if (ret == 10) {
+                        gPakMenuState = 5;
+                        sub = 0;
+                    } else if (ret == 1) {
+                        gPakMenuState = 8;
+                        sub = 0;
+                    }
+                } else {
+                    return 3;
+                }
+                break;
+        }
+        if ((gPakMenuState != 0) && (gPakMenuState < 5)) {
+            osContStartQuery(siQueue);
+            osRecvMesg(siQueue, &gPakMenuRetraceMesg, 1);
+            osContGetQuery(gContStatus);
+            if (gContStatus[gControllerChannel].status & 2) {
+                gPakMenuState = 8;
+                sub = 0;
+            }
+        }
+        blink++;
+        if (blink >= 20) {
+            blink = 0;
+        }
+        osContStartReadData(siQueue);
+        PakMenu_SwapFrame();
+        osRecvMesg(siQueue, &gPakMenuRetraceMesg, 1);
+        dir = PAD_STICK_BITS(pads[gControllerChannel]);
+        btn = pads[gControllerChannel].button | dir;
+        osContGetReadData(pads);
+        dir2 = PAD_STICK_BITS(pads[gControllerChannel]);
+        cur = pads[gControllerChannel].button | dir2;
+        held = cur & btn;
+        if (held) {
+            repeat++;
+            if (((repeat >> 5) == 0) || (repeat & 7)) {
+                held = 0;
+            }
+        } else {
+            repeat = 0;
+        }
+        btn = cur & (cur ^ btn);
+        if (btn) {
+            held = btn;
+            repeat = 0;
+        }
+    }
+}
+#else
 #pragma GLOBAL_ASM("asm/nonmatchings/pak_menu_module/pak_menu/ControllerPakMenu.s")
+#endif
 
 /* a string in the game's text codes, drawn by the CPU into the frame being drawn: a row select picks one strip
    of the font sheet (a FontStrip, 304 x 13 CI4), a glyph is drawn from it in gPakMenuTextPalette where a colour's

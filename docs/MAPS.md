@@ -187,8 +187,33 @@ the first one's strings, and no other edit (with the changed rule table and boss
 
 ## Not typed, and known limits
 
-- The shared blocks' bytes no reader reaches stay raw pieces (gameplay_common 11,184 B in three pieces,
-  interiors_common 24,784 B, the others 112-1,824 B each). The meshes no table names are raw records: each a vertex run
+- **The collision meshes no geometry names:** the first piece of gameplay_common, of
+  interiors_common and of every region block is a chain of the game's collision meshes, a run of `GeometryVertex`
+  then the `GeometryFace` records over it, repeated (172 meshes); each face's stored normal lies along its own
+  triangle's. Their faces' flags: the region pieces' 0x600 (FACE_FOR_ALL | FACE_FOR_CAMERA, a value no face the
+  maps' geometry names has), gameplay_common's 0x200 (FACE_FOR_ALL), interiors_common's 0x200 and 0x1
+  (FACE_FOR_MOVEMENT). Some meshes come in mirrored pairs, most of them in regions 0, 1 and 3; regions 0, 2, 3 and 5
+  begin with the same 8-vertex, 2-face mesh. Of field_shared's four raw records, two are such meshes (+0x558; +0x15F0,
+  that same first mesh, flags 0x200) and two are vertex runs after the vertices their faces use, which no face
+  indexes (+0x248, +0x1220). Each piece is a unit of collision records (`maprecords`), named
+  `<block>OrphanColVtx_<offset>` and `<block>OrphanFaces_<offset>`; the two runs are `gFieldSharedColVtx_00248` and
+  `_01220`. They are unreferenced by every search run: no symbol; no aligned word, here or in Quest 64's ROM (which
+  holds the same bytes at the same offsets); no address this game's code builds; no ROM address; every load of these
+  blocks takes the whole block; and the collision code reads faces only through a model's geometry record
+  (`ModelGeometry`), none of which names them. That they are the collision of objects placed in maps is an inference
+  from their shapes. A read watch over each piece in a map that loads it (maps 13, 3, 5, 7, 9 and 12, submap 0,
+  entrance 0), armed from the map loader's entry through the load (every block's but gameplay_common's, which loads
+  once at a game's start), the arrival (the objects', Brian's and the NPCs' spawning) and 1,759-2,808 frames of play,
+  Brian standing on a floor the polls find and the collision poll seen running after it, saw no read, so they are
+  unread in that run; other rooms, entrances, movement, events and battles are not covered, so they are not shown
+  unused: a build that changes them keeps the original's behaviour only as far as nothing reads them.
+- The shared blocks' bytes no reader reaches that stay raw pieces: four pictures in 16-bit texels no list loads
+  (gameplay_common +0x1BB0, 0x1800 B, at 64 texels wide grass over water; +0x7BB0, a 32x32 water surface;
+  interiors_common +0x103C0, after its end-command word a 32x32 metal frame or bars; +0x1B748, a 64x32 carved wooden
+  frieze; their shapes are read from their content, not from a load, so they are not typed), interiors_common's 8
+  zero bytes at +0x21748, and in segment 1 a quad at +0x2F8 (four vertices and the list after them that loads them,
+  which no list or code reaches). A CPU watch cannot see the RSP and RDP read them, and an address a CPU-built list
+  could compute from a neighbouring named record is not searched for. The meshes no table names are raw records: each a vertex run
   and the list after it that loads it, found by their structure (the ROM map's orphan-mesh reader), 19 of them
   (gameplay_common 1, interiors_common 11, region_0 1, region_1 1, region_4 4, field_shared 1), declared `RawVtx`
   and `RawGfx` and named `<block>Orphan<the list's offset>Vtx` and `DL`. Their texture and vertex addresses are

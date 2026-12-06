@@ -6,10 +6,13 @@
  * Epilogue_<name>) and those still assembly that C calls; and the state it defines. */
 
 #include "common.h"
+#include "raw_data.h"
 #include "scene2d.h"
 
 void Epilogue_Init(void);
-s32 Epilogue_Update(void);   /* still assembly; BuildFrame calls it once a frame (0 once the epilogue has ended) */
+s32 Epilogue_Update(void);   /* assembly in the original build; BuildFrame calls it once a frame (0 once the epilogue has ended) */
+s32 Epilogue_PlayScene(void);   /* assembly in the original build; Epilogue_Update calls it: 1 while the scene plays, 0 once its last list has played */
+s32 func_8020E9C8_E24F88(s32 picture, s32 scrollFrames);   /* assembly in the original build; the backdrop behind the scene's end */
 s32 Epilogue_FindSprite(s32 slot, u32* list);
 void Epilogue_SpawnSlot(s16 slot, u32 flags, s16 x, s16 y, s16 s, s16 t, s16 w, s16 h, s16 imageWidth, s16 imageHeight,
                         u8* image, u16* palette, s32 cueFrames, s32 spawnNumber);
@@ -37,15 +40,29 @@ extern s32 D_8022BB10;
 extern s32 D_8022BB14;
 extern s32 D_8022BB18;
 extern s32 D_8022BB1C;
+extern u32 gEpilogueList;   /* the sprite list playing */
+extern s32 gEpilogueListSpawned;   /* every sprite of the list playing has spawned */
+#ifndef NON_MATCHING
+extern s32 gEpilogueListIndex;   /* which of the two display lists this frame builds (Epilogue_Update's static) */
+extern RawWord D_8020F69C_E25C5C[];   /* the backdrop's statics, this and the next six: its scroll (an f32) */
+extern RawWord D_8020F6A0_E25C60[];   /* its frame count */
+extern RawWord D_8020F6A4_E25C64[];   /* the first picture's fade level (an f32) */
+extern RawWord D_8020F6A8_E25C68[];   /* the second picture's (an f32) */
+extern RawWord D_8020F6AC_E25C6C[];   /* the first picture's fade mode (a u8 in its word) */
+extern RawWord D_8020F6B0_E25C70[];   /* the second picture's (a u8 in its word) */
+extern RawWord D_8020F6B4_E25C74[];   /* its state (a u8 in its word) */
+#endif
 extern u32 gEpilogueSceneFrame;   /* the frames since the scene started (func_8020E9C8_E24F88 runs from frame 3960) */
 extern s32 gEpilogueSpawnCount;   /* the sprites spawned so far, each slot keeping its number */
 extern s32 gEpilogueSceneStarted;   /* set on the scene's first frame (Epilogue_Init clears it) */
-extern s32 gEpilogueNextSprite;   /* the list's next sprite to spawn */
-extern s32 gEpilogueAnchor;   /* the last sprite spawned with a delay, the leader of a group (0 until then) */
+extern u32 gEpilogueNextSprite;   /* the list's next sprite to spawn */
+extern u32 gEpilogueAnchor;   /* the last sprite spawned with a delay, the leader of a group (0 until then) */
 extern s32 gEpilogueSpawnTimer;   /* the frames since the last spawn (each sprite waits its delay) */
 extern Scene2DSlot gEpilogueSlots[150];   /* the shared code indexes it by 0x50 (its +0x34 and slot 1 addressed too); 150 to the next object, as the intro's */
 extern Gfx gEpilogueDisplayLists[2][2500];   /* the frames' two display lists, used in turn (Epilogue_Update) */
 extern Gfx* gEpilogueSavedListHead;   /* main's display-list head while the frame builds its own */
+#ifndef NON_MATCHING
 extern s32 gEpilogueFrameCount;   /* counted with the scene's frames (cleared on its first), read by no other code */
+#endif
 
 #endif

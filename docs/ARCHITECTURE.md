@@ -105,8 +105,8 @@ it declares the unit's functions, types and state ([DECLARATIONS.md](DECLARATION
 | `src/game/staff_credits.c` | `game/staff_credits` | the staff credits' scenes (`gSceneSequence`: `StartSequenceScene`, `StepSequenceScene`, `EndSequenceScene`), camera paths, the credit images |
 | `src/game/boss_tables.c`, `src/game/boss_anims.c` | `game/boss_tables`, `game/boss_anims` | data in the cutscene bank: the boss files' ROM bounds and placements, the bosses' animation tables and names |
 | `src/title_overlay/` | `title_overlay/` | the title screen, three files (`game/title.h`) |
-| `src/intro_overlay/` | `intro_overlay/` | the splash and intro: two files of code and one of data (`game/intro.h`); 3 of its 32 functions are still assembly |
-| `src/epilogue_overlay/epilogue.c` | `epilogue_overlay/` | the epilogue, one file (`game/epilogue.h`; its segment keeps the historical name `credits_overlay`); 3 of its 23 functions are still assembly |
+| `src/intro_overlay/` | `intro_overlay/` | the splash and intro: two files of code and one of data (`game/intro.h`); 3 of its 32 functions are assembly in the original build, each with equivalent C (PORTING.md, "The non-matching configuration") |
+| `src/epilogue_overlay/epilogue.c` | `epilogue_overlay/` | the epilogue, one file (`game/epilogue.h`; its segment keeps the historical name `credits_overlay`); 3 of its 23 functions are assembly in the original build, each with equivalent C |
 | `src/scene2d/scene2d.inc.c` | `scene2d/` | the 2D scene engine: the functions the intro and the epilogue hold word for word, one source each overlay's first file includes and compiles as its own (`Intro_<name>`, `Epilogue_<name>`; `include/scene2d.h`); all 18 in C |
 | `src/pak_menu_module/pak_menu.c` | `pak_menu_module/pak_menu` | the boot-time Controller Pak manager (`game/pak_menu.h`) |
 | `src/brian_model/brian_model.c` | `brian_model/brian_model` | Brian's model's tables (`include/brian.h`) |
@@ -210,10 +210,10 @@ code contradicts is replaced, with the Quest name in the comment: for example `M
 
 ## Not in C yet
 
-- 3 of the intro overlay's 32 functions: its scene player and its two Controller Pak questions;
-- 3 of the epilogue overlay's 23 functions: its frame, its scene player and its scrolling backdrop (segment
-  `credits_overlay`; its data is typed);
-- the Controller Pak manager's entry, `ControllerPakMenu`;
+- in the original build, 7 of the game's functions, each with equivalent C that the non-matching configuration
+  compiles (PORTING.md): 3 of the intro overlay's 32 (its scene player and its two Controller Pak questions), 3 of the
+  epilogue overlay's 23 (its frame, its scene player and its scrolling backdrop; segment `credits_overlay`) and the
+  Controller Pak manager's entry, `ControllerPakMenu`;
 - the SDK library code;
 - data defined only in assembly (`asm/data/`): six doubles (`include/variables.h`, "Storage defined by assembly") and
   libultra's own data;

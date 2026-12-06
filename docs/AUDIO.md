@@ -79,7 +79,7 @@ out by 0x8000 / frames a frame.
 | A battle won (`StepBattleRound`) | `SONG_VICTORY` (43), then the place's song |
 | Brian knocked down | `SONG_KNOCKED_DOWN` (30) |
 | The save pages an inn's rest opens (`MenuLoop`) | `SONG_SAVE_PAGES` (19) |
-| The intro (the intro overlay's `Intro_Update`, in assembly) | `SONG_OPENING` (27), once through (it has no loop). In ares it starts a few seconds into `MODE_SPLASH`, and the title screen that Start skips to plays no song |
+| The intro (the intro overlay's `Intro_Update`) | `SONG_OPENING` (27), once through (it has no loop). In ares it starts a few seconds into `MODE_SPLASH`, and the title screen that Start skips to plays no song |
 | The ending's scenes (`gEndingScenes[].music`, `LoadEndingScene`) | `SONG_ENDING` (38) for scenes 0-5, `SONG_ENDING_LAST_SCENE` (42) for the last |
 | The epilogue (`EpilogueLoop`), on into the staff credits | `SONG_EPILOGUE` (20) |
 

@@ -32,21 +32,26 @@ s32 D_802684B0_E22690;
 s32 D_802684B4_E22694;
 s32 D_802684B8_E22698;
 s32 D_802684BC_E2269C;
-s32 D_802684C0_E226A0;       /* this and the next five: their addresses are taken */
-s32 D_802684C4_E226A4;
-s32 D_802684C8_E226A8;
-s32 D_802684CC_E226AC;
-s32 D_802684D0_E226B0;
-s32 D_802684D4_E226B4;
-s32 D_802684D8_E226B8;
-s32 D_802684DC_E226BC;
+s32 gIntroSceneFrame;  /* the frames since the scene started (counted by Intro_PlayScene) */
+s32 gIntroSpawnCount;  /* the sprites spawned so far, each slot keeping its number */
+s32 gIntroSceneStarted;  /* set on the scene's first frame */
+s32 gIntroNextSprite;  /* the list's next sprite to spawn */
+s32 gIntroAnchor;  /* the last sprite spawned with a delay, the leader of a group */
+s32 gIntroSpawnTimer;  /* the frames since the last spawn (each sprite waits its delay) */
+s32 gIntroList;  /* the sprite list playing */
+s32 gIntroListSpawned;  /* every sprite of the list playing has spawned */
 Scene2DSlot gIntroSlots[150];  /* the shared code indexes it by 0x50; 150 to the next object (inferred from the gap) */
 Gfx gIntroDisplayLists[2][3000];  /* the scene's frames' two display lists, used in turn (Intro_Update) */
 Gfx* gIntroSavedListHead;  /* main's display-list head while the scene's frame builds its own */
+#ifndef NON_MATCHING
+/* Intro_PlayScene's statics in the original (after the file's other .bss, as IDO places a function's statics), here
+ * its assembly's: its frame count, 0x12C bytes no code addresses, the fade's alpha and START's flag; NON_MATCHING's
+ * C holds all but the unaddressed bytes */
 s32 D_80276F44_E31124;
-u8 D_80276F48_E31128[0x12C];  /* never addressed by the code; its size is the gap (inferred) */
+u8 D_80276F48_E31128[0x12C];
 s32 D_80277074_E31254;
 u8 D_80277078_E31258;
+#endif
 
 /* the slot's entry (IntroLoop calls it after the load): the slots cleared, the scene's state set (Epilogue_Init's
  * work on the intro's state), and the splash screens' timer and fade alpha cleared */
@@ -56,16 +61,16 @@ void Intro_Init(void) {
     D_802684B4_E22694 = 1;
     D_802684B8_E22698 = 300;
     D_802684BC_E2269C = 223;
-    D_802684CC_E226AC = 0;
-    D_802684D0_E226B0 = 0;
-    D_802684C0_E226A0 = 0;
-    D_802684C4_E226A4 = 0;
-    D_802684D4_E226B4 = 0;
-    D_802684D8_E226B8 = 0;
-    D_802684DC_E226BC = 0;
+    gIntroNextSprite = 0;
+    gIntroAnchor = 0;
+    gIntroSceneFrame = 0;
+    gIntroSpawnCount = 0;
+    gIntroSpawnTimer = 0;
+    gIntroList = 0;
+    gIntroListSpawned = 0;
     gIntroTimer = 0;
     gIntroFadeAlpha = 0;
-    D_802684C8_E226A8 = 0;
+    gIntroSceneStarted = 0;
 }
 /* One frame of the splash and intro (BuildFrame calls it in MODE_SPLASH). With no controller (gControllerChannel -1),
  * Intro_DrawNoController. Then, once (main's D_8006CC7C), the Controller Pak check (sPakCheck): the scan
@@ -211,12 +216,178 @@ s32 Intro_Update(void) {
     }
     return result;
 }
-/* One frame of the intro's scene: Epilogue_PlayScene's work on the intro's state (D_802684C0 to D_802684DC: the
- * sprites spawned, the scene drawn in its two passes, the cues stepped, the lists in turn), and: the music's fade
- * (StartMusicFadeOut(90)) at the scene's frame 7,680; START (D_80277078) fades the scene to black: a black 320 x 6
- * image drawn 40 times down the whole screen each frame, at the alpha D_80277074 (10 more a frame); at 255 it
- * returns 1. 2 while the scene plays, 0 when its last list has played. Still assembly. */
+/* One frame of the intro's scene: Epilogue_PlayScene's work on the intro's state (gIntroSceneFrame to
+ * gIntroListSpawned: the sprites spawned, the scene drawn in its two passes, the cues stepped, the lists in turn),
+ * and: the music's fade (StartMusicFadeOut(90)) at the scene's frame 7,680, which play never reaches (the scene ends
+ * at its frame 7,511); START fades the scene to black: a black
+ * 320 x 6 image drawn 40 times down the whole screen each frame, at an alpha 10 higher each frame; at 255 it returns
+ * 1. 2 while the scene plays, 0 when its last list has played. Assembly in the original build; the non-matching configuration compiles the equivalent C below. */
+#ifdef NON_MATCHING
+/* Equivalent C: the original build keeps the assembly. It compiles to as many instructions as the original's (628)
+ * with its saved registers given out differently from the first spawn on: the original keeps the lists' address
+ * in one and reloads the constant -1, this code the reverse, and the values after it take other registers. Its
+ * statics are the original's but for 0x12C bytes no code addresses, between the frame count and the fade's alpha
+ * in the original (whose build defines them for the assembly), which this build leaves out. */
+s32 Intro_PlayScene(void) {
+    Scene2DSprite* sprites;
+    Scene2DCue* cues;
+    u32 list;
+    s32 slot;
+    s32 dx;
+    s32 dy;
+    s32 i;
+    s32 idx;
+    s32 flags;
+    static s32 sFrameCount;     /* counted with the scene's frames, read by no code */
+    static s32 sSkipFade;       /* the black's alpha once START has cut the scene short */
+    static u8 sSkipped;         /* START pressed during the scene */
+
+    if (gIntroSceneStarted == 0) {
+        sFrameCount = 0;
+        gIntroSceneFrame = 0;
+        sSkipped = 0;
+        sSkipFade = 0;
+        gIntroSceneStarted = 1;
+    }
+    gIntroSceneFrame++;
+    sFrameCount++;
+    gIntroSpawnTimer++;
+    if (gIntroSpawnTimer >= gIntroScene.lists[gIntroList].sprites[gIntroNextSprite].delay &&
+        gIntroScene.lists[gIntroList].sprites[gIntroNextSprite].slot == -1 && gIntroListSpawned == 0) {
+        do {
+            slot = Intro_FindFreeSlot();
+            if (slot != -1) {
+                sprites = gIntroScene.lists[gIntroList].sprites;
+                sprites[gIntroNextSprite].cue = 0;
+                sprites[gIntroNextSprite].slot = slot;
+                cues = gIntroCueLists[sprites[gIntroNextSprite].cueList].cues;
+                Intro_SpawnSlot(slot,
+                                SCENE2D_SLOT_USED | sprites[gIntroNextSprite].flags |
+                                    cues[sprites[gIntroNextSprite].cue].flags,
+                                sprites[gIntroNextSprite].x, sprites[gIntroNextSprite].y,
+                                sprites[gIntroNextSprite].s, sprites[gIntroNextSprite].t,
+                                sprites[gIntroNextSprite].w, sprites[gIntroNextSprite].h,
+                                sprites[gIntroNextSprite].imageWidth, sprites[gIntroNextSprite].imageHeight,
+                                sprites[gIntroNextSprite].image, sprites[gIntroNextSprite].palette,
+                                cues[sprites[gIntroNextSprite].cue].frames, gIntroSpawnCount);
+                gIntroSpawnCount++;
+                if (sprites[gIntroNextSprite].delay == 0) {
+                    sprites[gIntroNextSprite].anchor = gIntroAnchor;
+                } else {
+                    gIntroAnchor = gIntroNextSprite;
+                }
+                if (cues[sprites[gIntroNextSprite].cue].flags & (SCENE2D_CUE_MOVE | SCENE2D_CUE_MOVE_X | SCENE2D_CUE_MOVE_Y)) {
+                    if (sprites[gIntroNextSprite].delay == 0) {
+                        dx = sprites[gIntroNextSprite].x - sprites[gIntroAnchor].x;
+                        dy = sprites[gIntroNextSprite].y - sprites[gIntroAnchor].y;
+                    } else {
+                        dx = 0;
+                        dy = 0;
+                    }
+                    Intro_SetSlotMove(slot, cues[sprites[gIntroNextSprite].cue].x + dx,
+                                      cues[sprites[gIntroNextSprite].cue].y + dy);
+                }
+                if (cues[sprites[gIntroNextSprite].cue].flags & SCENE2D_CUE_HOLD) {
+                    Intro_ClearHold(slot);
+                }
+                if (cues[sprites[gIntroNextSprite].cue].flags & (SCENE2D_CUE_GROW | SCENE2D_CUE_SHRINK)) {
+                    Intro_SetSlotEdges(slot);
+                }
+                gIntroNextSprite++;
+                if (gIntroNextSprite >= gIntroScene.lists[gIntroList].count) {
+                    gIntroNextSprite = 0;
+                    gIntroListSpawned = 1;
+                    gIntroSpawnTimer = 0;
+                    break;
+                }
+                gIntroSpawnTimer = 0;
+            } else {
+                break;
+            }
+        } while (sprites[gIntroNextSprite].delay == 0);
+    }
+    if (gIntroSceneFrame == 7680) {
+        StartMusicFadeOut(90);
+    }
+    Intro_DrawScene(1);
+    Intro_DrawScene(0);
+    for (i = 0; i < SCENE2D_SLOT_COUNT; i++) {
+        if (gIntroSlots[i].flags & SCENE2D_SLOT_USED) {
+            idx = Intro_FindSprite(i, &list);
+            if (idx != -1) {
+                flags = gIntroSlots[i].flags;
+                sprites = gIntroScene.lists[list].sprites;
+                cues = gIntroCueLists[sprites[idx].cueList].cues;
+                if (flags & SCENE2D_CUE_BACKGROUND) {
+                    flags &= ~SCENE2D_CUE_BACKGROUND;
+                }
+                if (!(cues[sprites[idx].cue].flags & flags)) {
+                    sprites[idx].cue++;
+                    if (sprites[idx].cue >= gIntroCueLists[sprites[idx].cueList].count) {
+                        Intro_ClearSlot(i);
+                        sprites[idx].slot = -1;
+                    } else {
+                        gIntroSlots[i].flags &= ~SCENE2D_CUE_BACKGROUND;
+                        gIntroSlots[i].flags |= cues[sprites[idx].cue].flags;
+                        gIntroSlots[i].cueFrames = cues[sprites[idx].cue].frames;
+                        if (cues[sprites[idx].cue].flags & (SCENE2D_CUE_MOVE | SCENE2D_CUE_MOVE_X | SCENE2D_CUE_MOVE_Y)) {
+                            if (sprites[idx].delay == 0) {
+                                dx = sprites[idx].x - sprites[sprites[idx].anchor].x;
+                                dy = sprites[idx].y - sprites[sprites[idx].anchor].y;
+                            } else {
+                                dx = 0;
+                                dy = 0;
+                            }
+                            Intro_SetSlotMove(i, cues[sprites[idx].cue].x + dx, cues[sprites[idx].cue].y + dy);
+                        }
+                        if (cues[sprites[idx].cue].flags & SCENE2D_CUE_HOLD) {
+                            Intro_ClearHold(i);
+                        }
+                        if (cues[sprites[idx].cue].flags & (SCENE2D_CUE_GROW | SCENE2D_CUE_SHRINK)) {
+                            Intro_SetSlotEdges(i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (gButtonsPressed & START_BUTTON) {
+        sSkipped = 1;
+    }
+    if (sSkipped != 0) {
+        sSkipFade += 10;
+        if (sSkipFade >= 0x100) {
+            sSkipFade = 0xFF;
+        }
+        gDPPipeSync(gDisplayListHead++);
+        gSPDisplayList(gDisplayListHead++, D_802122E0_DCC4C0);
+        gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, sSkipFade);
+        gDPLoadTLUT_pal256(gDisplayListHead++, gIntroBlackStripPalette);
+        for (i = 0; i < 40; i++) {
+            gDPLoadTextureTile(gDisplayListHead++, gIntroBlackStrip, G_IM_FMT_CI, G_IM_SIZ_8b, 320, 6, 0, 0, 319, 5, 0, 0,
+                               0, 0, 0, 0, 0);
+            gSPTextureRectangle(gDisplayListHead++, 0, (i * 6) << 2, 320 << 2, (i * 6 + 6) << 2, G_TX_RENDERTILE, 0, 0,
+                                1 << 10, 1 << 10);
+        }
+        if (sSkipFade >= 0xFF) {
+            return 1;
+        }
+    }
+    if (Intro_CountUsedSlots() == 0 && gIntroListSpawned != 0) {
+        gIntroListSpawned = 0;
+        gIntroList++;
+        if (gIntroList >= gIntroScene.listCount) {
+            gIntroList = 0;
+            return 0;
+        }
+    }
+    return 2;
+}
+#else
 #pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro/Intro_PlayScene.s")
+#endif
 /* the 2D scene engine's shared functions (src/scene2d/scene2d.inc.c), this overlay's own copy: Intro_<name> */
 #define SCENE2D(name) Intro_##name
 #define SCENE2D_HEADER gIntroScene

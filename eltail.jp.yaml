@@ -782,7 +782,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: gameplay_common
     subsegments:
-      - [0x753F0, bin, raw_00000]  # not read by any map
+      - [0x753F0, maprecords, records_00000]  # collision meshes no geometry names: 10 (gGameplayCommonOrphanColVtx_00000 .. gGameplayCommonOrphanFaces_00B74), the bytes Quest 64 holds there too
       - [0x75FA0, rgba16, tex_00bb0.rgba16, 32, 32]  # read by map_00, map_01, map_02, map_03, map_04, map_05, map_06, map_07, map_08, map_12
       - [0x767A0, rgba16, tex_013b0.rgba16, 32, 32]  # read by no map: only a mesh no table names loads it
       - [0x76FA0, bin, raw_01bb0]  # not read by any map
@@ -854,7 +854,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: interiors_common
     subsegments:
-      - [0x851F0, bin, raw_00000]  # not read by any map
+      - [0x851F0, maprecords, records_00000]  # collision meshes no geometry names: 100 (gIntCommonOrphanColVtx_00000 .. gIntCommonOrphanFaces_04864), the bytes Quest 64 holds there too
       - [0x89AB0, rgba16, tex_048c0.rgba16, 16, 32]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_23
       - [0x89EB0, rgba16, tex_04cc0.rgba16, 16, 16]  # read by map_13, map_14, map_15, map_16, map_17, map_18, map_20, map_22, map_23
       - [0x8A0B0, rgba16, tex_04ec0.rgba16, 16, 32]  # read by map_14, map_15, map_16, map_17, map_18, map_20, map_21, map_22, map_23, map_25
@@ -1529,7 +1529,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: region_0
     subsegments:
-      - [0xC8DE0, bin, raw_00000]  # not read by any map
+      - [0xC8DE0, maprecords, records_00000]  # collision meshes no geometry names: 14 (gRegion0OrphanColVtx_00000 .. gRegion0OrphanFaces_00688), the bytes Quest 64 holds there too
       - [0xC9490, rgba16, tex_006b0.rgba16, 32, 64]  # read by map_00, map_13, map_15
       - [0xCA490, rgba16, tex_016b0.rgba16, 32, 64]  # read by map_00, map_13, map_15
       - [0xCB490, rgba16, tex_026b0.rgba16, 32, 64]  # read by map_00, map_15
@@ -1572,7 +1572,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: region_1
     subsegments:
-      - [0xD0570, bin, raw_00000]  # not read by any map
+      - [0xD0570, maprecords, records_00000]  # collision meshes no geometry names: 17 (gRegion1OrphanColVtx_00000 .. gRegion1OrphanFaces_006F8), the bytes Quest 64 holds there too
       - [0xD0C90, rgba16, tex_00720.rgba16, 32, 64]  # read by map_01, map_14
       - [0xD1C90, rgba16, tex_01720.rgba16, 32, 64]  # read by map_01, map_02, map_14, map_16
       - [0xD2C90, rgba16, tex_02720.rgba16, 32, 64]  # read by map_01, map_02, map_14
@@ -1621,7 +1621,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: region_2
     subsegments:
-      - [0xD7FE0, bin, raw_00000]  # not read by any map
+      - [0xD7FE0, maprecords, records_00000]  # collision meshes no geometry names: 5 (gRegion2OrphanColVtx_00000 .. gRegion2OrphanFaces_001E0), the bytes Quest 64 holds there too
       - [0xD81F0, rgba16, tex_00210.rgba16, 32, 64]  # read by map_04, map_05, map_06, map_17, map_18, map_20
       - [0xD91F0, rgba16, tex_01210.rgba16, 32, 64]  # read by map_17, map_20
       - [0xDA1F0, rgba16, tex_02210.rgba16, 32, 64]  # read by map_04, map_05, map_06, map_18, map_20
@@ -1646,7 +1646,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: region_3
     subsegments:
-      - [0xDD790, bin, raw_00000]  # not read by any map
+      - [0xDD790, maprecords, records_00000]  # collision meshes no geometry names: 12 (gRegion3OrphanColVtx_00000 .. gRegion3OrphanFaces_005A8), the bytes Quest 64 holds there too
       - [0xDDD60, rgba16, tex_005d0.rgba16, 32, 64]  # read by map_08, map_22
       - [0xDED60, rgba16, tex_015d0.rgba16, 32, 64]  # read by map_07, map_08, map_22
       - [0xDFD60, rgba16, tex_025d0.rgba16, 32, 64]  # read by map_07, map_08, map_21
@@ -1688,7 +1688,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: region_4
     subsegments:
-      - [0xE4D00, bin, raw_00000]  # not read by any map
+      - [0xE4D00, maprecords, records_00000]  # collision meshes no geometry names: 11 (gRegion4OrphanColVtx_00000 .. gRegion4OrphanFaces_00450), the bytes Quest 64 holds there too
       - [0xE5180, rgba16, tex_00480.rgba16, 32, 64]  # read by map_11
       - [0xE6180, rgba16, tex_01480.rgba16, 32, 64]  # read by map_09, map_11, map_23
       - [0xE7180, rgba16, tex_02480.rgba16, 32, 64]  # read by map_09, map_23
@@ -1722,7 +1722,7 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: region_5
     subsegments:
-      - [0xEBDE0, bin, raw_00000]  # not read by any map
+      - [0xEBDE0, maprecords, records_00000]  # collision meshes no geometry names: 3 (gRegion5OrphanColVtx_00000 .. gRegion5OrphanFaces_00110), the bytes Quest 64 holds there too
       - [0xEBF20, rgba16, tex_00140.rgba16, 32, 64]  # read by map_12, map_25
       - [0xECF20, rgba16, tex_01140.rgba16, 32, 64]  # read by map_25
       - [0xEDF20, rgba16, tex_02140.rgba16, 32, 64]  # read by map_25
@@ -3258,8 +3258,8 @@ segments:
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
     dir: field_shared
     subsegments:
-      - [0x3E1090, maprecords, records_00000]  # gFieldSharedColVtx_00000, gFieldSharedRaw_00248, gFieldSharedFaces_00260, gFieldSharedRaw_00558, gFieldSharedColVtx_005A0, gFieldSharedFaces_00798, gFieldSharedColVtx_00B80, gFieldSharedFaces_00DA0, gFieldSharedColVtx_00FD0, gFieldSharedRaw_01220, gFieldSharedFaces_01268, gFieldSharedColVtx_01560, gFieldSharedFaces_01580, gFieldSharedColVtx_015A8, gFieldSharedFaces_015C8
-      - [0x3E2680, bin, raw_015f0]  # not read by any map
+      - [0x3E1090, maprecords, records_00000]  # gFieldSharedColVtx_00000, gFieldSharedColVtx_00248, gFieldSharedFaces_00260, gFieldSharedOrphanColVtx_00558, gFieldSharedOrphanFaces_00578, gFieldSharedColVtx_005A0, gFieldSharedFaces_00798, gFieldSharedColVtx_00B80, gFieldSharedFaces_00DA0, gFieldSharedColVtx_00FD0, gFieldSharedColVtx_01220, gFieldSharedFaces_01268, gFieldSharedColVtx_01560, gFieldSharedFaces_01580, gFieldSharedColVtx_015A8, gFieldSharedFaces_015C8
+      - [0x3E2680, maprecords, records_015f0]  # collision meshes no geometry names: 1 (gFieldSharedOrphanColVtx_015F0 .. gFieldSharedOrphanFaces_01630), the bytes Quest 64 holds there too
       - [0x3E26F0, rgba16, tex_01660.rgba16, 8, 128]  # read by map_03, map_05, map_07, map_12
       - [0x3E2EF0, rgba16, tex_01e60.rgba16, 32, 64]  # read by map_03, map_05, map_07, map_12
       - [0x3E3EF0, rgba16, tex_02e60.rgba16, 8, 128]  # read by map_03, map_05, map_07, map_12
@@ -13615,17 +13615,19 @@ segments:
         name: records_040C0
         images:  # [name, kind, PNG, width, height]: a texture this unit holds, a PNG-backed array
           - [gBurstTexture, i8, BurstTexture, 16, 16]
-      - [0xD4D380, bin, raw_042C0]  # bytes no walked record reaches from the code-stated roots, or reached only through a slot no used effect model names
-      - [0xD4D840, spellrecords, records_04780]
-      - [0xD4D880, i8, tex_047C0.i8, 8, 8]
-      - [0xD4D8C0, spellrecords, records_04800]
-      - [0xD4DAE0, spellrecords, records_04A20]
-      - [0xD4DC00, spellrecords, records_04B40]
-      - [0xD4DD70, spellrecords, records_04CB0]
-      - [0xD4DDB0, spellrecords, records_04CF0]
-      - [0xD4DE20, spellrecords, records_04D60]
-      - [0xD4E270, spellrecords, records_051B0]
-      - [0xD4E3A0, bin, raw_052E0]  # bytes no walked record reaches from the code-stated roots, or reached only through a slot no used effect model names
+      - [0xD4D380, bin, raw_042C0]  # 1,024 bytes at 0x800C42B8, the first 8 in the unit before, that no data word, list or code-built address in this ROM names; Quest 64's DrawGroundRings loads the same 1,024 bytes as its 32 x 32 I8 ring texture, where this game's loads gRingTexture, 8 x 8; raw, as no load of this game states their format
+      - [0xD4D778, spellrecords, records_046B8]
+      - start: 0xD4D808
+        type: spellrecords
+        name: records_04748
+        images:  # [name, kind, PNG, width, height]: a texture this unit holds, a PNG-backed array
+          - [gRingTexture, i8, RingTexture, 8, 8]
+      - [0xD4D918, spellrecords, records_04858]
+      - [0xD4DA88, spellrecords, records_049C8]
+      - [0xD4DDC8, spellrecords, records_04D08]
+      - [0xD4DE78, spellrecords, records_04DB8]
+      - [0xD4DFB8, spellrecords, records_04EF8]
+      - [0xD4E398, spellrecords, records_052D8]
       - [0xD4E568, spellrecords, records_054A8]
       - [0xD4E9A8, spellrecords, records_058E8]
       - [0xD4EB78, spellrecords, records_05AB8]
@@ -14199,8 +14201,8 @@ segments:
     symbol_name_format: $VRAM_$ROM
     subsegments:
       - [0xE22690, c, epilogue_overlay/epilogue]  # its code: one source file in src/epilogue_overlay/ (the segment takes no dir:, so its assets stay in assets/)
-      - [0xE25C50, .data, epilogue_overlay/epilogue]  # its initialised variables: none in the original (one added to the unit loads here, before the records)
-      - [0xE25C50, records, epilogue_tables, epilogue_data.h]  # one C unit: the variables, the display lists, the cues, the cue lists, the sprites, the header (include/scene2d.h)
+      - [0xE25C50, .data, epilogue_overlay/epilogue]  # its initialised variables: the list and its spawned flag, then Epilogue_Update's and the backdrop's statics (0x30 bytes with the unit's padding)
+      - [0xE25C80, records, epilogue_tables, epilogue_data.h]  # one C unit: the display lists, the cues, the cue lists, the sprites, the header (include/scene2d.h), the backdrop's picture table
       - [0xE26DD0, rgba16, epilogue_PaintingPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingPalette: the painting's 256 colours (33 sprites)
       - [0xE26FD0, ci8tex, epilogue_Painting.ci8, 304, 224, 0xE26DD0]  # gEpiloguePainting: the painting, 304 x 224 CI8
       - [0xE379D0, rgba16, epilogue_PaintingSepiaPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingSepiaPalette: the painting's sepia colours (33 sprites: the picture turns sepia)

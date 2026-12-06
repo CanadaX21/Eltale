@@ -9593,7 +9593,12 @@ extern sMapList gMap34NpcList[];
 extern MapDoor gMap34Room01Doors[];
 /* names outside map 34 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 /* region_5 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gRegion5Raw_00000[];  /* not read by any map */
+extern GeometryVertex gRegion5OrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gRegion5OrphanFaces_00040[];  /* no geometry names it */
+extern GeometryVertex gRegion5OrphanColVtx_00068[];  /* no geometry names it */
+extern GeometryFace gRegion5OrphanFaces_000A8[];  /* no geometry names it */
+extern GeometryVertex gRegion5OrphanColVtx_000D0[];  /* no geometry names it */
+extern GeometryFace gRegion5OrphanFaces_00110[];  /* no geometry names it */
 extern u16 gRegion5Tex_00140[];
 extern u16 gRegion5Tex_01140[];
 extern u16 gRegion5Tex_02140[];
@@ -9602,7 +9607,34 @@ extern Vtx gRegion5Vtx_03260[];
 extern Vtx gRegion5Vtx_03380[];
 
 /* region_0 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gRegion0Raw_00000[];  /* not read by any map */
+extern GeometryVertex gRegion0OrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00040[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00068[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_000A8[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_000D0[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00110[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00138[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00178[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_001A0[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_001E0[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00208[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00248[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00270[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_002C0[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_002E8[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00338[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00360[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_003B0[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00400[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00470[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00510[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00550[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00578[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_005B8[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_005E0[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00620[];  /* no geometry names it */
+extern GeometryVertex gRegion0OrphanColVtx_00648[];  /* no geometry names it */
+extern GeometryFace gRegion0OrphanFaces_00688[];  /* no geometry names it */
 extern u16 gRegion0Tex_016B0[];
 extern u16 gRegion0Tex_036B0[];  /* only a mesh no table names loads it */
 extern u16 gRegion0Tex_046B0[];
@@ -9624,7 +9656,40 @@ extern Vtx gRegion0Vtx_07550[];
 extern Vtx gRegion0Vtx_07670[];
 
 /* region_1 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gRegion1Raw_00000[];  /* not read by any map */
+extern GeometryVertex gRegion1OrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00040[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00068[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_000A8[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_000D0[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00110[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00138[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00178[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_001A0[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_001E0[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00208[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00248[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00270[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_002B0[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_002D8[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00318[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00340[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00390[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_003E0[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00420[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00448[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00488[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_004B0[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_004F0[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00518[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00558[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00580[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_005C0[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_005E8[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00628[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_00650[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_00690[];  /* no geometry names it */
+extern GeometryVertex gRegion1OrphanColVtx_006B8[];  /* no geometry names it */
+extern GeometryFace gRegion1OrphanFaces_006F8[];  /* no geometry names it */
 extern u16 gRegion1Tex_01720[];
 extern u16 gRegion1Tex_03720[];
 extern u16 gRegion1Tex_04720[];
@@ -9649,7 +9714,16 @@ extern Vtx gRegion1Vtx_07830[];
 extern Vtx gRegion1Vtx_07950[];
 
 /* region_2 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gRegion2Raw_00000[];  /* not read by any map */
+extern GeometryVertex gRegion2OrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gRegion2OrphanFaces_00040[];  /* no geometry names it */
+extern GeometryVertex gRegion2OrphanColVtx_00068[];  /* no geometry names it */
+extern GeometryFace gRegion2OrphanFaces_000A8[];  /* no geometry names it */
+extern GeometryVertex gRegion2OrphanColVtx_000D0[];  /* no geometry names it */
+extern GeometryFace gRegion2OrphanFaces_00110[];  /* no geometry names it */
+extern GeometryVertex gRegion2OrphanColVtx_00138[];  /* no geometry names it */
+extern GeometryFace gRegion2OrphanFaces_00178[];  /* no geometry names it */
+extern GeometryVertex gRegion2OrphanColVtx_001A0[];  /* no geometry names it */
+extern GeometryFace gRegion2OrphanFaces_001E0[];  /* no geometry names it */
 extern u16 gRegion2Tex_01210[];
 extern Vtx gRegion2Vtx_05210[];
 extern Vtx gRegion2Vtx_05330[];
@@ -9658,7 +9732,30 @@ extern Vtx gRegion2Vtx_05570[];
 extern Vtx gRegion2Vtx_05690[];
 
 /* region_3 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gRegion3Raw_00000[];  /* not read by any map */
+extern GeometryVertex gRegion3OrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00040[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00068[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_000A8[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_000D0[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00110[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00138[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00178[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_001A0[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00230[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00280[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00310[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00360[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_003A0[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_003C8[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00408[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00430[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00470[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00498[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_004D8[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00500[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_00540[];  /* no geometry names it */
+extern GeometryVertex gRegion3OrphanColVtx_00568[];  /* no geometry names it */
+extern GeometryFace gRegion3OrphanFaces_005A8[];  /* no geometry names it */
 extern u16 gRegion3Tex_005D0[];
 extern u16 gRegion3Tex_015D0[];
 extern u16 gRegion3Tex_035D0[];
@@ -9680,7 +9777,28 @@ extern Vtx gRegion3Vtx_07330[];
 extern Vtx gRegion3Vtx_07450[];
 
 /* region_4 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gRegion4Raw_00000[];  /* not read by any map */
+extern GeometryVertex gRegion4OrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00040[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_00068[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_000A8[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_000D0[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00110[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_00138[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00178[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_001A0[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_001E0[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_00208[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00248[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_00270[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_002B0[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_002D8[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00318[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_00340[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00380[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_003A8[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_003E8[];  /* no geometry names it */
+extern GeometryVertex gRegion4OrphanColVtx_00410[];  /* no geometry names it */
+extern GeometryFace gRegion4OrphanFaces_00450[];  /* no geometry names it */
 extern u16 gRegion4Tex_00480[];
 extern u16 gRegion4Tex_01480[];
 extern u16 gRegion4Tex_02480[];
@@ -9703,10 +9821,12 @@ extern RawVtx gRegion4Orphan07040Vtx[];
 extern RawGfx gRegion4Orphan07040DL[];
 
 /* field_shared (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern RawWord gFieldSharedRaw_00248[];
-extern RawWord gFieldSharedRaw_00558[];
-extern RawWord gFieldSharedRaw_01220[];
-extern u8 gFieldSharedRaw_015F0[];  /* not read by any map */
+extern GeometryVertex gFieldSharedColVtx_00248[];  /* the end of the vertex array before it, which no face indexes */
+extern GeometryVertex gFieldSharedOrphanColVtx_00558[];  /* no geometry names it */
+extern GeometryFace gFieldSharedOrphanFaces_00578[];  /* no geometry names it */
+extern GeometryVertex gFieldSharedColVtx_01220[];  /* the end of the vertex array before it, which no face indexes */
+extern GeometryVertex gFieldSharedOrphanColVtx_015F0[];  /* no geometry names it */
+extern GeometryFace gFieldSharedOrphanFaces_01630[];  /* no geometry names it */
 extern u16 gFieldSharedTex_01660[];
 extern u16 gFieldSharedTex_01E60[];
 extern u16 gFieldSharedTex_02E60[];
@@ -9811,7 +9931,206 @@ extern Vtx gFieldSharedVtx_10890[];
 extern Vtx gFieldSharedVtx_109F0[];
 
 /* interiors_common (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gIntCommonRaw_00000[];  /* not read by any map */
+extern GeometryVertex gIntCommonOrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00038[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0009C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_000BC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_000E4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00124[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0019C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_001DC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_00254[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00314[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_003B4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0042C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_004A4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0076C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_00B2C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00C44[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_00E88[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00EA8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_00ED0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00F10[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_00F88[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00FA8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_00FD0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_00FF0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01018[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01098[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01160[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01180[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_011A8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_011C8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_011F0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01210[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01238[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01258[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01280[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_012A0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_012C8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_012E8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01310[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01330[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01358[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01378[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_013A0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_013C0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_013E8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01408[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01430[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01450[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01478[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01498[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_014C0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_014E0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01508[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_015A0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01708[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01728[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01750[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01770[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01798[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01838[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01950[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01970[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01998[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_019B8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_019E0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01A00[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01A28[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01A48[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01A70[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01A90[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01AB8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01AF8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_01B70[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_01E00[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_025A8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_025E8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02660[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02680[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_026A8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_026C8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_026F0[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_027B0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02828[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02848[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02870[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02890[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_028B8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_028D8[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02900[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02920[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02948[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02968[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02990[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_029C0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02A10[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02A40[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02A90[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02AB0[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02AD8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02B08[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02B58[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02B88[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02BD8[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02C50[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02D04[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02D44[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02DBC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02E0C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02EAC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_02EDC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_02F2C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0303C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03154[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03244[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_033AC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_033DC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0342C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0346C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_034E4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03504[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0352C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0362C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03744[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03764[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0378C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_037AC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_037D4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03814[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0388C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_038CC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03944[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03964[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0398C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_039AC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_039D4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_039F4[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03A1C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03A3C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03A64[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03A84[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03AAC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03B34[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03C24[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03C44[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03C6C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03C8C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03CB4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03CD4[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03CFC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03D1C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03D44[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03D74[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03DC4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03DE4[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03E0C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03E3C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03E8C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03EAC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03ED4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03EF4[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03F1C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03F3C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03F64[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03F84[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03FAC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_03FCC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_03FF4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04014[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0403C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0406C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_040BC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_040DC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_04104[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04144[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_041BC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0427C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_044AC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_044CC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_044F4[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04524[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_04574[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04594[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_045BC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_045DC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_04604[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04624[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0464C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0466C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_04694[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_046B4[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_046DC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_046FC[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_04724[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04744[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_0476C[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0479C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_047EC[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_0480C[];  /* no geometry names it */
+extern GeometryVertex gIntCommonOrphanColVtx_04834[];  /* no geometry names it */
+extern GeometryFace gIntCommonOrphanFaces_04864[];  /* no geometry names it */
 extern u16 gIntCommonTex_052C0[];
 extern u16 gIntCommonTex_05B40[];
 extern u16 gIntCommonTex_05BC0[];
@@ -10354,7 +10673,26 @@ extern Vtx gIntCommonVtx_437E0[];
 extern Vtx gIntCommonVtx_43920[];
 
 /* gameplay_common (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
-extern u8 gGameplayCommonRaw_00000[];  /* not read by any map */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00000[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_00160[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00200[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_002C0[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_002E8[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_003E8[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00488[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_00508[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_005A8[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_00638[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00660[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_006A0[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_006C8[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_00738[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00828[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_00868[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00930[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_009D8[];  /* no geometry names it */
+extern GeometryVertex gGameplayCommonOrphanColVtx_00B04[];  /* no geometry names it */
+extern GeometryFace gGameplayCommonOrphanFaces_00B74[];  /* no geometry names it */
 extern u16 gGameplayCommonTex_00BB0[];
 extern u16 gGameplayCommonTex_013B0[];  /* only a mesh no table names loads it */
 extern u8 gGameplayCommonRaw_01BB0[];  /* not read by any map */

@@ -6,12 +6,14 @@
 /* The spell bank's records, lists, vertex runs and textures (ROM 0xD490C0-0xD74AC0, read whole to 0x800C0000 by
  * InitGraphics), as this source builds them from typed sources: tools/splat_ext/spellrecords.py writes them at
  * extraction from the ROM through the project's C types; their definitions were generated from a walk of the ROM's data.
- * A record declared RawWord or RawByte is raw data: nothing the game's code is shown to use
- * reaches it (only a slot no used effect model names leads to it, or nothing does). A table whose length no field or constant
- * states is typed over the range the code's indices reach, its note starting "inferred length". Only the
- * generated asset files include this header; the code declares what it uses in its own files. */
+ * A record declared RawWord, RawByte, RawGfx or RawVtx is raw data: nothing the game's code is shown to use
+ * reaches it (only a slot no used effect model names leads to it, or nothing does). A display list no table or
+ * code names, found by its structure, is a RawGfx record and the vertex rows it loads a RawVtx record, named
+ * gSpellBankOrphan<the list's offset>DL and Vtx. A table whose length no field or constant
+ * states is typed over the range the code's indices reach, its note starting "inferred length". The
+ * generated asset files include this header, and so does every module whose code names a record of the bank. */
 
-#include "raw_data.h"   /* RawWord, RawByte: raw data, no type claimed */
+#include "raw_data.h"   /* RawWord, RawByte, RawGfx, RawVtx: raw data, no type claimed */
 
 extern u8 gSpellName0_00[];
 extern u8 gSpellName0_01[];
@@ -115,6 +117,9 @@ extern u8 gBurstTexture[];
 extern Vtx gSpellBankVtx_04228[];
 extern Gfx gBurstGfx[];
 extern RawWord gSpellBankRaw_042B8[];
+extern RawVtx gSpellBankOrphan046F8Vtx[];
+extern RawGfx gSpellBankOrphan046F8DL[];
+extern RawGfx gSpellBankOrphan04748DL[];
 extern Gfx gRingRenderSetup[];
 extern u8 gRingTexture[];
 extern Vtx gSpellBankVtx_04800[];
@@ -140,7 +145,8 @@ extern Vtx gSpellBankVtx_050F8[];
 extern Gfx gProjDL09[];
 extern Vtx gSpellBankVtx_051B0[];
 extern Gfx gProjDL10[];
-extern RawWord gSpellBankRaw_052D8[];
+extern RawVtx gSpellBankOrphan05458Vtx[];
+extern RawGfx gSpellBankOrphan05458DL[];
 extern Vtx gSpellBankVtx_054A8[];
 extern Vtx gSpellBankVtx_055C8[];
 extern Vtx gSpellBankVtx_056E8[];
@@ -677,7 +683,6 @@ extern Vtx gSpellBankVtx_2B900[];
 extern Gfx gGlowRenderSetup[];
 extern Gfx gGlowGfx[];
 extern RawByte gSpellBankRaw_042C0[];
-extern RawByte gSpellBankRaw_052E0[];
 extern RawByte gSpellBankRaw_0B668[];
 extern RawByte gSpellBankRaw_0DE70[];
 extern RawByte gSpellBankRaw_0E278[];

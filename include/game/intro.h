@@ -10,7 +10,7 @@
 
 void Intro_Init(void);
 s32 Intro_Update(void);
-s32 Intro_PlayScene(void);   /* still assembly */
+s32 Intro_PlayScene(void);   /* assembly in the original build; equivalent C for NON_MATCHING */
 s32 Intro_FindSprite(s32 slot, u32* list);
 void Intro_SpawnSlot(s16 slot, u32 flags, s16 x, s16 y, s16 s, s16 t, s16 w, s16 h, s16 imageWidth, s16 imageHeight,
                      u8* image, u16* palette, s32 cueFrames, s32 spawnNumber);
@@ -37,10 +37,10 @@ void Intro_PlayInteractiveSplash(void);
 void Intro_DrawLicenseText(void);   /* "Licensed by NINTENDO" (CI4, 208 x 18) */
 void Intro_DrawImagineerLogo(void);   /* the Imagineer logo (CI4, 176 x 92) */
 void Intro_DrawInteractiveLogo(void);   /* "imagineer INTERACTIVE" (CI4, 176 x 40) */
-s32 Intro_AskNoPak(void);   /* still assembly */
+s32 Intro_AskNoPak(void);   /* assembly in the original build; equivalent C for NON_MATCHING */
 void Intro_DrawNoController(void);
 s32 Intro_ShowPakFull(void);
-s32 Intro_AskOtherPak(void);   /* still assembly */
+s32 Intro_AskOtherPak(void);   /* assembly in the original build; equivalent C for NON_MATCHING */
 
 /* The state src/intro_overlay/intro.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
@@ -48,56 +48,73 @@ extern s32 D_802684B0_E22690;
 extern s32 D_802684B4_E22694;
 extern s32 D_802684B8_E22698;
 extern s32 D_802684BC_E2269C;
-extern s32 D_802684C0_E226A0;   /* this and the next five: their addresses are taken */
-extern s32 D_802684C4_E226A4;
-extern s32 D_802684C8_E226A8;
-extern s32 D_802684CC_E226AC;
-extern s32 D_802684D0_E226B0;
-extern s32 D_802684D4_E226B4;
-extern s32 D_802684D8_E226B8;
-extern s32 D_802684DC_E226BC;
+extern s32 gIntroSceneFrame;   /* the frames since the scene started (counted by Intro_PlayScene) */
+extern s32 gIntroSpawnCount;   /* the sprites spawned so far, each slot keeping its number */
+extern s32 gIntroSceneStarted;   /* set on the scene's first frame */
+extern s32 gIntroNextSprite;   /* the list's next sprite to spawn */
+extern s32 gIntroAnchor;   /* the last sprite spawned with a delay, the leader of a group */
+extern s32 gIntroSpawnTimer;   /* the frames since the last spawn (each sprite waits its delay) */
+extern s32 gIntroList;   /* the sprite list playing */
+extern s32 gIntroListSpawned;   /* every sprite of the list playing has spawned */
 extern Scene2DSlot gIntroSlots[150];   /* the shared code indexes it by 0x50; 150 to the next object (inferred from the gap) */
 extern Gfx gIntroDisplayLists[2][3000];   /* the scene's frames' two display lists, used in turn (Intro_Update) */
 extern Gfx* gIntroSavedListHead;   /* main's display-list head while the scene's frame builds its own */
+#ifndef NON_MATCHING
 extern s32 D_80276F44_E31124;
 extern u8 D_80276F48_E31128[0x12C];   /* never addressed by the code; its size is the gap (inferred) */
 extern s32 D_80277074_E31254;
 extern u8 D_80277078_E31258;
+#endif
 
 /* The data src/intro_overlay/intro.c defines. */
 extern s32 gIntroTimer;   /* the frames an intro step waits (the splash screens count it down, Intro_Update sets it) */
 /* The data src/intro_overlay/intro_screens.c defines. */
 extern s32 gIntroFadeAlpha;   /* a splash screen's alpha, 0 to 255 */
 extern s32 gIntroFadePhase;   /* a splash screen's fade (0 in, 1 held, 2 out) */
+#ifndef NON_MATCHING
 extern u8 D_80212258_DCC438;   /* this and the next two: intro_screens.c's Intro_AskNoPak */
 extern s8 D_8021225C_DCC43C;
 extern s8 D_80212260_DCC440;
 extern u8 D_80212264_DCC444;   /* this and the next two: intro_screens.c's Intro_AskOtherPak */
 extern s8 D_80212268_DCC448;
 extern s8 D_8021226C_DCC44C;
+#endif
 /* The data src/intro_overlay/intro_data.c defines. */
 extern Gfx gIntroSetupDL[];   /* the set-up list every screen and the scene's frame call first */
 extern Gfx D_802122C8_DCC4A8[];
 extern Gfx D_802122E0_DCC4C0[];
 extern s32 D_802122F8_DCC4D8[2];
 extern Scene2DCue D_80212300_DCC4E0[108];
-extern Scene2DCueList D_80212810_DCC9F0[36];
+extern Scene2DCueList gIntroCueLists[36];   /* the scene's 36 cue lists */
 extern Scene2DSprite D_80212930_DCCB10[459];
 extern Scene2DHeader gIntroScene;
 extern s32 D_802170F8_DD12D8[2];
 
 /* The state src/intro_overlay/intro_screens.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
+#ifndef NON_MATCHING
 extern s8 D_80277080_E31260;   /* this and the next two: Intro_AskNoPak */
 extern s8 D_80277081_E31261;
 extern s8 D_80277082_E31262;
 extern s8 D_80277083_E31263;   /* this and the next two: Intro_AskOtherPak */
 extern s8 D_80277084_E31264;
 extern s8 D_80277085_E31265;
+#endif
 
 /* The intro's images and palettes, typed pieces after src/intro_overlay/intro_data.c's data (eltail.jp.yaml): those the
  * C names, the black strip the scene player's assembly draws, and the image nothing references. The question
- * screens' images and the cursor, which only the assembly draws, are not declared here. */
+ * screens' images and the cursor are declared for the non-matching build's C, which draws them; in the original
+ * build only the assembly does. */
+#ifdef NON_MATCHING
+extern u8 gIntroNoPakQuestion[];   /* no Controller Pak, play on without saving (Intro_AskNoPak), 208 x 112 CI4 */
+extern u16 gIntroNoPakQuestionPalette[];   /* its 16 colours */
+extern u8 gIntroOtherPakQuestion[];   /* another accessory than a Controller Pak, play on without saving (Intro_AskOtherPak), 208 x 112 CI4 */
+extern u16 gIntroOtherPakQuestionPalette[];   /* its 16 colours */
+extern u8 gIntroInsertPakRequest[];   /* turn the power off, connect a Controller Pak and turn it on, 208 x 42 CI4 */
+extern u16 gIntroInsertPakRequestPalette[];   /* its 16 colours */
+extern u8 gIntroCursor[];   /* the question screens' cursor, 16 x 11 CI4 */
+extern u16 gIntroCursorPalette[];   /* its 16 colours */
+#endif
 extern u16 gIntroWhiteStripPalette[];   /* 256 colours */
 extern u8 gIntroWhiteStrip[];   /* a white strip, 320 x 6 CI8, 40 sprites tile it into the white-out before the closing emblem */
 extern u16 gIntroBlackStripPalette[];   /* the black strip's 256 colours, all of which its load reads */

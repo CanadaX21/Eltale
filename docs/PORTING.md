@@ -125,8 +125,8 @@ seven game units fewer fail than without it (B).
   host: `src/game/sound.c`, `src/title_overlay/title_menu.c`, `src/game/spirits.c` (11 lists);
 - a table of ROM addresses from linker symbols: the boss files' bounds (`src/game/boss_tables.c`).
 
-The 7 functions kept as assembly are `#pragma GLOBAL_ASM` lines, which a host compiler ignores. They stop no unit,
-but a link would find them undefined. So would the data defined only in assembly, and the binary pieces the C reads
+The 7 functions kept as assembly in the original build are `#pragma GLOBAL_ASM` lines; each has equivalent C beside
+it, which a host build compiles by defining `NON_MATCHING` (The non-matching configuration, below). So would the data defined only in assembly, and the binary pieces the C reads
 would link only as the ROM's bytes (The code and data not in C, below).
 
 **The typed asset sources** (measured at the source's commit 903608b47da, before the overlays' last functions became C; its tree held 8,880, one of them a stale file no
@@ -190,7 +190,8 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
 
 ### The code and data not in C
 
-The functions kept as assembly, disassembled from the ROM during the build (the title's are all C):
+The functions kept as assembly in the original build, disassembled from the ROM during it (the title's are all C);
+each has equivalent C for the non-matching configuration (below):
 - 3 of the splash and intro's 32 functions (8,644 bytes): its scene player and its two Controller Pak questions;
 - 3 of the epilogue's 23 (5,224 bytes): its frame, its scene player and its scrolling backdrop;
 - 1 of the Controller Pak manager's 16 (4,756 bytes): its entry.
@@ -359,19 +360,77 @@ unset:
   code, the assets and the padding from the user's ROM, and each refuses the other's dump unless its checksum is
   edited. Check data taken from the other project's extraction against this ROM.
 
+## The non-matching configuration
+
+`./configure --non-matching` builds the game with C in place of the seven functions the original build keeps as
+assembly. Each holds equivalent C beside its `GLOBAL_ASM` line (`#ifdef NON_MATCHING` ... `#else`, the pragma,
+`#endif`), and this configuration compiles the C. Its ROM is not the original's: the build writes its boot checksum
+(`tools/n64crc.py`) and does not check it against the original's SHA-1. Plain `./configure` builds the original ROM,
+byte for byte, as before; the equivalent C counts as assembly in every figure.
+
+| Function | Its C against the original's code |
+|---|---|
+| `Epilogue_Update` (the epilogue's frame) | the original's instructions |
+| `Epilogue_PlayScene` (its scene player) | 426 instructions, as the original's; the loop's slot pointer and index in each other's saved registers, the list index's address kept for the end |
+| `func_8020E9C8_E24F88` (its scrolling backdrop) | 817 instructions where the original has 815: its match needs two constructs that act only on the register allocation, which stay out |
+| `Intro_PlayScene` (the intro's scene player) | 628 instructions, as the original's; its saved registers given out differently |
+| `Intro_AskNoPak`, `Intro_AskOtherPak` | two instructions fewer each: the frame (0x38 bytes where the original's 0x170 keeps the image pointer in memory) |
+| `ControllerPakMenu` | the original's instructions but for one store's place, before a call's arguments in the original, in its delay slot here |
+
+The C holds the original's storage: what the original's functions keep as statics are their statics again (the original
+build defines that storage at file scope, for the assembly), and the four units' .data and .rodata are the original's
+byte for byte. The layout moves only where code or storage changed size: the epilogue's data keeps its addresses; in
+the intro overlay the code after the first question lies 8 bytes lower and everything after the second 0x10 lower
+(each question is two instructions shorter), and the questions' .bss 0x140 lower (the scene player's 0x12C bytes that
+no code addresses are left out of its C, so the scene unit's .bss is 0x130 shorter). The overlay's loader does not
+clear its .bss, and each question reads its last stick direction before writing it, on its first frame: the two
+builds read that byte at different addresses, whatever RAM holds there (an emulator that zeroes RAM gives both 0).
+
+**How it is checked.** A non-matching ROM differs from the original only in the units that hold these functions: a
+comparison of the two builds' ROMs (the project's own tool, not part of this repository) finds every byte of every
+input section outside those units unchanged or a word relocated to its moved target. The project's checks compile the
+equivalent C, compare its code with the code that was validated and link the game with it. At run time, in ares, the
+two builds were run through the same paths and compared checkpoint by checkpoint: the Controller Pak manager's seven
+scenarios; the intro from power-on to the title, and again with START pressed at its scene's frame 1,500; its two
+Controller Pak questions (the scan's result replaced by "no pak" and by "another accessory"), each answer taken; the
+epilogue from the last boss's defeat to its end; and the backdrop, which play never reaches, under forced state set
+alike in both builds (the scene's frame moved on to 3,950, later the backdrop's own count to 9,880), through its
+fades, its second picture, its scroll's stop and its call that fades the music out. Every checkpoint compared equal,
+the backdrop's one band aside (below): the state words, the screenshots by their pixels, and the display lists byte
+for byte or, where the intro's data lies lower in the non-matching build, word for word as the same symbol and
+offset. The backdrop's strips take their texels from the address its out-of-range table entries give (0xF83EFFFF,
+two of the painting palette's colours): over five runs, three of the original and two of the non-matching build, one
+band of them came out in one of two forms from run to run, each form seen in both builds, while every display list,
+state word and the music's fade step stayed identical. The emulator harness is the project's own, not part of this
+repository.
+
+**For a port:** this is the C of the game's last seven functions. A host build that defines `NON_MATCHING` compiles all
+of the game's functions from C, the SDK aside; the hand-written boot entry is assembly by design, and some data is
+still included from the ROM in assembly blocks (Open, and known limits).
+
 ## Open, and known limits
 
 - Nothing has run on a host. The recompiled C and the source have been parsed by a compiler; neither has been linked
   or run.
 - Two calls whose behaviour a host build can change: `SpellCollision0`'s arguments and `DamageEnemy`'s result read
   through an implicit `int`. They are documented, not changed.
-- The 8 assembly functions have no C here. Some data is defined only in assembly or included from the ROM in assembly
-  blocks. The recompiled output translates the functions; the other decompilation's CC0 C covers them.
+- The seven game functions the original build keeps as assembly have equivalent C (the non-matching configuration);
+  the boot entry is assembly by design. Some data is defined only in assembly or included from the ROM in assembly
+  blocks.
 - On a 64-bit host the typed asset sources need a GBI with host pointers and wider raw words.
 - The findings above are listed, not fixed. The latent ones are reached by no shipped data or path.
 - libultra's layer (`PLATFORM.md`) and the two microcodes are replaced, not described here.
 - Paths no run has seen: the system pages' known limits name them.
 - The ROM difference with the other decompilation is not localised.
+- Data no reader is found for ([MAPS.md](MAPS.md), "Not typed, and known limits"; [EFFECTS.md](EFFECTS.md), "The
+  art"): the shared blocks' collision meshes no geometry names, four pictures no list loads and segment 1's quad, and
+  in the spell bank an effect model no table names (its texels Quest 64's ring texture, which this game's rings
+  replaced), a mesh of six quads and 16 end-command words; all of them Quest 64's bytes. Every search of this game
+  finds no reference, and a read watch saw none of the collision meshes read in one room per block (a CPU watch cannot
+  see the RSP draw the pictures, the quads or the effect model). A port that loads the blocks and the bank as they are
+  keeps them; one that rebuilds them from their records can leave them out, at the risk of a reader on a path no run
+  or search has covered. The decomp types the collision meshes and keeps the rest raw: the spell bank's lists and
+  vertices as raw records whose vertex addresses are names, so they follow a change of the bank's layout.
 
 ## How this was checked
 

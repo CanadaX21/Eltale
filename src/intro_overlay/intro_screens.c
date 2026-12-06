@@ -20,21 +20,25 @@ s32 gIntroFadeAlpha = 0;  /* a splash screen's alpha, 0 to 255 */
 s32 gIntroFadePhase = 0;  /* a splash screen's fade (0 in, 1 held, 2 out) */
 /* The two question screens' state: in the original each function's own statics (as statics IDO keeps a new value
  * in a register and tests it there, as the original does; as variables of the file it reloads them), here the
- * file's while the two functions are assembly. */
+ * file's in the original build, where the two functions are assembly; the non-matching build's C holds them. */
+#ifndef NON_MATCHING
 u8 D_80212258_DCC438 = 0;        /* this and the next two: intro_screens.c's Intro_AskNoPak */
 s8 D_8021225C_DCC43C = 0;
 s8 D_80212260_DCC440 = 0;
 u8 D_80212264_DCC444 = 0;        /* this and the next two: intro_screens.c's Intro_AskOtherPak */
 s8 D_80212268_DCC448 = 0;
 s8 D_8021226C_DCC44C = 0;
+#endif
 
 /* ---- .bss (not cleared by the loader) ---- */
+#ifndef NON_MATCHING
 s8 D_80277080_E31260;            /* this and the next two: Intro_AskNoPak */
 s8 D_80277081_E31261;
 s8 D_80277082_E31262;
 s8 D_80277083_E31263;            /* this and the next two: Intro_AskOtherPak */
 s8 D_80277084_E31264;
 s8 D_80277085_E31265;
+#endif
 
 /* one frame of the "Licensed by NINTENDO" screen (Intro_Update's step 0, which the step's first value, 1, skips: as
  * read from the code the screen is never shown): its image drawn at the fade's alpha, the step's timer counted down,
@@ -210,13 +214,133 @@ void Intro_DrawInteractiveLogo(void) {
 /* "No Controller Pak is connected. You can play on, but you cannot save game data. Is that OK? Yes / No" (CI4,
  * 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again (208 x 42), a choice
  * made with the stick and A, Z or START, B read too (its state D_80212258 to D_80212260 and D_80277080 to
- * D_80277082); Intro_Update goes on once it returns nonzero. Still assembly: its frame (0x170 bytes) holds two used
+ * D_80277082); Intro_Update goes on once it returns nonzero. Assembly in the original build (the non-matching
+ * configuration compiles the equivalent C below): its frame (0x170 bytes) holds two used
  * words, the result and, in its lowest local word, the image pointer, stored once and reloaded for every strip
  * (so, by IDO's rules, an array element or a structure member), with 304 unused bytes between them and 8 above
  * the result. Written with libultra's macros and its state as statics, the rest is ordinary C; no set of ordinary
  * locals gives that frame (pads for the unused words, with the pointer as a one-element array, give the original's
  * code: the array, unlike the pads, changes how the pointer is kept). */
+#ifdef NON_MATCHING
+/* Equivalent C: the original build keeps the assembly. Its code is the original's but for the frame: these
+ * locals take 0x38 bytes where the original's 0x170 holds the image pointer in memory, reloaded for every strip,
+ * and here the pointer stays in a register. Its state is its statics, as in the original: the page (the question,
+ * or the request to connect a Controller Pak), a row the stick's up and down move (drawn by nothing), the answer
+ * the stick's left and right move (the cursor's place), the stick's directions last frame, and the last two
+ * steps (kept, read by nothing). */
+s32 Intro_AskNoPak(void) {
+    s32 ret = 0;
+    u8* tex;
+    s32 i;
+    s8 dir;
+    s8 pressed;
+    s8 dRow;
+    s8 dChoice;
+    static u8 sNoPakPage = 0;
+    static s8 sNoPakRow = 0;
+    static s8 sNoPakChoice = 0;
+    static s8 sNoPakLastDir;     /* read before any write on the question's first frame (the .bss is not cleared) */
+    static s8 sNoPakRowStep;
+    static s8 sNoPakChoiceStep;
+
+    gSPDisplayList(gDisplayListHead++, gIntroSetupDL);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPSetCombineMode(gDisplayListHead++, G_CC_DECALRGBA, G_CC_DECALRGBA);
+    gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    dir = 0;
+    if (gStickX > 20) {
+        dir = 8;
+    } else if (gStickX < -20) {
+        dir = 4;
+    }
+    if (gStickY > 20) {
+        dir |= 1;
+    }
+    if (gStickY < -20) {
+        dir |= 2;
+    }
+    pressed = (dir ^ sNoPakLastDir) & dir;
+    sNoPakLastDir = dir;
+    dRow = 0;
+    dChoice = 0;
+    if (pressed & 1) {
+        dRow = -1;
+    }
+    if (pressed & 2) {
+        dRow = 1;
+    }
+    if (pressed & 4) {
+        dChoice = -1;
+    }
+    if (pressed & 8) {
+        dChoice = 1;
+    }
+    sNoPakRowStep = dRow;
+    sNoPakRow += dRow;
+    if (sNoPakRow < 0) {
+        sNoPakRow = 0;
+    } else if (sNoPakRow > 1) {
+        sNoPakRow = 1;
+    }
+    sNoPakChoiceStep = dChoice;
+    sNoPakChoice += dChoice;
+    if (sNoPakChoice < 0) {
+        sNoPakChoice = 0;
+    } else if (sNoPakChoice > 1) {
+        sNoPakChoice = 1;
+    }
+    switch (sNoPakPage) {
+        case 0:
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroNoPakQuestionPalette);
+            tex = gIntroNoPakQuestion;
+            for (i = 0; i < 11; i++) {
+                gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 9, 0,
+                                      0, 0, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 64) << 2, 260 << 2, (i * 10 + 74) << 2, G_TX_RENDERTILE,
+                                    0, (i * 10) << 5, 1 << 10, 1 << 10);
+            }
+            gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 1, 0, 0, 0, 0, 0, 0,
+                                  0);
+            gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 64) << 2, 260 << 2, (i * 10 + 66) << 2, G_TX_RENDERTILE,
+                                0, (i * 10) << 5, 1 << 10, 1 << 10);
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroCursorPalette);
+            gDPLoadTextureTile_4b(gDisplayListHead++, gIntroCursor, G_IM_FMT_CI, 16, 0, 0, 0, 10, 10, 0, 0, 0, 0, 0, 0, 0);
+            gSPTextureRectangle(gDisplayListHead++, (sNoPakChoice * 71 + 90) << 2, 157 << 2, (sNoPakChoice * 71 + 101) << 2, 168 << 2,
+                                G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
+            if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
+                if (sNoPakChoice == 1) {
+                    sNoPakPage = 1;
+                } else {
+                    ret = 1;
+                }
+            }
+            break;
+        case 1:
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroInsertPakRequestPalette);
+            tex = gIntroInsertPakRequest;
+            for (i = 0; i < 4; i++) {
+                gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 9, 0,
+                                      0, 0, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 99) << 2, 260 << 2, (i * 10 + 109) << 2, G_TX_RENDERTILE,
+                                    0, (i * 10) << 5, 1 << 10, 1 << 10);
+            }
+            gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 1, 0, 0, 0, 0, 0, 0,
+                                  0);
+            gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 99) << 2, 260 << 2, (i * 10 + 101) << 2, G_TX_RENDERTILE,
+                                0, (i * 10) << 5, 1 << 10, 1 << 10);
+            if (gButtonsPressed & B_BUTTON) {
+                sNoPakPage = 0;
+            }
+            break;
+    }
+    return ret;
+}
+#else
 #pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskNoPak.s")
+#endif
 /* "Turn off the power and connect a controller" (CI4, 208 x 42). */
 void Intro_DrawNoController(void) {
     s32 i;
@@ -266,6 +390,125 @@ s32 Intro_ShowPakFull(void) {
 /* "Something other than a Controller Pak is connected. You can play on, but you cannot save game data. Is that OK?
  * Yes / No" (CI4, 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again
  * (208 x 42), a choice made with the stick and A, Z or START, B read too (its state D_80212264 to D_8021226C and
- * D_80277083 to D_80277085); Intro_Update goes on once it returns nonzero. Still assembly, for Intro_AskNoPak's
- * reason: its frame. */
+ * D_80277083 to D_80277085); Intro_Update goes on once it returns nonzero. Assembly in the original build, for
+ * Intro_AskNoPak's reason (its frame); the non-matching configuration compiles the equivalent C below. */
+#ifdef NON_MATCHING
+/* Equivalent C: the original build keeps the assembly. Its code is the original's but for the frame: these
+ * locals take 0x38 bytes where the original's 0x170 holds the image pointer in memory, reloaded for every strip,
+ * and here the pointer stays in a register. Its state is its statics, as in the original: the page (the question,
+ * or the request to connect a Controller Pak), a row the stick's up and down move (drawn by nothing), the answer
+ * the stick's left and right move (the cursor's place), the stick's directions last frame, and the last two
+ * steps (kept, read by nothing). */
+s32 Intro_AskOtherPak(void) {
+    s32 ret = 0;
+    u8* tex;
+    s32 i;
+    s8 dir;
+    s8 pressed;
+    s8 dRow;
+    s8 dChoice;
+    static u8 sOtherPakPage = 0;
+    static s8 sOtherPakRow = 0;
+    static s8 sOtherPakChoice = 0;
+    static s8 sOtherPakLastDir;  /* read before any write on the question's first frame (the .bss is not cleared) */
+    static s8 sOtherPakRowStep;
+    static s8 sOtherPakChoiceStep;
+
+    gSPDisplayList(gDisplayListHead++, gIntroSetupDL);
+    gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
+    gDPSetCombineMode(gDisplayListHead++, G_CC_DECALRGBA, G_CC_DECALRGBA);
+    gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    dir = 0;
+    if (gStickX > 20) {
+        dir = 8;
+    } else if (gStickX < -20) {
+        dir = 4;
+    }
+    if (gStickY > 20) {
+        dir |= 1;
+    }
+    if (gStickY < -20) {
+        dir |= 2;
+    }
+    pressed = (dir ^ sOtherPakLastDir) & dir;
+    sOtherPakLastDir = dir;
+    dRow = 0;
+    dChoice = 0;
+    if (pressed & 1) {
+        dRow = -1;
+    }
+    if (pressed & 2) {
+        dRow = 1;
+    }
+    if (pressed & 4) {
+        dChoice = -1;
+    }
+    if (pressed & 8) {
+        dChoice = 1;
+    }
+    sOtherPakRowStep = dRow;
+    sOtherPakRow += dRow;
+    if (sOtherPakRow < 0) {
+        sOtherPakRow = 0;
+    } else if (sOtherPakRow > 1) {
+        sOtherPakRow = 1;
+    }
+    sOtherPakChoiceStep = dChoice;
+    sOtherPakChoice += dChoice;
+    if (sOtherPakChoice < 0) {
+        sOtherPakChoice = 0;
+    } else if (sOtherPakChoice > 1) {
+        sOtherPakChoice = 1;
+    }
+    switch (sOtherPakPage) {
+        case 0:
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroOtherPakQuestionPalette);
+            tex = gIntroOtherPakQuestion;
+            for (i = 0; i < 11; i++) {
+                gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 9, 0,
+                                      0, 0, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 64) << 2, 260 << 2, (i * 10 + 74) << 2, G_TX_RENDERTILE,
+                                    0, (i * 10) << 5, 1 << 10, 1 << 10);
+            }
+            gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 1, 0, 0, 0, 0, 0, 0,
+                                  0);
+            gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 64) << 2, 260 << 2, (i * 10 + 66) << 2, G_TX_RENDERTILE,
+                                0, (i * 10) << 5, 1 << 10, 1 << 10);
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroCursorPalette);
+            gDPLoadTextureTile_4b(gDisplayListHead++, gIntroCursor, G_IM_FMT_CI, 16, 0, 0, 0, 10, 10, 0, 0, 0, 0, 0, 0, 0);
+            gSPTextureRectangle(gDisplayListHead++, (sOtherPakChoice * 74 + 90) << 2, 157 << 2, (sOtherPakChoice * 74 + 101) << 2, 168 << 2,
+                                G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
+            if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
+                if (sOtherPakChoice == 1) {
+                    sOtherPakPage = 1;
+                } else {
+                    ret = 1;
+                }
+            }
+            break;
+        case 1:
+            gDPPipeSync(gDisplayListHead++);
+            gDPLoadTLUT_pal16(gDisplayListHead++, 0, gIntroInsertPakRequestPalette);
+            tex = gIntroInsertPakRequest;
+            for (i = 0; i < 4; i++) {
+                gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 9, 0,
+                                      0, 0, 0, 0, 0, 0);
+                gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 99) << 2, 260 << 2, (i * 10 + 109) << 2, G_TX_RENDERTILE,
+                                    0, (i * 10) << 5, 1 << 10, 1 << 10);
+            }
+            gDPLoadTextureTile_4b(gDisplayListHead++, tex, G_IM_FMT_CI, 208, 0, 0, i * 10, 199, i * 10 + 1, 0, 0, 0, 0, 0, 0,
+                                  0);
+            gSPTextureRectangle(gDisplayListHead++, 60 << 2, (i * 10 + 99) << 2, 260 << 2, (i * 10 + 101) << 2, G_TX_RENDERTILE,
+                                0, (i * 10) << 5, 1 << 10, 1 << 10);
+            if (gButtonsPressed & B_BUTTON) {
+                sOtherPakPage = 0;
+            }
+            break;
+    }
+    return ret;
+}
+#else
 #pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskOtherPak.s")
+#endif

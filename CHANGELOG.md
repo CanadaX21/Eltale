@@ -3,6 +3,63 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## Equivalent C for the seven functions kept as assembly, in a non-matching configuration; the shared blocks' collision meshes typed, the spell bank's unreached bytes described
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **The non-matching configuration** ([docs/PORTING.md](docs/PORTING.md#the-non-matching-configuration)).
+  - `./configure --non-matching` builds the game with C in place of the seven functions the original build keeps as
+    assembly: the epilogue's frame, scene player and scrolling backdrop, the intro's scene player and its two
+    Controller Pak questions, and the Controller Pak manager's entry. Each function's equivalent C sits beside its
+    `GLOBAL_ASM` line, under `#ifdef NON_MATCHING`. Its ROM is not the original's; the build writes its boot checksum.
+    Plain `./configure` builds the original ROM byte for byte, as before, and the seven count as assembly in every
+    figure.
+  - None of the seven has an honest matching form. Each needs a construct that only steers IDO's register allocation
+    or stack frame (a dead sum, an empty block, an unused frame-filling array), or a file layout this source does not
+    have. Each function's source comment gives its reason.
+  - Their code against the original's: the epilogue's frame is the original's instructions; the two scene players
+    have the original's count with registers given out differently; the backdrop is 817 instructions where the
+    original has 815; the two questions are two instructions shorter each (a smaller frame); the Controller Pak
+    manager's entry is the original's but for one store placed in a call's delay slot.
+  - The storage is the original's: what the original's functions keep as statics are statics again, and the four
+    files' .data and .rodata are the original's byte for byte. The epilogue's data keeps its addresses; the intro
+    overlay's lies a little lower.
+  - How it was checked: a non-matching ROM differs from the original only in the four files (every other input
+    section's bytes unchanged, or a word relocated to its moved target). In an emulator the two builds ran the same
+    paths and compared equal at every checkpoint (screenshots, state, display lists): the Controller Pak manager's
+    seven scenarios, the intro to the title and with START pressed, both Controller Pak questions with each answer,
+    the epilogue from the last boss's defeat to its end, and the backdrop under forced state. In the backdrop's run
+    one band of strips takes its texels from the address its out-of-range table entries give, and it varies from run
+    to run in either build. Not reached at run time: the manager's returns of 0 (no controller, no pak, another
+    accessory, other errors), two of `osPfsNumFiles`'s error results, a delete that succeeds or returns 1, and a
+    repair that succeeds; the intro's music fade-out and a scene with no free slot; the questions' other inputs; the
+    backdrop's reset (a call with 0 as its first argument, which the game never makes) and its scroll leaving the
+    32-bit range.
+- **The epilogue's data is its code file's**: the list, its spawned flag, the frame's display-list index and the
+  backdrop's seven statics (0x30 bytes), then the generated tables. The intro's 2D scene state is named as the
+  epilogue's. The scene engine's flags are signed, and the epilogue's next sprite and anchor unsigned, as the code
+  uses them.
+- **Found about the game** ([docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/PORTING.md](docs/PORTING.md)).
+  - The epilogue's backdrop never runs: the scene ends at its frame 3,571, before the backdrop's first call at 3,960.
+    Called, it would read its one-entry table at entries 1 and 2, which are the painting palette's colours, and the
+    width they give would scroll it out of the 32-bit range by the scene's frame 4,829.
+  - The intro's music fade-out at its scene's frame 7,680 is never reached: the scene ends at 7,511.
+  - Each Controller Pak question reads its last stick direction before writing it, on its first frame, from .bss the
+    overlay's loader does not clear.
+- **The shared blocks' collision meshes** ([docs/MAPS.md](docs/MAPS.md)): the first piece of gameplay_common,
+  interiors_common and every region block, and two of field_shared's records, are chains of the game's collision
+  format (174 meshes, 787 faces). They are now typed records with names. No reference reaches them, and a read watch
+  over them during play in six maps saw no read.
+- **The spell bank's unreached bytes** ([docs/EFFECTS.md](docs/EFFECTS.md), [docs/ASSETS.md](docs/ASSETS.md)): 1,933
+  bytes no reader reaches: padding, an effect model no table names (its texels, quad, list and render-mode list), a
+  mesh of six quads and end-command words. Its three display lists that no table names, and the vertex rows two of
+  them load, are raw records whose vertex loads' address words are names, so they follow a change of layout. The glow
+  texels stay raw.
+- **Names:** no function renamed or removed. Nine of the intro's placeholder data names are now named scene state
+  (`gIntroSceneFrame`, `gIntroCueLists` and seven more); 14 raw pieces' names gave way to the typed records' own;
+  364 data names and one type (`EpilogueBackdropPicture`) are new.
+- **Docs:** ARCHITECTURE, ASSETS, AUDIO, EFFECTS, MAPS, METHODOLOGY, PORTING, PRESENTATION and SAVE.
+
 ## How the original stored its graphics, how its lists use a texture's alpha, the signs checked by the build, and the bytes a drawn window reads that no image holds
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

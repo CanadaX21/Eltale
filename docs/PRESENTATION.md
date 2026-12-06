@@ -159,12 +159,21 @@ offsets from its leader), a set-up list and three combiner lists.
   (`gEpiloguePaintingPalette`, `gEpiloguePaintingSepiaPalette`), 33 sprites each: the picture turns sepia by palette.
   The sprites, strips of 6 rows, cover rows 0 to 197 of its 224.
 - **The narration** (`gEpilogueNarration`, CI4 stored 272 x 310, its sprites drawing 267 wide) has 16 colours.
-- Its code is one source file, `src/epilogue_overlay/epilogue.c` (`game/epilogue.h`), 3 of its 23 functions still
-  assembly: its frame, `Epilogue_Update`, which draws each frame into one of two display lists of its own
-  (`gEpilogueDisplayLists`), which main's list then calls, and runs the scene player (`Epilogue_PlayScene`, the second:
-  the spawns, the drawing in two passes, the background then the rest, and each slot's next cue; its state is named from
-  its code); and the backdrop that scrolls behind the scene's end (`func_8020E9C8_E24F88`: two pictures scrolled under
-  fades, as Acranon's decompilation reads it). Its entry and its drawing are C, and so are the 18 functions it holds
+- Its code is one source file, `src/epilogue_overlay/epilogue.c` (`game/epilogue.h`), 3 of its 23 functions assembly
+  in the original build, each with equivalent C (PORTING.md, "The non-matching configuration"): its frame,
+  `Epilogue_Update`, which draws each frame into one of two display lists of its own (`gEpilogueDisplayLists`), which
+  main's list then calls, and runs the scene player (`Epilogue_PlayScene`, the second: the spawns, the drawing in two
+  passes, the background then the rest, and each slot's next cue; its state is named from its code); and the backdrop
+  behind the scene's end (`func_8020E9C8_E24F88`): from the scene's frame 3,960, two pictures of its table, each 37
+  strips of 6 rows scrolled with wrap-around under an alpha fade, the second fading in as the first fades out (its
+  frame 9,900), the music's fade-out at its frame 10,530. The table (`EpilogueBackdropPicture`, in the tables unit)
+  holds one entry of zeros, and the game's one call reads entries 1 and 2, past it: the painting palette's first 32
+  bytes, colours taken for image and palette addresses and a width; that width (0xF7AFF7A7) would scroll the pictures
+  out of the 32-bit range by the scene's frame 4,829, where the scroll's conversion to an integer is out of range. In
+  play the function never runs: the scene ends at its frame 3,571, when the last of its sprites has played its last
+  cue (`Epilogue_PlayScene` returns 0; the frame count GAME_FLOW.md records), before the first call; an emulator run of
+  the original from the last boss's defeat through the epilogue confirms it. The file's .data is its own: the list and
+  its spawned flag, then the frame's and the backdrop's statics (the tables, generated, start at ROM 0xE25C80). Its entry and its drawing are C, and so are the 18 functions it holds
   word for word with the intro's overlay, the 2D scene engine, from one source both overlays include
   (`src/scene2d/scene2d.inc.c`). Change an image at its drawn size: the sprites' rectangles say what is drawn, their
   delays and cues when. An image may still grow (rows below the drawn part, as the modification test adds): what lies
@@ -179,7 +188,7 @@ The intro's scene and the epilogue are played by one engine, compiled into each 
 `include/scene2d.h`). A scene is a header (`Scene2DHeader`) with its lists of sprites, played one after another (each
 overlay's scene has one list), and each overlay's table of cue lists, which the scene player reads by its name (the
 header's count of them is read by no code). Each frame the scene player (`Intro_PlayScene`, `Epilogue_PlayScene`,
-still assembly) does three things:
+assembly in the original build, equivalent C for the non-matching one) does three things:
 
 - **It spawns** the list's next sprites into free slots (150 `Scene2DSlot`s). A sprite (`Scene2DSprite`) spawns once
   the frames since the last spawn reach its `delay`; a delay of 0 spawns it in the same frame as the one before, as a
@@ -245,7 +254,8 @@ supply, and the findings a port must handle.
   unless a port keeps those rules.
 - The ending's data and the staff credits load to one buffer at a fixed address (`gEventBlob`), the title and the
   epilogue to the overlay slot; each file's references are names, so a port can place them anywhere.
-- The title's code is all C. The intro's and the epilogue's are C but for six functions: the two scene players
+- The title's code is all C. The intro's and the epilogue's are C but for six functions, which have equivalent C a port
+  compiles with `NON_MATCHING` defined (PORTING.md): the two scene players
   (`Intro_PlayScene`, `Epilogue_PlayScene`), the intro's two Controller Pak questions (`Intro_AskNoPak`,
   `Intro_AskOtherPak`: their frame keeps the image pointer in memory with 304 unused bytes, which no set of
   ordinary locals gives; their state is each one's statics, the rest ordinary C), the epilogue's frame

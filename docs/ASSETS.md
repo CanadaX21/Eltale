@@ -165,11 +165,14 @@ use the same words. The figures are from a census of the original ROM (fork ecae
 
 **The end-command words (what the bytes show).** An *end-command word* is 8 bytes equal to `gsSPEndDisplayList()`
 (B8 00 00 00 00 00 00 00) stored between two items, outside any display list.
-- Of the 4,516 8-aligned words with that value, 3,964 end display lists: 3,907 the ROM map's readers walk, 49 written
-  in C, and 8 in bytes no reader walks, whose commands decode back to an item boundary (segment 1's
-  `gSegment1Raw_002F8`, a quad list no table names; three in the spell bank's unpartitioned bytes, one of them a mesh
-  of six quads no table names (a six-sided tube), its 24 vertices and the list that draws them; four short lists in the credits
-  overlay's data). The other 552 are end-command words, and none of them has a valid command before it.
+- Of the 4,516 8-aligned words with that value, 3,964 end display lists: 3,907 the ROM map's readers walked at the
+  census (3,910 since its reader of the spell bank's lists no table names), 49 written in C, and 8 in bytes no
+  reader walked then, whose commands decode back to an item boundary (segment 1's
+  `gSegment1Raw_002F8`, a quad list no table names; three in the spell bank's bytes the readers left unpartitioned,
+  raw records since, which the ROM map reads by their structure: a mesh of six quads no table names (a six-sided
+  tube), its 24 vertices and the list that draws them, and an effect model no table names, its quad's list and a list
+  of render modes ([EFFECTS.md](EFFECTS.md)); four short lists in the credits overlay's data). The other 552 are
+  end-command words, and none of them has a valid command before it.
 - Where they stand: after a stored item, its zero bytes to the next 8-byte boundary and, for a 16-colour palette kept
   in a 256-colour table, that table's zero tail; then the next stored item. None closes a block: the last item before
   collision, vertex or record data has none after it, but for one (below).

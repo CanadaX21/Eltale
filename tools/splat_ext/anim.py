@@ -86,7 +86,8 @@ TYPE_HEADERS = ('include/structs.h', 'include/quest_types.h', 'include/map_forma
                 'include/proj_material.h', 'include/game/save_menu.h', 'include/game/ending_text.h',
                 'include/game/staff_credits.h', 'include/scene2d.h',
                 'include/game/text.h', 'include/game/pak_menu.h',   # FontMetrics; PakSprite
-                'include/game/hud.h')   # IconRect
+                'include/game/hud.h',   # IconRect
+                'include/epilogue_data.h')   # EpilogueBackdropPicture
 DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
                 'include/npcs.h', 'include/brian.h', 'include/interface_data.h', 'include/ending_data.h',
                 'include/game/ending_text.h', 'include/staff_credits_data.h', 'include/game/staff_credits.h',

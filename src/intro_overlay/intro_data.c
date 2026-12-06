@@ -161,7 +161,7 @@ Scene2DCue D_80212300_DCC4E0[108] = {
     { 0x00000020, 0, 0, 0x00000078 },
 };
 
-Scene2DCueList D_80212810_DCC9F0[36] = {
+Scene2DCueList gIntroCueLists[36] = {
     { &D_80212300_DCC4E0[0], 3 },
     { &D_80212300_DCC4E0[3], 4 },
     { &D_80212300_DCC4E0[7], 3 },

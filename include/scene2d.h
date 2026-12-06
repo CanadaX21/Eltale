@@ -75,7 +75,7 @@ typedef struct Scene2DSprite {
     /* 0x00 */ u16 cueList;              /* its cue list (the scene player's index) */
     /* 0x02 */ s16 delay;                /* the frames the scene player waits after spawning the sprite before it; 0:
                                           * the same frame, as a member of that one's group */
-    /* 0x04 */ u32 flags;
+    /* 0x04 */ s32 flags;
     /* 0x08 */ s16 x;
     /* 0x0A */ s16 y;
     /* 0x0C */ s16 w;
@@ -145,7 +145,7 @@ typedef struct Scene2DOrder {
  * fractions in it.
  */
 typedef struct Scene2DSlot {
-    /* 0x00 */ u32 flags;                /* the cue's flags, SCENE2D_SLOT_USED, the sprite's format (SCENE2D_CI8, _CI4) */
+    /* 0x00 */ s32 flags;                /* the cue's flags, SCENE2D_SLOT_USED, the sprite's format (SCENE2D_CI8, _CI4) */
     /* 0x04 */ s16 x;                    /* the sprite's x, y, w, h, s and t */
     /* 0x06 */ s16 y;
     /* 0x08 */ s16 w;

@@ -3,6 +3,13 @@ import os
 import shlex
 import sys
 
+# `./configure --non-matching` (docs/PORTING.md, "The non-matching configuration"): the functions the original
+# build keeps as assembly compile from the equivalent C beside their GLOBAL_ASM (#ifdef NON_MATCHING). The ROM is
+# then not the original's: its step writes the boot checksum instead of checking the original's SHA-1, and the
+# expected objects are not rewritten from it. Without the option the build is the original's, byte for byte.
+NON_MATCHING = '--non-matching' in sys.argv[1:]
+NM_DEFINE = ' -DNON_MATCHING' if NON_MATCHING else ''
+
 # The assembly asm-processor compiles into C units (asm/nonmatchings/, INCLUDE_ASM) keeps no end labels: the
 # pinned asm-processor assembles it with its own prelude, which has no endlabel macro, and gives those
 # functions their type and size itself. splat writes `endlabel` after every function (eltail.jp.yaml,
@@ -225,9 +232,9 @@ header = (
     "include_cflags = -I . -I include -I include/2.0I -I include/2.0I/PR -I build/include\n"
     "ido_cc = tools/ido_5.3/usr/lib/cc\n"
     "mips_version = -mips2 -o32\n"
-    "DEFINES = -D_LANGUAGE_C -DF3DEX_GBI -DNDEBUG\n"
+    "DEFINES = -D_LANGUAGE_C -DF3DEX_GBI -DNDEBUG" + NM_DEFINE + "\n"
     "CFLAGS = -woff 649,838,513 $include_cflags\n"
-    "DEPFLAGS = -nostdinc -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI -DWIN32 -DNDEBUG $include_cflags\n"
+    "DEPFLAGS = -nostdinc -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI -DWIN32 -DNDEBUG" + NM_DEFINE + " $include_cflags\n"
     "ASM_PROC = python3 tools/asm-processor/build.py\n"
     "ASM_PROC_FLAGS = --input-enc=utf-8 --output-enc=euc-jp\n"
     "ASFLAGS = -EB -mtune=vr4300 -march=vr4300 -mabi=32 -Iinclude -Isrc\n"
@@ -328,10 +335,15 @@ _sp.run([sys.executable, 'tools/memory_layout.py', 'rewrite', 'eltail.ld'], chec
 # the original ROM's SHA-1; when the ROM differs, tools/bss_order.py check says whether a C unit's .bss left the
 # original layout (a header or declaration change: `python3 tools/bss_order.py fix` rewrites the BSS_ORDER_PAD
 # values; docs/DECLARATIONS.md). A modified build differs on purpose and fails this step as before.
-ninja_file.rule('make_z64',
-    command = '($OBJCOPY -O binary $in $out) && (sha1sum -c eltail.jp.sha1 || '
-              '{ $PYTHON tools/bss_order.py check | grep -E "^(FAIL|bss_order)"; exit 1; })',
-    description = 'Making z64')
+if NON_MATCHING:
+    ninja_file.rule('make_z64',
+        command = '($OBJCOPY -O binary $in $out) && $PYTHON tools/n64crc.py $out',
+        description = 'Making z64 (the non-matching configuration: its boot checksum written)')
+else:
+    ninja_file.rule('make_z64',
+        command = '($OBJCOPY -O binary $in $out) && (sha1sum -c eltail.jp.sha1 || '
+                  '{ $PYTHON tools/bss_order.py check | grep -E "^(FAIL|bss_order)"; exit 1; })',
+        description = 'Making z64')
 
 ninja_file.rule('make_expected',
     command = '(cp $in $out) && (python3 ./$MAKE_EXPECTED $in)')
@@ -509,10 +521,12 @@ ninja_file.build("build/check_signs.ok", "check_signs", "build/eltail.jp.elf",
                            "text/encoding.json", "include/structs.h", "include/quest_types.h"])
 ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf",
                  implicit=["build/memory_layout.ok", "build/check_signs.ok"])
-ninja_file.build("build/eltail.jp.ok", "make_expected ", "build/eltail.jp.z64")
+if not NON_MATCHING:
+    ninja_file.build("build/eltail.jp.ok", "make_expected ", "build/eltail.jp.z64")
 # plain `ninja` builds the ROM, checks it against eltail.jp.sha1 and keeps the matching build in expected/
-# (tools/make_expected.py); the objdiff targets added below are built only when asked for
-ninja_file.default("build/eltail.jp.ok")
+# (tools/make_expected.py); the objdiff targets added below are built only when asked for. In the
+# non-matching configuration plain `ninja` builds its ROM, which is not the original and is not checked
+ninja_file.default("build/eltail.jp.z64" if NON_MATCHING else "build/eltail.jp.ok")
 
 
 print ("build.ninja generated")

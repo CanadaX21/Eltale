@@ -177,10 +177,13 @@ field for converting saves between a pak image and a port's files.
 
 ## Not covered, and known limits
 
-- `ControllerPakMenu` is assembly: in C it gives the original's code only with an empty block before state 0's
-  `osPfsNumFiles` call (the module's source comment).
-- The intro's "no pak" path (no pak at power-on) was read from the code, not run (the project's emulator harness,
-  not part of this repository, sets no accessory per port). The boot manager's states 7, 8 and 10 were run only by
+- `ControllerPakMenu` is assembly in the original build: in C it gives the original's code only with an empty block
+  before state 0's `osPfsNumFiles` call. Its equivalent C (the non-matching configuration, PORTING.md) has the store
+  before that call in the call's delay slot.
+- The intro's "no pak" and "another accessory" paths were run by replacing the scan's result (`PakErrorCode` -2 and
+  -3; the game then tries the Rumble and Transfer Paks itself), not with a pak removed: the question, its two answers
+  (the request to connect a pak, then back; playing on) and the scene after them ran alike in the original and the
+  non-matching build, screen for screen (the project's emulator harness, not part of this repository). The boot manager's states 7, 8 and 10 were run only by
   replacing a call's result or setting the pull bit (above): a delete or a repair that fails, or a pak pulled out,
   on hardware were not.
 - The 17-byte name test depends on a stack byte osPfsFileState never writes: zero in ares; real hardware is not

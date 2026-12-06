@@ -959,8 +959,6 @@ D_800C3A30 = spell_bank_tex_03A30_i4_i4__png;
 D_800C3C30 = spell_bank_tex_03C30_i4_i4__png;
 D_800C3E30 = spell_bank_tex_03E30_i4_i4__png;
 gSpellBankRaw_042C0 = spell_bank_raw_042C0_bin;
-gRingTexture = spell_bank_tex_047C0_i8_i8__png;
-gSpellBankRaw_052E0 = spell_bank_raw_052E0_bin;
 gSpellBankRaw_0B668 = spell_bank_raw_0B668_bin;
 gProjTex02 = spell_bank_tex_0B670_i8_i8__png;
 gProjTex06 = spell_bank_tex_0BE70_i8_i8__png;
@@ -3787,13 +3785,11 @@ gInfoWindowPalette = hud_info_window_palette_tlut_rgba16_tlut__rgba16__png;
 gInfoWindowTexture = hud_info_window_ci8_ci8__png;
 
 /* region_5: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gRegion5Raw_00000 = region_5_raw_00000_bin;
 gRegion5Tex_00140 = region_5_tex_00140_rgba16_rgba16__png;
 gRegion5Tex_01140 = region_5_tex_01140_rgba16_rgba16__png;
 gRegion5Tex_02140 = region_5_tex_02140_rgba16_rgba16__png;
 
 /* region_0: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gRegion0Raw_00000 = region_0_raw_00000_bin;
 gRegion0Tex_006B0 = region_0_tex_006b0_rgba16_rgba16__png;
 gRegion0Tex_016B0 = region_0_tex_016b0_rgba16_rgba16__png;
 gRegion0Tex_026B0 = region_0_tex_026b0_rgba16_rgba16__png;
@@ -3802,7 +3798,6 @@ gRegion0Tex_046B0 = region_0_tex_046b0_rgba16_rgba16__png;
 gRegion0Tex_056B0 = region_0_tex_056b0_rgba16_rgba16__png;
 
 /* region_1: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gRegion1Raw_00000 = region_1_raw_00000_bin;
 gRegion1Tex_00720 = region_1_tex_00720_rgba16_rgba16__png;
 gRegion1Tex_01720 = region_1_tex_01720_rgba16_rgba16__png;
 gRegion1Tex_02720 = region_1_tex_02720_rgba16_rgba16__png;
@@ -3811,7 +3806,6 @@ gRegion1Tex_04720 = region_1_tex_04720_rgba16_rgba16__png;
 gRegion1Tex_05720 = region_1_tex_05720_rgba16_rgba16__png;
 
 /* region_2: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gRegion2Raw_00000 = region_2_raw_00000_bin;
 gRegion2Tex_00210 = region_2_tex_00210_rgba16_rgba16__png;
 gRegion2Tex_01210 = region_2_tex_01210_rgba16_rgba16__png;
 gRegion2Tex_02210 = region_2_tex_02210_rgba16_rgba16__png;
@@ -3819,7 +3813,6 @@ gRegion2Tex_03210 = region_2_tex_03210_rgba16_rgba16__png;
 gRegion2Tex_04210 = region_2_tex_04210_rgba16_rgba16__png;
 
 /* region_3: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gRegion3Raw_00000 = region_3_raw_00000_bin;
 gRegion3Tex_005D0 = region_3_tex_005d0_rgba16_rgba16__png;
 gRegion3Tex_015D0 = region_3_tex_015d0_rgba16_rgba16__png;
 gRegion3Tex_025D0 = region_3_tex_025d0_rgba16_rgba16__png;
@@ -3828,7 +3821,6 @@ gRegion3Tex_045D0 = region_3_tex_045d0_rgba16_rgba16__png;
 gRegion3Tex_055D0 = region_3_tex_055d0_rgba16_rgba16__png;
 
 /* region_4: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gRegion4Raw_00000 = region_4_raw_00000_bin;
 gRegion4Tex_00480 = region_4_tex_00480_rgba16_rgba16__png;
 gRegion4Tex_01480 = region_4_tex_01480_rgba16_rgba16__png;
 gRegion4Tex_02480 = region_4_tex_02480_rgba16_rgba16__png;
@@ -3837,7 +3829,6 @@ gRegion4Tex_04480 = region_4_tex_04480_rgba16_rgba16__png;
 gRegion4Tex_05480 = region_4_tex_05480_rgba16_rgba16__png;
 
 /* field_shared: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gFieldSharedRaw_015F0 = field_shared_raw_015f0_bin;
 gFieldSharedTex_01660 = field_shared_tex_01660_rgba16_rgba16__png;
 gFieldSharedTex_01E60 = field_shared_tex_01e60_rgba16_rgba16__png;
 gFieldSharedTex_02E60 = field_shared_tex_02e60_rgba16_rgba16__png;
@@ -3857,7 +3848,6 @@ gFieldSharedTex_09E60 = field_shared_tex_09e60_rgba16_rgba16__png;
 gFieldSharedTex_0AE60 = field_shared_tex_0ae60_rgba16_rgba16__png;
 
 /* interiors_common: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gIntCommonRaw_00000 = interiors_common_raw_00000_bin;
 gIntCommonTex_048C0 = interiors_common_tex_048c0_rgba16_rgba16__png;
 gIntCommonTex_04CC0 = interiors_common_tex_04cc0_rgba16_rgba16__png;
 gIntCommonTex_04EC0 = interiors_common_tex_04ec0_rgba16_rgba16__png;
@@ -3922,7 +3912,6 @@ gIntCommonTex_21548 = interiors_common_tex_21548_rgba16_rgba16__png;
 gIntCommonRaw_21748 = interiors_common_raw_21748_bin;
 
 /* gameplay_common: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gGameplayCommonRaw_00000 = gameplay_common_raw_00000_bin;
 gGameplayCommonTex_00BB0 = gameplay_common_tex_00bb0_rgba16_rgba16__png;
 gGameplayCommonTex_013B0 = gameplay_common_tex_013b0_rgba16_rgba16__png;
 gGameplayCommonRaw_01BB0 = gameplay_common_raw_01bb0_bin;

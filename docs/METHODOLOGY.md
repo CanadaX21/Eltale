@@ -114,7 +114,7 @@ bends a rule.
 - **What is still assembly.** The SDK library code (27.1% of the CPU code above) is assembly, regenerated from your
   ROM, and the boot entry is assembly kept by hand; neither is decompiled. Of the code loaded at run time, the
   overlays' and the Controller Pak manager's functions not yet in C are assembly disassembled from your
-  ROM. The RSP microcode is binary.
+  ROM; each has equivalent C, which the non-matching configuration compiles in their place (PORTING.md). The RSP microcode is binary.
 - **The toolchain.** The build needs x86-64 Linux (or WSL 2) and the exact toolchain pinned by `tools/setup.sh` and
   `requirements.txt`. Other compiler builds, header versions or splat versions may not reproduce the ROM.
 - **Two functions the scorer keeps open.** The development tool's per-function scorer kept `FadeScreenIn` and

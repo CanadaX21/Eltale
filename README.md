@@ -58,8 +58,10 @@ adds at the ends of 33 of them. `tools/verify.py` recomputes every figure in thi
 The game's code that is loaded at run time is counted by none of the main figures. The title, intro and epilogue
 overlays and the Controller Pak manager are C units (`src/title_overlay/`, `src/intro_overlay/`,
 `src/epilogue_overlay/`, `src/pak_menu_module/`; the intro's and the epilogue's units each compile the 2D scene
-engine's one source, `src/scene2d/scene2d.inc.c`); their functions not yet in C are disassembled from your ROM during
-the build. The RSP microcode is copied as binary data ([docs/ROM_MAP.md](docs/ROM_MAP.md#code-outside-the-c)).
+engine's one source, `src/scene2d/scene2d.inc.c`); their functions not yet in C, seven, are disassembled from your ROM
+during the build. Each of the seven also has equivalent C, compared with the original in an emulator, which the
+non-matching configuration compiles in its place ([5. Build](#5-build)); it counts as assembly in every figure here.
+The RSP microcode is copied as binary data ([docs/ROM_MAP.md](docs/ROM_MAP.md#code-outside-the-c)).
 
 A build whose code or data changes size boots and plays. Every reference in the C, in the overlays and in the typed
 data follows a layout change, the linker places each file's sections, and it refuses a build that outgrows the RAM a
@@ -178,6 +180,13 @@ and keeps a copy of its outputs in `expected/`. If a later build does not match,
 After changing symbols or the splat configuration, run `ninja -t clean`, delete `assets/` and everything in `asm/`
 except the hand-kept `asm/entry.s` (`git clean -fdX asm assets` removes exactly the files git ignores there; keep your
 asset changes first, [docs/ASSETS.md](docs/ASSETS.md)), then `./configure && ninja`.
+
+**The non-matching configuration.** `./configure --non-matching` and then `ninja` build the game with the equivalent
+C of the seven functions the original build keeps as assembly in their place: the intro's and the epilogue's scene
+players, the epilogue's frame and scrolling backdrop, the intro's two Controller Pak questions and the Controller Pak
+manager's entry. Its ROM is not the original's: the build writes the header's boot checksum instead of checking the
+SHA-1. Plain `./configure` goes back to the original build. [docs/PORTING.md](docs/PORTING.md#the-non-matching-configuration)
+gives each function's difference from the original's code and how the equivalence was checked.
 
 ## Verify it yourself
 
