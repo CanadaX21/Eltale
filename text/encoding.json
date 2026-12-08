@@ -75,7 +75,7 @@
    "bytes": "0xF0",
    "kind": "page",
    "source text": "\\f",
-   "evidence": "DrawDialogueBox waits for A or B once a glyph is on the page; PageMessage ends the page"
+   "evidence": "DrawDialogueBox waits for A or Z once a glyph is on the page; PageMessage ends the page"
   },
   {
    "bytes": "0xF2",

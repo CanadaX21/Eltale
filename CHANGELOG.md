@@ -3,6 +3,53 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## Corrections from reading this repository as an independent developer would; the frame's random draws, the inventory's limits and the other behaviour that reading had to reconstruct
+
+The ROM still builds byte-identical; the figures for the main image are unchanged. Docs and comments only.
+
+- **Twelve statements corrected.** Each was checked against the code, and against the ROM where an earlier claim of
+  fact is reversed:
+  - The stick never closes a message window: `IsStickHeld` needs `gControllerConnected`, which is only ever 0
+    ([docs/INTERFACE.md](docs/INTERFACE.md), [docs/PRESENTATION.md](docs/PRESENTATION.md)).
+  - A page waits for A or Z (`text/encoding.json`).
+  - The encounter chance is also reset at every room load, by `InitEncounters`
+    ([docs/BATTLE.md](docs/BATTLE.md)).
+  - `StartSound` plays a sound only when it is stopped ([docs/AUDIO.md](docs/AUDIO.md)).
+  - gameplay_common loads only when `gCurrentMap` is -1 ([docs/MAPS.md](docs/MAPS.md),
+    [docs/MEMORY.md](docs/MEMORY.md)).
+  - After a load, Brian returns to the save record's own room; after a defeat, to the room of the last inn rest
+    ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+  - The boot entry clears main's `.bss` from `gBootStack`, and `main_tail` runs at 0x8006F950, not at its ELF address.
+    The start-up loads go on past the resident bank ([docs/MEMORY.md](docs/MEMORY.md)).
+  - The NPC files load to `gNpcFileBuffer` ([docs/ROM_MAP.md](docs/ROM_MAP.md)).
+  - The intro scans the Controller Pak through `ScanControllerPak` ([docs/PLATFORM.md](docs/PLATFORM.md)).
+  - The sky record's field is named in `include/quest_types.h`, and the spell bank's link assertion now says what
+    loads at 0x80100000.
+- **A full inventory is never reached in the game as shipped.** [docs/PORTING.md](docs/PORTING.md) said so, and now it
+  says why. Brian can hold at most 142 items at once, counting every source as if all were taken in the best order and
+  none used ([docs/INTERFACE.md](docs/INTERFACE.md)).
+- **The battle's random generator and the frame's drawing** ([docs/BATTLE.md](docs/BATTLE.md),
+  [docs/PORTING.md](docs/PORTING.md)):
+  - The generator has 48 call sites, all direct calls in main. 8 of them are in the frame's drawing, and 6 of those
+    are reachable with the original's maps.
+  - How many numbers the drawing takes depends on the camera, the active effects and spirits, and the matrices the
+    frame took before the glows. Every later draw depends on it, a battle's included.
+  - A port that culls, interpolates or adds frames therefore changes later battles.
+- **The inventory's limits and the NPC gift** ([docs/INTERFACE.md](docs/INTERFACE.md),
+  [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md)):
+  - A pickup needs a free last slot, and a drop is refused at 3 of an item or 141 items.
+  - A gift checks only that Brian holds none of its item. At a full inventory, its item would go to the 151st byte,
+    which only the item bar's right arrow reads, and the gift would repeat.
+- **For a port** ([docs/PORTING.md](docs/PORTING.md)):
+  - The map file is written at each room load and kept across a map's rooms.
+  - Two hazards: `ReadController(-1)` with no controller, and `AllocateSaveNote`'s `u8` return.
+- **Limits and a data finding:**
+  - A battle's six enemies are unchecked ([docs/BATTLE.md](docs/BATTLE.md)).
+  - The inn in map 23 room 19 has no respawn row, so its saves load at entrance 0, just inside the door
+    ([docs/SAVE.md](docs/SAVE.md)).
+- **Docs:** ADDING_CONTENT, ARCHITECTURE, AUDIO, BATTLE, INTERFACE, MAPS, MEMORY, PLATFORM, PORTING, PRESENTATION,
+  ROM_MAP and SAVE.
+
 ## An addition across the systems, with its recipe; the bounds it meets named once; the content the game never uses, settled; map 25's rooms corrected by play
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

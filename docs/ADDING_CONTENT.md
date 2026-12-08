@@ -39,7 +39,11 @@ and 5 MP in the field or in battle.
 - **The gift.** Talk type 2 (`NPC_TALK_ITEM`): `StartNPCTalk` counts the item (`CountItem`). With none, it shows
   `message` and adds the item (`AddItemToInventory`), and the item sound plays when the talk ends; with one, it shows
   `altMessage` and gives nothing. No message names the item: the NPC's own lines must. It gives again whenever Brian
-  holds none, so a gift he uses up can be had again, as the monastery's mint leaves (map 13, submap 7).
+  holds none, so a gift he uses up can be had again, as the monastery's mint leaves (map 13, submap 7). It checks no
+  room: at a full inventory (150 items, which the original's data never reaches: [INTERFACE.md](INTERFACE.md)) its
+  item would go to the 151st byte, which no count or list of the 150 slots sees (only the item bar's right arrow,
+  which would then point at nothing), and the NPC would give it again. Content that adds items to collect can reach
+  that.
 - **The model** must be in the file the submap's area loads (`Submap.area`, `LoadNPCArea`; [NPCS.md](NPCS.md)) or be
   Shannon's: a record names a model by its address, and only the area's file is in RAM. The example takes map 0's NPC
   2's model (`gNpcArea0Chr0D288Anims`, area 0, as the monastery's), with its talk animation 3.

@@ -27,7 +27,7 @@ extern s32 gMessageWindowsOpen;   /* windows opened */
 extern s32 gMessageChoice;   /* the message's Yes / No: 0 = Yes (BrianState_TalkEnd) */
 extern MessageLines gMessageLines;
 extern Message gMessageWindows[4];   /* 4 message windows, 0x9FC each */
-extern u8 gControllerConnected;   /* a controller is connected */
+extern u8 gControllerConnected;   /* lets a held stick close a window (IsStickHeld); only ever set to 0 */
 extern u16 gStickHoldFrames;   /* frames the stick has been held past radius 60 */
 
 typedef struct {

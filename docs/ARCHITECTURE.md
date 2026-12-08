@@ -28,7 +28,8 @@ source gives a port and what a port must supply.
 
 ## How the game runs
 
-- **Threads.** The boot entry clears `.bss` and calls `boot` (`src/game/boot.c`). `boot` initialises the system and starts
+- **Threads.** The boot entry clears main's `.bss` from `gBootStack` up ([MEMORY.md](MEMORY.md)) and jumps to `boot`
+  (`src/game/boot.c`). `boot` initialises the system and starts
   the idle thread (`idle`), and `idle` starts the PI manager and the main thread, which runs `mainproc`
   (`src/game/main.c`). `mainproc` starts the SDK sample scheduler (`nnsched`, `src/sched/nnsched.c`, its own threads for the
   retrace, graphics and audio tasks) and the audio thread (`AudioThread`, `src/game/audio.c`). All game logic runs on the
@@ -178,7 +179,9 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 - **talk type.** `NpcRecord.talkType`: what talking to an NPC does ([NPCS.md](NPCS.md)).
 - **game mode, field mode, transition.** `gGameMode`, `gFieldMode`, `gTransitionStyle` ([GAME_FLOW.md](GAME_FLOW.md)).
 - **Return point, Exit point, save point.** Where the Return and Exit spells lead (`gReturnDest`, `gExitDest`, set by
-  `LoadMap`), and where Brian comes back after a defeat or a load (`gSavedMap`).
+  `LoadMap`), and where Brian comes back: after a defeat, the room of the last inn rest (`gSavedMap`,
+  `gSavedSubmap`; before any, a new game's first room);
+  after a load, the save record's own map and room, the same room for every save the game makes ([SAVE.md](SAVE.md)).
 - **the cutscene bank.** A block loaded once at boot and kept resident at 0x8039ADB0 (`cutscene_bank` in the splat
   config; [MEMORY.md](MEMORY.md) calls it the resident bank). Despite the name, what the code reads from it is HUD and
   menu art, the item records, names and descriptions, and the bosses' data and scene texts. All of it is built from

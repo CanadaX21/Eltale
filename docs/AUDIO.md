@@ -134,8 +134,10 @@ The queue holds 8 sounds. On the audio thread, `ProcessSoundQueue` takes one per
   same sound in another of those slots is dropped from it.
 - **Nonzero:** slot 4, which holds one sound at a time; the 11 scripts that take it all loop.
 
-`StartSound(id)` plays the sound-effect bank's sound `id` through libultra's sound player (`alSndpPlay`, effect mix
-0x10). `ProcessSoundQueue` then runs the script's first step at once, in the same call, and `StepLoopingSound` the
+`StartSound(id)` selects the sound-effect bank's sound `id` in libultra's sound player and plays it (`alSndpPlay`,
+effect mix 0x10) only when that sound is stopped: called while it plays, it leaves it playing, not restarted.
+`ProcessSoundQueue` then runs the script's first step at once, in the same call (but a scripted sound queued while
+it already holds slot 4, `gLoopingSounds[4]`, is neither started nor stepped again), and `StepLoopingSound` the
 rest, one step every that many frames (`UpdateSoundPlayer`).
 
 ### The sound scripts

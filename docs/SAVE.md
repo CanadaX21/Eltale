@@ -31,6 +31,10 @@ lowest letter from 0x10, the pak's `0`, that no listed save uses). Inside the no
 - No checksum of the game's own: the pak's file system checks its directory and inodes, not a note's bytes.
 - Not saved: the time of day; Brian's position (a load puts him at `gRespawnLocationTbl`'s place for the saved map
   and room, 17 rows, else at the room's entrance 0); `gStoryFlags[1-3]`; `gGameState`'s bits but the cleared flag.
+  The 17 rows match the 17 inns' rooms (saving is only at an inn) but one: the inn in map 23 room 19 has no row, and
+  the table has one for map 23 room 20, where no inn is. So a save made at that inn loads with Brian at its room's
+  entrance 0 (x 0.0, z 19.5), just inside the door, and a defeat after a rest there takes him there too; the row
+  for room 20 is never used. (Read from the data and the code.)
 - Saved but not kept: Brian's radius (`stats.radius`). Every load ends in `RespawnAtSavePoint`, which sets it to
   50.0, so an edited radius never takes effect (`tools/save_format.json`'s restore rules).
 

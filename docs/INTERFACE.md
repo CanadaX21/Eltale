@@ -181,8 +181,11 @@ at a time: `PageMessage` fills the window's `page` buffer with up to (height - 2
 (width - 20) / 10 + 1 characters, 3 rows of 24 at the dialogue's two places. A screenful ends at an 0xF0 that
 follows a character, or when its rows are full; a quill then moves at the window's lower right until A or Z is
 pressed, and the window clears and the text goes on in it. A or Z while a screenful is typing shows the rest of it
-at once (at message speed 0 each screenful shows whole). After the text's end, A or Z, or the stick held, closes
-the window with a short animation. The ending opens one window for each of its text records
+at once (at message speed 0 each screenful shows whole). After the text's end, A or Z closes the window with a short
+animation; a window whose text holds the save prompt's code (0xF2, `\e`) closes at its end by itself. The code also
+tests the stick held (`IsStickHeld`), but only while `gControllerConnected` is nonzero, and it never is: the boot
+entry's `.bss` clear zeroes it and the ROM's one store to it writes 0, so the stick never closes a window. The
+ending opens one window for each of its text records
 ([PRESENTATION.md](PRESENTATION.md#the-endings-scenes)).
 
 ## The save pages
@@ -228,6 +231,16 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
   roll is [BATTLE.md](BATTLE.md)'s) or an NPC of talk type 2 (`NPC_TALK_ITEM`: its `talkParam`, given while Brian holds
   none, `CountItem`). The game's data gives all 26: items 20 to 23 are
   bosses' drops (`gBossBaseData`'s `itemDrop`: bosses 0, 1, 2 and 4; a boss battle always rolls), 24 and 25 NPCs' gifts.
+- **The limits on getting one**: a pickup needs slot 149 empty (`InventoryHasRoom`); a drop is refused when Brian
+  holds 3 of that item or 141 items (`UpdateBrian`, as the battle is won); a gift checks only that he holds none of
+  its item, so a gift alone could take the 151st byte ([PORTING.md](PORTING.md)). The game's data never gets there:
+  the most items Brian can hold at once is 142, counting every source as if all were taken in the best order and
+  none used: the 14 item types monsters drop (items 0 to 13), 3 each; the 88 map objects (items 0 to 13), each opened
+  once (`gObjectsOpened`, which a save keeps); the 4 bosses' drops (items 20 to 23); and the 8 items only a gift gives
+  (14 to 19, 24 and 25). A gift of an item that monsters also drop adds nothing past the drops' 3. At a full
+  inventory a gift's item would go to the 151st byte: the counts, the item bar's list and the door keys walk only the
+  150 slots, so the NPC would give it again, but the bar's right-arrow test reads that byte at the last scroll
+  (`gInventory[gItemScroll + 8]`), so an arrow would point at nothing; a save keeps the byte.
 - **The records**: `gItemData`, 25 of them (item ids 0 to 24; `ITEM_RECORD_COUNT`), `ItemData` {`canBeUsed`: `ITEM_USE_FIELD` 1,
   `ITEM_USE_BATTLE` 2, `ITEM_NOT_BOSS` 8; items 20 to 24 also carry 4, which no code reads; `type`: `ITEM_TYPE_NONE` 0, `ITEM_TYPE_HEAL` 1 (`itemArg1` HP, `itemArg2`
   MP), `ITEM_TYPE_WINGS` 2 (`itemArg1` the destination), `ITEM_TYPE_SPELL` 3 (`itemArg1` the spell); two fields no

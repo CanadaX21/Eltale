@@ -1029,7 +1029,7 @@ gProjTex26 = spell_bank_tex_194F0_i8_i8__png;
 gProjTex39 = spell_bank_tex_198F0_ci8_ci8__png;
 gProjTex47 = spell_bank_tex_19CF0_ci8_ci8__png;
 ASSERT(spell_bank_VRAM + (spell_bank_ROM_END - spell_bank_ROM_START) <= 0x80100000,
-       "the spell bank has outgrown its RAM: it would reach 0x80100000, where segment 1 and the title data load");
+       "the spell bank has outgrown its RAM: it would reach 0x80100000, where the Controller Pak manager and gameplay_common load");
 /* fixed addresses the maps' NPC records name: in the NPC areas' files and Shannon's actor block, binary, not
    relocated */
 

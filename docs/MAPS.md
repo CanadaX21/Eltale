@@ -11,7 +11,7 @@ LoadMap (`src/game/map.c`) loads, for the map `gCurrentMap` names:
 
 | What | RAM | When |
 |---|---|---|
-| gameplay_common (shared block, typed) | 0x80100000 | every map (the Controller Pak menu module loads there instead) |
+| gameplay_common (shared block, typed) | 0x80100000 | every map uses it; loaded only when `gCurrentMap` is -1 (a new game, a load or a respawn after a defeat, the ending, the staff credits) and kept through the map changes after it (the Controller Pak manager is there at boot, before it) |
 | an outdoor map (0-12, 26-35) | 0x8010FE00 | its gMapTable row's load address |
 | interiors_common (shared block, typed) | 0x8010FE00 | the interiors, 13-25 (row flags & MAP_INTERIOR) |
 | an interior map (13-25) | 0x801539F0 | its row's load address |
@@ -203,7 +203,7 @@ the first one's strings, and no other edit (with the changed rule table and boss
   (`ModelGeometry`), none of which names them. That they are the collision of objects placed in maps is an inference
   from their shapes. A read watch over each piece in a map that loads it (maps 13, 3, 5, 7, 9 and 12, submap 0,
   entrance 0), armed from the map loader's entry through the load (every block's but gameplay_common's, which loads
-  once at a game's start), the arrival (the objects', Brian's and the NPCs' spawning) and 1,759-2,808 frames of play,
+  only when `gCurrentMap` is -1), the arrival (the objects', Brian's and the NPCs' spawning) and 1,759-2,808 frames of play,
   Brian standing on a floor the polls find and the collision poll seen running after it, saw no read, so they are
   unread in that run; other rooms, entrances, movement, events and battles are not covered, so they are not shown
   unused: a build that changes them keeps the original's behaviour only as far as nothing reads them.

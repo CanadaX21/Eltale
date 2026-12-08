@@ -97,14 +97,21 @@ boss file. In Guilty's room all four are loaded at once.
 
 ## Loading
 
-- **Boot.** IPL3 copies the megabyte after the ROM's header (from 0x1000: main's code and data) to 0x80000400; the
-  boot entry clears `.bss` and starts the threads ([ARCHITECTURE.md](ARCHITECTURE.md)). The first DMAs after power-on, in order: the sequence bank's header and
-  both bank files into the audio heap (0x8037B600-0x80380250); the Controller Pak manager to 0x80100000; the text
-  palettes; the font sheet (0x803245A0); segment 1; the spell bank (0x800C0000); the resident bank (0x8039ADB0). Then
-  the audio thread streams samples into the heap's DMA buffers (0x8035DD40-0x80360F40). (An unassisted ares run of the
-  original: power-on to the title, 760 DMAs in 90 s.)
-- **In play.** `LoadMap` loads `gameplay_common`, the map, `field_shared` where the map uses it, and the region block
-  ([MAPS.md](MAPS.md)). Entering a submap without random battles, `LoadNPCArea` loads the held objects, the area's file
+- **Boot.** IPL3 copies the megabyte after the ROM's header (from 0x1000: main's code and data) to 0x80000400. That
+  copy also puts `main_tail` (ROM 0x70550-0x71920, the SDK's `.rodata`) right after main's data, at 0x8006F950,
+  where the code reads it. The linker places its symbols at 0x80095AF0 (`main_tail_VRAM`, after main's `.bss`), so a
+  RAM image built from the ELF's section addresses puts it in the wrong place (`eltail.jp.yaml` models the run-time
+  copy as `main_bss`). The boot entry (`asm/entry.s`) clears main's `.bss` from `gBootStack` (0x80070D20) to its end
+  (0x80095AF0), which leaves that copy as it is, and starts the threads ([ARCHITECTURE.md](ARCHITECTURE.md)). The
+  first DMAs after power-on, in order: the sequence bank's header and both bank files into the audio heap
+  (0x8037B600-0x80380250); the Controller Pak manager to 0x80100000; the text palettes; the font sheet (0x803245A0);
+  segment 1; the spell bank (0x800C0000); the resident bank (0x8039ADB0). Then the outer loop's set-up loads Brian's
+  model (`InitBrian`), the item icons' palettes (`Inventory_Init`) and the text palettes and the font sheet again
+  (`loadTextTextureAndPal`), and the first mode loads the intro overlay. Samples stream into the heap's DMA buffers
+  (0x8035DD40-0x80360F40) while sounds play. (An unassisted ares run of the original: power-on to the title, 760
+  DMAs in 90 s.)
+- **In play.** `LoadMap` loads `gameplay_common` when `gCurrentMap` is -1, and on a map change the map, `field_shared`
+  where the map uses it and the region block ([MAPS.md](MAPS.md)). Entering a submap without random battles, `LoadNPCArea` loads the held objects, the area's file
   and Shannon's block ([NPCS.md](NPCS.md)); a battle area's monster set comes from `LoadMonsterSet`
   ([BATTLE.md](BATTLE.md)); a boss room's file goes to `gBossVAddr` (`LoadMapBoss`, from `FieldLoop`). `Inventory_Init` copies `item_icon_palettes` to
   `gInventoryPalette`. The event blobs come from the ending's, the staff credits' and the Map page's loaders.

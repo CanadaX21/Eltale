@@ -42,7 +42,7 @@ s32 gMessageWindowsOpen;                 /* windows opened */
 s32 gMessageChoice;
 MessageLines gMessageLines;
 Message gMessageWindows[4];              /* 4 message windows, 0x9FC each */
-u8 gControllerConnected;                 /* a controller is connected */
+u8 gControllerConnected;                 /* lets a held stick close a window (IsStickHeld); only ever set to 0 */
 u16 gStickHoldFrames;                    /* frames the stick has been held past radius 60 */
 
 void ResetMessageWindows(s32 unused) {
@@ -480,7 +480,7 @@ void DrawDialogueBox(void) {
                     PageMessage(slot);
                     DrawMessageText(slot);
                 } else if (win->flags & 0x02000000) {
-                    /* the last page: close on the button or a held stick */
+                    /* the last page: close on A or Z (IsStickHeld never passes: gControllerConnected is only ever 0) */
                     if ((gButtonsPressed & 0xA000) || IsStickHeld() != 0) {
                         ResetMessageWindow(slot, 1);
                         win->flags |= 0x01000000;

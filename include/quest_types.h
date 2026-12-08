@@ -1088,7 +1088,7 @@ typedef struct {
 typedef struct {
     u8* rom;                         /* 0x800 bytes to gSkyPalettes, then 0x4000 to gSkyTexture */
     Gfx* dl;
-} SkyRecord;                         /* gSkyRecords[], picked by MapLight.unk1C */
+} SkyRecord;                         /* gSkyRecords[], picked by MapLight.skyRecord */
 
 /* ---- from collision.c ---- */
 /* ---- from collision.c: a submap's model set (gMapModelData) ---- */

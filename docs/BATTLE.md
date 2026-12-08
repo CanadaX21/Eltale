@@ -66,8 +66,9 @@ refers to `gBattleState`: only a memory edit can set it, and a battle's start cl
 [traced, forced chance]:
 1. It runs only outside a battle, with `BATTLE_NO_ENCOUNTERS` clear, while Brian is not busy and is moving. His steps
    add up in `gEncounterWalkDistance`. Every 50 units it starts again from 0, `gEncounterChance` grows by 50, and the
-   roll `getRandomNumber(2000) < gEncounterChance` asks for a battle. The chance is reset only when a battle starts:
-   a roll that finds no fight spot or zone leaves it as high as it was.
+   roll `getRandomNumber(2000) < gEncounterChance` asks for a battle. The chance is reset when a random battle
+   starts and at every room load (`InitEncounters`, which `FieldLoop` calls each time it loads a room, whatever the
+   room's flags): a roll that finds no fight spot or zone leaves it as high as it was.
 2. The battle needs a fight spot 50 to 90 units away (the distance squared in [2500, 8100]). The first six such spots
    in the submap's table are kept and one is chosen at random. It also needs a zone of the submap's
    `EncounterZoneList` that holds Brian (`x <= Brian.x <= x + width`, the same for z). `docs/MAPS.md` describes
@@ -534,10 +535,35 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
 0x3039`, and the result is `(gRandomSeed >> 16) % n`.
 - **The seed** starts at 0x9B0. Every call with n above 0 advances it, wherever it comes from, the battle intro's
   camera choices included.
+- **What draws from it**: 48 call sites in main, each a direct call (no pointer to the function is taken, and no
+  overlay calls it); `gRandomSeed` has no other reader or writer. 34 are in the game's logic: the battle's and the
+  spells' rolls (some spells are also cast in the field: `SPELL_IN_FIELD`), the encounters, the drop, the battle
+  intro's camera, and the spawns of the staff's hit effects and of the spells' sparkle bursts (`SpawnSparkleBurst`).
+  4 are in the NPCs' wandering (`UpdateNPCs`, `ResumeNpcAfterTalk`), 2 in `LoadMap` (at each room load, one draw for
+  each flame model and one for each second dust, kind 0x84, which no map of the original places), and 8 in the
+  frame's drawing.
+- **The frame's drawing draws from it.** `FieldLoop` runs the frame's logic and then `BuildFrame`, on the same
+  thread, every frame; the ending's and the staff credits' loops build their frames the same way. In `BuildFrame`:
+  - for the map models `DrawMapFrame` visits (`SortMapModels`: in a model set of one tile, all of them every frame; in
+    a tiled one, those in the tiles around the camera): `UpdateEnvironmentObjects` (kind 0x81) draws once for a
+    model in front of the camera that the last frame's list did not hold, at most 8 a frame; `AddSpinningProp`
+    (kind 0x82) once for a model the last frame's list did not hold, wherever the camera faces, at most 8 a frame.
+    Two more sites, `UpdateDustEmitter` (kind 0x83) and `TickDustEmitter` (kind 0x84), are never reached: no map of
+    the original places those kinds ([MAPS.md](MAPS.md));
+  - `UpdateSpiritSparkles` once each time a spirit not yet picked up ends its sparkle cycle;
+  - `UpdateSparkleBursts` (from `UpdateEffects`) twice for each active burst, every other frame: the bursts that
+    spells and kills queue (`QueueSparkleBurst`);
+  - `DrawGlows` once for each active level-up glow while fewer than `EFFECT_MATRIX_LIMIT` (486) of the frame's
+    matrices are taken.
+
+  So how many numbers the drawing takes depends on where the camera is and faces, which effects and spirits are
+  active, and how many matrices the frame took before the glows; every later draw, a battle's included, depends on
+  what the frames before it drew.
 - **`getRandomNumber(0)`** returns 0 and leaves the seed as it is. A battle reaches it: an enemy's heal too small to
   roll, such as set 0's monster 5 (13 HP; its heal of 2% is 0, so its roll is `getRandomNumber(0)`).
 - **Determinism**: a battle's results follow from the seed and the order of the calls, so the same inputs from the
-  same seed give the same battle [traced: every traced draw equals this generator run from the seed before it].
+  same seed give the same battle [traced: every traced draw equals this generator run from the seed before it]. The
+  inputs include what the frames before it drew (above).
 
 ## Changing the battle
 
@@ -575,6 +601,9 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
 - **The spell handlers** (`gSpellOriginHandlers` and the rest, `src/game/spells.c`) are indexed by a spell record's 16-bit
   fields with no bound check: a new kind is a function and a row, and a record that names a row past the table's end
   calls what lies after it.
+- **The enemies** in a battle are six at most (`gEnemies[6]`), and nothing checks it: `CreateEncounter` adds each
+  spawn entry's `base_count` and `getRandomNumber(count_variance + 1)` enemies with no bound, so a pack that can
+  reach a seventh writes past the table.
 - **The elements** are five (`ELEMENT_FIRE` to `ELEMENT_NONE`): `gElementMasks` gives each one bit, and the pair rule
   ORs two.
 
@@ -621,8 +650,11 @@ supply, and the findings a port must handle.
 
 - The generator and the order of its calls decide every result. Any change to what calls `getRandomNumber` changes
   later battles, the presentation's calls included (the battle intro's camera, an enemy's first animation frame at
-  spawn). A port that keeps this generator, its rule that `getRandomNumber(0)` leaves the seed alone, and the call
-  order reproduces the original's battles from the same seed.
+  spawn) and the frame's drawing (above: the map's effects, the spirits' sparkles, the bursts of spells and kills,
+  the glows within `EFFECT_MATRIX_LIMIT`). A port that keeps this generator, its rule that `getRandomNumber(0)`
+  leaves the seed alone, and the call order, the drawing's calls included, frame for frame, reproduces the
+  original's battles from the same seed; one that culls, interpolates or adds frames, or takes the frame's matrices
+  otherwise, does not.
 - The arithmetic is single precision with double constants (`* 0.75`, `* 1.03`, `0.2857`, `3.846`), and u16 values
   wrap.
 - `GetEnemyIndex` returns 6 for Brian. `SpellEffect_DrainMP`'s branch for a drain cast on Brian writes `gEnemies[6]`,

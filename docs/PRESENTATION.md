@@ -122,7 +122,7 @@ record is a whole message; the message code's own page (`PageMessage`) is one sc
 | a text record (`TimedTextPage`) | one message window, opened with a short animation at its `window` type's place: the top of the screen (type 1, 20 of the 21 records) or the bottom (type 0, scene 2's), with the "Name" label and the record's speaker's name at its top |
 | the record's text | typed into that window a screenful at a time, each up to 3 rows of up to 24 characters; the name stays at the top of every screenful |
 | `\f` (0xF0) after a character, or a screenful's 3 rows full | the screenful ends: a quill moves at the window's lower right until A or Z is pressed, then the window clears and the text goes on in it |
-| the text's end | the window waits for A or Z (or the stick held), then closes with a short animation; 15 frames later the next record's window opens, or the scene fades out after the last |
+| the text's end | the window waits for A or Z (the code's stick test never passes: [INTERFACE.md](INTERFACE.md)), then closes with a short animation; 15 frames later the next record's window opens, or the scene fades out after the last |
 
 So an added record shows as a window closing and another opening, with its own name (the same speaker's or another's),
 and an added `\f` as one more screenful of the same window, under the same name. How many screenfuls a text takes

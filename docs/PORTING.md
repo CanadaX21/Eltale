@@ -175,13 +175,21 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
   sources for the host and loads those instead of the ROM's bytes.
 - **The ROM reads.** The game loads its files by ROM offset into fixed buffers (`dma_write` and its kin, at the ROM
   offsets above). A port puts an asset layer there.
+- **The map file is written to.** `LoadMap` writes into the loaded map's own records at each room load
+  (`gMapModels` lies in the file): some models' heights, from the floor below them; the flames' `index` start
+  values; and each prop's `angle`, which becomes the index of its row in `gPropFloorNormals`. Each frame writes into
+  them too: some models' flags, the floating models' place. `LoadMap` reads the file from the ROM only when the map
+  changes: a door to another room of the same map keeps the file as the room before left it. An asset layer gives
+  the game a writable copy and keeps it from one room to the next.
 - **The fixed RAM layout.** Buffers at fixed addresses (the framebuffers, the depth buffer, the audio heap, Brian's
   animation buffer), each file's home, and the overlay slot that the title, the splash and intro, the epilogue and the
   NPCs' held objects share ([ARCHITECTURE.md](ARCHITECTURE.md)). The display lists carry RDRAM addresses; segment 0
   is physical.
 - **The microcodes:** F3DEX 1.23 and the audio microcode, `aspMain` ([VIEW.md](VIEW.md), [AUDIO.md](AUDIO.md)).
 - **Timing and order.** The game's logic steps once a frame, at most 30 times a second ([MOVEMENT.md](MOVEMENT.md),
-  [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order ([BATTLE.md](BATTLE.md)).
+  [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order, and the frame's drawing takes
+  part in it: the camera, the active effects and spirits, and the matrices the frame takes decide how many numbers
+  the drawing takes ([BATTLE.md](BATTLE.md#the-random-numbers)).
 - **Arithmetic.** Single precision with double constants, and 16-bit values that wrap ([BATTLE.md](BATTLE.md),
   [MOVEMENT.md](MOVEMENT.md)). A host's floating point or maths library that rounds differently can change results the
   original computes.
@@ -246,13 +254,18 @@ eltale-pc-port (`docs/MEMORY_SAFETY.md`) and re-derived in this source; the syst
 | the Controller Pak manager's `.bss` is neither copied nor cleared | [SAVE.md](SAVE.md) | on a damaged pak at power-on, a scroll above 10 left in RAM would make `PakMenu_DrawNoteRow` read past its 16-entry arrays (zero in ares) | clear the module's state |
 | the save list's name test compares a stack byte `osPfsFileState` never writes | [SAVE.md](SAVE.md) | zero in ares; hardware not checked | compare the 16 bytes of the name |
 | Brian's door arrival passes an unset local (`door`) | `src/game/player.c`, `SpawnBrian` (marked `BUG`); [MOVEMENT.md](MOVEMENT.md) | uses whatever the register held | decide the value, or keep the arrival's other paths |
+| with no controller at power-on `gControllerChannel` stays -1, and every loop calls `ReadController(-1)` | `src/game/controller.c` (`InitControllers`, `ReadController`) | reads `gContPads[-1]`, the 6 bytes before the pad array, every frame of the intro's no-controller screen | read no pad for channel -1 |
+| `AllocateSaveNote` returns `u8`, and `SaveToPak` tests `ret >= 0` | `src/game/controller.c`, `src/game/save_menu.c` | the test always passes: a failed allocation stores `(u8)-err` as the slot's file number (read back as `-err`: `gSaveSlots` is `s8`), and the empty `else` never runs | keep the `u8`, or decide what a failed allocation does: a wider return makes the `else` run |
 
 Not taken to be a defect: the last sky's fixed 0x4000-byte read (`LoadMap`) copies the Controller Pak manager's first
 0x1000 bytes into the sky buffer, and no reader of them was found.
 
 Latent: reached by no data or path in the game as shipped, but a modified game or a port can reach them.
-- A full inventory: `AddItemToInventory` writes the 151st byte of `gInventory`, the `0xFF` end mark, which only
-  `RemoveKeyItem` relies on, and no code calls it (`src/game/hud.c`).
+- A full inventory: `AddItemToInventory` writes the 151st byte of `gInventory`, the `0xFF` end mark, which
+  `RemoveKeyItem` relies on (no code calls it) and the item bar's right-arrow test reads at the last scroll
+  (`src/game/hud.c`). Only an NPC's gift could write it (a pickup needs
+  slot 149 empty, a drop is refused at 141 items), and the game's data never fills the 150 slots: at most 142 items
+  at once ([INTERFACE.md](INTERFACE.md)).
 - Item 25's use: if its first name's codes gave it a use bit, the item handlers would be indexed with its type (0x9119)
   ([INTERFACE.md](INTERFACE.md)).
 - One font table entry for sixteen font codes; ten sprite kinds pointing at 8-byte blocks ([INTERFACE.md](INTERFACE.md),
