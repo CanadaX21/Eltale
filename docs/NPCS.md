@@ -77,7 +77,11 @@ talks no NPC of the submap sets off again until the next field start.
 **To change what an NPC does:**
 - to make its line change once a boss is beaten, give its record `NPC_TALK_BOSS_FLAG`, the boss's number in `talkParam`,
   and the two messages;
-- to make it give an item, give it `NPC_TALK_ITEM` and the item's id.
+- to make it give an item, give it `NPC_TALK_ITEM` and the item's id;
+- to add an NPC to a room, add a record at the end of the map's list: its model one of the submap's area file (a
+  model so far named only by another map's records needs a `segment:map_NN` line for this map in
+  `symbol_addrs.txt`, or `./configure`'s name check stops), its name in that file's pool, its strings in the dialogue
+  bank, and at most `NPC_MAX` (16) records naming one submap ([ADDING_CONTENT.md](ADDING_CONTENT.md)).
 
 The records in the generated files print `talkType` as a number; the names are in `include/quest_types.h`, and the
 generator reads `NPC_TALK_ITEM` and `NPC_TALK_BOSS_FLAG` from there to know which records' `altMessage` is a string.
@@ -206,12 +210,13 @@ again and puts kept changes back):
 - colours: the `gsDPSetPrimColor` commands in the display lists (`*.gfx.inc.c`);
 - textures: the PNG files (same size; where one load reads several images as one picture, as above, keep them as they
   are or change that load too);
-- names: `names.npcnames.txt` (text; the build stops on a name longer than 0x20 bytes).
+- names: `names.npcnames.txt` (text; the build stops on a name longer than 0x20 bytes, `SPEAKER_NAME_SIZE`); a new
+  name goes at the end of the pool and is declared in `include/npcs.h`.
 
 A change that alters a record's size moves every later record of the file, and every reference follows: the maps' and
 the ending's records name the models and names, the area files name the held objects' records, and gNpcBlobs names the
-files' ROM bounds. The link stops a file that outgrows its envelope (the held objects and Shannon's block are full: they
-can only shrink or stay the same size). Tested: a key added to a model's standing animation (area 0) and to the first
+files' ROM bounds. The link stops a file that outgrows its room (the held objects and Shannon's block can grow within
+the room `docs/MEMORY.md` gives, the files after them moving; their starts stay fixed). Tested: a key added to a model's standing animation (area 0) and to the first
 model of area 6 (every record of the file moves, among them those the ending names), a key removed from Shannon's (her
 table and name move inside the block), a command removed from a held list (the held mesh moves under area 1's
 references), a name made longer and a colour changed; the original ROM still builds byte for byte without the changes.
@@ -220,9 +225,33 @@ trimmed: the test's ROM is 0x30 bytes over 16 MiB).
 
 ## Not typed, and known limits
 
-- **The unreached models and names.** No record, list or code the static reading covers reaches the five models, the
-  three animations or the four names above. Area 4 and area 5 each hold two such models and two such names; whether the
-  game ever shows them (a scripted scene, a cut feature) is not known: a runtime log of what is drawn would settle it.
+- **What no record reaches is never shown or played** [static: every reader enumerated]. This covers the five
+  models, the three animations, the two held meshes, the four names and the lone end commands in the table above,
+  and the entries of the reached models the code never plays (182: the 177 above, and 5 typed ones, entry 2 below a
+  played `talkAnim` 3).
+  - The NPC code reaches the files only through a record's `anims` and `name`. It plays on a model only animation 0,
+    animation 1 and the record's `talkAnim`; no record's index runs past its model's table. It copies a name 0x20
+    bytes at a time and draws it to its 0xFF. The 157 map records and the ending's 12 name none of this content, and
+    no code stores into a record.
+  - No data word in a file that can be loaded with it holds an address inside it, and no code builds one: the loads
+    take each file whole.
+  - The code sets only RSP segments 0, 1 and 2, none of them to an NPC file. The code kept as assembly names no NPC
+    state.
+  - Area 4's two unused names come before the first name a record uses, so no copy reads them. Area 5's are read
+    but never drawn: the 0x20-byte copies of the names before them (リオン's and バート's, two of map 30's NPCs) take
+    the first whole and the second in part.
+
+  Area 5's two models share all six animations and differ in their display-list tables. They sit beside the names
+  赤バラ騎士 and 白バラ騎士, so they are most likely the two knights'; which is which is not stated, nor which of
+  area 4's two names goes with which model. A modified build can place any of these characters with a new record
+  naming the model and the name, a change of data alone.
+
+  Never reached does not mean removable. Taking any of it out moves what follows it in the file: in a build from this
+  source every reference follows ("Changing an NPC"); a patch of the original ROM must move every later address
+  itself. Area 5's two unused names are the last strings of its file, and the copies of リオン's and バート's names
+  read into them: removing or shortening them can leave those copies reading past the file's end, as a pool's last
+  names do (the names paragraph in "A model": harmless on the console; a port that gives each file exactly its size
+  must allow the read, or copy by length).
 - **Brian's model** is built from typed sources (`docs/PLAYER.md`): the one texture an NPC list takes from it
   (`gBrianModelTex_01F60`, Auden's and Gylmyne's) is the model's own record, so it follows the model.
 - **The held objects and Shannon's block** can grow within the room above (the area files and the boss buffer follow);

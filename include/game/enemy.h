@@ -56,13 +56,14 @@ extern CollisionPollingResult gActorMovePoll;
 extern s32 gNpcCount;   /* NPCs loaded (gNpcs) */
 extern s32 gNpcsDrawn;   /* NPCs drawn this frame (within 300 units of Brian) */
 extern s32 D_8007ABAC;   /* unreferenced */
-extern ActorTransform* gNpcsDrawnList[16];   /* their transforms */
-extern Npc gNpcs[16];   /* the submap's NPCs, 0x84 each */
+/* The NPCs one submap holds. SpawnNPCs gives each record of the map's NPC list that names the current submap the
+   next gNpcs slot and counts nothing, so a submap with more records than this would write past gNpcs; DrawNPCs
+   lists at most as many in gNpcsDrawnList. The original's fullest submap holds 11 (map 0, submap 0). */
+#define NPC_MAX 16
+extern ActorTransform* gNpcsDrawnList[NPC_MAX];   /* their transforms */
+extern Npc gNpcs[NPC_MAX];   /* the submap's NPCs, 0x84 each */
 extern u8 gTextBuffer[MESSAGE_TEXT_SIZE];   /* one message's text: enemy.c, ending_text.c and boss.c fill it */
-/* gSpeakerName's size: CopyEndingSpeakerName copies this many bytes into it (the bound below stays a number, as
- * its definition's: the declaration check compares the two as written) */
-#define SPEAKER_NAME_SIZE 0x20
-extern u8 gSpeakerName[0x20];   /* a 0x20-byte buffer */
+extern u8 gSpeakerName[SPEAKER_NAME_SIZE];   /* the next message's speaker name (SPEAKER_NAME_SIZE: quest_types.h) */
 extern s32 gEnemyCount;   /* enemies in battle */
 extern EnemyAction gEnemies[6];   /* the enemies in battle, 0x130 each (Quest D_8007C998) */
 extern EnemyAction* gCardEnemy;   /* the enemy on the info card: the one whose turn started last (EnemyIdle) */

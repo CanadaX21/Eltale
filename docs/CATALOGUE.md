@@ -326,8 +326,9 @@ sparkle's four frames: nothing calls SpawnSparkle), a texture only display lists
 files, only the lists of animations the code never plays or of meshes no table names; 3 in the shared blocks, only
 meshes no table names), an image nothing names (the intro's
 `gIntroHolyMagicCenturyText` and its palette). The list is `tools/asset_undrawn.tsv`, kept by hand with each row's
-reason; the check fails on a row that names no asset of the build or gives no reason. An asset without the field
-is drawn, or not known either way.
+reason; the check fails on a row that names no asset of the build or gives no reason. A reason that begins "never
+drawn" goes further: every path that could draw the asset was enumerated and none does (the 40 in the NPC files:
+`docs/NPCS.md`, "Not typed, and known limits"). An asset without the field is drawn, or not known either way.
 
 `checked` says whether any load checks the definition: a list's load, a code load with literal arguments, or a
 table entry a parallel table or a record draws at a size (the records are read before the constraints). A definition

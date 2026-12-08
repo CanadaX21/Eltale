@@ -457,12 +457,14 @@ for f, h in zip(dialogue_files, dialogue_headers):
                      implicit_outputs=[h], variables={'hdr': h})
 for f, h in zip(strings_files, strings_headers):
     ninja_file.build(h, "strings_build", f,
-                     implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py'])
+                     implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
+                               'include/quest_types.h'])     # the copies' limits (COPY_LIMITS) it checks
 for f, h, pngs in zip(png_sources, png_headers, png_inputs):
     ninja_file.build(h, "png_arrays", f, implicit=pngs + ['tools/png_arrays.py', 'tools/image_converter.py'])
 for f in npcnames_files:
     ninja_file.build("build/" + append_extension(f), "npcnames_build", f,
-                     implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py'])
+                     implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
+                               'include/quest_types.h'])     # SPEAKER_NAME_SIZE: text_build.py checks it
 for bin_file in bin_files:
     ninja_file.build("build/" + append_extension(bin_file), "bin_file", bin_file)
     

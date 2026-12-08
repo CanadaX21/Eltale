@@ -117,7 +117,7 @@ SignSlot* FindSignTarget(ActorTransform* brian) {
     return entry;
 }
 void LoadSignText(SignRef* sign) {
-    dma_write(sign->text->nameOffset + D_D37700, gSpeakerName, 0x20);
+    dma_write(sign->text->nameOffset + D_D37700, gSpeakerName, SPEAKER_NAME_SIZE);
     dma_write(sign->text->textOffset + D_D37700, gTextBuffer, 0x200);
     if (gSpeakerName[2] == 0xFF) {
         gSpeakerName[0] = 0xFF;

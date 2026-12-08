@@ -85,9 +85,20 @@ out by 0x8000 / frames a frame.
 
 Map 11's rooms 3-7 and map 30's room 6 have no music.
 
-No code or table found requests songs 4, 16, 17, 28, 29, 32 and 40. Not found does not mean unused: something no
-reader of this source covers (the epilogue overlay's assembly, data this source keeps as bytes) could still request
-them.
+No request reaches songs 4, 16, 17, 28, 29, 32 and 40 [static: every request and every value enumerated]:
+- Every request comes from one of the places in the table above, or asks for silence (`SONG_NONE`). The values they
+  read are constants, `gMapBgmTable`'s 72 rows, the seven rows of `gEndingScenes` (`EndingLoop` takes them in order),
+  and `gPendingSound`, which is only ever its starting 0 or -1. No code writes either table.
+- Every call of the request functions and of the sequence loads in the machine code is one of these sites, and none
+  goes through a pointer. The second music slot's path is never taken (below).
+- The code kept as assembly (the seven functions, the SDK, the boot entry) requests nothing. The intro's scene player
+  and the epilogue's backdrop only fade the music out (`StartMusicFadeOut`).
+
+So the game never plays these seven. Each holds the same bytes as the song at its index in Quest 64's US release, whose
+place table names none of them either. A modified build can play one by naming it in a request or in a row of
+`gMapBgmTable`. Never requested does not mean removable: a song's number is its row in the sequence bank's header
+("The songs", below), so removing one renumbers every song after it, and every request naming those. A build or a port
+that leaves one out keeps its row.
 
 ### What the source has but the game never reaches
 
@@ -489,6 +500,7 @@ plays compressed MIDI, and decodes VADPCM. The data a host needs is all in the f
     bytes. A host whose codec decodes other PCM that still encodes to the ROM's bytes passes it, with other WAV
     files. A kept WAV edit then stops `./configure` there, because the WAV it replaces is not the one that host
     extracted.
-- **Unrequested songs and unused sounds:** listed above, as not found rather than unused.
+- **Unused sounds:** listed above, as not found rather than unused. The seven songs no request reaches are shown
+  never requested ("What plays where").
 - **Few measurements.** The heap's free space is measured in one run only (docs/MEMORY.md), the DMA buffers'
   peak use not at all.

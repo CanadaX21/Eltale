@@ -192,6 +192,16 @@ extern u8 D_8006CC7C;   /* the intro's Intro_Update, in assembly, reads and writ
  * (assets/items.textrecords.inc.c), its texts in assets/items.strings.txt, encoded at
  * build time. The item code (src/game/hud.c), Brian (player.c) and the pickup message (map_objects.c) read it. */
 extern WingDest gWingData[];   /* the Wings' destinations by the item's itemArg1, UseWings; the map, the submap, Brian's x, z and yaw */
+/* The item ids. Each id has a name and a description (gItemNamePtrs, gItemDescriptionPtrs: ITEM_COUNT rows each),
+ * an icon in its slot of the icon block (item_icon_00 to item_icon_31: ItemMenu reads slot id from the ROM, so an id
+ * of 32 or more would read past the block, into the text palettes) and a record (gItemData), all by id. The
+ * original's records stop one short: item 25 has a name, a description and an icon but no record, and
+ * gItemData[25] reads the first name's bytes, harmlessly (docs/INTERFACE.md, "Memory hazards"). The generated
+ * tables check their rows against these counts when they build (tools/splat_ext/anim.py, COUNT_CHECKS). A build
+ * that adds an item raises ITEM_COUNT, gives item 25 a record first and makes ITEM_RECORD_COUNT equal ITEM_COUNT:
+ * every table indexed by an item id then has a row for every id. */
+#define ITEM_COUNT 26
+#define ITEM_RECORD_COUNT 25
 extern ItemData gItemData[];   /* the item records by item id, 0-24; item 25 has a name and a description but no record */
 extern u8 gItemName00[];   /* item 0's name, gItemNamePtrs[0], Spirit Light */
 extern u8 gItemName01[];   /* item 1's name, gItemNamePtrs[1], Fresh Bread */

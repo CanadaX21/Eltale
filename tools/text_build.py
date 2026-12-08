@@ -10,11 +10,14 @@ ROM) and the definition (text/encoding.json, through tools/text_codec.py), and w
     the part's size. The header is rewritten only when it changes, so the files that include it recompile only then.
 It stops on what the game's code could not read: a string longer than the code reads (the part's limit; 0x20 for a
 string marked `name`), an offset past 0xFFFF (the records hold u16), an empty string (it would read as fill), and a
-part whose first string is not the one the definition fixes there (`first`, where a part has one).
+part whose first string is not the one the definition fixes there (`first`, where a part has one). A limit the
+definition ties to a C constant (`limit symbol`, `name limit symbol`: MESSAGE_TEXT_SIZE, SPEAKER_NAME_SIZE) must
+equal that constant's #define in include/, or the build stops.
 A name pool (assets/<file>/names.npcnames.txt, tools/splat_ext/npcnames.py; the definition's `npc_names` bank):
 OUT.s defines each string's NAME, a global label, at its bytes: the strings in file order, each on the pool's 4-byte
 step with zero fill, the pool padded to 16 with zeros (the original's layout). It stops on a name longer than the
-code reads (0x20: StartNPCText copies that many into gSpeakerName), an empty one, or a NAME that is no C identifier.
+code reads (0x20: StartNPCText copies that many into gSpeakerName; the bank's `limit symbol`, SPEAKER_NAME_SIZE,
+must agree), an empty one, or a NAME that is no C identifier.
 A textrecords type's texts (assets/<dir>/<name>.strings.txt, tools/splat_ext/textrecords.py; the definition's
 `interface` bank), IN.strings.txt OUT.h: OUT.h defines each NAME_TEXT as its text's bytes, the end mark included, the
 initializer of the array NAME the type's C file defines (the compiler lays the arrays out). It stops on a text that
@@ -32,7 +35,10 @@ import text_codec                                       # noqa: E402
 # the fixed-length copies a textrecords file's texts go through, by the file's stem: (a pattern on the
 # text's NAME, the C constant the copy's length is). CopyEndingSpeakerName copies MESSAGE_TEXT_SIZE bytes of an ending
 # page's text and SPEAKER_NAME_SIZE of its speaker's name, whatever their length: a longer one would lose its end.
-COPY_LIMITS = {'ending': ((r'Text$', 'MESSAGE_TEXT_SIZE'), (r'Name$', 'SPEAKER_NAME_SIZE'))}
+# StartBossScene and OnBossDefeated copy a boss scene's name (SPEAKER_NAME_SIZE) and text (MESSAGE_TEXT_SIZE) the
+# same way: gBossSceneName0-7, gBossSceneText0-7 and gLastBossDefeatText.
+COPY_LIMITS = {'ending': ((r'Text$', 'MESSAGE_TEXT_SIZE'), (r'Name$', 'SPEAKER_NAME_SIZE')),
+               'boss_texts': ((r'Text\d*$', 'MESSAGE_TEXT_SIZE'), (r'Name\d*$', 'SPEAKER_NAME_SIZE'))}
 
 
 def c_define(root, name):
@@ -47,6 +53,17 @@ def c_define(root, name):
     return None
 
 
+def same_as_c(root, what, d, key, value):
+    """stop when the definition gives `key` a symbol (`key symbol`, a #define in include/) of another value"""
+    sym = d.get(key + ' symbol')
+    if sym:
+        want = c_define(root, sym)
+        if want != value:
+            sys.exit('text_build: text/encoding.json gives %s the %s 0x%X; the C code\'s %s is %s: '
+                     'change both together' % (what, key, value, sym,
+                                              'not defined in include/' if want is None else '0x%X' % want))
+
+
 def main(src, out_s, out_h):
     root = os.path.dirname(HERE)
     enc = text_codec.Encoding(os.path.join(root, 'text', 'encoding.json'))
@@ -56,12 +73,8 @@ def main(src, out_s, out_h):
     if part is None:
         sys.exit('text_build: %s: no part %r in text/encoding.json' % (src, stem))
     limit, name_limit = int(part['limit'], 0), int(part.get('name limit', part['limit']), 0)
-    if part.get('limit symbol'):                      # the C constant the code sizes the text with
-        want = c_define(root, part['limit symbol'])
-        if want != limit:
-            sys.exit('text_build: text/encoding.json gives part %s the limit 0x%X; the C code\'s %s is %s: '
-                     'change both together' % (stem, limit, part['limit symbol'],
-                                              'not defined in include/' if want is None else '0x%X' % want))
+    same_as_c(root, 'part %s' % stem, part, 'limit', limit)        # the C constant the code sizes the text with
+    same_as_c(root, 'part %s' % stem, part, 'name limit', name_limit)  # and a name (gSpeakerName's size)
     names, strings = [], []
     try:
         entries = text_codec.read_source(src)
@@ -110,6 +123,7 @@ def names(src, out_s):
     enc = text_codec.Encoding(os.path.join(root, 'text', 'encoding.json'))
     bank = enc.data['banks']['npc_names']
     step, pad, limit = int(bank['align']), int(bank['pool pad']), int(bank['limit'], 0)
+    same_as_c(root, 'the NPC name pools', bank, 'limit', limit)    # gSpeakerName's size, SPEAKER_NAME_SIZE
     try:
         entries = text_codec.read_source(src)
     except text_codec.TextError as ex:

@@ -109,8 +109,9 @@
    "fill": "0x00",
    "pool pad": 16,
    "limit": "0x20",
+   "limit symbol": "SPEAKER_NAME_SIZE",
    "about": "An NPC file's name pool: the speaker names NPC records point at (StartNPCText copies one into gSpeakerName).",
-   "limits": "A name may be at most 0x20 bytes, its 0xFF included (StartNPCText copies 0x20; a longer one would lose its end mark).",
+   "limits": "A name may be at most 0x20 bytes, its 0xFF included (StartNPCText copies 0x20, SPEAKER_NAME_SIZE in the C; a longer one would lose its end mark; tools/text_build.py stops if the two differ).",
    "references": "NpcRecord.name, a pointer (u8*) into the pool of the file its area loads (gNpcBlobs) or of Shannon's block",
    "layout": "each string on a 4-byte step from the pool's start, zero fill between, the pool padded to 16 with zeros: the original's layout (the code copies a name byte by byte and needs neither)"
   },
@@ -150,8 +151,9 @@
      "prefix": "DLG_SIGN",
      "limit": "0x200",
      "name limit": "0x20",
+     "name limit symbol": "SPEAKER_NAME_SIZE",
      "about": "The dialogue bank's sign strings: a sign's, door's or shelf's name and text (LoadSignText).",
-     "limits": "A name (marked name) may be at most 0x20 bytes, a text 0x200 (LoadSignText reads them so).",
+     "limits": "A name (marked name) may be at most 0x20 bytes (SPEAKER_NAME_SIZE in the C; tools/text_build.py stops if the two differ), a text 0x200 (LoadSignText reads them so).",
      "references": "SignObject's name and text offsets (+0x1C, +0x1E), u16 from the base (LoadSignText DMAs 0x20 and 0x200 bytes)"
     }
    ]

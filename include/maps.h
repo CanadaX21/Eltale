@@ -3412,7 +3412,7 @@ extern u16 gIntCommonTex_0DDC0[];
 extern u16 gIntCommonTex_10BC8[];
 extern Gfx gIntCommonDL_3FCA0[];
 extern u16 gRegion4Tex_05480[];
-/* map_25: ship and cabin rooms: the Pirate Ship at Skye (0-1, save point), rooms off Skye (2-4), the ferry cabins (5, 8, 9), two rooms off the World of Mammon (6-7), built from typed sources */
+/* map_25: Colleen's Cottage (rooms 0-1) and the ship's rooms: interiors entered from the Isle of Skye (2-4), cabins entered from three ports (5, 8, 9), two rooms entered from the World of Mammon (6-7), built from typed sources */
 extern Vtx gMap25Geo03Vtx[];
 extern Gfx gMap25Geo03DL[];
 extern Vtx gMap25Geo04Vtx[];

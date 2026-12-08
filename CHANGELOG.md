@@ -3,6 +3,65 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## An addition across the systems, with its recipe; the bounds it meets named once; the content the game never uses, settled; map 25's rooms corrected by play
+
+The ROM still builds byte-identical; the figures for the main image are unchanged.
+
+- **Adding across the systems** ([docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md), new). One addition, built from this
+  source in a modified build and played: an NPC in the room where a new game starts, with new lines, who gives a new
+  item of the healing type with its own record, name, description and icon.
+  - The page states what links each system to the next: the item id, the gift, the model's file and the name check's
+    scope, the list's order, the strings, the names, the icon, the save, the .bss order and main's addresses. It
+    gives the limit each one sets.
+  - Its recipe rebuilds the changed ROM from a clean clone given only the kept asset changes and the tracked files'
+    diff. The page says what the builds checked and what was seen in play.
+  - Item 25, which the original gives no record, gets one first. An all-zero record keeps it unusable, as the bytes
+    the original reads there do.
+- **The bounds an addition meets, each stated once:**
+  - `SPEAKER_NAME_SIZE` sizes `gSpeakerName` and `Message.name` and every copy into or out of the speaker name
+    (`StartNPCText`, `StartNPCTextFromRAM`, `LoadSignText`, the boss scenes, `OpenMessageWindow`,
+    `ResetMessageWindow`). `text/encoding.json`'s name limits name it, and `tools/text_build.py` stops when a limit
+    differs from its C constant.
+  - `NPC_MAX` sizes `gNpcs` and `gNpcsDrawnList`; `SpawnNPCs` counts nothing.
+  - `ITEM_COUNT` and `ITEM_RECORD_COUNT` count the item ids and the records, and the generated item tables check
+    their rows against them as they build.
+  - The boss scenes' names and texts are checked against the copies the code makes of them, and the text steps depend
+    on the header that holds the constants they check.
+- **The content the game never uses**, settled from the whole program: every statement that sets the state (the
+  animation set, the song requested), every value it takes and every reader of the NPC files, enumerated in the C;
+  in the machine code, every call of each writer is one of those call sites, and no pointer to one exists. The code
+  kept as assembly sets none of it.
+  - **The animations no code plays** ([docs/BATTLE.md](docs/BATTLE.md)):
+    - **Never set:** 149 of the 440 animations of the 67 monster models, and Beigis' entries 7 and 8. 124 of the 149
+      name a part table a played entry of the same set uses, so only 25 hold keyframes the game never plays.
+    - **Set but never shown:** set 2's model 1's entries 5 and 6. This is an inference from the timing: no run shows
+      it.
+    - **Still open:** in 12 models, 19 entries after the last one set are animations by the table's structure alone.
+      The build keeps them raw.
+  - **The songs nothing requests** ([docs/AUDIO.md](docs/AUDIO.md), `include/game/sound_ids.h`): songs 4, 16, 17, 28,
+    29, 32 and 40. Each holds the same bytes as the song at its index in Quest 64's US release.
+  - **The NPC content no record reaches** ([docs/NPCS.md](docs/NPCS.md)) is never shown or played: five models,
+    three animations, two held meshes, four names and 41 lone end commands, and 182 entries of the reached models
+    that the code never plays. Area 5's two unused names (the Red and White Rose Knights') are read but never drawn:
+    the copies of the two names before them run into them.
+  - **The asset catalogue** (`tools/asset_undrawn.tsv`, [docs/CATALOGUE.md](docs/CATALOGUE.md)): 40 of the 74 assets
+    nothing is known to draw are now shown never drawn. Only that content loads them.
+- **Never used is not removable.** All of it stays in the build at its original place, and a modified build or a port
+  that leaves some of it out keeps what depends on that place:
+  - The animations and the songs are addressed by index (a model's table entry, a song's row in the sequence bank's
+    table). Removing one renumbers everything after it, so a build that drops one keeps its slot.
+  - What follows a removed piece of an NPC file moves. In a build from this source every reference follows by name;
+    a patch of the original ROM must move every later address itself.
+  - Area 5's two unused names are the last strings of its file, and the copies before them read into them. Removing
+    or shortening them can leave those copies reading past the file's end: harmless on the console, while a port that
+    gives the file a buffer of its exact size must allow the read or copy by length.
+- **Map 25's rooms, corrected by play:** its rooms 0 and 1 are Colleen's Cottage, not the Pirate Ship the source's
+  comments called them. Its later rooms are the ship's: interiors entered from the Isle of Skye (the
+  innkeeper in room 3), cabins entered from three ports, and two rooms entered from the World of Mammon. Corrected in
+  `eltail.jp.yaml` (map 25, and map 12's doors into it), `include/maps.h`, the spirit table and the map table.
+- **CREDITS.md:** three entries no longer cite a file outside this repository.
+- **Docs:** ADDING_CONTENT (new), AUDIO, BATTLE, CATALOGUE, INTERFACE (item 25's record can be added), NPCS and TEXT.
+
 ## Equivalent C for the seven functions kept as assembly, in a non-matching configuration; the shared blocks' collision meshes typed, the spell bank's unreached bytes described
 
 The ROM still builds byte-identical; the figures for the main image are unchanged.

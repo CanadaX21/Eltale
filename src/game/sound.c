@@ -596,7 +596,7 @@ sMapData gMapTable[] = {   /* flags, ROM block, load address, then pointers into
              gMap24Geometry, gMap24ModelSets, gMap24Submaps, gMap24Lights,
              NULL, gMap24Cameras, gMap24CameraNavmesh, gMap24ActorNavmesh,
              0x0, 0x0, gMap24NpcList, 4, { 0, 0, 0, 3 } },
-    /* 25 */ { MAP_INTERIOR, { 0, 0 }, map_25_ROM_START, map_25_ROM_END, map_25_VRAM,   /* ship and cabin rooms: the Pirate Ship at Skye (0-1, save point), rooms off Skye (2-4), the ferry cabins (5, 8, 9), two rooms off the World of Mammon (6-7): typed sources */
+    /* 25 */ { MAP_INTERIOR, { 0, 0 }, map_25_ROM_START, map_25_ROM_END, map_25_VRAM,   /* Colleen's Cottage (rooms 0-1) and the ship's rooms: interiors entered from the Isle of Skye (2-4), cabins entered from three ports (5, 8, 9), two rooms entered from the World of Mammon (6-7): typed sources */
              gMap25Geometry, gMap25ModelSets, gMap25Submaps, gMap25Lights,
              gMap25PropGfx, gMap25Cameras, gMap25CameraNavmesh, gMap25ActorNavmesh,
              0x0, 0x0, gMap25NpcList, 5, { 0, 0, 0, 10 } },

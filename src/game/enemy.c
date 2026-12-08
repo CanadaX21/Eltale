@@ -36,10 +36,10 @@ CollisionPollingResult gActorMovePoll;
 s32 gNpcCount;                          /* NPCs loaded (gNpcs) */
 s32 gNpcsDrawn;                         /* NPCs drawn this frame (within 300 units of Brian) */
 s32 D_8007ABAC;                         /* unreferenced */
-ActorTransform* gNpcsDrawnList[16];             /* their transforms */
-Npc gNpcs[16];                /* the submap's NPCs, 0x84 each */
+ActorTransform* gNpcsDrawnList[NPC_MAX];        /* their transforms */
+Npc gNpcs[NPC_MAX];           /* the submap's NPCs, 0x84 each */
 u8 gTextBuffer[MESSAGE_TEXT_SIZE];       /* one message's text: enemy.c, ending_text.c and boss.c fill it */
-u8 gSpeakerName[0x20];                    /* a 0x20-byte buffer */
+u8 gSpeakerName[SPEAKER_NAME_SIZE];      /* the next message's speaker name */
 s32 gEnemyCount;                         /* enemies in battle */
 EnemyAction gEnemies[6];              /* the enemies in battle, 0x130 each (Quest D_8007C998) */
 EnemyAction* gCardEnemy;                /* the enemy on the info card: the one whose turn started last (EnemyIdle) */
@@ -421,7 +421,7 @@ void StartNPCText(Npc* npc, s32 textOffset) {
 
     dma_write(textOffset + dialogue_bank_ROM_START, gTextBuffer, MESSAGE_TEXT_SIZE);
     if (npc->record->name != 0) {
-        for (i = 0; i != 0x20; i++) {
+        for (i = 0; i != SPEAKER_NAME_SIZE; i++) {
             gSpeakerName[i] = (npc->record->name)[i];
         }
     } else {
@@ -442,7 +442,7 @@ void StartNPCTextFromRAM(s32 index, u8* text) {
     npc = &gNpcs[index];
 
     if (npc->record->name != 0) {
-        for (i = 0; i != 0x20; i++) {
+        for (i = 0; i != SPEAKER_NAME_SIZE; i++) {
             gSpeakerName[i] = (npc->record->name)[i];
         }
     } else {

@@ -124,11 +124,15 @@ COUNTS = {('AnimEntry', 'count'): 'parts', ('ModelPart', 'keyCount'): 'keys',
           ('Scene2DCueList', 'count'): 'cues', ('Scene2DSpriteList', 'count'): 'sprites'}
 # arrays whose length the game's code takes from a named count, not from the array: EndingLoop and
 # FadeSceneMusic step through ENDING_SCENE_COUNT ending scenes, StepSequenceScene and EndSequenceScene through
-# CREDIT_SCENE_COUNT staff-credit scenes. The written file checks the array's rows against the count when it builds:
+# CREDIT_SCENE_COUNT staff-credit scenes; and tables one index reads alike: the item names,
+# descriptions and records, by item id (ITEM_COUNT, ITEM_RECORD_COUNT: include/interface_data.h). The written file checks the array's rows against the count when it builds:
 # two extern declarations of one name, the second sized 1 when they agree and 2 when not, which IDO stops on as a
 # redeclaration (a negative array size is only its warning 654). No symbol, no data. A row added or removed
 # without the count, or the count changed without the rows, stops the build.
-COUNT_CHECKS = {'gEndingScenes': 'ENDING_SCENE_COUNT', 'gSceneSequence': 'CREDIT_SCENE_COUNT'}
+COUNT_CHECKS = {'gEndingScenes': 'ENDING_SCENE_COUNT', 'gSceneSequence': 'CREDIT_SCENE_COUNT',
+                'gItemNamePtrs': 'ITEM_COUNT', 'gItemDescriptionPtrs': 'ITEM_COUNT', 'gItemData': 'ITEM_RECORD_COUNT'}
+# the checks whose count no code reads: a table one index reads alike with the others (the written comment says so)
+COUNT_ALIKE = {'gItemNamePtrs', 'gItemDescriptionPtrs', 'gItemData'}
 # fields the game's code reads as bit masks or as packed values, written in hex: an AI option's action_tag (bit 15
 # AI_ACTION_SPELL, below it the spell's element and index) and its move_flags
 HEX = {('EnemyAIOption', 'action_tag'), ('EnemyAIOption', 'move_flags'),
@@ -817,7 +821,9 @@ class N64SegAnim(CommonSegCodeSubsegment):
             if s.name in COUNT_CHECKS:
                 k = COUNT_CHECKS[s.name]
                 chk = f"{s.name}_rows_must_equal_{k}"
-                lines.append(f"/* the code steps through {k} of them: change the two together (the second "
+                what = (f"an item id indexes it like its sibling tables: it holds {k} rows" if s.name in COUNT_ALIKE
+                        else f"the code steps through {k} of them")
+                lines.append(f"/* {what}: change the two together (the second "
                              f"declaration below\n   differs from the first when they differ, and IDO stops on it) */")
                 lines.append(f"extern char {chk}[1];")
                 lines.append(f"extern char {chk}[(ARRAY_COUNT({s.name}) == {k}) ? 1 : 2];")

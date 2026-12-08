@@ -723,6 +723,12 @@ typedef struct {
    many from the dialogue bank, the ending and the boss scenes copy this many into gTextBuffer, and
    text/encoding.json's NPC part gives the same limit (tools/text_build.py stops the build if the two differ). */
 #define MESSAGE_TEXT_SIZE 0x4B0
+/* The bytes of a speaker's name: gSpeakerName (enemy.c) and Message.name hold this many. StartNPCText,
+   StartNPCTextFromRAM, LoadSignText, the boss scenes and the ending copy this many into gSpeakerName, and
+   OpenMessageWindow this many out of it, whatever the name's length (the window draws a name to its 0xFF).
+   text/encoding.json's NPC name pools and sign names give the same limit (tools/text_build.py stops the build if
+   they differ). */
+#define SPEAKER_NAME_SIZE 0x20
 typedef struct Message
 {
     s32 flags; 
@@ -739,7 +745,7 @@ typedef struct Message
     u8 heldChar;                    /* 0x14: the character at textPos, held back while text[textPos] is 0xFF */
     s8 choice;                      /* 0x15: the option the hand points at (choice boxes) */
     u8 stickHeld;                   /* 0x16: set while the stick stays pushed (one step per push) */
-    u8 name[0x20];                  /* 0x17: speaker name, 0xFF-terminated (0xFF first = no name tag) */
+    u8 name[SPEAKER_NAME_SIZE];     /* 0x17: speaker name, 0xFF-terminated (0xFF first = no name tag) */
     char unk37;
     s16 lineCount;                      /* lines in use */
     s16 unk3A;

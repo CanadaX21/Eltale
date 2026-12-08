@@ -228,13 +228,15 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
   roll is [BATTLE.md](BATTLE.md)'s) or an NPC of talk type 2 (`NPC_TALK_ITEM`: its `talkParam`, given while Brian holds
   none, `CountItem`). The game's data gives all 26: items 20 to 23 are
   bosses' drops (`gBossBaseData`'s `itemDrop`: bosses 0, 1, 2 and 4; a boss battle always rolls), 24 and 25 NPCs' gifts.
-- **The records**: `gItemData`, 25 of them (item ids 0 to 24), `ItemData` {`canBeUsed`: `ITEM_USE_FIELD` 1,
+- **The records**: `gItemData`, 25 of them (item ids 0 to 24; `ITEM_RECORD_COUNT`), `ItemData` {`canBeUsed`: `ITEM_USE_FIELD` 1,
   `ITEM_USE_BATTLE` 2, `ITEM_NOT_BOSS` 8; items 20 to 24 also carry 4, which no code reads; `type`: `ITEM_TYPE_NONE` 0, `ITEM_TYPE_HEAL` 1 (`itemArg1` HP, `itemArg2`
   MP), `ITEM_TYPE_WINGS` 2 (`itemArg1` the destination), `ITEM_TYPE_SPELL` 3 (`itemArg1` the spell); two fields no
-  code reads}. The names and descriptions (`gItemNamePtrs`, `gItemDescriptionPtrs`, 26 each, the dialogue's encoding)
+  code reads}. The names and descriptions (`gItemNamePtrs`, `gItemDescriptionPtrs`, 26 each: `ITEM_COUNT`, the dialogue's encoding)
   and the icons (`item_icon_00` to `item_icon_31`, 16 x 16 CI8, 26 used) are by item id too. Slots 26 to 31 hold
   zeros, and no item id the game's data gives reaches them (every pickup, drop and gift is 0 to 25): room for six
-  more items' icons. An id of 32 or more would read past the icon block, into the text palettes.
+  more items' icons. An id of 32 or more would read past the icon block, into the text palettes. The two counts are
+  `include/interface_data.h`'s, and the generated tables check their rows against them when they build: a table of
+  another length stops the build. A new item: [ADDING_CONTENT.md](ADDING_CONTENT.md).
 - **The item bar** (`ItemMenu`, R): the items from `gItemScroll`, the cursor `gItemCursor`; an icon not in the cache
   is read from the ROM (`item_icon_palettes_ROM_START + 0x400 + id * 0x100`). A or Z uses the cursor's item.
 - **Use**: `CheckIfItemUsable(id)` tests the record's use bit for the state (battle or field), then the type's check
@@ -257,6 +259,8 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
 - **Images**: edit the PNG (same size; a CI8 or CI4 image keeps its palette's indices, the PNG's colours are for
   viewing) and keep it the same way. The Map page's word cards can change size too ([The Map page](#the-map-page)).
 - **Records**: edit the textrecords C file (an item's use bits, type, arguments; a box; a table entry) and keep it.
+- **A new item**: a record, a name, a description and an icon by its id, and item 25's record first
+  ([ADDING_CONTENT.md](ADDING_CONTENT.md)).
 - **Tables in C** (`src/game/hud.c`, `src/game/message.c`, `src/game/start_menu.c`, ...): ordinary source.
 
 ## Original and modified builds
@@ -270,7 +274,8 @@ What does not follow:
   `gInventoryPalette` follows the bank's end (shown on an item description given a longer second line). An image of
   the HUD's art from the font on can change size the same way; what states its size (its `HudImage` record, its list's
   load) is changed with it.
-- **Item 25** has no record (below).
+- **Item 25** has no record (below): a build that adds an item gives it one first
+  ([ADDING_CONTENT.md](ADDING_CONTENT.md)).
 - **The Map page's region maps** keep one size, DrawMapPage's; its cards can change size and its files can move
   ([The Map page](#the-map-page)).
 
@@ -282,7 +287,7 @@ its M2 and M3-M5):
 | Hazard | The original | A modder or a port |
 |---|---|---|
 | `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are texts of 6 and 7 bytes, 8 apart (`gSaveChoiceYes`, `gSaveChoiceNo`, `src/game/enemy.c`) | reads past each, into the next text and the enemy action handlers; nothing after a text's end mark is drawn | a port with bounds faults: copy to the end mark, or pad the two texts to 24 bytes |
-| item 25 (闇の牢獄のカギ, given by `gMap34Npcs[0]`) has no `ItemData` record | `gItemData[25]` reads the first item name's bytes: `canBeUsed` 0xA0C0, the name's `{pal 0}{font 0}`, has no use bit, so the item is never usable and the handler tables are never indexed with its `type` (0x9119) | a first name opening with other codes can make it usable and call through `gItemCheckHandlers[0x9119]`. A port can add the record; an N64 build has no room for one (the bank cannot grow): make room inside the unit (the texts' 4-byte spans must give up at least 8 bytes: the record's 12 less the unit's 4 bytes of pad; nothing after the records needs more than 4-byte alignment) or keep the first name's opening codes |
+| item 25 (闇の牢獄のカギ, given by `gMap34Npcs[0]`) has no `ItemData` record | `gItemData[25]` reads the first item name's bytes: `canBeUsed` 0xA0C0, the name's `{pal 0}{font 0}`, has no use bit, so the item is never usable and the handler tables are never indexed with its `type` (0x9119) | a first name opening with other codes can make it usable and call through `gItemCheckHandlers[0x9119]`. Give it a record: an all-zero one has no use bit, so the item stays unusable as in the original. A modified build has the room: the bank grows into the bytes below framebuffer 0 and what follows the records moves ([ADDING_CONTENT.md](ADDING_CONTENT.md) adds it, with a new item 26). Or keep the first name's opening codes |
 | `gFontMetrics` has one entry; `{font N}` sets `gFont` to any N below 16 | every font code in the game is `{font 0}` | a text with another font code reads its glyph sizes from what follows the table (16 bytes a font): fonts 1 to 7 from `gMenuRenderDL`, 8 from its end and `D_800617E8`, 9 and 10 from `D_800617E8` and the unit's pad, 11 to 14 from controller.c's note templates, 15 from `gQuillPalette` |
 | ten sprite kinds point at 8-byte blocks | no `DrawMenuSprite` call passes them, nor `DrawMenuNumber` and `DrawMenuNumberZeros` (kinds 10 to 19 and 72 to 81) | drawing one reads the following blocks as pixels |
 | `DrawMapPage` keeps the number of the Map page file it loaded (`sLoadedMapImage`); the ending loads its data over the same buffer, and nothing resets the number | in a game started after the staff credits, a Map page showing the file shown last before the ending draws what the ending left in the buffer (noise where the map should be), until another file is shown | reset the number when the ending loads its data (or load the file each time the Map page opens), or give the Map page a buffer the ending does not use |

@@ -69,7 +69,7 @@ void ResetMessageWindow(s32 slot, u8 keepPos) {
     gMessageWindows[slot].heldChar = 0xFF;
     gMessageWindows[slot].choice = 0;
     gMessageWindows[slot].stickHeld = 0;
-    for (i = 0; i < 0x20; i++) {
+    for (i = 0; i < SPEAKER_NAME_SIZE; i++) {
         gMessageWindows[slot].name[i] = 0xFF;
     }
     for (i = 0; i < MESSAGE_TEXT_SIZE; i++) {
@@ -117,7 +117,7 @@ s32 OpenMessageWindow(s32 type) {
             gMessageWindows[i].flags &= ~7;
             gMessageWindows[i].flags |= 4;
             if (!(gMessageWindows[i].flags & 0x80000)) {
-                for (j = 0; j < 0x20; j++) {
+                for (j = 0; j < SPEAKER_NAME_SIZE; j++) {
                     gMessageWindows[i].name[j] = gSpeakerName[j];
                 }
                 for (j = 0; j < MESSAGE_TEXT_SIZE; j++) {

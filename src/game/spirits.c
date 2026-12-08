@@ -60,9 +60,9 @@ SubmapSpirits gSubmapSpiritTable[] = {
     { 23, 23, 1, gMap23Room23Spirits },   /* Highland buildings: built from typed sources */
     { 24, 0, 4, gMap24Room00Spirits },   /* Shamwood: built from typed sources */
     { 24, 2, 2, gMap24Room02Spirits },   /* Shamwood: built from typed sources */
-    { 25, 1, 1, gMap25Room01Spirits },   /* ship and cabin rooms: the Pirate Ship at Skye: built from typed sources */
-    { 25, 4, 1, gMap25Room04Spirits },   /* ship and cabin rooms: the Pirate Ship at Skye: built from typed sources */
-    { 25, 9, 1, gMap25Room09Spirits },   /* ship and cabin rooms: the Pirate Ship at Skye: built from typed sources */
+    { 25, 1, 1, gMap25Room01Spirits },   /* Colleen's Cottage: built from typed sources */
+    { 25, 4, 1, gMap25Room04Spirits },   /* the ship's interiors: built from typed sources */
+    { 25, 9, 1, gMap25Room09Spirits },   /* a cabin entered from a port: built from typed sources */
 };
 void ResetSpiritsFound(void) {
 

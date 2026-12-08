@@ -51,7 +51,9 @@ character of the glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f`
 `{pal N}`, `{font N}`, `{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is
 the cell in row R, column C, written so where the table gives the cell no character, or not one alone. The build
 encodes the text back into the original bytes (`tools/text_build.py`). Changing a string and keeping the change:
-[ASSETS.md](ASSETS.md).
+[ASSETS.md](ASSETS.md). A new string goes at the end of its part under any name that is a C identifier, and the build
+gives it its offset ([ADDING_CONTENT.md](ADDING_CONTENT.md)). The limits the build checks are the code's: a string's
+`MESSAGE_TEXT_SIZE`, a name's `SPEAKER_NAME_SIZE`, and the u16 offsets the records hold.
 
 **The glyph table** (`glyphs` in `text/encoding.json`): the 900 cells, each with its character, a grade and where its
 character came from. 832 are verified, 1 corrected, 1 uncertain, 1 a second drawing of another cell, and 65 empty.

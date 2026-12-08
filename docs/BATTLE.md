@@ -235,6 +235,38 @@ An enemy that finds no move at its turn approaches the same way.
 `ENEMY_ACTION_CAST` or `ENEMY_ACTION_MELEE`, with the move's animation and delay. In a boss battle it also starts the
 boss effect script named by the move's low byte.
 
+**The animations an enemy plays** [static: every writer and every value enumerated]. An enemy's or a boss's animation
+changes only through `SetAnimation`, which sets it and the one to play after it, and `AdvanceAnimation`, which moves to
+that one when the first ends. Their thirteen call sites for enemies and bosses take:
+- 0: `SpawnEnemy`, `SpawnBoss`, an approach that ends without a move, a silenced move;
+- 1: the approach's walk (`EnemyIdle`);
+- the base record's `hitAnim` (`DamageEnemy`);
+- the move's `anim`, with its `next_anim` after it and, once the hold ends, its `recover_anim`, the two only where
+  `next_anim` is not -1 (`CommitEnemyAIOption`, `EnemyMeleeAttack`, `EnemyCastAttack`). The move is one of the
+  record's first `aiScriptNumber` options (`PickEnemyAIOption`).
+
+Nothing else changes it:
+- no other statement stores it, and no copy writes an enemy's or a boss's actor whole;
+- no code stores into the fields these values come from (of a base record, only HP and MP change);
+- every call of the two functions in the machine code is one of these sites, and none goes through a pointer;
+- the code kept as assembly (the seven functions, the SDK, the boot entry) names none of this state.
+
+Every monster record is spawned by some encounter and every boss is placed. So no code sets 149 of the 440
+animations of the 67 monster models (entry 2 in 64 of them, entry 4 in 63, and 22 others), or 2 of the 47 of the boss
+models (Beigis' entries 7 and 8).
+- **Most repeat an animation the game plays:** 124 of the 149 name a part table that a played entry of the same set
+  uses (entries 2 and 4 usually repeat 1 and 3), so only 25 hold keyframes the game never plays.
+- **The tables' ends:** in 12 models, 19 of them come after the last entry set, and only the table's structure says
+  they are animations. The build keeps those raw (`include/monster_sets.h`, "Inferred lengths").
+- **Two more are set but never shown** [static timing, not run]. Set 2's model 1 names 5 and 6 as the animations to
+  follow its cast (9, 31 frames), but its recover animation replaces the cast after 23 frames (the delay of 22 and a
+  hold of 1), before the cast ends. That holds while the enemy's logic and its drawing advance once each per frame.
+
+A modified build can play any of them by naming it in a move or as a `hitAnim`, a change of data alone. Never set does
+not mean removable: a move and a `hitAnim` name an animation by its index in the model's table, so removing an entry
+renumbers every entry after it (entries 2 and 4 lie between played ones). A build or a port that leaves one out keeps
+its slot. Quest 64's enemy code passes the same kinds of values (no constant 2 or 4).
+
 **A melee hit** (`EnemyMeleeAttack`) [traced]. In the hit window, once per swing (`ENEMY_FLAG_HIT_RESOLVED`), if
 Brian is within the move's `hit_range` times the enemy's scale and is not `ACTOR_NO_MELEE_HIT`, it rolls
 `EnemyAgilityCheck`: the staff's formula with the enemy as the attacker.

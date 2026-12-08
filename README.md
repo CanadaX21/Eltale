@@ -224,7 +224,11 @@ a host compiler and a recompiler make of this source.
 [docs/ASSETS.md](docs/ASSETS.md) shows how to change the typed data (a record, a texture, a display list, a line of
 dialogue) and keep the change across `./configure`, how to build the changed ROM, and how to fix its header's boot
 checksum with `tools/n64crc.py`. A change to the C is built the same way. A changed ROM fails the original's checksum
-comparison by design: that comparison is for the original build. `tools/eltale_save.py` reads and edits saves in a
+comparison by design: that comparison is for the original build. [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md)
+follows one addition across the systems, built and played: an NPC in an existing room who says new lines and gives
+a new item with its own record, name, description and icon; it states what links each system to the next, the
+limit each sets, and a recipe that rebuilds the changed ROM from a clean clone.
+`tools/eltale_save.py` reads and edits saves in a
 Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song into a standard MIDI file and back
 ([docs/AUDIO.md](docs/AUDIO.md)), and a music or sound sample is a WAV file you can replace or add, with its codebook designed by `tools/vadpcm.py` (the same page). [docs/MOVEMENT.md](docs/MOVEMENT.md) says where Brian's speeds are set and how to change a collision face's
 flags or a wall. [docs/PRESENTATION.md](docs/PRESENTATION.md) says how far the ending's, the epilogue's, the staff
@@ -259,6 +263,7 @@ them names. The Eltale Texture Tool reads both.
 | Every image and palette, with a stable identity and what loads it; the records' layouts, regions, blocks and root tables | [docs/CATALOGUE.md](docs/CATALOGUE.md); `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes it |
 | The effects: the particles, the flames, the dust and their art | [docs/EFFECTS.md](docs/EFFECTS.md) |
 | What is in RAM, where and when, and what can grow | [docs/MEMORY.md](docs/MEMORY.md), `tools/memory_layout.tsv` |
+| What links the systems when something new is added (an NPC, a line, an item), and the limit each sets | [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md) |
 | What the game needs from the N64's system software (for a port) | [docs/PLATFORM.md](docs/PLATFORM.md) |
 | What a port must supply, what a host compiler reports, and the game's defects a port must keep harmless | [docs/PORTING.md](docs/PORTING.md), `tools/n64recomp.toml` (N64Recomp's configuration for this build) |
 | Why some code is written the way it is | the comments at the code, and the documented exceptions in [docs/METHODOLOGY.md](docs/METHODOLOGY.md) |

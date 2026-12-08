@@ -47,7 +47,8 @@
 /* ---- songs: the sequence bank's 44 songs. RequestMusic and UpdateBGMDelay take one; FindMapBGM reads them from
    gMapBgmTable. Named by what requests them; a place's song by the lowest map whose default row
    (room -1) in gMapBgmTable gives it, a song only room rows give by the first of them (the places are in the
-   comments). Songs 4, 16, 17, 28, 29, 32 and 40: no code or table found requests them. ---- */
+   comments). Songs 4, 16, 17, 28, 29, 32 and 40: no request reaches them; every request site and every value it
+   reads is enumerated in docs/AUDIO.md, "What plays where". ---- */
 #define SONG_NONE               (-1)  /* no music: RequestMusic(SONG_NONE) stops it */
 #define SONG_BOSS_BATTLE        0     /* every boss's battle but the last's (StartScriptedBattle) */
 #define SONG_MAP28              1     /* map 28 (Baragoon Tunnel) */

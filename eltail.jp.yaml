@@ -3178,7 +3178,7 @@ segments:
       - [0x3C9160, maprecords, records_5D960]  # EncounterSets, EncounterZones, RoomNCircles, RoomNPackNSpawns, RoomNPacks, RoomNPositionLists ...
       - [0x3C9410, maprecords, records_5DC10]  # RoomNSpirits
       - [0x3C9420, maprecords, records_5DC20]  # NpcList, Npcs, RoomNSpirits
-  - name: map_12  # 0x3C9490-0x3E1090: Isle of Skye (3 submaps; doors to the Pirate Ship 25/0 and Nepty's lair 35/0), built from typed sources (definitions generated from a walk of the ROM's data)
+  - name: map_12  # 0x3C9490-0x3E1090: Isle of Skye (3 submaps; doors to Colleen's Cottage 25/0 and the ship's interiors 25/2, and to Nepty's lair 35/0), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x3C9490
     vram: 0x8010FE00
@@ -4595,7 +4595,7 @@ segments:
       - [0x5E88D0, maprecords, records_11BB0]  # ActorNavmesh, CameraNavmesh, RoomNActorNavGroups, RoomNActorNavIndices, RoomNActorNavVertices, RoomNCameraNavGroups ...
       - [0x5E97D0, maprecords, records_12AB0]  # MapObjects, RoomNMapObjects, RoomNSpirits
       - [0x5E99A0, maprecords, records_12C80]  # NpcList, Npcs
-  - name: map_25  # 0x5E99E0-0x6078D0: ship and cabin rooms: the Pirate Ship at Skye (0-1, save point), rooms off Skye (2-4), the ferry cabins (5, 8, 9), two rooms off the World of Mammon (6-7), built from typed sources (definitions generated from a walk of the ROM's data)
+  - name: map_25  # 0x5E99E0-0x6078D0: Colleen's Cottage (rooms 0-1) and the ship's rooms: interiors entered from the Isle of Skye (2-4), cabins entered from three ports (5, 8, 9), two rooms entered from the World of Mammon (6-7), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x5E99E0
     vram: 0x801539F0

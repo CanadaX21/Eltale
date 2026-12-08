@@ -158,7 +158,7 @@ void StartBossScene(s32 boss) {
 
     src = gBossSceneNames[boss];
     dst = gSpeakerName;
-    for (i = 0x20; i != 0; i--) {
+    for (i = SPEAKER_NAME_SIZE; i != 0; i--) {
         *dst++ = *src++;
     }
     src = gBossSceneTexts[boss];
@@ -182,7 +182,7 @@ void OnBossDefeated(s32 boss) {
     if (boss == LAST_BOSS) {
         src = gBossSceneNames[boss];
         dst = gSpeakerName;
-        count = 0x20;
+        count = SPEAKER_NAME_SIZE;
         do {
             *dst++ = *src++;
             count--;
