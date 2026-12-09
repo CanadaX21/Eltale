@@ -3,6 +3,66 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## Corrections from a second independent reading: the animation key's axes, the boss camera table's whole extent, the game state the frame's drawing changes, the story's keys and the measured frame rates
+
+The ROM still builds byte-identical; the figures for the main image are unchanged. A catalogue fix, a type's member
+names, docs and comments.
+
+- **The record catalogue** counts a root table by every bound and checks each table's size against the build's own
+  symbol. The record of `gBossCameraSetups[8][2]` now covers its whole 0x1C0 bytes; the first bound alone had halved
+  it. `tools/test_record_catalogue.py` injects that error too: 25 faults, 25 caught
+  ([docs/CATALOGUE.md](docs/CATALOGUE.md)).
+- **`ModelKeyFrame`'s angles are named by their axes:** `yrot`, `xrot` and `zrot`, the rotations about y, x and z in
+  that order, as `ModelKey` names them. No value, type, offset or size changed; the typed animation and camera-path
+  sources follow at `./configure` (`include/quest_types.h`, [docs/NPCS.md](docs/NPCS.md)).
+- **What the frame's drawing does to the game** ([docs/VIEW.md](docs/VIEW.md), [docs/INTERFACE.md](docs/INTERFACE.md)).
+  A port that draws apart from its logic must move these into its tick:
+  - `DrawDialogueBox` closes a message window, counts `gMessageWindowsOpen` down and takes a choice box's answer; a
+    boss's battle, every return of control after a message and the ending's page timer wait for that count;
+  - `ItemMenu` uses the chosen item;
+  - `SpiritGainWindow` adds the chosen spirit and ends its window.
+- **The story's progress** ([docs/GAME_FLOW.md](docs/GAME_FLOW.md), [docs/MOVEMENT.md](docs/MOVEMENT.md)):
+  - the story flags have three readers;
+  - 19 of the 538 doors test a key item, each door in a table: items 20 to 23 are bosses' drops, items 24 and 25 two
+    NPCs' gifts;
+  - the way opens to whoever holds the item, whatever its boss's flag says.
+- **The end sequence** ([docs/GAME_FLOW.md](docs/GAME_FLOW.md), [docs/PRESENTATION.md](docs/PRESENTATION.md)):
+  - the letterbox's two bars;
+  - the implicit hand-offs that a way into the ending other than the last boss's defeat must set up;
+  - the 2D scene player's hold count belongs to the slot, so the epilogue's last hidden hold lasts one frame. A
+    simulation of the scene player ends the epilogue on frame 3,571, the count measured on the original ROM;
+  - the staff credits' countdowns (49 frames, 334 in the last scene), the fade's 31 steps, and the music fade, 143 to
+    301 retraces by the music setting.
+- **Measured in ares on the original ROM**, and kept apart from inference ([docs/VIEW.md](docs/VIEW.md)):
+  - the field and the staff credits build a frame every two retraces (30 a second);
+  - the Start menu and the epilogue build one every retrace (60 a second), so the epilogue's 3,571 frames take about
+    60 seconds;
+  - these are the emulator's rates, not a console's;
+  - song 20 loops forever, its six tracks over the same 107,520 ticks, about 206 seconds
+    ([docs/AUDIO.md](docs/AUDIO.md));
+  - Start during a spirit window keeps the window's bit ([docs/GAME_FLOW.md](docs/GAME_FLOW.md)).
+- **For a port** ([docs/PORTING.md](docs/PORTING.md)):
+  - the main thread waits on the audio thread when the save pages close and at the staff credits' end;
+  - before the threads start, the Controller Pak manager takes its frames from the scheduler's retrace queue;
+  - `osPfsInitPak` checks the Pak's file system;
+  - two of the boss scenes' texts are copied past the resident bank;
+  - the logic's rate in each mode.
+- **Smaller corrections:**
+  - the cleared flag marks a finished game seen since power-on, and only the save writer reads it
+    (`include/game/main.h`, `include/game/save_format.h`, [docs/GAME_FLOW.md](docs/GAME_FLOW.md));
+  - a new game clears only `gStoryFlags[0]`, the bosses' bits; the staff credits set the sound effects' volume scale
+    to 0 ([docs/GAME_FLOW.md](docs/GAME_FLOW.md));
+  - bosses are numbered by their placement row, and a boss battle's intro draws no random numbers
+    ([docs/BATTLE.md](docs/BATTLE.md));
+  - L reaches two scenes of the staff credits ([docs/VIEW.md](docs/VIEW.md));
+  - the second camera setup of each boss's pair is never read (`include/game/boss_tables.h`);
+  - the Controller Pak module turns the screen on to show its menu ([docs/PLATFORM.md](docs/PLATFORM.md));
+  - the Pak manager has one function in assembly ([docs/ROM_MAP.md](docs/ROM_MAP.md)), and the epilogue three
+    (`include/epilogue_data.h`);
+  - the staff credits' data is what the Map page's buffer holds after them ([docs/INTERFACE.md](docs/INTERFACE.md)).
+- **Docs:** AUDIO, BATTLE, CATALOGUE, GAME_FLOW, INTERFACE, MOVEMENT, NPCS, PLATFORM, PORTING, PRESENTATION, ROM_MAP
+  and VIEW.
+
 ## Corrections from reading this repository as an independent developer would; the frame's random draws, the inventory's limits and the other behaviour that reading had to reconstruct
 
 The ROM still builds byte-identical; the figures for the main image are unchanged. Docs and comments only.

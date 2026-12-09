@@ -197,6 +197,6 @@ record-00185	table	active	0xD850E0	0xC0	85253bd279929600777c56052b607ff8c13ff02f
 record-00186	table	active	0xD85530	0x1C0	90a75ce172e8b21f5839091c8e9b551610a532f0	13	bosses: the bosses' base records (gBossBaseData)
 record-00187	table	active	0xD85768	0x20	afc959546349431abe2b9a346067583d19e56758	14	bosses: each boss's animation table (gBossAnimTables)
 record-00188	table	active	0xD851A0	0x20	6b360a3acaa92ea31ede7df47052b17574defa90	15	bosses: each boss's talk radius (gBossTalkRadii)
-record-00189	table	active	0xD851C0	0xE0	847bb9ef8a8a0dcc5feb960cd2e2d545d49e7efb	16	bosses: each boss's two camera setups (gBossCameraSetups)
+record-00189	table	active	0xD851C0	0x1C0	9b475f32edb54734cb624b3dddb65153c8832fbd	16	bosses: each boss's two camera setups (gBossCameraSetups; was 0xD851C0, 0xE0 bytes)
 record-00190	table	active	0x56B98	0xF0	7f3112ce9531af51843a810e1562e78d05d65cc0	17	player: Brian's animation files in ROM (gBrianAnimRom)
 record-00191	table	active	0x56940	0x4	02b2a107454b65ce1a9d1ed7b7301022d251bca2	18	player: Brian's animation table (gBrianAnims)

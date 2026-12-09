@@ -191,7 +191,7 @@
    "offset": 100,
    "bytes": 2,
    "type": "u16",
-   "comment": "gGameState's GAME_STATE_CLEARED: the game has been finished",
+   "comment": "gGameState's GAME_STATE_CLEARED: a finished game was seen since power-on",
    "saved_from": "gGameState & GAME_STATE_CLEARED",
    "restored_into": "gGameState & GAME_STATE_CLEARED"
   }
@@ -355,7 +355,7 @@
      "offset": 100,
      "bytes": 2,
      "type": "u16",
-     "comment": "gGameState's GAME_STATE_CLEARED: the game has been finished"
+     "comment": "gGameState's GAME_STATE_CLEARED: a finished game was seen since power-on"
     }
    ]
   },

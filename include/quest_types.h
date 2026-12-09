@@ -766,9 +766,12 @@ typedef struct {
     f32 x;
     f32 y;
     f32 z;
-    f32 rx;                         /* 0x0C: the ModelKey channels: position, rotation, scale */
-    f32 ry;
-    f32 rz;
+    f32 yrot;                       /* 0x0C: the ModelKey channels, which SampleSpline samples channel for channel,
+                                       in this order: the position; the rotations about y, x and z, in degrees (yrot,
+                                       xrot, zrot, as ModelKey names them: DrawModelPart's BuildSRTMatrix and the
+                                       credits' StepCameraPath read them so); the scale */
+    f32 xrot;
+    f32 zrot;
     f32 sx;                         /* 0x18 */
     f32 sy;
     f32 sz;

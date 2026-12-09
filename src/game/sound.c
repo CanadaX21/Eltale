@@ -691,7 +691,7 @@ s8 gTileOffsets4[42] = {
     1, 2,
 };
 /* the doors' animations (StartDoorAnimation): each part's keys, then the part */
-static ModelKeyFrame sDoorKeys[11] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sDoorKeys[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 13 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 22 },
@@ -705,7 +705,7 @@ static ModelKeyFrame sDoorKeys[11] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, ten
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 81 },
 };
 ModelPart gDoorAnimTable = { sDoorKeys, 11, 81, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* door kinds 2 and 3 */
-static ModelKeyFrame sDoorKeysUnused[15] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sDoorKeysUnused[15] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 7 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 13 },
@@ -723,7 +723,7 @@ static ModelKeyFrame sDoorKeysUnused[15] = {   /* x, y, z, rx, ry, rz, sx, sy, s
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 110 },
 };
 ModelPart D_80057D24 = { sDoorKeysUnused, 15, 110, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* unreferenced: a part of the same kind */
-static ModelKeyFrame sDoorKeysAlt[11] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sDoorKeysAlt[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 1.0f, 0, 21 },
     { 0.0f, 128.5f, 0.0f, -28.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 30 },
@@ -737,30 +737,30 @@ static ModelKeyFrame sDoorKeysAlt[11] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, 
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 100 },
 };
 ModelPart gDoorAnimAlt = { sDoorKeysAlt, 11, 100, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* door kinds 2 and 3 when the door's flags' bit 0 is set */
-static ModelKeyFrame sDoorKeys4[2] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sDoorKeys4[2] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0, 0 },
     { 12.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0, 30 },
 };
 ModelPart gDoorAnim4 = { sDoorKeys4, 2, 30, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* kind 4 */
-static ModelKeyFrame sMapModelPathKeys0[3] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sMapModelPathKeys0[3] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 30 },
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 60 },
 };
-static ModelKeyFrame sMapModelPathKeys1[4] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sMapModelPathKeys1[4] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 15 },
     { 0.0f, -10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 45 },
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 60 },
 };
-static ModelKeyFrame sMapModelPathKeys2[5] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sMapModelPathKeys2[5] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { -5.0f, 0.0f, -5.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 20 },
     { 0.0f, 0.0f, -10.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 40 },
     { 5.0f, 0.0f, -5.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 60 },
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 80 },
 };
-static ModelKeyFrame sMapModelPathKeys3[5] = {   /* x, y, z, rx, ry, rz, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sMapModelPathKeys3[5] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { -5.0f, 5.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 20 },
     { 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 40 },

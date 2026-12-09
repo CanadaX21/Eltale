@@ -12,7 +12,8 @@ definitions rather than from copies of its own:
   - `blocks`: every top-level segment of eltail.jp.yaml: where the original ROM had it, where this build put it (ROM
     and link address), its RAM region;
   - `tables`: the root tables the code reads (the registry tools/record_ids.tsv lists them), each with its C type and
-    length from its header declaration, where the original ROM and this build hold it, and every word of it the build
+    length from its header declaration (every bound: the elements of its type it holds; its size checked against
+    the build's symbol), where the original ROM and this build hold it, and every word of it the build
     relocates: which element and member it is and what it names (a block's edge, or a place in the block whose output
     section defines it: blocks share link addresses, so an address alone names no block);
   - `symbols`: main's variables a header declares, where this build put them, with the count and size their
@@ -666,7 +667,12 @@ def tables(build, rows, decls, consts, layouts, blist, problem):
             problem('%s: %s has no extern declaration in a header' % (r['id'], name))
             continue
         header, base, bounds = d[:3]
-        count = eval_bound(bounds[0], consts) if bounds else 1
+        # every bound counts: `count` is the elements of the type the table holds (an array of arrays:
+        # `CameraValues gBossCameraSetups[8][2]` holds 16), so count x element_size is its extent
+        count = 1
+        for b in bounds:
+            v = eval_bound(b, consts) if b.strip() else None
+            count = count * v if count is not None and v is not None else None
         ptr = base.endswith('*')
         tname = base.rstrip('*').strip() if not ptr else base
         if ptr:
@@ -696,6 +702,12 @@ def tables(build, rows, decls, consts, layouts, blist, problem):
         if r['size'] != total:
             problem('%s: %s is %d x 0x%X bytes = 0x%X by %s, 0x%X by the registry' % (
                 r['id'], name, count or 1, esize, total, by, r['size']))
+        if count is not None and size and total != size:
+            # independent of the declaration's arithmetic and of the registry: the compiled definition's own size (the
+            # ELF symbol's), as the variables' check; it sees a bound the count leaves out even where the registry
+            # agrees with the count
+            problem('%s: %s is 0x%X bytes by %s (%s %s[%s]), 0x%X in the build (its symbol)' % (
+                r['id'], name, total, by, base, name, ']['.join(b.strip() for b in bounds), size))
         blk = block_of_section(blist, tsec)
         links = []
         data = build.elf.read(shndx, value, total) or b''

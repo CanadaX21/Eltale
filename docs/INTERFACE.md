@@ -115,9 +115,9 @@ Each file is a 256-colour RGBA16 palette and then its CI8 pixels, built from typ
 `assets/map_card_jp_<n>/`, each a `pal.tlut.rgba16.png` and an `image.ci8.png` ([ASSETS.md](ASSETS.md)). DrawMapPage
 loads the file it shows whole, by DMA, to the RAM its `gMapPageImages` row holds, and loads it again only when another
 file is shown: it keeps the number of the file it loaded (`sLoadedMapImage`, a static nothing else reads or resets).
-The ending loads its data over the same buffer, so in a game started after the staff credits, a Map page that shows
-the file shown last before the ending trusts the number and draws what the ending left there, until another file is
-shown: the original game's behaviour (reproduced in ares on the original ROM, where the new game's first Map page
+The ending and then the staff credits load their data over the same buffer (`event_blob_b` last), so in a game
+started after the staff credits, a Map page that shows the file shown last before the ending trusts the number and
+draws the staff credits' data left there, until another file is shown: the original game's behaviour (reproduced in ares on the original ROM, where the new game's first Map page
 showed region map 0, as the last one before the ending had; Memory hazards below). The row holds the file's link address (`map_image_0_VRAM` ...), and the tables name
 the file's pieces (`gMapPageImage<n>Palette`, `gMapPageImage<n>Pixels`, `gMapPageCard<n>Palette`,
 `gMapPageCard<n>Pixels`; `include/game/start_menu.h`), so a file is loaded and drawn where it is linked.
@@ -185,7 +185,10 @@ at once (at message speed 0 each screenful shows whole). After the text's end, A
 animation; a window whose text holds the save prompt's code (0xF2, `\e`) closes at its end by itself. The code also
 tests the stick held (`IsStickHeld`), but only while `gControllerConnected` is nonzero, and it never is: the boot
 entry's `.bss` clear zeroes it and the ROM's one store to it writes 0, so the stick never closes a window. The
-ending opens one window for each of its text records
+close happens in the frame's drawing: `DrawDialogueBox`, which `BuildFrame` calls while `GAME_STATE_MESSAGE` is set,
+frees the window and counts `gMessageWindowsOpen` down, and the field's logic waits for that count: a boss's battle
+starts, and control comes back after a message or a pickup, only once it is 0 ([VIEW.md](VIEW.md), Higher frame
+rates). The ending opens one window for each of its text records
 ([PRESENTATION.md](PRESENTATION.md#the-endings-scenes)).
 
 ## The save pages
@@ -211,7 +214,9 @@ What a save holds, the list, loads and deletes: [SAVE.md](SAVE.md).
 `DrawHUD` and its parts in `src/game/hud.c`: the HP and MP gauge (`DrawHPMPGauge`), the spirit counters
 (`DrawSpiritCounters`, `gSpiritGlowBits`), the compass (`DrawCompass`), the spell cross and banner (`DrawSpellCross`,
 `DrawSpellBanner`, `gSpellCrossFlashPos`, `gElementColours`), the spirit gain window (`SpiritGainWindow`,
-`gSpiritGainFlashPos`, `gSpiritMaxBits`), the markers over the talk, spirit, object, sign and enemy targets, the
+`gSpiritGainFlashPos`, `gSpiritMaxBits`; the window also adds the chosen spirit and ends itself, gameplay in the
+HUD's drawing: [VIEW.md](VIEW.md), Higher frame rates), the markers over the talk, spirit, object, sign and enemy
+targets, the
 escape label, the monsters' status icons and effects (`UpdateStatusVisuals`, `DrawMonsterStatusIcons`:
 `gStatusIconBits`, `gStatusFxBits`, the bank's `gStatusIcons`, `gStatusFxModels`, `gStatusFxDefs`), the monster card,
 the MISS icon, the spell labels (`DrawSpellLabel`: `gUnlearnedSpellName`, つかえません in the HUD font, for a spell not
@@ -303,7 +308,7 @@ its M2 and M3-M5):
 | item 25 (闇の牢獄のカギ, given by `gMap34Npcs[0]`) has no `ItemData` record | `gItemData[25]` reads the first item name's bytes: `canBeUsed` 0xA0C0, the name's `{pal 0}{font 0}`, has no use bit, so the item is never usable and the handler tables are never indexed with its `type` (0x9119) | a first name opening with other codes can make it usable and call through `gItemCheckHandlers[0x9119]`. Give it a record: an all-zero one has no use bit, so the item stays unusable as in the original. A modified build has the room: the bank grows into the bytes below framebuffer 0 and what follows the records moves ([ADDING_CONTENT.md](ADDING_CONTENT.md) adds it, with a new item 26). Or keep the first name's opening codes |
 | `gFontMetrics` has one entry; `{font N}` sets `gFont` to any N below 16 | every font code in the game is `{font 0}` | a text with another font code reads its glyph sizes from what follows the table (16 bytes a font): fonts 1 to 7 from `gMenuRenderDL`, 8 from its end and `D_800617E8`, 9 and 10 from `D_800617E8` and the unit's pad, 11 to 14 from controller.c's note templates, 15 from `gQuillPalette` |
 | ten sprite kinds point at 8-byte blocks | no `DrawMenuSprite` call passes them, nor `DrawMenuNumber` and `DrawMenuNumberZeros` (kinds 10 to 19 and 72 to 81) | drawing one reads the following blocks as pixels |
-| `DrawMapPage` keeps the number of the Map page file it loaded (`sLoadedMapImage`); the ending loads its data over the same buffer, and nothing resets the number | in a game started after the staff credits, a Map page showing the file shown last before the ending draws what the ending left in the buffer (noise where the map should be), until another file is shown | reset the number when the ending loads its data (or load the file each time the Map page opens), or give the Map page a buffer the ending does not use |
+| `DrawMapPage` keeps the number of the Map page file it loaded (`sLoadedMapImage`); the ending and then the staff credits load their data over the same buffer (`event_blob_b` last), and nothing resets the number | in a game started after the staff credits, a Map page showing the file shown last before the ending draws what the staff credits left in the buffer (noise where the map should be), until another file is shown | reset the number when the ending loads its data (or load the file each time the Map page opens), or give the Map page a buffer the ending does not use |
 | the save parts are written 0x18 bytes past their variables | as [SAVE.md](SAVE.md) states; the loads never read the tails | write the tails as zeros |
 
 ## For a port

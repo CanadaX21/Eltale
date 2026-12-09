@@ -125,6 +125,20 @@ nothing stops at either limit.
 - **The field, the ending and the staff credits** send a frame only after two retraces since the last
   (`gRetraceCount >= 2`): at most 30 frames a second at NTSC's 60 fields. A slower frame waits longer.
 - **The Start menu, the title, the splash and the epilogue** wait only for the scheduler.
+- **Measured** in ares on the original ROM, counting `BuildFrame` calls (the frames built) against libultra's count
+  of the VI's retraces (`__osViIntrCount`) and the buffers the graphics thread shows (`osViSwapBuffer`):
+  - the field, 299 frames in 598 retraces, and the staff credits, 299 in 598: two retraces a frame, 30 a second;
+  - the Start menu, idle and turning pages, 299 frames in 299 retraces each, and the whole epilogue, 3,570 frames in
+    3,569: one retrace a frame, 60 a second;
+  - every frame built was shown.
+
+  The credits' window was their first 300 frames, and the ending was started by memory writes, as the last boss's
+  defeat starts it. No loop builds more than a frame a retrace: the scheduler's graphics thread waits until the VI
+  no longer shows a frame's buffer before it sends the frame (`nnScWaitTaskReady`). So the menu's and the epilogue's
+  frames are retraces: the menu's 32-frame page turn takes about half a second,
+  and the epilogue's 3,571 frames about 60 seconds. ares models the RCP's timing approximately, so these are the
+  emulator's rates: on a console, a frame the RCP takes longer than a retrace to draw would wait for the next one.
+  The title and the splash were not measured.
 - **No fixed time step.** `FieldLoop` measures a time each frame (`gFrameDeltaMicros`), but no game C reads it: the
   game's logic steps once per frame, whatever the frame's length.
 
@@ -146,7 +160,7 @@ The field names come from vbhayden's Quest 64 work, checked against this game's 
 
 | Mode | Handler | What it does | Set by |
 |---|---|---|---|
-| `CAMERA_FOLLOW` 0 | `CameraMode_Field` | trails the target at the setup's distance (below) | a setup; the battle's intro (`BattleStartCamera`: 60 frames, the enemy as the target) |
+| `CAMERA_FOLLOW` 0 | `CameraMode_Field` | trails the target at the setup's distance (below) | a setup; a random battle's intro (`BattleStartCamera`: 60 frames, the enemy as the target; a boss battle's skips that step) |
 | `CAMERA_FIXED` 1 | `CameraMode_Fixed` | the eye stays at the setup's x, y, z and turns to the target, within the setup's pitch and yaw limits | a setup |
 | `CAMERA_FOLLOW_BEHIND` 2 | `CameraMode_Field` | as 0, but always turning behind the target, as if B were held | a setup |
 | `CAMERA_SCRIPTED` 3 | `AimFixedCamera` | keeps the yaw only; the scene places the eye and the focus | the ending's scenes, the staff credits |
@@ -185,7 +199,11 @@ away at half strength.
   far).
 - `InitRoomCamera` loads one when a submap starts.
 - On a submap with `SUBMAP_FLOOR_CAMERAS` the setup follows Brian's floor (bits 1-3 of its floor flags).
-- Elsewhere L cycles the setups when there are two or more, outside battles, messages and changes of place.
+- Elsewhere L cycles the setups when there are two or more, outside battles, messages and changes of place. The
+  test does not look at the camera's mode, and `BuildFrame` runs `UpdateCamera` in the ending and the staff credits
+  too. In the original's data this reaches only two scenes of the staff credits, 6 and 10 (map 9 room 0, map 3 room
+  0: two setups, no floor cameras), where L loads the room's next setup over the scripted camera; each of the
+  ending's rooms has one setup or floor cameras.
 
 **In battles:**
 - **The orbit.** `CameraMode_Battle` snaps the orbit's angle around the battle centre to 22.5-degree steps (the angle
@@ -438,7 +456,13 @@ supply, and the findings a port must handle.
   - the scrolling props and the flames' frames;
   - the effects;
   - the palettes (the maps', the lava's, the sky's fade) and the light animations;
-  - the fade and the HUD's moving parts.
+  - the fade and the HUD's moving parts;
+  - gameplay, which a port that draws apart from its logic must move into its tick: `DrawDialogueBox` closes a
+    message window, counts `gMessageWindowsOpen` down and takes a choice box's answer (`gMessageChoice`,
+    `gSavePromptHand`), and a boss's battle, every return of control after a message window and the ending's page
+    timer wait for the count to reach 0; `ItemMenu` uses the chosen item (it takes it from the inventory, closes the
+    menu and starts Brian's use); `SpiritGainWindow`, which `DrawHUD` draws, adds the chosen spirit and ends its window
+    (`DrawHUD` is skipped after the last boss); and the draw pass's random draws ([BATTLE.md](BATTLE.md)).
 - **The renderer's contract.** The renderer must support:
   - F3DEX 1.23 commands, with G_DL's call and branch forms;
   - the RDP's 2-cycle mode with the fog blender;

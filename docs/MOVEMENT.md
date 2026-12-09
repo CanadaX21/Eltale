@@ -203,7 +203,8 @@ in a battle:
 - **The door's rectangle:** each door of the submap is a rectangle turned by the door's angle (`halfWidth`,
   `halfDepth`).
 - **Key items:** `DOOR_NEEDS_KEY` opens only with the item in the inventory, and `DOOR_REFUSES_KEY` only without it.
-  A door whose key test fails is skipped, and the search goes on.
+  A door whose key test fails is skipped, and the search goes on. The original's 19 keyed doors, their items and
+  where the items come from: [GAME_FLOW.md](GAME_FLOW.md), The story's progress.
 - **Facing:** unless `DOOR_ANY_FACING`, Brian must face within 22.5° of the door's angle.
 - **One door per frame:** the first rectangle he is inside, of a door whose key test passed, ends the search,
   whether or not he warps.

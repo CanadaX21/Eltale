@@ -90,13 +90,17 @@ generator reads `NPC_TALK_ITEM` and `NPC_TALK_BOSS_FLAG` from there to know whic
 - `StartNPCText` reads them from the ROM by DMA, from the string's start in the dialogue bank.
 - `StartNPCTextFromRAM`, the ending's scenes (`CopyEndingSpeakerName`, `src/game/ending_text.c`) and the boss scenes
   (`src/game/boss.c`: `gBossSceneTexts`, and `gLastBossDefeatText` in `OnBossDefeated`) copy them into `gTextBuffer` by loop.
-- Two sources are shorter than the copy:
+- These sources are shorter than the copy, which reads on past them into other data:
   - the opening speech, `gOpeningSpeechText` (0x2F8 bytes in main's data; `SetupNPCs` hands it to
     `StartNPCTextFromRAM`): the copy also reads the 0x1B8 bytes of the maps' tables after it;
   - the last boss's defeat text, `gLastBossDefeatText` (0xD0 bytes before `gBossNames` in the cutscene bank): the copy
-    reads on through the bank's boss tables and 0x378 bytes past the bank's end, into the `gInventoryPalette` buffer.
+    reads on through the bank's boss tables and 0x378 bytes past the bank's end, into the `gInventoryPalette` buffer;
+  - the boss scenes' texts (`gBossSceneTexts`, copied whole by `StartBossScene`): each is shorter than the copy. Rows 0
+    to 4 read on into the bank's later texts, and row 5 into `gBossNames`; rows 6 and 7, which start 0x38C and 0x288 bytes before the
+    bank's end, read 0x124 and 0x228 bytes past it, into the `gInventoryPalette` buffer.
 
-  The boss scenes' and the ending's other texts were not sized here.
+  The ending's texts are shorter than the copy too, but their copies stay inside `event_blob_a` (the closest ends
+  0x108 bytes before its end).
 - The message system stops at a text's end mark, so the original never draws the extra bytes. A port that gives each
   text exactly its size must allow the read, or copy only up to the end mark.
 
@@ -112,8 +116,9 @@ A model is the monster sets' and the bosses' format (`AnimEntry`, `ModelPart`, `
   display-list table);
 - a part table per animation: one `ModelPart` per part (its keyframes, key count, frame count, pivot, parent, display
   list index, flags, an optional per-frame display-list index table);
-- keyframe arrays: `ModelKeyFrame` (position, three angles in degrees, three scales, tension, continuity, bias, a linear
-  flag, the frame);
+- keyframe arrays: `ModelKeyFrame` (position; three angles in degrees, the rotations about y, x and z in that order,
+  `yrot`, `xrot`, `zrot`, which `SampleSpline` samples into a `ModelKey` channel for channel; three scales; tension,
+  continuity, bias, a linear flag, the frame);
 - the display-list table (`Gfx*`), its display lists, their vertex runs and textures.
 
 **The animations the code plays.** Every call that sets an NPC's animation is in main's C (`SpawnNPCs`, `UpdateNPCs`,

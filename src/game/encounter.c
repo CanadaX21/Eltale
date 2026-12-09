@@ -182,7 +182,7 @@ void RollRandomEncounter(void) {
 void StartScriptedBattle(void) {
     s32 music;
 
-    if (gBossLoaded == 7) {   /* boss 6 (gBossLoaded is the boss number + 1): its battle is centred at 0, 0 */
+    if (gBossLoaded == 7) {   /* boss 6 (gBossLoaded is the placement row + 1): its battle is centred at 0, 0 */
         gBattleCenterX = 0.0f;
         gBattleCenterZ = 0.0f;
     } else {

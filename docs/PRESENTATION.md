@@ -104,6 +104,13 @@ The rest of each 256-colour table the title loads 16 of (the copyright line's, t
 
 ## The ending's scenes
 
+**The letterbox.** The ending's, the epilogue's and the staff credits' loops set `FADE_SETUP` after `BuildColourRamp`,
+which clears it (the field's loop runs it at every load), so on each of their frames `DrawScreenFade` first fills two
+opaque black bars, the fill rectangles (0, 0)-(319, 40) and (0, 200)-(319, 239) of the 320 x 240 screen
+(`gScreenFadeSetupGfx`, [VIEW.md](VIEW.md); in the list's 1-cycle mode the RDP's own rule decides whether their
+far edges are drawn). `BuildFrame` draws them after the world (the epilogue's scene, in its mode) and before the
+message windows and the credit images, which show over them.
+
 `EndingLoop` loads `event_blob_a` to `gEventBlob` and plays `gEndingScenes`, `ENDING_SCENE_COUNT` (7) `EndingScene`
 records:
 `LoadEndingScene` loads the scene's map and submap, puts Brian down (`flags` bit 0 shows him), spawns its NPC records,
@@ -206,9 +213,15 @@ assembly in the original build, equivalent C for the non-matching one) does thre
 A cue (`Scene2DCue`) is a set of steps, its flags, run over its frames: fades of the alpha or the brightness, a move
 to its `x` and `y` (a group's members move to the same place at their offsets from the leader, so the group keeps
 its spacing), a rectangle that grows or shrinks, a hold, and a hold with the slot hidden (`SCENE2D_CUE_HOLD2`: the
-drawing skips the slot while it runs; the epilogue's sprites wait hidden after a fade-out, the intro's before they
-fade in). The next list starts once every sprite of the current one has spawned and every slot is free; after the
-last list the player reports the end (the epilogue's: on to the staff credits; the intro's: on to the title).
+drawing skips the slot while it runs; the intro's sprites wait hidden before they fade in). A hold's count is the
+slot's: spawning the slot and starting a `SCENE2D_CUE_HOLD` cue clear it, and nothing between a sprite's cues does
+(a fade or a move keeps a count of its own), so a hidden hold that follows a hold, with any cues between, counts on
+from where that hold stopped. The epilogue's sepia sprites end with a 390-frame hold, a 180-frame fade-out and a
+300-frame hidden hold, which ends on its first frame. A simulation of the scene player over the ROM's tables ends the
+scene on frame 3,571, the count measured on the original ROM ([GAME_FLOW.md](GAME_FLOW.md)); with the hidden hold run
+in full it would end on frame 3,870. The next
+list starts once every sprite of the current one has spawned and every slot is free; after the last list the player
+reports the end (the epilogue's: on to the staff credits; the intro's: on to the title).
 
 ## The staff credits
 
@@ -224,8 +237,15 @@ every frame and holds its last key.
   not by the count (which it reads only as one key or more), and reads the key before the first unless the first is at
   frame 0, and the key after the last unless the last is at `frames`: a path's first key must be at frame 0 and its last
   at its `frames`, as all 14 are. Thirteen paths run 600 frames, the last 1,500. 49 frames before a path's last frame
-  the scene starts its fade to black, 49 frames long, so a scene lasts about 600 frames; the last scene's fade lasts
-  334, the music fading over 300, so it lasts about 1,785, and then the game restarts.
+  the scene starts a countdown to the next, 49 frames (334 in the last scene); after its second frame the screen
+  starts to fade to black (`TRANSITION_BLACK_SLOW`: 31 steps, then held black). So a scene lasts about 600 frames
+  and the last about 1,785, and then the game restarts. In the last scene the music fades out too:
+  `StartMusicFadeOut(300)` sets a step of 0x8000 / 300 (109), which the audio thread takes off the song's volume at
+  each retrace ([AUDIO.md](AUDIO.md)) until the volume is spent, and the fade then stops the song. The volume is the
+  music setting's (`gMusicVolumeLevels`: 120, 180 by default, 220 or 255), so the fade lasts 143 to 301 retraces, 213
+  at the default: at 30 frames a second, it stops the song 72 to 150 frames into the countdown, about 107 at the
+  default. `BuildFrame` draws the credit images after the fade, so they show over the black:
+  End (from frame 800, for 900 frames) stays on a black screen until about frame 1,700.
 - **The images** (`CreditImage`: the frame it starts on, its duration, its place and size, its palette and image):
   `DrawCreditImages` takes a scene's records in list order, each on the frame its start names, so a list is sorted by
   start (a record whose frame has passed holds up every record after it). 32 slots show at once (one more takes the last
@@ -246,7 +266,8 @@ every frame and holds its last key.
 supply, and the findings a port must handle.
 
 - Times are frames: the ending's and the staff credits' loops wait for two retraces a frame (at most 30 a second); the
-  epilogue's waits only for the scheduler's message, and its rate has not been measured.
+  epilogue's waits only for the scheduler's message, and in ares it builds a frame at every retrace, 60 a second, so
+  its 3,571 frames take about 60 seconds ([VIEW.md](VIEW.md), Pacing: the measurement and its limit).
 - `CopyEndingSpeakerName`'s fixed-length copies read past a short text or name; `DrawCreditImages` writes into an
   image's palette.
 - A text's screenfuls are the message code's, not the data's: a `\f` ends one, and so do full rows, the count set by

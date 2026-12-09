@@ -90,8 +90,8 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
   counted apart from the README's main figures; their functions not yet in C are assembly that splat disassembles
   from your ROM during the build, with every reference by name. The Controller Pak manager loads to 0x80100000,
   where `gameplay_common` goes later, and
-  `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/pak_menu_module/`), two of its 16 functions still
-  assembly. The spell and cutscene banks may hold code too; nothing in the C calls into them, and they are extracted
+  `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/pak_menu_module/`), one of its 16 functions, that
+  entry, still assembly. The spell and cutscene banks may hold code too; nothing in the C calls into them, and they are extracted
   as data. The event blobs hold the ending's and the staff credits' data, typed.
 - **In the main image,** the RSP microcode text after the CPU code (from 0x4C580), binary data.
 - **In `boot`,** the cartridge's IPL3.

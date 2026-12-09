@@ -115,8 +115,10 @@ extern s32 gGameState;   /* game state flags: GAME_STATE_ (below) */
                                            NPC whose flag is LAST_BOSS would too (no record has that) */
 #define GAME_STATE_HIDE_BRIAN  0x10000  /* Brian is not drawn (BuildFrame): the ending's scenes without him and the
                                            staff credits' scenes set it, SpawnBrian clears it */
-#define GAME_STATE_CLEARED     0x20000  /* the game was finished: saved (SaveSlot.cleared); a load, the save list's scan
-                                           and the end of the staff credits set it, InitNewGame keeps it */
+#define GAME_STATE_CLEARED     0x20000  /* a finished game was seen since power-on: saved
+                                           (SaveSlot.cleared); the end of the staff credits, and a load or the save
+                                           list's scan of a save that has it, set it; InitNewGame keeps it, and only
+                                           the save writer reads it */
 extern s32 gDisplayListLength;   /* this frame's display list length (BuildFrame) */
 extern u64 gLastFrameTime;   /* osGetTime() when the last frame went out */
 extern u64 gFrameTime;   /* osGetTime() this frame */

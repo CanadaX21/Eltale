@@ -92,8 +92,12 @@ refers to `gBattleState`: only a memory edit can set it, and a battle's start cl
 `StartBossScene` shows the boss's name and text and sets its camera, and `UpdateBrian` sets `PLAYER_BOSS_SCENE`.
 When the message closes, `BrianFieldMovement` calls `StartScriptedBattle` [traced]. It sets
 `BATTLE_ACTIVE | BATTLE_TURN_START | BATTLE_BOSS | BATTLE_INTRO`, gives Brian the first turn with no delay, and
-centres the battle on the boss. Boss 6's battle is centred at 0, 0 instead. Bosses are numbered 0 to 7 in the code
-(`gBossLoaded` and `gBattleBoss` are the boss number + 1). The battle radius is `gBossBattleRadii[gBattleBoss - 1]`:
+centres the battle on the boss. Boss 6's battle is centred at 0, 0 instead. A boss battle's intro camera starts at its
+second step (`gBattleIntroStep` 1), which ends the intro at once: unlike a random battle's, it draws no random numbers.
+Bosses are numbered 0 to 7 in the code by their placement row (`gBossPlacements`; `gBossLoaded` and `gBattleBoss`
+are the row + 1), which indexes the story flag, the base record, the radii, the camera setups, the texts and the
+bonuses; the boss file is the row's `bossNumber` and the model the base record's `monsterID`, each equal to the row in
+the original's data. The battle radius is `gBossBattleRadii[gBattleBoss - 1]`:
 85, 140, 100, 150, 150, 100, 100 and 190 for bosses 0 to 7. The music is 0, or 0x29 for the last boss, Mammon (boss 7). The boss's movement bound is
 `sqrtf(agi) * 3.846 + 17.838` [traced: 59.9688 for an agility of 120, radius 100 for boss 5].
 

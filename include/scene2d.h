@@ -50,7 +50,12 @@
 /* one cue (12 bytes): the scene player gives a sprite's slot its cue list's current cue, and the next once every step
  * of this one has run: the cue's flags go into the slot's (its steps, above), its frames are how long each step runs,
  * and x and y are a move's target (SetSlotMove). A group member (a sprite with a delay of 0) moves to the target plus
- * its offset from its group's leader (its anchor), so the group keeps its spacing. */
+ * its offset from its group's leader (its anchor), so the group keeps its spacing. A hold's frames are counted on the
+ * slot (holdFrame): spawning the slot and starting a cue with SCENE2D_CUE_HOLD clear the count, and StepHold never
+ * does (a fade or a move keeps a count of its own), so a SCENE2D_CUE_HOLD2 cue that follows a hold, with any cues
+ * between, counts on from where that hold stopped and ends on its first step if that count has reached its frames
+ * (the epilogue's last cue: a 300-frame hidden hold after a 390-frame hold and a 180-frame fade-out, it lasts one
+ * frame; the intro's hidden holds each start their list and run in full). */
 typedef struct Scene2DCue {
     /* 0x00 */ u32 flags;
     /* 0x04 */ s16 x;

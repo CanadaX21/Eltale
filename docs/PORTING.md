@@ -186,8 +186,9 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
   NPCs' held objects share ([ARCHITECTURE.md](ARCHITECTURE.md)). The display lists carry RDRAM addresses; segment 0
   is physical.
 - **The microcodes:** F3DEX 1.23 and the audio microcode, `aspMain` ([VIEW.md](VIEW.md), [AUDIO.md](AUDIO.md)).
-- **Timing and order.** The game's logic steps once a frame, at most 30 times a second ([MOVEMENT.md](MOVEMENT.md),
-  [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order, and the frame's drawing takes
+- **Timing and order.** The game's logic steps once a frame, at most 30 times a second in the field, the ending
+  and the staff credits, and once a retrace in the Start menu and the epilogue (60 a second, measured in ares)
+  ([MOVEMENT.md](MOVEMENT.md), [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order, and the frame's drawing takes
   part in it: the camera, the active effects and spirits, and the matrices the frame takes decide how many numbers
   the drawing takes ([BATTLE.md](BATTLE.md#the-random-numbers)).
 - **Arithmetic.** Single precision with double constants, and 16-bit values that wrap ([BATTLE.md](BATTLE.md),
@@ -245,6 +246,7 @@ eltale-pc-port (`docs/MEMORY_SAFETY.md`) and re-derived in this source; the syst
 |---|---|---|---|
 | the opening speech (`gOpeningSpeechText`, 0x2F8 bytes) is copied as a whole message (0x4B0 bytes) | [NPCS.md](NPCS.md) | reads the 0x1B8 bytes of the maps' tables after it; only the text up to its end mark is shown | a read past the object: copy to the end mark |
 | `OnBossDefeated` copies 0x4B0 bytes from the last boss's defeat text, 0xD0 bytes before `gBossNames` | [NPCS.md](NPCS.md), `include/variables.h` | reads on through the bank's boss tables and 0x378 bytes past the resident bank's end into `gInventoryPalette`; only the text up to its end mark is shown | as above |
+| `StartBossScene` copies 0x4B0 bytes from each boss's scene text | [NPCS.md](NPCS.md) | rows 6 and 7 read 0x124 and 0x228 bytes past the resident bank's end into `gInventoryPalette`; rows 0 to 5 stay inside the bank; only the text up to its end mark is shown | as above |
 | a speaker's name is copied as 0x20 bytes | [NPCS.md](NPCS.md) | for a name pool's last names, reads 0x8 to 0x18 bytes past the NPC file's end, into whatever RAM follows; only the name up to its end mark is shown | as above, or copy by length |
 | `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are 8 bytes | [INTERFACE.md](INTERFACE.md), Memory hazards | reads 16 bytes past each; nothing after a text's end mark is drawn | copy to the end mark, or pad the texts |
 | `CopyEndingSpeakerName`'s copies are fixed-length | [PRESENTATION.md](PRESENTATION.md) | read past a short text or name | as above |
@@ -306,6 +308,18 @@ Behaviour, with no memory effect, which a faithful port keeps:
   A host whose alignment differs must keep these layouts.
 - **Loaders that do not clear `.bss`:** the title's, the splash and intro's, the epilogue's and the Controller Pak
   manager's. Their state starts as RAM left it; a port clears it.
+- **Threads that run at once:** the main thread waits on the audio thread, which runs at a higher priority at each
+  retrace. Whenever the save pages close, `MenuLoop` asks for no music and loops on `UpdateSound` until
+  `gMusicPlaying` is -1, which `UpdateSound` sets only once `GetMusicSlotState(0)` reports the slot stopped; at the
+  staff credits' end `StaffCreditsLoop` spins on `GetMusicSlotState(0)` itself (`FieldLoop` and `EndingLoop` hold the
+  same spin under `GAME_STATE_STOP_MUSIC`, which only `EndSequenceScene` sets). A single-threaded or cooperative port
+  must let the audio side run there, or it hangs. Before the scheduler's threads start, the Controller Pak manager takes its frames from the
+  scheduler's retrace queue (`gScheduler.retraceMQ`), which `nnScCreateScheduler` has already tied to the VI's
+  retrace and the reset (pre-NMI) events: a runtime must deliver those from the scheduler's creation, not its start.
+- **The SDK's Pak initialisation checks the file system:** this build's `osPfsInitPak` (SDK code kept as assembly)
+  ends by calling `osPfsChecker`, so every initialisation that gets past the reads before it (each returns early on
+  an error) runs the library's check (and repair) of the Pak's file system, and returns its result. A runtime that
+  reimplements `osPfsInitPak` reproduces that or drops it knowingly.
 - **The hardware:**
   - F3DEX 1.23 and `aspMain`;
   - the RDP's modes ([VIEW.md](VIEW.md));

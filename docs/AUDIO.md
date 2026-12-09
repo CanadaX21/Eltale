@@ -81,7 +81,7 @@ out by 0x8000 / frames a frame.
 | The save pages an inn's rest opens (`MenuLoop`) | `SONG_SAVE_PAGES` (19) |
 | The intro (the intro overlay's `Intro_Update`) | `SONG_OPENING` (27), once through (it has no loop). In ares it starts a few seconds into `MODE_SPLASH`, and the title screen that Start skips to plays no song |
 | The ending's scenes (`gEndingScenes[].music`, `LoadEndingScene`) | `SONG_ENDING` (38) for scenes 0-5, `SONG_ENDING_LAST_SCENE` (42) for the last |
-| The epilogue (`EpilogueLoop`), on into the staff credits | `SONG_EPILOGUE` (20) |
+| The epilogue (`EpilogueLoop`), on into the staff credits | `SONG_EPILOGUE` (20). It loops forever: each of its six tracks goes back to its own loop start (count byte 0xFF) over the same 107,520 ticks, about 206 seconds at its tempos (read from the song with `tools/cmf.py`). The epilogue and the credits last about 6 minutes ([VIEW.md](VIEW.md), Pacing; the frame counts in [GAME_FLOW.md](GAME_FLOW.md)), so it plays through once and starts over before the last scene fades it out |
 
 Map 11's rooms 3-7 and map 30's room 6 have no music.
 

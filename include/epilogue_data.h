@@ -3,8 +3,8 @@
 
 /* The epilogue overlay's data (credits_overlay, game mode 5), built from typed sources: the 2D scene's tables
  * (assets/epilogue_tables.records.inc.c, include/scene2d.h's types), the painting with its colours and its sepia
- * colours, the narration with its 16 colours (PNG images). Its 23 functions are still assembly; the names that
- * keep their addresses are the assembly's, their use read when the code is. */
+ * colours, the narration with its 16 colours (PNG images). 20 of its 23 functions are C; Epilogue_Update,
+ * Epilogue_PlayScene and func_8020E9C8_E24F88 stay assembly, with equivalent C in the non-matching configuration. */
 
 #include "common.h"
 #include "raw_data.h"

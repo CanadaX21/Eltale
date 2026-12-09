@@ -4,7 +4,8 @@ How the game moves between its title, its field, its menus and its ending, and w
 door, warps, rests at an inn, is defeated or beats the last boss. Every value below has a name in the headers, with a
 comment that says which code sets and reads it. This page says how they fit together; [ARCHITECTURE.md](ARCHITECTURE.md)
 says where the code is. Everything here is read from the code (`src/game/main.c` for the loops); none of it was traced
-running, apart from what [BATTLE.md](BATTLE.md) and [SAVE.md](SAVE.md) report for their own parts.
+running, apart from what [BATTLE.md](BATTLE.md) and [SAVE.md](SAVE.md) report for their own parts, the end sequence's
+frame counts (below, 5) and the Start menu's check during a spirit window (The Start menu), run in ares.
 
 ## mainproc and the game modes
 
@@ -12,8 +13,9 @@ The main thread runs `mainproc` (`src/game/main.c`). It sets up the video, the a
 runs the boot-time Controller Pak manager (`ControllerPakMenu`, loaded at 0x80100000: [SAVE.md](SAVE.md)), starts the
 scheduler and the audio thread, and then runs two loops:
 
-- **the outer loop: one new game each time round.** It clears the story flags, the opened map objects and the spirits
-  found, sets Brian up (`InitBrian`), empties the inventory, resets the time of day and the sound, and calls
+- **the outer loop: one new game each time round.** It clears the story flags (`gStoryFlags[0]`, the eight bosses'
+  bits; `gStoryFlags[1]` to `[3]` stay as they were), the opened map objects and the spirits found, sets Brian up
+  (`InitBrian`), empties the inventory, resets the time of day and the sound, and calls
   `InitNewGame`, which keeps only `GAME_STATE_CLEARED` of `gGameState`, starts on `MODE_SPLASH`, and puts the first field
   start in map 13, submap 17, with `FIELD_MODE_NEW_GAME`;
 - **the inner loop: one mode at a time.** It runs the loop of `gGameMode` until the mode changes, then the next mode's.
@@ -57,7 +59,7 @@ last boss: `FIELD_MODE_LAST_BOSS`) and the item menu, and in the staff credits t
 | 0x1000, 0x2000, 0x4000 | `GAME_STATE_UNSET_*` | no code | each would stop something if set (the Start menu, Brian's movement, the HUD and talking); the game never sets them |
 | 0x8000 | `GAME_STATE_RESTART` | `EndSequenceScene` after the last scene | `mainproc` starts a new game |
 | 0x10000 | `GAME_STATE_HIDE_BRIAN` | the ending's scenes without Brian, the staff credits' scenes | Brian is not drawn; `SpawnBrian` clears it |
-| 0x20000 | `GAME_STATE_CLEARED` | the end of the staff credits, a load, the save list's scan | the game has been finished; it is saved with the game |
+| 0x20000 | `GAME_STATE_CLEARED` | the end of the staff credits, a load, the save list's scan | a finished game has been seen since power-on: the credits ended, or a save that has it was loaded or listed. Only power-on clears it (`InitNewGame` keeps it) and only the save writer reads it, so every later save of that power-on carries it, whatever game was played |
 
 ## A field start
 
@@ -131,7 +133,10 @@ happen only in submaps with `SUBMAP_ENCOUNTERS`, and those submaps set up no NPC
 ## The Start menu and the save pages (MODE_MENU)
 
 Start in the field sets `MODE_MENU` when Brian is free (not `ACTOR_BUSY`), Z is not held, and no battle, message, spell
-input, item menu or change of place is on. `MenuLoop` then
+input, item menu or change of place is on. The spirit window is not among them, and a spirit's pickup leaves Brian
+free, so Start opens the menu while the window waits for its element: its bit (`GAME_STATE_SPIRIT_WINDOW`) survives the
+menu (seen in ares on the original ROM with the bit set as a pickup sets it, Brian standing; a pickup itself was
+not played), so the window, which `DrawHUD` draws while the bit is set, is back after it (read from the code). `MenuLoop` then
 builds `StartMenu`'s frames: the pages, or `SaveMenu` when `MENU_SAVE` is set. B or Start clears `MENU_OPEN`, and
 `StartMenu` returns to `MODE_GAMEPLAY`, or after the title's Continue or Delete to `MODE_TITLE` or the field.
 `EnterSaveMode(mode)` opens the save pages with `SAVE_MODE_LOAD`, `SAVE_MODE_SAVE` or `SAVE_MODE_DELETE`
@@ -164,17 +169,60 @@ message state holds until every window has closed, and no one can be talked to m
 5. Then `MODE_STAFF_CREDITS`, the staff credits: `StaffCreditsLoop` loads `event_blob_b` and plays fourteen scenes
    (`gSceneSequence`: `StartSequenceScene`, `StepSequenceScene`, `EndSequenceScene`; not the ending's
    `gEndingScenes`), each a camera path over a map with its credit images (`DrawCreditImages`): the staff's roles
-   and names, and in the last scene End. It mutes the sound effects and asks for no music: the epilogue's song plays
-   on, fades out in the last scene and stops at its end. On the original ROM `BuildFrame` ran 3,571 times in the
+   and names, and in the last scene End. It sets the sound effects' volume scale to 0, which skips the map models'
+   sounds (`PlaySoundNow`) but would not quiet a `PlaySound` ([AUDIO.md](AUDIO.md)), and asks for no music: the
+   epilogue's song plays on and fades out in the last scene, where the fade itself stops it (72 to 150 frames into
+   the last countdown, by the music volume setting: [PRESENTATION.md](PRESENTATION.md)). On the original ROM `BuildFrame` ran 3,571 times in the
    epilogue and 9,571 times in the staff credits. After the last scene, `EndSequenceScene` sets `MODE_NONE` with
    `GAME_STATE_RESTART`, `GAME_STATE_STOP_MUSIC` and `GAME_STATE_LOAD_NEXT`, and the loop sets `GAME_STATE_CLEARED`.
 6. `mainproc` starts a new game from the splash screen, and `InitNewGame` keeps `GAME_STATE_CLEARED`. The ending's
-   data was loaded over the Map page's buffer and `DrawMapPage`'s record of the file it loaded is not reset, so a Map
-   page of the new game that shows the file shown last before the ending draws what the ending left there
-   ([INTERFACE.md](INTERFACE.md), The Map page).
+   and then the staff credits' data were loaded over the Map page's buffer (`event_blob_b` last), and `DrawMapPage`'s
+   record of the file it loaded is not reset, so a Map page of the new game that shows the file shown last before the
+   ending draws the staff credits' data left there ([INTERFACE.md](INTERFACE.md), The Map page).
+
+**What the end sequence relies on.** Its hand-offs are implicit, and a way into it other than the last boss's
+defeat (a debug jump, a moved last boss) must set them up itself:
+- the ending's first scene loads because the field's countdown set `GAME_STATE_LOAD_NEXT` and `GAME_STATE_FADE_IN`
+  with `MODE_ENDING` (`EndingLoop` loads a scene only on `GAME_STATE_LOAD_NEXT`); the staff credits' first, because
+  the ending's last countdown set them again with `MODE_EPILOGUE`, and the epilogue's loop neither reads nor clears
+  them. A jump straight into `MODE_ENDING` or `MODE_EPILOGUE` must set both;
+- no HUD is drawn in the ending and the staff credits because `gFieldMode` stays `FIELD_MODE_LAST_BOSS`, which
+  `OnBossDefeated` set: `BuildFrame` skips `DrawHUD` in that mode, and neither loop writes it;
+- neither scene loader sets up map objects or spirits (`LoadEndingScene` loads the scene's NPCs only,
+  `StartSequenceScene` none), so what the last field room left stays; the last boss's map (34) has neither. Nor do
+  they clear the boss: `DrawBoss` draws while `gBossLoaded` is nonzero, and only `LoadMapBoss` and
+  `StartScriptedBattle` write it (the last boss's battle leaves it 0), so a jump from a room with an unbeaten boss
+  draws that boss in every scene.
 
 An NPC with `NPC_TALK_BOSS_FLAG` whose flag is `LAST_BOSS` would also set `GAME_STATE_RESTART`, through a branch of
 `StartNPCTalk`. None of the 169 NPC records has that flag, so the branch never runs.
+
+## The story's progress: the bosses' flags and the key items
+
+Two things record progress, and they gate different things.
+- **The story flags** (`gStoryFlags[0]`, a bit for each boss's placement row, set when its battle is won:
+  [BATTLE.md](BATTLE.md)) have three readers: `LoadMapBoss` does not load a beaten boss; an NPC of talk type 5
+  (`NPC_TALK_BOSS_FLAG`) says its `altMessage` once its boss is beaten ([NPCS.md](NPCS.md)); and a save keeps them
+  ([SAVE.md](SAVE.md)).
+- **The key items** open the way: 19 of the 538 doors test an item in the inventory (`DOOR_NEEDS_KEY`, or
+  `DOOR_REFUSES_KEY` for a door that is passable only without it; [MOVEMENT.md](MOVEMENT.md)). Items 20 to 23 are the
+  drops of bosses 0, 1, 2 and 4 (`gBossBaseData`'s `itemDrop`), and items 24 and 25 are gifts of two NPCs (talk
+  type 2). No code removes them (`RemoveKeyItem` has no caller) and they have no use, so once held they stay.
+
+| Item | From | Its doors (map, room: to map, room) |
+|---|---|---|
+| 20 | boss 0's drop | needed: 14, 1: to 14, 12; 31, 0: to 3, 0 |
+| 21 | boss 1's drop | needed: 4, 1: to 17, 7; 5, 0: to 33, 0; 14, 9: to 14, 15; 14, 12: to 14, 7; 33, 0: to 5, 0 |
+| 22 | boss 2's drop | needed: 5, 1: to 25, 8; 25, 0: to 25, 1; 26, 0: to 32, 0; 26, 2: to 4, 0; 26, 4: to 25, 1; 32, 0: to 26, 0. Refused: 17, 0: to 17, 6; 26, 4: to 12, 2 |
+| 23 | boss 4's drop | needed: 9, 0: to 27, 0; 27, 0: to 9, 0 |
+| 24 | the gift of an NPC in map 11, room 4 | needed: 11, 7: to 0, 2 |
+| 25 | the gift of an NPC in map 34, room 3 | needed: 34, 3: to 34, 10, the last boss's room |
+
+So the way opens to whoever holds the item, whether or not its boss's story flag is set: a port or a mod that gates
+the way on the flags differs from the original. A boss's drop is refused, like a monster's, when Brian holds 3 of
+the item or 141 items (`UpdateBrian`; [INTERFACE.md](INTERFACE.md)), and nothing else gives items 20 to 23. The
+data's bound, 142 items held at most with every source taken and none used (INTERFACE.md), does not rule that out
+for the last key taken: read from the data, not played.
 
 ## What stays a number, and why
 

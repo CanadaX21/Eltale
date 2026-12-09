@@ -70,7 +70,7 @@ typedef struct {
     u16 respawnEntrance;
     s8 messageSpeed;                /* gMessageSpeed */
     s8 musicVolume;                 /* gMusicVolumeSetting */
-    u16 cleared;                    /* gGameState's GAME_STATE_CLEARED: the game has been finished */
+    u16 cleared;                    /* gGameState's GAME_STATE_CLEARED: a finished game was seen since power-on */
 } SaveSlot;                         /* 0x68 */
 
 #endif

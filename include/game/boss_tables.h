@@ -13,7 +13,8 @@ extern BossPlacement gBossPlacements[BOSS_COUNT];
    which src/game/boss_anims.c includes): the talk radii, the camera setups, the AI options and the base records; the
    scene names and texts, the last boss's defeat text, and the tables that name them. */
 extern f32 gBossTalkRadii[8];   /* per boss placement, how near Brian must be for its scene; gBossLoaded is the placement + 1 */
-extern CameraValues gBossCameraSetups[8][2];   /* per boss: two camera setups (ApplyCameraSetup) */
+extern CameraValues gBossCameraSetups[8][2];   /* per boss: two camera setups; StartBossScene passes the row to
+                                                   ApplyCameraSetup, which reads the first (no code reads the second) */
 extern EnemyAIOption gSolvaringAIOptions[2];   /* Solvaring's AI options (gBossBaseData[0].aiOptions) */
 extern EnemyAIOption gZelseAIOptions[3];   /* Zelse's AI options (gBossBaseData[1].aiOptions) */
 extern EnemyAIOption gNeptyAIOptions[2];   /* Nepty's AI options (gBossBaseData[2].aiOptions) */

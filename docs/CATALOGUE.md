@@ -57,7 +57,9 @@ fixed address where a family is linked at a nominal one.
 The records have their own: before the catalogue, `catalogue.ninja` compiles the layouts' check (`build/catalogue_layouts.c`,
 "Records"), and `.venv/bin/python3 tools/test_record_catalogue.py` injects a fault for each of the records' checks and
 requires the problem that names it: the registry's rules, a block without an identity, a table that joins no symbol or
-whose declared size is not the registry's, an address the build does not relocate, a parallel table not in the build,
+whose declared size is not the registry's, a table whose declared size is not its symbol's in the build (the
+compiled definition's own size: it sees a bound the count leaves out even where the registry agrees, as the first
+bound alone once halved `gBossCameraSetups`), an address the build does not relocate, a parallel table not in the build,
 and a member's offset the compiler does not give.
 
 ## What an asset is
@@ -434,7 +436,10 @@ The root tables, which the game's code reads to reach a family's records. `tools
 its family: `maps`, `npcs`, `monsters`, `bosses`, `skies` or `player`. For each:
 - `id`, `family`, `symbol` and `what`;
 - `header`: the header that declares it;
-- `type` and `count`, from that declaration, and `element_size`;
+- `type` and `count`, from that declaration, and `element_size`. `count` is the elements of `type` the table
+  holds, every bound's product: `CameraValues gBossCameraSetups[8][2]` holds 16, two camera setups for each of the
+  eight bosses (the game reads the first of each pair). So `count` times `element_size` is the table's extent, the
+  bytes `original` and `build` hash (the `count` of `symbols`, below, is a declaration's first bound);
 - `original`, and `build` (`rom`, `vram`, `block`, `sha1`);
 - `links`: every word of it the build relocates, in order:
   - `offset` in the table, `element`, and `member`: the member's path in the element's layout;
