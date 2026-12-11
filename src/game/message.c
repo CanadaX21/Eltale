@@ -62,29 +62,39 @@ void ResetMessageWindow(s32 slot, u8 keepPos) {
         gMessageWindows[slot].width = gMessageWindows[slot].height = 0;
     }
     gMessageWindows[slot].quillTimer = 1;
-    gMessageWindows[slot].id = 0;
+    gMessageWindows[slot].type = 0;
     gMessageWindows[slot].charDelay = 0;
     gMessageWindows[slot].charTimer = 0;
     gMessageWindows[slot].textPos = 0;
-    gMessageWindows[slot].heldChar = 0xFF;
+    gMessageWindows[slot].heldChar = TEXT_END;
     gMessageWindows[slot].choice = 0;
     gMessageWindows[slot].stickHeld = 0;
     for (i = 0; i < SPEAKER_NAME_SIZE; i++) {
-        gMessageWindows[slot].name[i] = 0xFF;
+        gMessageWindows[slot].name[i] = TEXT_END;
     }
     for (i = 0; i < MESSAGE_TEXT_SIZE; i++) {
-        gMessageWindows[slot].text[i] = 0xFF;
-        gMessageWindows[slot].page[i] = 0xFF;
+        gMessageWindows[slot].text[i] = TEXT_END;
+        gMessageWindows[slot].page[i] = TEXT_END;
     }
     gMessageWindows[slot].lineCount = 0;
     gMessageWindows[slot].unk3A = 0;
     for (i = 0; i < 0x18; i++) {
         for (j = 0; j < 4; j++) {
-            gMessageWindows[slot].lines[j][i] = 0xFF;
+            gMessageWindows[slot].lines[j][i] = TEXT_END;
         }
     }
 }
-/* opening a window (OpenMessageWindow) */
+/* Opens a message window and returns its slot, or -1 with all four open. type 0 to 3 places a text window by
+ * D_80061668 (0 the lower place, 1 the upper) with the name, text and lines gSpeakerName, gTextBuffer and
+ * gMessageLines hold; -1 is a choice box of gMessageLines' lines, sized by SetMessageWindowSize; -2 and -3 are
+ * the save menu's choice (MESSAGE_SAVE_MENU_CHOICE), which no call reaches. The new window takes place 4 and
+ * opens over the next 10 drawn frames; every open window moves back a place (none past 1), and each that moves
+ * stops being the front. Sets GAME_STATE_MESSAGE, which the field code clears once gMessageWindowsOpen is back
+ * to 0. The slot taken is the first whose window is not MESSAGE_OPEN, a window still opening included: a second
+ * open within the first's opening takes its slot again (or a lower free one, leaving two windows at place 4) and
+ * counts gMessageWindowsOpen twice, which then never returns to 0. The game opens one window per message (every
+ * caller is guarded: by GAME_STATE_MESSAGE, by gMessageWindowsOpen or by a state entered once per talk), and the
+ * choice box only once its question is open. */
 s32 OpenMessageWindow(s32 type) {
     s32 found;
     s32 i;
@@ -94,29 +104,29 @@ s32 OpenMessageWindow(s32 type) {
 
     found = -1;
     for (i = 0; i < 4; i++) {
-        if (gMessageWindows[i].flags & 0x20000000) {
-            j = (gMessageWindows[i].flags & 7) - 1;
+        if (gMessageWindows[i].flags & MESSAGE_OPEN) {
+            j = (gMessageWindows[i].flags & MESSAGE_PLACE) - 1;
             if (j > 0) {
-                gMessageWindows[i].flags &= ~7;
+                gMessageWindows[i].flags &= ~MESSAGE_PLACE;
                 gMessageWindows[i].flags |= j;
-                gMessageWindows[i].flags &= 0x7FFFFFFF;
+                gMessageWindows[i].flags &= ~MESSAGE_FRONT;
             }
-            gMessageWindows[i].flags |= 0x400000;
+            gMessageWindows[i].flags |= MESSAGE_BEHIND;
         } else if (found < 0) {
-            gMessageWindows[i].flags |= 0x10000000;
+            gMessageWindows[i].flags |= MESSAGE_OPENING;
             if (type < 0) {
-                gMessageWindows[i].flags |= 0x40000000;
+                gMessageWindows[i].flags |= MESSAGE_CHOICE;
                 if (type == -2) {
-                    gMessageWindows[i].flags |= 0x80000;
-                    gMessageWindows[i].flags &= ~0x40000000;
+                    gMessageWindows[i].flags |= MESSAGE_SAVE_MENU_CHOICE;
+                    gMessageWindows[i].flags &= ~MESSAGE_CHOICE;
                 }
                 if (type == -3) {
-                    gMessageWindows[i].flags |= 0x80000;
+                    gMessageWindows[i].flags |= MESSAGE_SAVE_MENU_CHOICE;
                 }
             }
-            gMessageWindows[i].flags &= ~7;
-            gMessageWindows[i].flags |= 4;
-            if (!(gMessageWindows[i].flags & 0x80000)) {
+            gMessageWindows[i].flags &= ~MESSAGE_PLACE;
+            gMessageWindows[i].flags |= MESSAGE_PLACE_FRONT;
+            if (!(gMessageWindows[i].flags & MESSAGE_SAVE_MENU_CHOICE)) {
                 for (j = 0; j < SPEAKER_NAME_SIZE; j++) {
                     gMessageWindows[i].name[j] = gSpeakerName[j];
                 }
@@ -125,14 +135,15 @@ s32 OpenMessageWindow(s32 type) {
                 }
                 for (k = 0; k < gMessageLines.lineCount; k++) {
                     line = gMessageLines.lines[k];
-                    for (j = 0; j < 0x18; j++) {
+                    for (j = 0; j < 0x18; j++) {   /* BUG: 0x18 bytes of every line, past a shorter one (16 past each
+                                                     of the inns' 8-byte choice lines); only up to the 0xFF is drawn */
                         gMessageWindows[i].lines[k][j] = line[j];
                     }
                 }
                 gMessageWindows[i].lineCount = gMessageLines.lineCount;
                 gMessageWindows[i].unk3A = gMessageLines.unk4;
                 if (type >= 0) {
-                    gMessageWindows[i].id = type;
+                    gMessageWindows[i].type = type;
                     gMessageWindows[i].xpos = D_80061668[type].x;
                     gMessageWindows[i].ypos = D_80061668[type].y;
                     gMessageWindows[i].width = D_80061668[type].width;
@@ -142,14 +153,14 @@ s32 OpenMessageWindow(s32 type) {
                     gMessageWindows[i].ypos = gChoiceBoxSize.y;
                     gMessageWindows[i].width = gChoiceBoxSize.width;
                     gMessageWindows[i].height = gChoiceBoxSize.height;
-                    gMessageWindows[i].id = 0x80;
+                    gMessageWindows[i].type = 0x80;
                 }
                 gMessageWindows[i].charDelay = D_80061660[0] + gMessageSpeed;
                 gMessageWindows[i].charTimer = D_80061660[0] + gMessageSpeed;
             }
             gMessageWindows[i].textPos = 1;
             gMessageWindows[i].heldChar = gMessageWindows[i].text[1];
-            gMessageWindows[i].text[1] = 0xFF;
+            gMessageWindows[i].text[1] = TEXT_END;
             found = i;
             gMessageWindowsOpen++;
         }
@@ -159,6 +170,12 @@ s32 OpenMessageWindow(s32 type) {
     return found;
 }
 
+/* The message windows, each drawn frame while GAME_STATE_MESSAGE is set (BuildFrame): every step of a window
+ * after its open happens here, in the frame's drawing. The windows draw by place, 1 to 4 (4 last, in front).
+ * Opening and closing windows animate; the front window types its text, waits at each full page and at its
+ * last page for A or Z (MESSAGE_), or moves a choice box's hand with the stick and answers into gMessageChoice;
+ * a closed window is freed and gMessageWindowsOpen counts down, which the field code waits for before control
+ * returns. A question (TEXT_CHOICE) sizes and, after the loop, opens a choice box in front of its window. */
 void DrawDialogueBox(void) {
     s32 i;                  /* the page-full routine's index; then the skipping run's line limit (RULE-EXCEPTION R30: one local, as the compiled code requires; a local per job makes the frame a word too big) */
     s32 place;
@@ -186,7 +203,7 @@ void DrawDialogueBox(void) {
     gSPDisplayList(gDisplayListHead++, gMenuRenderDL);
     gDPSetBlendColor(gDisplayListHead++, 0, 0, 0, 1);
     for (n = 0; n < 4; n++) {
-        c = gMessageWindows[n].flags & 7;
+        c = gMessageWindows[n].flags & MESSAGE_PLACE;
         switch (c) {        /* one line per case: a break on a line of its own changes how the assembler orders case 1 */
             case 1: order.slot[0] = n; break;
             case 2: order.slot[1] = n; break;
@@ -207,43 +224,46 @@ void DrawDialogueBox(void) {
             continue;
         }
         win = &gMessageWindows[slot];
-        if (win->flags & 0x10000000) {
+        if (win->flags & MESSAGE_OPENING) {
             /* opening */
             if (AnimateMessageWindow(slot) < 0) {
-                win->flags &= ~0x10000000;
-                win->flags |= 0xA8000000;
+                win->flags &= ~MESSAGE_OPENING;
+                win->flags |= (MESSAGE_FRONT | MESSAGE_OPEN | MESSAGE_TEXT_LEFT);
             }
-        } else if (win->flags & 0x01000000) {
-            /* closing: the windows above move down one place */
+        } else if (win->flags & MESSAGE_CLOSING) {
+            /* closing: once the animation ends the window is freed, and every other placed window moves one place
+             * forward; the one that reaches the front becomes the front window again. A window opened during the
+             * closing animation is at the front already and goes past it, out of the drawing order (no flow in the
+             * game opens one then) */
             if (AnimateMessageWindow(slot) < 0) {
                 win->flags = 0;
                 for (n = 0; n != 4; n++) {
-                    c = gMessageWindows[n].flags & 7;
+                    c = gMessageWindows[n].flags & MESSAGE_PLACE;
                     if (c != 0) {
                         c++;
-                        gMessageWindows[n].flags &= ~7;
+                        gMessageWindows[n].flags &= ~MESSAGE_PLACE;
                         gMessageWindows[n].flags |= c;
                         if (c >= 4) {
-                            gMessageWindows[n].flags &= ~0x00400000;
-                            gMessageWindows[n].flags |= 0x80000000;
-                            if (win->flags & 0x80000) {
+                            gMessageWindows[n].flags &= ~MESSAGE_BEHIND;
+                            gMessageWindows[n].flags |= MESSAGE_FRONT;
+                            if (win->flags & MESSAGE_SAVE_MENU_CHOICE) {   /* never true: the closing window's word is 0 by now */
                                 ResetMessageWindow(n, 1);
-                                gMessageWindows[n].flags |= 0x01000000;
-                                gMessageWindows[n].flags &= ~0x80000000;
+                                gMessageWindows[n].flags |= MESSAGE_CLOSING;
+                                gMessageWindows[n].flags &= ~MESSAGE_FRONT;
                             }
                         }
                     }
                 }
                 ResetMessageWindow(slot, 0);
                 gMessageWindowsOpen--;
-                if (open <= 0) {
+                if (open <= 0) {   /* never true: open counted the closing window too (the field code clears the bit) */
                     gGameState &= ~GAME_STATE_MESSAGE;
                 }
             }
         } else {
-            if (win->flags & 0x20000000) {
+            if (win->flags & MESSAGE_OPEN) {
             DrawMessageBox(slot);
-            if (win->flags & 0x40000000) {
+            if (win->flags & MESSAGE_CHOICE) {
                 /* a choice box: one n per option, the hand on the chosen one */
                 gDPPipeSync(gDisplayListHead++);
                 gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, 0xCC);
@@ -253,16 +273,16 @@ void DrawDialogueBox(void) {
                     DrawString(x, y, gMessageWindows[slot].lines[limit]);
                     y += 13;
                 }
-                if (win->flags & 0x80000000) {
-                    if (gButtonsPressed & 0xA000) {
+                if (win->flags & MESSAGE_FRONT) {
+                    if (gButtonsPressed & (A_BUTTON | Z_TRIG)) {
                         PlaySound(0, SFX_DECIDE, 0xFF);
-                        if (win->flags & 0x80000) {
+                        if (win->flags & MESSAGE_SAVE_MENU_CHOICE) {
                             gSavePromptHand = win->choice;
                         } else {
                             gMessageChoice = win->choice;
                         }
                         ResetMessageWindow(slot, 1);
-                        win->flags |= 0x01000000;
+                        win->flags |= MESSAGE_CLOSING;
                     } else {
                         if (gStickY > 20) {
                             if (win->stickHeld == 0) {
@@ -285,7 +305,7 @@ void DrawDialogueBox(void) {
                             win->choice = win->lineCount - 1;
                         }
                     }
-                    if (!(win->flags & 0x01000000)) {
+                    if (!(win->flags & MESSAGE_CLOSING)) {
                         gDPPipeSync(gDisplayListHead++);
                         gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, 0xFF);
                         x = win->xpos - 2;
@@ -295,12 +315,14 @@ void DrawDialogueBox(void) {
                         DrawBoxTexture(4, x, y, 12, 12);
                     }
                 }
-            } else if (gMessageWindows[slot].flags & 0x80000000) {
-                if (gMessageWindows[slot].flags & 0x08000000) {
-                    if (gMessageWindows[slot].flags & 0x04000000) {
-                        /* the page is full: wait for the button, then keep the open colour / font codes for the next page */
+            } else if (gMessageWindows[slot].flags & MESSAGE_FRONT) {
+                if (gMessageWindows[slot].flags & MESSAGE_TEXT_LEFT) {
+                    if (gMessageWindows[slot].flags & MESSAGE_PAGE_FULL) {
+                        /* the page is full: wait for the button, then start the next page with the last row, font and
+                         * palette codes found back from the held byte, written over the text's first bytes as the
+                         * scan goes (the palette code at text[0] is overwritten before it is read) */
                         quill = 1;
-                        if (gButtonsPressed & 0xA000) {
+                        if (gButtonsPressed & (A_BUTTON | Z_TRIG)) {
                             n = gMessageWindows[slot].textPos;
                             out = -1;
                             seen = 0;
@@ -308,41 +330,41 @@ void DrawDialogueBox(void) {
                             i = n;
                             do {
                                 c = gMessageWindows[slot].text[i--];
-                                if (c >= 0xC0 && c < 0xE0 && !(seen & 1)) {
+                                if (c >= TEXT_FONT && c < TEXT_NEWLINE && !(seen & 1)) {
                                     gMessageWindows[slot].text[++out] = c;
                                     seen |= 1;
                                 }
-                                if (c >= 0x80 && c < 0xA0 && !(seen & 2)) {
+                                if (c >= TEXT_ROW && c < TEXT_PALETTE && !(seen & 2)) {
                                     gMessageWindows[slot].text[++out] = c;
                                     seen |= 2;
                                 }
-                                if (c >= 0xA0 && c < 0xB0 && !(seen & 4)) {
+                                if (c >= TEXT_PALETTE && c < TEXT_PALETTE + 0x10 && !(seen & 4)) {
                                     gMessageWindows[slot].text[++out] = c;
                                     seen |= 4;
                                 }
                             } while (i >= 0);
                             do {
                                 gMessageWindows[slot].text[++out] = gMessageWindows[slot].text[n++];
-                            } while (gMessageWindows[slot].text[out] != 0xFF);
+                            } while (gMessageWindows[slot].text[out] != TEXT_END);
                             gMessageWindows[slot].textPos = 1;
                             gMessageWindows[slot].heldChar = gMessageWindows[slot].text[1];
-                            gMessageWindows[slot].text[1] = 0xFF;
-                            gMessageWindows[slot].flags &= ~0x04000000;
+                            gMessageWindows[slot].text[1] = TEXT_END;
+                            gMessageWindows[slot].flags &= ~MESSAGE_PAGE_FULL;
                             for (n = 0; n != MESSAGE_TEXT_SIZE; n++) {
-                                gMessageWindows[slot].page[n] = 0xFF;
+                                gMessageWindows[slot].page[n] = TEXT_END;
                             }
                         }
                     } else {
                         /* typing: one character per charDelay frames; gMessageSpeed 0 = the whole page at once */
                         out = gMessageSpeed;
                         if (out != 0) {
-                            if (!(gMessageWindows[slot].flags & 0x100000) && (gButtonsPressed & 0xA000)) {
-                                gMessageWindows[slot].flags |= 0x100000;
+                            if (!(gMessageWindows[slot].flags & MESSAGE_SKIP) && (gButtonsPressed & (A_BUTTON | Z_TRIG))) {
+                                gMessageWindows[slot].flags |= MESSAGE_SKIP;
                             }
                         } else {
-                            gMessageWindows[slot].flags |= 0x100000;
+                            gMessageWindows[slot].flags |= MESSAGE_SKIP;
                         }
-                        if (!(gMessageWindows[slot].flags & 0x100000)) {
+                        if (!(gMessageWindows[slot].flags & MESSAGE_SKIP)) {
                             gMessageWindows[slot].charTimer--;
                             if (gMessageWindows[slot].charTimer <= 0) {
                                 gMessageWindows[slot].charTimer = gMessageWindows[slot].charDelay;
@@ -350,45 +372,53 @@ void DrawDialogueBox(void) {
                                 gMessageWindows[slot].text[n] = gMessageWindows[slot].heldChar;
                                 c = gMessageWindows[slot].heldChar;
                                 gMessageWindows[slot].heldChar = gMessageWindows[slot].text[++n];
-                                gMessageWindows[slot].text[n] = 0xFF;
+                                gMessageWindows[slot].text[n] = TEXT_END;
                                 switch (c) {
-                                    case 0xF2:
-                                        gMessageWindows[slot].flags |= 0x400000;
+                                    case TEXT_CHOICE:
+                                        gMessageWindows[slot].flags |= MESSAGE_BEHIND;
                                         SetMessageWindowSize(slot);
                                         resized = 1;
-                                        gMessageWindows[slot].flags |= 0x40000;
+                                        gMessageWindows[slot].flags |= MESSAGE_CLOSE_AFTER_CHOICE;
                                         break;
-                                    case 0xF0:
-                                        if (pauses != 0) {
-                                            gMessageWindows[slot].flags |= 0x04000000;
+                                    case TEXT_PAGE:
+                                        if (pauses != 0) {   /* never true in the game: pauses counts the steps
+                                                                * other windows typed earlier this frame, and one
+                                                                * window types; PageMessage ends the page */
+                                            gMessageWindows[slot].flags |= MESSAGE_PAGE_FULL;
                                         }
                                         break;
-                                    case 0xFF:
-                                        gMessageWindows[slot].flags |= 0x02000000;
-                                        gMessageWindows[slot].flags &= ~0x08000000;
+                                    case TEXT_END:
+                                        gMessageWindows[slot].flags |= MESSAGE_LAST_PAGE;
+                                        gMessageWindows[slot].flags &= ~MESSAGE_TEXT_LEFT;
                                         ResetStickHeld();
                                         break;
-                                    case 0xE1:
-                                    case 0xE2:
-                                    case 0xE3:
-                                    case 0xE4:
-                                    case 0xE5:
-                                    case 0xE6:
-                                    case 0xE7:
-                                    case 0xE8:
+                                    case TEXT_SPEED(1):
+                                    case TEXT_SPEED(2):
+                                    case TEXT_SPEED(3):
+                                    case TEXT_SPEED(4):
+                                    case TEXT_SPEED(5):
+                                    case TEXT_SPEED(6):
+                                    case TEXT_SPEED(7):
+                                    case TEXT_SPEED(8):
                                         gMessageWindows[slot].charDelay = D_80061660[c & 7] * out;
                                         gMessageWindows[slot].charTimer = D_80061660[c & 7] * out;
                                     default:
                                         pauses++;
                                         PlaySound(0, SFX_TYPING, 0xFF);
-                                        if (c >= 0x80) {
+                                        /* BUG: types on while the typed byte is a code, so a TEXT_END,
+                                         * TEXT_PAGE or TEXT_CHOICE right after this code is typed without its
+                                         * case: an end runs on past the text, unseen, unless the page is full
+                                         * there (PageMessage then ends it); a page code still ends the page
+                                         * (PageMessage), and unless the rows were full there the next page
+                                         * loses the glyph after it (docs/INTERFACE.md) */
+                                        if (c >= TEXT_CODE) {
                                             do {
                                                 n = gMessageWindows[slot].textPos++;
                                                 gMessageWindows[slot].text[n] = gMessageWindows[slot].heldChar;
                                                 c = gMessageWindows[slot].heldChar;
                                                 gMessageWindows[slot].heldChar = gMessageWindows[slot].text[++n];
-                                                gMessageWindows[slot].text[n] = 0xFF;
-                                            } while (c >= 0x80);
+                                                gMessageWindows[slot].text[n] = TEXT_END;
+                                            } while (c >= TEXT_CODE);
                                         }
                                         break;
                                 }
@@ -401,8 +431,8 @@ void DrawDialogueBox(void) {
                             seen = 0;
                             i = ((win->width - 20) / 10) * 4;
                             for (;;) {
-                                if (gMessageWindows[slot].text[n] & 0x80) {
-                                    if (gMessageWindows[slot].text[n] == 0xE0) {
+                                if (gMessageWindows[slot].text[n] & TEXT_CODE) {
+                                    if (gMessageWindows[slot].text[n] == TEXT_NEWLINE) {
                                         seen += (win->width - 20) / 10;
                                         if (col > seen) {
                                             col -= seen;
@@ -412,9 +442,9 @@ void DrawDialogueBox(void) {
                                             col += seen;
                                         }
                                         if (col >= i) {
-                                            win->flags |= 0x04000000;
+                                            win->flags |= MESSAGE_PAGE_FULL;
                                             win->heldChar = win->text[++n];
-                                            win->text[n] = 0xFF;
+                                            win->text[n] = TEXT_END;
                                             win->textPos++;
                                             break;
                                         }
@@ -422,73 +452,73 @@ void DrawDialogueBox(void) {
                                 } else {
                                     col++;
                                     if (col >= i) {
-                                        win->flags |= 0x04000000;
+                                        win->flags |= MESSAGE_PAGE_FULL;
                                         win->heldChar = win->text[++n];
-                                        win->text[n] = 0xFF;
+                                        win->text[n] = TEXT_END;
                                         win->textPos++;
                                         break;
                                     }
                                     if (col > i) {
                                         win->heldChar = win->text[++n];
-                                        win->text[n] = 0xFF;
+                                        win->text[n] = TEXT_END;
                                         win->textPos++;
-                                        win->flags |= 0x04000000;
+                                        win->flags |= MESSAGE_PAGE_FULL;
                                         break;
                                     }
                                 }
-                                if (gMessageWindows[slot].text[n] == 0xF2) {
+                                if (gMessageWindows[slot].text[n] == TEXT_CHOICE) {
                                     win->heldChar = win->text[++n];
-                                    win->text[n] = 0xFF;
+                                    win->text[n] = TEXT_END;
                                     win->textPos++;
                                     break;
                                 }
-                                if (gMessageWindows[slot].text[n] == 0xF0) {
+                                if (gMessageWindows[slot].text[n] == TEXT_PAGE) {
                                     win->heldChar = win->text[++n];
-                                    win->text[n] = 0xFF;
+                                    win->text[n] = TEXT_END;
                                     win->textPos++;
-                                    win->flags |= 0x04000000;
+                                    win->flags |= MESSAGE_PAGE_FULL;
                                     break;
                                 }
-                                if (gMessageWindows[slot].text[n] == 0xFF) {
+                                if (gMessageWindows[slot].text[n] == TEXT_END) {
                                     win->heldChar = win->text[++n];
-                                    win->text[n] = 0xFF;
-                                    win->text[n + 1] = 0xFF;
+                                    win->text[n] = TEXT_END;
+                                    win->text[n + 1] = TEXT_END;
                                     break;
                                 }
                                 n++;
                                 win->textPos++;
                             }
                             switch (gMessageWindows[slot].text[n - 1]) {
-                                case 0xF2:
-                                    win->flags |= 0x400000;
+                                case TEXT_CHOICE:
+                                    win->flags |= MESSAGE_BEHIND;
                                     SetMessageWindowSize(slot);
                                     resized = 1;
-                                    win->flags |= 0x40000;
+                                    win->flags |= MESSAGE_CLOSE_AFTER_CHOICE;
                                     break;
-                                case 0xF0:
-                                    win->flags |= 0x04000000;
+                                case TEXT_PAGE:
+                                    win->flags |= MESSAGE_PAGE_FULL;
                                     break;
-                                case 0xFF:
-                                    win->flags |= 0x02000000;
-                                    win->flags &= ~0x08000000;
+                                case TEXT_END:
+                                    win->flags |= MESSAGE_LAST_PAGE;
+                                    win->flags &= ~MESSAGE_TEXT_LEFT;
                                     ResetStickHeld();
                                     break;
                             }
-                            win->flags &= ~0x100000;
+                            win->flags &= ~MESSAGE_SKIP;
                         }
                     }
                     PageMessage(slot);
                     DrawMessageText(slot);
-                } else if (win->flags & 0x02000000) {
+                } else if (win->flags & MESSAGE_LAST_PAGE) {
                     /* the last page: close on A or Z (IsStickHeld never passes: gControllerConnected is only ever 0) */
-                    if ((gButtonsPressed & 0xA000) || IsStickHeld() != 0) {
+                    if ((gButtonsPressed & (A_BUTTON | Z_TRIG)) || IsStickHeld() != 0) {
                         ResetMessageWindow(slot, 1);
-                        win->flags |= 0x01000000;
+                        win->flags |= MESSAGE_CLOSING;
                     } else {
-                        if (win->flags & 0x40000) {
-                            win->flags &= ~0x40000;
+                        if (win->flags & MESSAGE_CLOSE_AFTER_CHOICE) {
+                            win->flags &= ~MESSAGE_CLOSE_AFTER_CHOICE;
                             ResetMessageWindow(slot, 1);
-                            win->flags |= 0x01000000;
+                            win->flags |= MESSAGE_CLOSING;
                         }
                         DrawMessageText(slot);
                     }
@@ -502,8 +532,9 @@ void DrawDialogueBox(void) {
             }
         }
     }
-    if (resized != 0) {
-        if (gMessageWindows[slot].flags & 0x80000) {
+    if (resized != 0) {   /* a question was typed: slot is order.slot[3], the window at place 4 when the frame began,
+                           * which in every flow the game has is the front window that typed it */
+        if (gMessageWindows[slot].flags & MESSAGE_SAVE_MENU_CHOICE) {
             OpenMessageWindow(-3);
         } else {
             OpenMessageWindow(-1);
@@ -530,7 +561,7 @@ s32 AnimateMessageWindow(s32 slot) {
     ret = 0;
     cx = msg->xpos + (msg->width >> 1);
     cy = msg->ypos + (msg->height >> 1);
-    if (msg->flags & 0x10000000) {
+    if (msg->flags & MESSAGE_OPENING) {
         steps = 10;
         w = msg->width / steps;
         w = msg->quillTimer * w;
@@ -564,7 +595,7 @@ void DrawMessageText(s32 slot) {
 
     gDPPipeSync(gDisplayListHead++);
     gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, 204);
-    if (gMessageWindows[slot].name[0] != 0xFF) {
+    if (gMessageWindows[slot].name[0] != TEXT_END) {
         x = gMessageWindows[slot].xpos + 27;
         y = gMessageWindows[slot].ypos + 4;
         DrawBoxTexture(1, x, y, 40, 13);
@@ -604,7 +635,7 @@ void DrawMessageBox(s32 slot) {
 /* Fills the window's page buffer from its text: up to `rows` rows of `cols` glyphs. In the text, bytes below 0x80
  * are glyphs; 0xE0 ends a row, 0xFF ends the text, and 0xF0 ends the page once a glyph is on it. A row that runs
  * out of columns takes the control codes after it through an 0xE0 among them (and the byte after that), or gets
- * an 0xE0 of its own. A page that ends inside the text is marked (0x04000000) and terminated; when a character
+ * an 0xE0 of its own. A page that ends inside the text is marked (MESSAGE_PAGE_FULL) and terminated; when a character
  * is held from the previous page, it is put back and the character after this page is held instead. */
 void PageMessage(s32 slot) {
     Message* msg;
@@ -629,11 +660,11 @@ void PageMessage(s32 slot) {
     while (row++ < rows) {
         for (col = 0; col < cols;) {
             gMessageWindows[slot].page[++out] = gMessageWindows[slot].text[++in];
-            if (gMessageWindows[slot].page[out] & 0x80) {
-                if (gMessageWindows[slot].page[out] == 0xE0 || gMessageWindows[slot].page[out] == 0xFF) {
+            if (gMessageWindows[slot].page[out] & TEXT_CODE) {
+                if (gMessageWindows[slot].page[out] == TEXT_NEWLINE || gMessageWindows[slot].page[out] == TEXT_END) {
                     break;
                 }
-                if (gMessageWindows[slot].page[out] == 0xF0 && n != 0) {
+                if (gMessageWindows[slot].page[out] == TEXT_PAGE && n != 0) {
                     break;
                 }
             } else {
@@ -641,21 +672,21 @@ void PageMessage(s32 slot) {
                 n++;
             }
         }
-        if (gMessageWindows[slot].page[out] == 0xFF) {
+        if (gMessageWindows[slot].page[out] == TEXT_END) {
             break;
         }
-        if (gMessageWindows[slot].page[out] == 0xF0) {
-            msg->flags |= 0x04000000;
+        if (gMessageWindows[slot].page[out] == TEXT_PAGE) {
+            msg->flags |= MESSAGE_PAGE_FULL;
             break;
         }
-        if (gMessageWindows[slot].page[out] == 0xE0) {
+        if (gMessageWindows[slot].page[out] == TEXT_NEWLINE) {
             continue;
         }
-        if (gMessageWindows[slot].page[out] != 0xE0) { /* always true here: the original tests it again */
+        if (gMessageWindows[slot].page[out] != TEXT_NEWLINE) { /* always true here: the original tests it again */
             wrap = -1;
             j = in;
-            while (gMessageWindows[slot].text[++j] >= 0x80) {
-                if (gMessageWindows[slot].text[j] == 0xE0) {
+            while (gMessageWindows[slot].text[++j] >= TEXT_CODE) {
+                if (gMessageWindows[slot].text[j] == TEXT_NEWLINE) {
                     for (k = j - in; k > 0; k--) {
                         gMessageWindows[slot].page[++out] = gMessageWindows[slot].text[++in];
                     }
@@ -665,24 +696,24 @@ void PageMessage(s32 slot) {
                 }
             }
             if (wrap != 0) {
-                gMessageWindows[slot].page[++out] = 0xE0;
+                gMessageWindows[slot].page[++out] = TEXT_NEWLINE;
             }
         }
     }
-    if (gMessageWindows[slot].page[out] != 0xFF && gMessageWindows[slot].page[out] != 0xF0) {
-        msg->flags |= 0x04000000;
-        msg->page[out + 1] = 0xFF;
-        if (msg->heldChar != 0xFF) {
+    if (gMessageWindows[slot].page[out] != TEXT_END && gMessageWindows[slot].page[out] != TEXT_PAGE) {
+        msg->flags |= MESSAGE_PAGE_FULL;
+        msg->page[out + 1] = TEXT_END;
+        if (msg->heldChar != TEXT_END) {
             /* RULE-EXCEPTION R30: the page index is reused for the saved text position; a separate local takes
              * another register and moves the held character and the 0xFF store with it */
             out = msg->textPos;
             msg->text[out] = msg->heldChar;
             msg->textPos = in + 1;
             msg->heldChar = msg->text[in + 1];
-            msg->text[in + 1] = 0xFF;
+            msg->text[in + 1] = TEXT_END;
         } else {
-            msg->flags |= 0x02000000;
-            msg->flags &= ~0x08000000;
+            msg->flags |= MESSAGE_LAST_PAGE;
+            msg->flags &= ~MESSAGE_TEXT_LEFT;
             ResetStickHeld();
         }
     }
@@ -731,8 +762,8 @@ void SetMessageWindowSize(s32 slot) {
     for (i = 0; i < lines; i++) {
         j = 0;
         len = 0;
-        while (gMessageWindows[slot].lines[i][j] != 0xFF) {
-            if (gMessageWindows[slot].lines[i][j] < 0x80) {
+        while (gMessageWindows[slot].lines[i][j] != TEXT_END) {
+            if (gMessageWindows[slot].lines[i][j] < TEXT_CODE) {
                 len++;
             }
             j++;
@@ -743,21 +774,23 @@ void SetMessageWindowSize(s32 slot) {
     }
     gChoiceBoxSize.width = longest * 10 + 0x18;
 }
-s32 FindMessageWindow(s32 id, s32 type) {
+/* The slot of the window of this type (type >= 0), else of the window at this place; -1 if none. No code calls
+ * it. */
+s32 FindMessageWindow(s32 type, s32 place) {
     Message* win;
     s32 i;
     s32 ret = -1;
 
-    if (id >= 0) {
+    if (type >= 0) {
         for (i = 0, win = gMessageWindows; i < 4; i++, win++) {
-            if (id == win->id) {
+            if (type == win->type) {
                 ret = i;
                 break;
             }
         }
     } else {
         for (i = 0, win = gMessageWindows; i < 4; i++, win++) {
-            if ((win->flags & 7) == type) {
+            if ((win->flags & MESSAGE_PLACE) == place) {
                 ret = i;
                 break;
             }

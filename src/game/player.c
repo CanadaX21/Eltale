@@ -58,7 +58,9 @@ s32 gArrivalFlags;
 s32 gEntranceDoorModel;
 f32 gBrianMoveX;
 f32 gBrianMoveZ;
-f32 gBrianStepDistance;                         /* distance Brian walked this frame */
+f32 gBrianStepDistance;                         /* Brian's step this frame as MoveBrian copies it: after the pushes out
+                                                   of enemies, NPCs and props, before the wall poll, so pressing into
+                                                   a wall counts */
 u16 gSavedMap;                         /* saved map */
 u16 gSavedSubmap;                         /* saved submap */
 u16 gSavedEntrance;
@@ -196,7 +198,9 @@ void SpawnBrian(void) {
                 brian->stateFlags = ACTOR_BUSY;
                 LoadBrianAnimation(brian);
                 ApplyRootMotion(brian, &anims[brian->animID], brian->scale);
-                StartDoorAnimation(1, brian->animFrame, gArrivalFlags, door);   /* BUG: door unset on this path */
+                StartDoorAnimation(1, brian->animFrame, gArrivalFlags, door);   /* BUG: door unset on this path: it
+                   is the stack word SetupMapSpirits' frame left there, mainproc's -4 (0xFFFFFFFC) in this build, so it
+                   names no model: the arrival's gate never moves and the call spends a door slot */
                 PlaySound(5, SFX_FOOTSTEP, 0xFF);
                 PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
                 break;

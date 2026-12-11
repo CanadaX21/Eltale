@@ -8,7 +8,9 @@ whose encoding is the ROM's frames), and the build encodes it back with the code
 Before it writes anything, this type encodes every decoded sample again and compares it with the ROM's bytes (every
 frame, the length and the pad byte) and each loop's state with the bank's: any difference stops the extraction, and no
 sample is ever kept as the ROM's bytes instead. The samples' order, numbering and users come from the bank file
-(audiobank.py's samples(): a sample's index is its place in the table by offset).
+(audiobank.py's samples(): a sample's index is its place in the table by offset). Every WAV's header says 22,050 Hz
+(tools/vadpcm.py's PLAYBACK_RATE), the nominal rate the game's audio runs at, not its bank's sampleRate: the sound
+effects' bank says 44,100, which the sound player never reads (docs/AUDIO.md).
 
 The file assets/<dir>/<name>.samplebank.s holds the table as assembler data: for each sample its label, the .incbin of
 its encoded form (configure.py's rule for each .incbin runs tools/vadpcm.py encode), its end label and its _len symbol
@@ -80,7 +82,6 @@ class N64SegSamplebank(anim.N64SegAnim):
         table = bytes(rom_bytes[self.rom_start:self.rom_end])
         recs, nb = audiobank.walk(ctl)
         names, users = audiobank.names_of(ctl, recs, nb, ctl_prefix)
-        rate = audiobank.sample_rate(ctl, recs)
         smp = audiobank.samples(ctl, recs)
 
         # the packing: each sample at the 8-byte boundary after the one before, zero fill, the end at a 16-byte one
@@ -119,7 +120,7 @@ class N64SegSamplebank(anim.N64SegAnim):
             if s['loop'] and state != s['loop']['state']:
                 raise ValueError(f"sample {s['index']}: its encoding computes another loop state than the bank's")
             self.samples.append((s, pcm))
-        self.rate = rate
+        self.rate = vadpcm.PLAYBACK_RATE
         self.wav_rel = rel
 
         def users_of(s):

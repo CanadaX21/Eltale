@@ -137,7 +137,7 @@ extern s32 gArrivalFlags;
 extern s32 gEntranceDoorModel;
 extern f32 gBrianMoveX;
 extern f32 gBrianMoveZ;
-extern f32 gBrianStepDistance;   /* distance Brian walked this frame */
+extern f32 gBrianStepDistance;   /* Brian's step this frame, before the wall poll (MoveBrian): a wall counts */
 extern u16 gSavedMap;   /* saved map */
 extern u16 gSavedSubmap;   /* saved submap */
 extern u16 gSavedEntrance;

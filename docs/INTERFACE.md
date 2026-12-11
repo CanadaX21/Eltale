@@ -168,7 +168,11 @@ and the Map page's screens were the original's pixel for pixel. A region map of 
 places the window by its type: `D_80061668[type]` (0 the lower place, 1 the upper, for the dialogue and the ending's
 pages; entries 2 and 3 hold placements no caller passes, and 4 to 7 are zero, an inferred length). Type -1 is the
 choice box `gChoiceBoxSize`, which the choice code sizes from its lines (height lines x 13 + 12, width the longest x
-10 + 24); type -3 skips the copy and the placement; no caller passes -2.
+10 + 24). Types -2 and -3 are the save menu's (`MESSAGE_SAVE_MENU_CHOICE`): -2 a text window (`MESSAGE_CHOICE`
+cleared) whose question would open a -3, and -3 a choice box whose answer would go to `gSavePromptHand`; the open
+skips the name, text, lines, type, position, size and typing delay, though it sets the place. No call passes -2,
+and -3 is passed only for a window that has the flag already, so the game never opens one: the save pages draw
+their own Yes / No.
 The window's character delay starts at `D_80061660[0] + gMessageSpeed` (`D_80061660` = -1, 0, 1, 2, 4, 8, 16, 30); the codes
 0xE1 to 0xE8 in a text set it to `D_80061660[c & 7]` times the message speed. `DrawDialogueBox` draws the window from the box textures and
 animates the "more text" quill (`gQuillLift`, `gQuillWidth`, `gQuillShift`). An inn's Yes / No (enemy.c,
@@ -182,7 +186,11 @@ at a time: `PageMessage` fills the window's `page` buffer with up to (height - 2
 follows a character, or when its rows are full; a quill then moves at the window's lower right until A or Z is
 pressed, and the window clears and the text goes on in it. A or Z while a screenful is typing shows the rest of it
 at once (at message speed 0 each screenful shows whole). After the text's end, A or Z closes the window with a short
-animation; a window whose text holds the save prompt's code (0xF2, `\e`) closes at its end by itself. The code also
+animation. A text with the choice code (0xF2, `TEXT_CHOICE`, `\e` in the source text) asks: when the code is typed,
+a choice box (type -1) sized from the lines `gMessageLines` holds opens in front of the window; the stick moves its
+hand, and A or Z keeps the answer in `gMessageChoice`; the asking window, the front one again, then closes by itself
+at its end (the inns' Yes / No: `NPC_TALK_INN` points the two lines at `gSaveChoiceYes` and `gSaveChoiceNo`).
+The code also
 tests the stick held (`IsStickHeld`), but only while `gControllerConnected` is nonzero, and it never is: the boot
 entry's `.bss` clear zeroes it and the ROM's one store to it writes 0, so the stick never closes a window. The
 close happens in the frame's drawing: `DrawDialogueBox`, which `BuildFrame` calls while `GAME_STATE_MESSAGE` is set,
@@ -190,6 +198,84 @@ frees the window and counts `gMessageWindowsOpen` down, and the field's logic wa
 starts, and control comes back after a message or a pickup, only once it is 0 ([VIEW.md](VIEW.md), Higher frame
 rates). The ending opens one window for each of its text records
 ([PRESENTATION.md](PRESENTATION.md#the-endings-scenes)).
+
+### A window's state
+
+Each window's word (`Message.flags`; `MESSAGE_` in `include/quest_types.h`) holds its place and its state. Only
+`src/game/message.c` reads or writes the windows; other units open one (`OpenMessageWindow`), reset them all
+(`ResetMessageWindows`, with `gMessageWindowsOpen = 0`: `src/game/main.c`, `src/game/ending_text.c`, `src/game/staff_credits.c`), wait on
+`gMessageWindowsOpen`, and read `gMessageChoice` (`StartNPCTalk` sets it to -1 before an inn's question).
+- **The place** (bits 0-2): 1 to 4, the draw order (not the place on screen), 4 the front, drawn last; 0 a free
+  slot. An open puts the new window at 4 and moves every open one back a place (none past 1; each that moves loses
+  `MESSAGE_FRONT`); a close moves every other placed window forward one, and the one that reaches 4 is the front
+  window again. A window opened during another's closing frames is already at 4 and goes past it at that close, out
+  of the drawing order for good; no flow in the game opens one then.
+- **A window's life:** `MESSAGE_OPENING` (10 drawn frames), then `MESSAGE_OPEN`, `MESSAGE_FRONT` and
+  `MESSAGE_TEXT_LEFT`: typing (`MESSAGE_SKIP` once A or Z is pressed), a full page waiting (`MESSAGE_PAGE_FULL`),
+  then the last page (`MESSAGE_LAST_PAGE`, `MESSAGE_TEXT_LEFT` cleared). A or Z then sets `MESSAGE_CLOSING` (8 drawn
+  frames), after which the word is 0, the slot free and `gMessageWindowsOpen` one less. A choice box
+  (`MESSAGE_CHOICE`) has no pages: as the front window it takes the stick and A or Z. The asking window carries
+  `MESSAGE_CLOSE_AFTER_CHOICE` until it closes.
+- **Only the front window acts:** it types, pages and takes the buttons. Every step after the open runs in the
+  frame's drawing (`DrawDialogueBox`, which `BuildFrame` calls while `GAME_STATE_MESSAGE` is set): a port that skips
+  or repeats the drawing changes the windows' timing ([VIEW.md](VIEW.md)).
+- **Control comes back two frames after a talk or a pick-up closes:** the close ends in frame N's drawing; in frame
+  N+1 Brian's field step still discards the stick (the bit is set), then clears `GAME_STATE_MESSAGE`,
+  `gMessageWindowsOpen` being 0; he moves from frame N+2. After a sign, `BrianState_FaceAndMessage` adds a wait of
+  8 frames (2 with `SIGN_NO_POSE`).
+- **Four windows at most:** an open with all four open moves each back a place (as above) and opens none (it
+  returns -1). The game opens two at most, a question and its choice box.
+- **An open takes the first slot whose window is not `MESSAGE_OPEN`,** a window still opening included: a second
+  open within the first's 10 opening frames takes its slot again (or a lower free one, leaving two windows at place
+  4, one never animated) and counts `gMessageWindowsOpen` twice, so the count never returns to 0 and control does
+  not come back. The game opens one window per message (every caller is guarded: by `GAME_STATE_MESSAGE`, by the
+  count, or by a state entered once per talk), and the choice box only once its question window is open.
+- **The typing acts on 0xF0, 0xF2 and 0xFF only at the start of a step:** each step types one byte, and a code other
+  than these three (a row select, palette, font, spacing, new line or speed code) carries its step on, typing every
+  byte after it without its case up to the next glyph. A page starts typing at its second byte: the first page at
+  the text's second, each later page at the second of the codes the page pass carries (the font code, in the
+  original's texts), so a later page's first step always carries on to its first glyph. So an end (0xFF), page
+  (0xF0) or question (0xF2) code is acted on only when a step starts at it: after a glyph, or after one of the
+  three (the inns' questions end `0xF2 0xFF`), and not before a later page's first glyph. The skip (A or Z) stops
+  at any of the three, whatever precedes it. What a passed-over code does:
+  - an end: a page that is full there still ends (`PageMessage` sets the last page when the held byte is the end);
+    otherwise the typing runs on past the text, unseen (a page is laid out only up to the buffer's first 0xFF),
+    with the typing sound each step, until it types an end at a step's start; A or Z during that run starts the
+    skip there, which can stop on a page code of the bytes that follow and show them as the next page;
+  - a page code: once a glyph is on the page, `PageMessage` still ends the page there, and the step has typed on
+    past it and the next glyph: unless the rows were full there (the page then breaks at the page code itself),
+    the next page starts after them, and that glyph is lost, with any new line or speed code before it; with no
+    glyph on the page yet, `PageMessage` ignores it;
+  - a question: no choice box opens from the typing.
+  Of the original's texts (every NPC record's, the signs, the opening speech, the boss scenes, the ending's pages
+  and the pick-up messages), 11 page codes in 10 texts stand at a later page's start, passed over to no effect, and
+  no question is passed over. One end runs on: the blank text of map 34 room 1's NPC (record 1: `0xA0 0xC0 0xFF`),
+  in a room no play reaches (the one door into it lies within the last boss's scene radius, and the ending loads
+  its own scenes). Measured in ares on the original ROM, with Brian put in that room: 95 frames of the typing sound
+  after the blank window shows, and A six frames in, then A again, types a page of the next text in the bank. Two
+  texts end on a new line at a full page, map 16 room 14's item NPC (record 11) and sign 13: measured, they end
+  normally. A text's end, page and question codes therefore want a glyph (or one of the three) before them, and
+  not a page's start ([TEXT.md](TEXT.md)).
+- **A page's codes, partly carried over:** when A or Z passes a full page, the window scans back from the held byte
+  for the last row select (0x80-0x9F), font or spacing (0xC0-0xDF) and palette code (0xA0-0xAF), writing each one
+  it finds over the text's first bytes as it goes, then the rest of the text after them. The first code found,
+  usually the row select, overwrites the text's first byte, where every original text keeps its palette code,
+  before the scan reads it: the next page starts with the row and font codes, and with no palette code unless
+  one comes later in the text. The original's texts show no difference: those that run past one page (the NPC
+  records', the boss scenes', the ending's and the opening speech) show a name drawn before the page, and every
+  name begins with palette 0's code, 0xA0; the windows with no name, the signs' and the pick-up messages', hold
+  texts that fit one page [static]. A text over two pages in a window without a name, or in another palette, would
+  change colour after its first page.
+- **What the code has but the game never reaches:**
+  - `DrawDialogueBox`'s own clear of `GAME_STATE_MESSAGE` (`open <= 0`): it counts the placed windows before the
+    close, the closing one among them. The field code clears the bit.
+  - Closing a second window together with a save-menu choice: the test reads the closing window's word after the
+    close has set it to 0.
+  - The save menu's choice (`MESSAGE_SAVE_MENU_CHOICE`, above), and `FindMessageWindow`, which no code calls.
+    `Message.type` holds the window's type (0 to 3, or 0x80 for a choice box), which only that function reads.
+  - The typing's own page break (`case TEXT_PAGE`): it needs a step typed earlier in the same frame by another
+    window, and one window types; `PageMessage` breaks the page instead.
+  - `MESSAGE_BEHIND`, set when a newer window opens in front and cleared back in front, which nothing reads.
 
 ## The save pages
 
@@ -325,8 +411,8 @@ supply, and the findings a port must handle.
 ## Not covered, and known limits
 
 - The Start menu's pages are named here by their functions; their layouts are in the code.
-- Numbers kept, with the reason: the message windows' flags (this work did not trace them; `src/game/message.c` holds
-  their uses), and item ids (no code names one: the records, the texts and the game's data give them; Items above).
+- Numbers kept, with the reason: item ids (no code names one: the records, the texts and the game's data give them;
+  Items above).
 - Whether the item code is a unit of its own (a cut at ROM 0x25B20, between the HUD and `Inventory_Init`) is not
   settled: hud.c's .bss has 14 bytes no code names exactly where a unit's padding to 16 would fall, which favours the
   cut; the .data and .rodata fit either reading ([ARCHITECTURE.md](ARCHITECTURE.md), "Cuts the code does not settle").

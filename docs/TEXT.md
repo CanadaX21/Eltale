@@ -30,9 +30,18 @@ selects. Every tool that reads or writes the game's text goes through the one co
 | 0xE0 | a new line |
 | 0xE1-0xE8 | a text speed |
 | 0xF0 | after a character, the end of a screenful: the window waits for A or Z, then clears and the text goes on ([INTERFACE.md](INTERFACE.md#message-windows)) |
-| 0xF2 | the save prompt (the inns) |
+| 0xF2 | a question: a choice box opens in front of the window with the lines `gMessageLines` holds, and the window closes after the answer; the inns' Yes / No ([INTERFACE.md](INTERFACE.md#message-windows)) |
 | 0xFE | a menu |
 | 0xFF | the end of the string |
+
+The source names the codes the message windows act on: `TEXT_` in `include/game/text.h`. A window's typing acts on
+0xF0, 0xF2 and 0xFF only at the start of a step, after a glyph or after one of the three; after any other code, and
+before a later page's first glyph, it types them without acting ([INTERFACE.md](INTERFACE.md#a-windows-state)): an
+end runs on past the text unless its page is full there (a blank text, or one ending in a new line), a page code
+can cost the next page a glyph, and a question opens no choice box. The original's texts put every 0xF0 and 0xF2
+after a glyph (11 page codes then stand at a later page's start, passed over to no effect), and every end after a
+glyph or an 0xF2 but in three: sign 13 and map 16 room 14's item NPC end after a new line on a full page, which
+stops them, and the blank text of map 34 room 1's NPC runs on, in a room no play reaches.
 
 **The row-select rule** (every original string follows it but four of the title's prompts): a glyph is preceded by a
 row select when no glyph came directly before it, or when the glyph before it is in another row. The encoder writes

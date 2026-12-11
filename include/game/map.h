@@ -8,7 +8,7 @@
 void LoadMap(void);   /* the map loader */
 void UpdateLavaPalette(void);
 void DrawMapFrame(mkst* arg0);
-void DrawMapBillboards(mkst* dyn);
+void DrawMapTranslucent(mkst* dyn);
 void SortMapModels(s32 count, u16* list);
 void DrawSky(Mtx* mtx);
 void ResetDoorAnims(void);
@@ -39,8 +39,10 @@ extern ModelGeometry* gMapGeometry;   /* geometry table */
 extern NavMeshData* gWallNavmeshActors;   /* wall navmesh, actors */
 extern NavMeshData* gWallNavmeshCamera;   /* wall navmesh, camera */
 extern s32 gPropsDrawn;   /* props drawn this frame */
-extern s32 gPropsNearCount;   /* props near Brian */
-extern ModelTransform* gPropsNear[256];   /* the props near Brian (player.c, enemy.c) */
+extern s32 gPropsNearCount;   /* gPropsNear's count */
+extern ModelTransform* gPropsNear[256];   /* the props of the tiles around the camera's eye (SortMapModels; any
+                                            untiled prop too, none in the game's data), read by
+                                            the pushes the next frame (player.c, enemy.c) */
 extern s32 gSpinningPropsLast;
 extern s32 gSpinningPropsAdded;   /* entries this frame */
 extern u8 gSkyTexture[0x4000];   /* the sky's texture data: LoadMap reads 0x4000 bytes of the sky record into it,
@@ -53,13 +55,13 @@ extern u16 gRotatingPalette[256];   /* a palette; RotatePalette rotates its firs
 extern s32 gDrawListCounts;   /* models in each draw list */
 extern s32 gLateDrawCount;
 extern s32 gPropDrawCount;
-extern s32 gBillboardCount;
+extern s32 gTranslucentCount;
 extern s32 gFlameCount;
 extern s32 gScrollingCount;
 extern ModelTransform** gDrawListPtrs;   /* the draw lists' write pointers */
 extern ModelTransform** gLateDrawListPtr;
 extern ModelTransform** gPropsNearPtr;
-extern ModelTransform** gBillboardPtr;
+extern ModelTransform** gTranslucentPtr;
 extern ModelTransform** gFlamePtr;
 extern ModelTransform** gScrollingPtr;
 extern s32 gSaveFloatingRest;
@@ -68,14 +70,24 @@ extern ModelTransform* gFloatingRestPositions;   /* the floating models' rest po
 extern Coordinates2D gDustPuffOffset;   /* the dust puff's offset, rotated by the emitter's angle */
 extern s32 D_80081FF8[2];   /* unreferenced */
 extern CollisionPollingResult gMapModelPoll;
-extern ModelKey gDoorKeySample;   /* the sampled door key, 0x28 (LoadMap's loop over gFloatingRests ends its fourth pointer inside it, the asm's D_80082030) */
+extern ModelKey gDoorKeySample;   /* the sampled door key, 0x28. The address 0x80082030 inside it is where LoadMap's
+                                     reset of gFloatingRests, unrolled by four, ends its fourth pointer: an address
+                                     computed from gFloatingRests, not a use of this variable */
 extern u16 gFloatingSwayPhases[4][2];
-extern ModelTransform* gDrawList[256];   /* this frame's animated models (the first draw list) */
+extern ModelTransform* gDrawList[256];   /* this frame's drawn models (the first draw list). No bound: map 26's
+                                            set 0 puts up to 288 here, the rest landing in gLateDrawList, which
+                                            that set leaves empty */
 extern ModelTransform* gLateDrawList[256];   /* the second draw list */
-/* gBillboardProps to gSpinningProps1 stay consecutive: FadeMapPalette's statics (src/game/map.c) sit among them in
+/* gTranslucentProps to gSpinningProps1 stay consecutive: FadeMapPalette's statics (src/game/map.c) sit among them in
  * the .bss and tie with their block numbers (docs/DECLARATIONS.md, "Units with .bss statics"). */
-extern ModelTransform* gBillboardProps[44];   /* this frame's plain billboard props (gBillboardCount of them) */
-extern u8 D_80082910[0x350];   /* unreferenced */
+extern ModelTransform* gTranslucentProps[44];   /* this frame's translucent models drawn at their own angle (kinds
+                                                0x7F, 0x80 and the floating kinds; gTranslucentCount of them): the
+                                                list's first 44 entries; with D_80082910 it is 0x400
+                                                bytes, 256 entries as each sibling list. SortMapModels appends with
+                                                no bound, and the original's data puts up to 57 here (map 27) */
+extern u8 D_80082910[0x350];   /* the translucent list's entries 44 to 255, which SortMapModels writes and
+                                  DrawMapTranslucent reads through gTranslucentProps; declared apart for the
+                                  .bss order's sake (docs/DECLARATIONS.md) */
 extern ModelTransform* gFlameProps[256];   /* the flames (gFlameCount, DrawFlames) */
 extern ModelTransform* gScrollingProps[256];   /* the scrolling ones (gScrollingCount) */
 extern SpinningProp gSpinningProps1[8];
@@ -102,7 +114,7 @@ extern s32 gExitEntrance;
 extern u16 gSubmapFlags;   /* the submap's flags (Submap.flags): SUBMAP_ */
 
 /* The data src/game/map.c defines. */
-extern u16 gPropsDrawnFrames;   /* frames the props were drawn (DrawMapBillboards; nothing reads it); IDO pads it to a word */
+extern u16 gPropsDrawnFrames;   /* frames the props were drawn (DrawMapTranslucent; nothing reads it); IDO pads it to a word */
 extern u16 gFloatingSwaySpeeds[4][2];   /* texture scroll speeds, (s, t) pairs */
 extern s16 D_8004DD84[2];
 extern s32 gMusicSourceSounds[4];   /* the music of each sound source */

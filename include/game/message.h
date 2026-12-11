@@ -15,7 +15,7 @@ void DrawMessageBox(s32 slot);
 void PageMessage(s32 slot);
 void DrawMoreTextQuill(s32 slot);
 void SetMessageWindowSize(s32 slot);
-s32 FindMessageWindow(s32 id, s32 type);
+s32 FindMessageWindow(s32 type, s32 place);
 void DrawBoxTexture(s32 texture, s32 x, s32 y, s32 w, s32 h);
 void DrawMenuBox(s32 x, s32 y, s32 w, s32 h);
 void ResetStickHeld(void);

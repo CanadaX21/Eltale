@@ -26,17 +26,30 @@ samples (19.2), sequence banks (19.3) and compressed MIDI (19.4).
 `InitAudio` sets up the library:
 - a heap of 0x68000 bytes (`gAudioHeapMemory`) for everything that follows;
 - two command lists (0x8000 bytes each) and three output buffers (0x8000 bytes each);
-- output at 22,050 Hz (`osAiSetFrequency`), 16 virtual and 16 physical voices, 64 updates, the small-room effect;
+- output at 22,050 Hz as asked for (`osAiSetFrequency(22050)`). On NTSC the AI's rate is the video clock over a
+  divider of 2,208, 48,681,812 / 2,208, about 22,047.9 Hz, and `osAiSetFrequency` returns 22,047, which the library
+  takes as its output rate (read in ares). 16 virtual and 16 physical voices, 64 updates, the small-room effect;
 - `__amDmaNew` as the synthesizer's DMA routine.
 
 On each retrace message `AudioThread` does three things:
 - it runs `UpdateSoundPlayer` (below);
-- it builds one audio frame with `alAudioFrame`. The frame holds 368 samples (22,050 / 60 rounded up to 16), less
+- it builds one audio frame with `alAudioFrame`. The frame holds 368 samples (22,047 / 60 rounded up to 16), less
   what the AI still holds, plus 0x60, at least 352;
 - it hands the frame to the scheduler as an audio task (rspboot and `aspMain`), waits for it, and gives the buffer to
   the AI.
 
-After the reset button's PRE-NMI message it fades both music players out over 28 frames, then stops making frames.
+After the reset button's PRE-NMI message it fades both music players out, each retrace by a 28th of its volume at the
+press (an integer): 29 retraces at every music setting but the lowest (23,167 at the default, 827 a step), 32 at the
+lowest (127, 4 a step). A volume of 1 to 27 at the press steps by 0, and that fade never ends. A finished fade-out
+leaves one: `StepMusicFadeOut` stops the player at its last volume, the setting's volume less whole steps, until
+the next song starts: 18 or 9 after the staff credits' fade at the two lowest music settings, 7 after the inn's
+fade at the highest. The player is stopped then, so nothing is heard; the thread goes on making frames.
+Once both are 0 it stops making frames.
+
+**Two clocks, both called frames in the code:** the game thread's delays (`PlaySound`'s, the music change's)
+count game frames, at most 30 a second in the field; the audio thread's steps (the sound scripts,
+one queued sound taken, the music's fades) count retraces, 60 a second on NTSC. A port that runs either thread at
+another rate changes one set of timings and not the other.
 
 The synthesizer reads samples through `__amDma`:
 - each read is a 0x500-byte chunk of the ROM in one of the DMA buffers, kept while it is used and for the three frames
@@ -46,17 +59,68 @@ The synthesizer reads samples through `__amDma`:
   one-slot queue (the SDK's version takes them each frame, without waiting, to report a late read);
 - `ReadAudioRom` is the plain blocking read the loaders use.
 
+**The audio interface.** Each frame's size follows what the AI still held when the last task was sent, before its
+buffer was queued: 368 less that count, plus 0x60, rounded down to 16, at least 352. `osAiSetNextBuffer` returns at
+once without queueing when the AI is busy, and the game ignores its result; the audio thread's retrace queue holds
+8 messages, and the scheduler's sends to it do not block; the sample reads
+(`__amDma`) are never waited for and share the cartridge bus with the game's loads. The mechanism is read from the
+code; how much margin it leaves on the console was not measured, and an emulator cannot settle it.
+
+**Voices.** Music and sound effects share the synthesizer's 16 physical voices.
+- **Priorities.** Every instrument and every effect starts its voice at priority 5: the bank's 29 instruments,
+  `alSndpAllocate`'s sounds, and no song changes it. When a note is released, the music player drops its voice to
+  priority 0 for the release's tail (`__seqpReleaseVoice`: `alSynSetPriority` 0, then the volume ramps to 0). The
+  sound player never changes a voice's priority.
+- **Taking a voice.** When none is free, the library takes one of the lowest priority, the oldest among equals,
+  not already being taken (`_allocatePVoice`: the lame list, the free list, then the allocation list, which
+  `alLink` keeps newest first, scanned for a priority at or below the lowest yet). It ramps the voice down and stops
+  it. So a releasing music note goes first and loses the rest of its tail; a held note or a sound goes only when
+  no voice is releasing, and is silent for the rest of its length. No caller tests the allocation (the sound
+  player's play event, the music player's note-on).
+- **The shipped songs reach the limit with their release tails.** In ares, after a warp into map 29, its song
+  (`SONG_MAP29`) took a voice at 24.83 s, with no sound effect started since Brian arrived. A model of the songs
+  (each track looped at its own period; each note held for its duration, then its release) gives 17 voices at once
+  for `SONG_MAP29`, `SONG_MAP26` (Blue Cave) and `SONG_MAP12` (map 12) and 16 for the fields' `SONG_MAP02`, release
+  tails included, and gave the run's moment as 24.89 s. Held notes alone reach at most 13 at once in any song (a
+  note counted until the tick it ends), so music alone takes only releasing voices, cutting tails short; with
+  sound effects playing, a held note or a sound can be taken.
+- This is the library's rule met by the game's data, not a defect. A host synthesizer with more voices, or another
+  rule for taking one, sounds different in those places.
+
+**Which thread calls what.** The audio thread runs the sound player and the music (`UpdateSoundPlayer`,
+`alAudioFrame`), and the game thread calls into the same sound player:
+- `StopSound` selects a sound (`alSndpSetSound`) and then stops whatever is selected (`alSndpStop`). It runs on the
+  game thread from `StopLoopingSounds` (three mode loops) and `StopLoopingSoundSlot4` (the map's drawing), and the
+  audio thread selects sounds at every step and take: a retrace between the two calls would stop another sound.
+- `PushSoundQueue` (the game thread) stores a request's sound before its volume scale and pan, and
+  `ProcessSoundQueue` (the audio thread) takes an entry by its sound alone, so a take between the stores reads the
+  old scale and pan.
+- Only `alEvtqPostEvent`'s interrupt mask separates the threads. On the console a retrace would have to fall inside
+  those few instructions (a reading of the code, not seen); a port that runs the threads at the same time must
+  serialise every audio call.
+
 ## Music
 
 ### How a song starts
 
 Every music request goes through `src/game/sound.c`:
-- `RequestMusic(song)` asks for a song (`SONG_NONE`, -1, for silence) unless it is the one playing;
+- `RequestMusic(song)` asks for a song (`SONG_NONE`, -1, for silence) unless it is the one recorded as playing
+  (`gMusicPlaying`, which `RequestMusic`, `UpdateBGMDelay` and `FindMapBGM` all compare with). The record changes
+  only when a requested change takes effect (to the new song, or to -1 for silence) and at each pass of
+  `mainproc`'s outer loop (`InitializeSoundData`: -1). A song's own end and a fade-out's stop leave it, so a
+  request for a song that has ended or faded is dropped, and while a change to another song is pending a request
+  for the recorded one is dropped too (the pending song plays). The game's own requests never meet this: each song
+  that ends is followed by a request for another (the victory's by the place's, the opening's by silence). A
+  modified place song that ends stays silent while rooms with the same song follow;
 - `UpdateBGMDelay(song, frames)` asks for it after a delay;
 - `FindMapBGM(map, room, frames)` takes the first row of `gMapBgmTable` that matches. Rows for single rooms come before
   their map's row for every room (`room` -1).
 
-Each frame the mode loops call `UpdateSound`, which changes the song in steps:
+Each frame every mode loop but `TitleLoop` calls `UpdateSound`, which changes the song in steps. The title requests
+no song and pushes its sounds straight to the queue, so a delayed sound or a music change asked for there would wait
+for the next mode (the intro's exit asks for silence and runs one `UpdateSound`, which stops the song; the rest of
+that change waits for the next mode: the intro takes it up, while a new game's field first asks for its place's
+song, which replaces it):
 1. **Change requested** (`gMusicChangeFlags & 1`): wait out the delay.
 2. **Stop the old song** (`& 2`): stop music slot 0.
 3. **Start the new one** (`& 4`), once slot 0 has stopped:
@@ -140,12 +204,31 @@ effect mix 0x10) only when that sound is stopped: called while it plays, it leav
 it already holds slot 4, `gLoopingSounds[4]`, is neither started nor stepped again), and `StepLoopingSound` the
 rest, one step every that many frames (`UpdateSoundPlayer`).
 
+**A sound requested again.** A request for a sound that is still playing runs its script on the sound as it is,
+and the earlier start's envelope still ends it: effects 0x05 to 0x18, whose envelopes end, stop at the earlier
+instance's time (its start posted the decay, and the decay the stop).
+
+**A request taken while a stop of the same sound is pending is lost** (a defect of the original, marked `BUG` at
+`StartSound`, apart from the rule above). A stop is only posted: by a script's end (`StepLoopingSound`) or by
+`StopSound` from the game thread (`StopLoopingSounds`, `StopLoopingSoundSlot4`). The sound player handles it at
+its next call within an `alAudioFrame` (its calls at most 16,000 microseconds of output apart) and marks the sound
+stopped only after its release, 100 or 500 microseconds over the pitch. Until then `StartSound` finds the sound
+not stopped and does not play it, and the stop then ends the sound: the request's whole script runs silent.
+- **Seen in ares** on the title's menu with real stick input: cursor sounds 6 retraces apart (the cursor script's
+  length, so each came in the retrace its predecessor's script ended), every other one silent; 8 or 20 apart, all
+  played.
+- **By a reading of the code:** a request after a stop from the game thread (`StopLoopingSounds`,
+  `StopLoopingSoundSlot4`) is lost the same way, in slot 4 too, though the slot-4 scripts all loop and so never end
+  by themselves; and a request in the next retrace is lost too when the release ends after that frame's last call
+  of the player (7 apart was not tried). How often play meets either was not measured.
+
 ### The sound scripts
 
 Every sound effect plays through a script: 70 of them in `src/game/audio.c`, written with the `SS_` macros there:
 - **The slot word:** `SS_SLOTS_0_TO_3` or `SS_SLOT_4`.
 - **The steps:** `SS_STEP(frames, pitch, volume, pan)` holds the sound that many frames at that pitch, volume and pan:
-  - the pitch is `SS_PITCH(n)`, n quarter tones from the sample's own pitch (`gSoundPitchTable`: -48 to +24);
+  - the pitch is `SS_PITCH(n)`, n quarter tones from the sample's own pitch, its pitch played at the output rate
+    (`gSoundPitchTable`: -48 to +24; `SS_PITCH(0)` is 1.0, the sample at the output rate);
   - the volume runs 0-0x7FFF; a queued volume scale makes it `scale * (volume >> 8)`;
   - the pan runs 0-127;
   - `SS_KEEP` leaves the pitch, volume or pan as it was.
@@ -201,8 +284,9 @@ entries that no map model picks (above). Other data this source keeps as bytes c
 
 A bank file (.ctl) holds an `ALBankFile`, its `ALBank`, the bank's `ALInstrument`s, each instrument's `ALSound`s, and
 the `ALEnvelope`s, `ALKeyMap`s, `ALWaveTable`s, ADPCM codebooks and loops the sounds point at.
-- **The music bank:** 29 instruments (the songs' programs 0-28), 52 sounds, 47 samples; 22,050 Hz.
-- **The sound-effect bank:** 1 instrument with 64 sounds, 28 samples.
+- **The music bank:** 29 instruments (the songs' programs 0-28), 52 sounds, 47 samples; its sampleRate 22,050.
+- **The sound-effect bank:** 1 instrument with 64 sounds, 28 samples; its sampleRate 44,100, which no code reads:
+  the effects play at the output rate ("The samples", below).
 
 `./configure` writes each file as typed records (splat's `audiobank` type, `tools/splat_ext/audiobank.py`):
 - **One variable per record, in the file's order.** Each pointer is the name of the record it leads to. A wavetable's
@@ -224,7 +308,26 @@ Each bank's samples are VADPCM data in its table (.tbl), which the synthesizer s
 The source keeps every sample as PCM.
 
 - **The files.** `assets/audio/samples/music/sample_NN.wav` (47) and `assets/audio/samples/sfx/sample_NN.wav` (28).
-  - Each is 16-bit, one channel, at its bank's sample rate: 22,050 Hz for the music bank, 44,100 Hz for the effects.
+  - Each is 16-bit, one channel, at 22,050 Hz, the rate the game asks its audio for: a nominal rate, since the NTSC
+    output runs at about 22,047.9 Hz (the library computing with 22,047), 0.01% lower, about 0.16 cents.
+  - **The effects play at the output rate.** The sound player holds no bank: it plays an effect's sample at the
+    output rate times the sound's pitch, so at pitch 1.0 an effect plays at that rate, and the sound-effect bank's
+    44,100 is read by no code. Seen in ares: a sound's sample was fetched at 0.90 to 0.96 of the rate the output
+    rate implies, never twice it (each pitch change showing one audio frame late); that the microcode plays what is
+    fetched is the library's design. And 18 of the 20 effects whose envelopes end (0x05 to 0x18) end them within
+    2 ms of their sample's end at the output rate, twice the time the sample would last at 44,100 (0x12 loops its
+    sample; 0x18's envelope ends first). Played at 44,100 Hz an effect sounds an octave high and twice as fast, and
+    a 44.1 kHz recording put into an effect's WAV unchanged plays an octave low. Whether the music player reads its
+    bank's rate was not examined; the music bank's says 22,050.
+  - **Kept edits saved against the old header.** The extraction wrote the effects' WAVs at their bank's 44,100 Hz
+    before it wrote 22,050. A kept edit of an effect's WAV saved then names the old header, so `./configure` stops
+    on it once ("the extracted sound is not the one ... replaces"). Copy your kept WAV,
+    `asset_patches/audio/samples/sfx/sample_NN.wav`, to the generated file's place (`./configure` removed it) and
+    save it again (`python3
+    tools/asset_patches.py save assets/audio/samples/sfx/sample_NN.wav`): the samples are the same, and so is the
+    build. If your WAV's header still says 44,100 Hz the build warns: an edit of the game's own sample plays as it
+    should, only its header being off (set it to 22,050 Hz and save it again to quiet the warning), while a sound
+    recorded at 44.1 kHz plays at half its speed and pitch and needs resampling to 22,050 Hz.
   - A sample's number is its place in its table, by offset.
   - The table's file lists, beside each label, the wavetables that play it and the instruments or sounds that use them.
 - **What they are.** The extraction decodes each sample from the ROM with ZeldaRET's VADPCM code
@@ -292,6 +395,14 @@ format: `alCSeqNextEvent`, and the byte reader before it (the SDK code at 0x8003
     it is 0xFF, and goes back dddddddd bytes from the loop end's end to the event after the loop start.
   - So a count of c plays the loop c + 1 times, and 0xFF plays it forever. Every loop in the game's songs plays
     forever.
+  - Each track loops at its own loop end: `alCSeqNextEvent` keeps each track's own delta and place, and a loop end
+    moves only its own track. So tracks whose loops differ in length drift apart at every pass. Four songs have
+    such tracks: `SONG_MAP00` (2: track 0, which carries the song's 30 tempo events, loops 10 ticks shorter than the
+    others), `SONG_MAP26_ROOM3` (11: track 7, 40 ticks shorter), `SONG_MAP35` (14: track 8's loop starts at tick
+    1,920, so it is 1,920 ticks, four quarter notes, shorter) and song 17 (track 9, 480 ticks longer), which nothing
+    requests. The three others
+    play in Melrode, Blue Cave's rooms 3-4 and Nepty's lair (map 35). That is the original's data played as the
+    player plays it, not a defect; a player that loops a song as a whole would change those songs.
 - **Patterns.** `FE hh ll nn` repeats nn bytes found hhll bytes before the `FE`; `FE FE` is a literal 0xFE. Bytes
   inside a repeat are plain data.
 
@@ -383,7 +494,8 @@ To keep any change to a generated file, save it with `python3 tools/asset_patche
   The header's offset and length, and every song after it, follow. Any compressed-MIDI file of any length up to
   0x8000 bytes can be pointed at the same way.
 - **A sample.** Each change is kept with `python3 tools/asset_patches.py save`. A sample's WAV is 16-bit PCM, one
-  channel, of any length. There are two routes.
+  channel, of any length, at 22,050 Hz: the game plays it at that rate at its natural pitch whatever the file says,
+  and the build warns at another rate. There are two routes.
   - **Replace one in place.** Edit or overwrite its WAV under `assets/audio/samples/`, then:
     1. Design a codebook for it: `python3 tools/vadpcm.py book <the WAV>` prints a `BookRec2x4` record. Put its
        coefficients in the codebook record that the sample's wavetable names.
@@ -462,7 +574,10 @@ supply, and the findings a port must handle.
 
 The game's own audio code is portable C: the requests, the queue, the scripts and the music change. What a port must
 supply is libultra's audio library and the audio microcode. In this source the library is SDK assembly and `aspMain`
-is a binary.
+is a binary. Which libultra the library is, is in the platform report (`PLATFORM.md`, "Which libultra"): no single
+release compiles to all of it, and of its audio functions `alSynStartVoiceParams` and `alSynSetFXMix` compile only
+from 2.0I-or-earlier source. A host synthesizer that replaces it keeps the shared voices and their stealing, each
+track's own loop and a playing sound's rules, and serialises the two threads' calls (above).
 
 The game uses the library as follows:
 - **Set-up:** `alHeapInit` on the 0x68000-byte heap; `alInit` with the configuration above; the game's allocations from
@@ -482,7 +597,8 @@ A port can keep the library as it is and run the command lists with a host imple
 replace the library with a host synthesizer that gives the same calls the same meaning: it reads the bank records,
 plays compressed MIDI, and decodes VADPCM. The data a host needs is all in the forms above:
 - the bank files' records;
-- the samples, as PCM in the WAV files, or as the VADPCM the build encodes them to;
+- the samples, as PCM in the WAV files, or as the VADPCM the build encodes them to, an effect's played at the output
+  rate times its pitch (not at its bank's 44,100);
 - the songs.
 
 ## Not covered, and known limits

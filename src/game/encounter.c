@@ -55,8 +55,9 @@ EncounterSet* gSubmapEncounterSet;
 AnimEntry** gFieldMonsterAnims;          /* the field's gMonsterAnims, kept while a boss battle uses gBossAnimTables */
 u8** gFieldEnemyNames;                   /* the field's gEnemyNames, kept while a boss battle uses gBossNames */
 s32 gBattleBoss;
-f32 gEncounterWalkDistance;              /* distance walked toward the next encounter roll */
-u16 gEncounterChance;                    /* encounter chance out of 2000, +50 per 50 units walked */
+f32 gEncounterWalkDistance;              /* Brian's steps (gBrianStepDistance: a step into a wall counts) toward
+                                           the next encounter roll */
+u16 gEncounterChance;                    /* encounter chance out of 2000, +50 per 50 units of steps */
 
 /* ---- encounter.c's .data (0x8004F0B0-0x8004F2C0, ROM 0x4FCB0): the battle camera's per-map
    adjustments, two English battle texts no code reads, and the bosses' battle radii, in their storage order. ---- */

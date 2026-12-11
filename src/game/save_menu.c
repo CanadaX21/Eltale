@@ -49,12 +49,13 @@ SaveSlot gSaveRecordBuffer;              /* one save record read from the pak */
 u8 gSaveRecordBufferTail[SAVE_RECORD_BYTES - sizeof(SaveSlot)];                     /* the rest of the 0x80-byte pak record ReadPakNote reads into
                                             gSaveRecordBuffer (the code copies its first 0x68) */
 u8 gPakReadBuffer[SAVE_DATA_BYTES];      /* the pak read buffer: a note's whole save data (LoadSaveSlot) */
-/* the save menu's step, its low three bits (the macro is why the target has a write of the state to itself on step 0) */
-#define SET_SAVE_STATE(n) gSaveMenuState &= ~7; gSaveMenuState |= (n)
+/* sets the step (SAVE_STEP_) in gSaveMenuState's low three bits; one call also passes SAVE_MENU_PAK_INIT with it.
+   Two statements, unbraced: the macro is why the target has a write of the state to itself on step 0 */
+#define SET_SAVE_STATE(n) gSaveMenuState &= ~SAVE_MENU_STEP; gSaveMenuState |= (n)
 void EnterSaveMode(s32 saveMode) {
     gGameMode = MODE_MENU;
     gMenuState = gMenuState | saveMode | MENU_SAVE;
-    gSaveMenuState = 0x1000;
+    gSaveMenuState = SAVE_MENU_PAK_INIT;
     gSavePromptHand = 0xFF;
     gSaveSlotCursor = 0;
     gSaveInputDelay = 0;
@@ -64,46 +65,46 @@ void EnterSaveMode(s32 saveMode) {
 }
 void SaveMenu(void) {
     DrawSaveListFrame();
-    if (!(gSaveMenuState & 0x4000)) {
-        if (gSaveMenuState & 0x2000) {
+    if (!(gSaveMenuState & SAVE_MENU_OPEN)) {
+        if (gSaveMenuState & SAVE_MENU_MESSAGE) {
             OpenSaveMenu();
-            gSaveMenuState |= 0x4000;
-            gSaveMenuState &= ~0x2000;
+            gSaveMenuState |= SAVE_MENU_OPEN;
+            gSaveMenuState &= ~SAVE_MENU_MESSAGE;
             gPakRepairCount = 0;
         } else {
-            gSaveMenuState |= 0x2000;
-            gSaveMessage = 0;
+            gSaveMenuState |= SAVE_MENU_MESSAGE;
+            gSaveMessage = SAVE_MESSAGE_CHECKING;
         }
     }
-    if (gSaveMenuState & 0x4000) {
-        switch (gSaveMenuState & 7) {
-            case 5:
+    if (gSaveMenuState & SAVE_MENU_OPEN) {
+        switch (gSaveMenuState & SAVE_MENU_STEP) {
+            case SAVE_STEP_PROMPT:
                 SaveMenuPrompt();
                 break;
-            case 0:
+            case SAVE_STEP_LIST:
                 DrawSaveList(0);
                 break;
-            case 4:
+            case SAVE_STEP_ERASE:
                 DeleteSaveSlot();
                 break;
-            case 2:
+            case SAVE_STEP_LOAD:
                 LoadSaveSlot();
                 break;
-            case 3:
+            case SAVE_STEP_SAVE:
                 SaveToPak();
                 break;
-            case 1:
+            case SAVE_STEP_REPAIR:
                 RepairSaveSlot();
                 break;
-            case 6:
+            case SAVE_STEP_PAUSE:
                 SaveMenuWait();
                 break;
         }
     }
-    if (gSaveMenuState & 0x2000) {
+    if (gSaveMenuState & SAVE_MENU_MESSAGE) {
         DrawSaveMessage();
     }
-    if (gSaveMenuState & 0x8000) {
+    if (gSaveMenuState & SAVE_MENU_CLOSE) {
         gMenuState &= ~MENU_OPEN;
     }
 }
@@ -138,20 +139,20 @@ void OpenSaveMenu(void) {
     PakNoteExts* pak;
 
     mode = gMenuState & SAVE_MODE_MASK;
-    if (gSaveMenuState & 0x1000) {
+    if (gSaveMenuState & SAVE_MENU_PAK_INIT) {
         err = osPfsInitPak(&gSiMesgQueue, &gPfs[gControllerChannel], gControllerChannel);
-        if (err == 2) {
+        if (err == PFS_ERR_NEW_PACK) {
             err = 0;
-        } else if (err == 10) {
+        } else if (err == PFS_ERR_ID_FATAL) {
             if (osMotorInit(&gSiMesgQueue, &gPfs[gControllerChannel], gControllerChannel) == 0) {
-                err = 1;
+                err = PFS_ERR_NOPACK;   /* a Rumble or Transfer Pak answers: no Controller Pak */
             } else if (osGbpakInit(&gSiMesgQueue, &gPfs[gControllerChannel], gControllerChannel) == 0) {
-                err = 1;
+                err = PFS_ERR_NOPACK;   /* a Rumble or Transfer Pak answers: no Controller Pak */
             } else {
-                err = 10;
+                err = PFS_ERR_ID_FATAL;
             }
         }
-        gSaveMenuState &= ~0x1000;
+        gSaveMenuState &= ~SAVE_MENU_PAK_INIT;
     }
     if (err == 0) {
         err = ScanControllerPak(gControllerChannel);
@@ -160,73 +161,79 @@ void OpenSaveMenu(void) {
         gSavePakError = err;
         if (-PakErrorCode(err) == 1) {
             if (mode == SAVE_MODE_SAVE) {
-                gSavePrompt = 0xD;
+                gSavePrompt = SAVE_PROMPT_NO_PAK;
                 gSaveInputDelay = 10;
             } else {
-                gSavePrompt = 8;
+                gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 10;
             }
         } else {
-            gSavePrompt = 0x11;
+            gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
             gSaveInputDelay = 10;
         }
-        SET_SAVE_STATE(5);
+        SET_SAVE_STATE(SAVE_STEP_PROMPT);
         return;
     }
     if (mode == SAVE_MODE_SAVE) {
         pak = &gPakNotes[gControllerChannel];
         if (pak->freePages < SAVE_NOTE_PAGES) {
             if (pak->flags & 0x4000) {
-                gSavePrompt = 0x15;
+                gSavePrompt = SAVE_PROMPT_OVERWRITE_ONLY;
             } else {
-                gSavePrompt = 0x14;
+                gSavePrompt = SAVE_PROMPT_NO_SPACE;
             }
             gSaveInputDelay = 10;
-            SET_SAVE_STATE(5);
+            SET_SAVE_STATE(SAVE_STEP_PROMPT);
             return;
         }
         if (pak->flags & 0x2000) {
             if (pak->flags & 0x4000) {
-                gSavePrompt = 0x15;
+                gSavePrompt = SAVE_PROMPT_OVERWRITE_ONLY;
                 gSaveSlotCursor = 0;
-                gSaveMenuState &= ~0x20;
+                gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
             } else {
-                gSavePrompt = 0x14;
+                gSavePrompt = SAVE_PROMPT_NO_SPACE;
             }
             gSaveInputDelay = 10;
-            SET_SAVE_STATE(5);
+            SET_SAVE_STATE(SAVE_STEP_PROMPT);
             return;
         }
     } else {
         if (gPakRepairCount != 0) {
             pak = &gPakNotes[gControllerChannel];
             if (pak->freePages < SAVE_NOTE_PAGES || (pak->flags & 0x2000)) {
-                gSavePrompt = 0x18;
+                gSavePrompt = SAVE_PROMPT_NO_SPACE_HELP;
                 gSaveInputDelay = 10;
                 ScanSaveList();
-                SET_SAVE_STATE(5);
+                SET_SAVE_STATE(SAVE_STEP_PROMPT);
                 gSaveSlotCursor = 0;
-                gSaveMenuState &= ~0x20;
+                gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
                 return;
             }
         }
         if (!(gPakNotes[gControllerChannel].flags & 0x4000)) {
             if (mode == SAVE_MODE_LOAD) {
-                gSavePrompt = 9;
+                gSavePrompt = SAVE_PROMPT_NO_ELTALE_DATA_LOAD;
                 gSaveInputDelay = 10;
             } else {
-                gSavePrompt = 10;
+                gSavePrompt = SAVE_PROMPT_NO_ELTALE_DATA_ERASE;
                 gSaveInputDelay = 10;
             }
-            SET_SAVE_STATE(5);
+            SET_SAVE_STATE(SAVE_STEP_PROMPT);
             return;
         }
     }
     ScanSaveList();
-    SET_SAVE_STATE(0);
+    SET_SAVE_STATE(SAVE_STEP_LIST);
     gSaveSlotCursor = 0;
-    gSaveMenuState &= ~0x20;
+    gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
 }
+/* A prompt (gSavePrompt) and its answer, each frame of SAVE_STEP_PROMPT. After gSaveInputDelay frames the prompts
+ * that only inform wait for A (B too for SAVE_PROMPT_BLANK_19) and end the menu or restart it; the others open
+ * their choice box (SAVE_MENU_CHOICE_SHOWN) at once, A or B pressed or not (they add the decide sound): Repair /
+ * Reconnect for SAVE_PROMPT_PAK_DAMAGED, else Yes / No. In the box the stick moves the hand and A answers: the
+ * answer starts a step, shows another prompt, restarts the menu (SAVE_MENU_PAK_INIT) or closes it
+ * (SAVE_MENU_CLOSE); B backs out to the list for the prompts that allow it. */
 void SaveMenuPrompt(void) {
     s32 x;
     s32 y;
@@ -234,7 +241,8 @@ void SaveMenuPrompt(void) {
     s32 h;
     u8* text;
 
-    if (gSavePrompt == 4 || gSavePrompt == 5 || gSavePrompt == 0x16 || gSavePrompt == 0x17) {
+    if (gSavePrompt == SAVE_PROMPT_OVERWRITE || gSavePrompt == SAVE_PROMPT_ERASE ||
+        gSavePrompt == SAVE_PROMPT_ERASE_OTHER || gSavePrompt == SAVE_PROMPT_CONTINUE) {
         DrawSaveList(1);
     }
     x = gSavePromptBoxes[gSavePrompt].x;
@@ -262,55 +270,56 @@ void SaveMenuPrompt(void) {
     if (gSaveInputDelay >= 0) {
         gSaveInputDelay--;
     }
-    if (gSaveInputDelay < 0 && !(gSaveMenuState & 0x800)) {
+    if (gSaveInputDelay < 0 && !(gSaveMenuState & SAVE_MENU_CHOICE_SHOWN)) {
         if (gButtonsPressed & A_BUTTON) {
             switch (gSavePrompt) {
-                case 8:
-                case 9:
-                case 10:
-                case 11:
-                case 12:
-                case 16:
-                case 20:
-                    gSaveMenuState |= 0x8000;
+                case SAVE_PROMPT_CONNECT_PAK:
+                case SAVE_PROMPT_NO_ELTALE_DATA_LOAD:
+                case SAVE_PROMPT_NO_ELTALE_DATA_ERASE:
+                case SAVE_PROMPT_NO_GAME_DATA:
+                case SAVE_PROMPT_ERASE_NOT_FOUND:
+                case SAVE_PROMPT_BLANK_16:
+                case SAVE_PROMPT_NO_SPACE:
+                    gSaveMenuState |= SAVE_MENU_CLOSE;
                     PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
-                case 24:
-                    gSaveMenuState = 0x1000;
+                case SAVE_PROMPT_NO_SPACE_HELP:
+                    gSaveMenuState = SAVE_MENU_PAK_INIT;
                     break;
             }
         }
         if (gButtonsPressed & (A_BUTTON | B_BUTTON)) {
             switch (gSavePrompt) {
-                case 19:
-                    gSaveMenuState &= ~0x2000;
-                    gSaveMenuState &= ~7;
-                    gSaveMenuState &= ~0x4000;
-                    gSaveMenuState &= ~0x20;
+                case SAVE_PROMPT_BLANK_19:
+                    gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+                    gSaveMenuState &= ~SAVE_MENU_STEP;
+                    gSaveMenuState &= ~SAVE_MENU_OPEN;
+                    gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
                     gSaveSlotCursor = 0;
-                    gSaveMenuState |= 0x1000;
+                    gSaveMenuState |= SAVE_MENU_PAK_INIT;
                     PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
-                case 17:
-                    gSaveMenuState |= 0x10;
-                    gSaveMenuState |= 0x800;
+                case SAVE_PROMPT_PAK_DAMAGED:
+                    gSaveMenuState |= SAVE_MENU_REPAIR_BOX;
+                    gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
                     gSavePromptHand = 0;
                     gSaveInputDelay = 10;
                     PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 13:
-                case 14:
-                case 15:
-                case 21:
-                case 22:
-                case 23:
-                    gSaveMenuState &= ~0x10;
-                    gSaveMenuState |= 0x800;
-                    if (gSavePrompt == 4 || gSavePrompt == 5 || gSavePrompt == 6) {
+                case SAVE_PROMPT_OVERWRITE:
+                case SAVE_PROMPT_ERASE:
+                case SAVE_PROMPT_REPAIR:
+                case SAVE_PROMPT_QUIT:
+                case SAVE_PROMPT_NO_PAK:
+                case SAVE_PROMPT_NO_SAVE_DATA:
+                case SAVE_PROMPT_OTHER_PAK_TO_SAVE:
+                case SAVE_PROMPT_OVERWRITE_ONLY:
+                case SAVE_PROMPT_ERASE_OTHER:
+                case SAVE_PROMPT_CONTINUE:
+                    gSaveMenuState &= ~SAVE_MENU_REPAIR_BOX;
+                    gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
+                    if (gSavePrompt == SAVE_PROMPT_OVERWRITE || gSavePrompt == SAVE_PROMPT_ERASE ||
+                        gSavePrompt == SAVE_PROMPT_REPAIR) {
                         gSavePromptHand = 0;
                     } else {
                         gSavePromptHand = 1;
@@ -321,26 +330,27 @@ void SaveMenuPrompt(void) {
             }
         } else {
             switch (gSavePrompt) {
-                case 17:
-                    gSaveMenuState |= 0x10;
-                    gSaveMenuState |= 0x800;
+                case SAVE_PROMPT_PAK_DAMAGED:
+                    gSaveMenuState |= SAVE_MENU_REPAIR_BOX;
+                    gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
                     gSavePromptHand = 0;
                     gSaveInputDelay = 10;
                     break;
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 13:
-                case 14:
-                case 15:
-                case 18:
-                case 21:
-                case 22:
-                case 23:
-                    gSaveMenuState &= ~0x10;
-                    gSaveMenuState |= 0x800;
-                    if (gSavePrompt == 4 || gSavePrompt == 5 || gSavePrompt == 6 || gSavePrompt == 18) {
+                case SAVE_PROMPT_OVERWRITE:
+                case SAVE_PROMPT_ERASE:
+                case SAVE_PROMPT_REPAIR:
+                case SAVE_PROMPT_QUIT:
+                case SAVE_PROMPT_NO_PAK:
+                case SAVE_PROMPT_NO_SAVE_DATA:
+                case SAVE_PROMPT_OTHER_PAK_TO_SAVE:
+                case SAVE_PROMPT_CONNECT_OTHER:
+                case SAVE_PROMPT_OVERWRITE_ONLY:
+                case SAVE_PROMPT_ERASE_OTHER:
+                case SAVE_PROMPT_CONTINUE:
+                    gSaveMenuState &= ~SAVE_MENU_REPAIR_BOX;
+                    gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
+                    if (gSavePrompt == SAVE_PROMPT_OVERWRITE || gSavePrompt == SAVE_PROMPT_ERASE ||
+                        gSavePrompt == SAVE_PROMPT_REPAIR || gSavePrompt == SAVE_PROMPT_CONNECT_OTHER) {
                         gSavePromptHand = 0;
                     } else {
                         gSavePromptHand = 1;
@@ -350,17 +360,17 @@ void SaveMenuPrompt(void) {
             }
         }
     }
-    if (gSaveMenuState & 0x800) {
-        if (gSaveMenuState & 0x10) {
-            x = gSavePromptBoxes[0].x;
-            y = gSavePromptBoxes[0].y;
-            w = gSavePromptBoxes[0].w;
-            h = gSavePromptBoxes[0].h;
+    if (gSaveMenuState & SAVE_MENU_CHOICE_SHOWN) {
+        if (gSaveMenuState & SAVE_MENU_REPAIR_BOX) {
+            x = gSavePromptBoxes[SAVE_LABEL_REPAIR].x;
+            y = gSavePromptBoxes[SAVE_LABEL_REPAIR].y;
+            w = gSavePromptBoxes[SAVE_LABEL_REPAIR].w;
+            h = gSavePromptBoxes[SAVE_LABEL_REPAIR].h;
         } else {
-            x = gSavePromptBoxes[2].x;
-            y = gSavePromptBoxes[2].y;
-            w = gSavePromptBoxes[2].w;
-            h = gSavePromptBoxes[2].h;
+            x = gSavePromptBoxes[SAVE_LABEL_YES].x;
+            y = gSavePromptBoxes[SAVE_LABEL_YES].y;
+            w = gSavePromptBoxes[SAVE_LABEL_YES].w;
+            h = gSavePromptBoxes[SAVE_LABEL_YES].h;
         }
         DrawMenuSprite(0, x, y, w, h);
         DrawMenuSprite(0x37, x + 3, y + h, w, 3);
@@ -373,30 +383,30 @@ void SaveMenuPrompt(void) {
         DrawMenuSprite(0x38, x + 1, y + 2, 1, h - 4);
         DrawMenuSprite(0x39, x + 1, y + h - 2, w - 2, 1);
         DrawMenuSprite(0x39, x + w - 2, y + 1, 1, h - 3);
-        if (gSaveMenuState & 0x10) {
-            text = gSaveModePromptTexts[1];
+        if (gSaveMenuState & SAVE_MENU_REPAIR_BOX) {
+            text = gSaveModePromptTexts[SAVE_LABEL_RECONNECT];
             DrawString(x + 6, y + 6, text);
-            text = gSaveModePromptTexts[0];
+            text = gSaveModePromptTexts[SAVE_LABEL_REPAIR];
             DrawString(x + 6, y + 0x13, text);
         } else {
-            text = gSaveModePromptTexts[2];
+            text = gSaveModePromptTexts[SAVE_LABEL_YES];
             DrawString(x + 6, y + 6, text);
-            text = gSaveModePromptTexts[3];
+            text = gSaveModePromptTexts[SAVE_LABEL_NO];
             DrawString(x + 6, y + 0x13, text);
         }
         EndMenuDraw();
         if (gSaveInputDelay < 0) {
             if (gStickY < -20 || gStickY > 20) {
-                if (!(gSaveMenuState & 8)) {
+                if (!(gSaveMenuState & SAVE_MENU_STICK_HELD)) {
                     gSavePromptHand ^= 1;
-                    gSaveMenuState |= 8;
+                    gSaveMenuState |= SAVE_MENU_STICK_HELD;
                     PlaySound(0, SFX_CURSOR, 0xFF);
                 }
             } else {
-                gSaveMenuState &= ~8;
+                gSaveMenuState &= ~SAVE_MENU_STICK_HELD;
             }
             EndMenuDraw();
-            if (gSaveMenuState & 0x10) {
+            if (gSaveMenuState & SAVE_MENU_REPAIR_BOX) {
                 DrawMenuSprite(4, gYesNoHandPositions[gSavePromptHand + 2][0], gYesNoHandPositions[gSavePromptHand + 2][1], 0xC, 0xC);
             } else {
                 DrawMenuSprite(4, gYesNoHandPositions[gSavePromptHand][0], gYesNoHandPositions[gSavePromptHand][1], 0xC, 0xC);
@@ -405,105 +415,105 @@ void SaveMenuPrompt(void) {
                 if (gSavePromptHand == 0) {
                     PlaySound(0, SFX_DECIDE, 0xFF);
                     switch (gSavePrompt) {
-                        case 17:
-                            gSavePrompt = 0x12;
+                        case SAVE_PROMPT_PAK_DAMAGED:
+                            gSavePrompt = SAVE_PROMPT_CONNECT_OTHER;
                             gSaveInputDelay = 10;
                             break;
-                        case 5:
-                            SET_SAVE_STATE(4);
-                            gSaveMenuState |= 0x2000;
-                            gSaveMessage = 3;
+                        case SAVE_PROMPT_ERASE:
+                            SET_SAVE_STATE(SAVE_STEP_ERASE);
+                            gSaveMenuState |= SAVE_MENU_MESSAGE;
+                            gSaveMessage = SAVE_MESSAGE_ERASING;
                             break;
-                        case 4:
-                            gSaveMenuState |= 0x2000;
-                            gSaveMessage = 2;
-                            SET_SAVE_STATE(3);
+                        case SAVE_PROMPT_OVERWRITE:
+                            gSaveMenuState |= SAVE_MENU_MESSAGE;
+                            gSaveMessage = SAVE_MESSAGE_SAVING;
+                            SET_SAVE_STATE(SAVE_STEP_SAVE);
                             break;
-                        case 6:
-                            gSaveMenuState |= 0x2000;
-                            gSaveMessage = 4;
-                            SET_SAVE_STATE(1);
+                        case SAVE_PROMPT_REPAIR:
+                            gSaveMenuState |= SAVE_MENU_MESSAGE;
+                            gSaveMessage = SAVE_MESSAGE_REPAIRING;
+                            SET_SAVE_STATE(SAVE_STEP_REPAIR);
                             break;
-                        case 21:
+                        case SAVE_PROMPT_OVERWRITE_ONLY:
                             ScanSaveList();
-                            SET_SAVE_STATE(0);
+                            SET_SAVE_STATE(SAVE_STEP_LIST);
                             break;
-                        case 14:
-                        case 15:
-                        case 18:
-                        case 22:
-                        case 23:
-                            gSaveMenuState &= ~0x2000;
-                            gSaveMenuState &= ~7;
-                            gSaveMenuState &= ~0x4000;
-                            gSaveMenuState |= 0x1000;
+                        case SAVE_PROMPT_NO_SAVE_DATA:
+                        case SAVE_PROMPT_OTHER_PAK_TO_SAVE:
+                        case SAVE_PROMPT_CONNECT_OTHER:
+                        case SAVE_PROMPT_ERASE_OTHER:
+                        case SAVE_PROMPT_CONTINUE:
+                            gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+                            gSaveMenuState &= ~SAVE_MENU_STEP;
+                            gSaveMenuState &= ~SAVE_MENU_OPEN;
+                            gSaveMenuState |= SAVE_MENU_PAK_INIT;
                             break;
-                        case 13:
-                            gSaveMenuState |= 0x8000;
+                        case SAVE_PROMPT_NO_PAK:
+                            gSaveMenuState |= SAVE_MENU_CLOSE;
                             break;
-                        case 7:
-                            gSaveMenuState |= 0x8000;
+                        case SAVE_PROMPT_QUIT:
+                            gSaveMenuState |= SAVE_MENU_CLOSE;
                             break;
                     }
                 } else {
                     PlaySound(0, SFX_CANCEL, 0xFF);
                     switch (gSavePrompt) {
-                        case 17:
-                            gSavePrompt = 6;
+                        case SAVE_PROMPT_PAK_DAMAGED:
+                            gSavePrompt = SAVE_PROMPT_REPAIR;
                             break;
-                        case 15:
-                        case 18:
-                        case 22:
-                        case 23:
-                            gSaveMenuState |= 0x8000;
+                        case SAVE_PROMPT_OTHER_PAK_TO_SAVE:
+                        case SAVE_PROMPT_CONNECT_OTHER:
+                        case SAVE_PROMPT_ERASE_OTHER:
+                        case SAVE_PROMPT_CONTINUE:
+                            gSaveMenuState |= SAVE_MENU_CLOSE;
                             break;
-                        case 13:
-                            gSaveMenuState &= ~0x2000;
-                            gSaveMenuState &= ~7;
-                            gSaveMenuState &= ~0x4000;
-                            gSaveMenuState |= 0x1000;
+                        case SAVE_PROMPT_NO_PAK:
+                            gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+                            gSaveMenuState &= ~SAVE_MENU_STEP;
+                            gSaveMenuState &= ~SAVE_MENU_OPEN;
+                            gSaveMenuState |= SAVE_MENU_PAK_INIT;
                             break;
-                        case 14:
-                        case 21:
-                            gSavePrompt = 0xF;
+                        case SAVE_PROMPT_NO_SAVE_DATA:
+                        case SAVE_PROMPT_OVERWRITE_ONLY:
+                            gSavePrompt = SAVE_PROMPT_OTHER_PAK_TO_SAVE;
                             gSaveInputDelay = 10;
                             break;
-                        case 4:
-                        case 5:
-                        case 7:
-                            gSaveMenuState &= ~7;
-                            if (gSaveMenuState & 0x1000) {
-                                gSaveMenuState &= ~0x4000;
-                                gSaveMenuState |= 0x2000;
+                        case SAVE_PROMPT_OVERWRITE:
+                        case SAVE_PROMPT_ERASE:
+                        case SAVE_PROMPT_QUIT:
+                            gSaveMenuState &= ~SAVE_MENU_STEP;
+                            if (gSaveMenuState & SAVE_MENU_PAK_INIT) {
+                                gSaveMenuState &= ~SAVE_MENU_OPEN;
+                                gSaveMenuState |= SAVE_MENU_MESSAGE;
                             } else {
                                 gSaveMenuState |= 0;
                             }
                             break;
-                        case 6:
-                            gSaveMenuState &= ~0x2000;
-                            SET_SAVE_STATE(0x1005);
-                            gSavePrompt = 7;
+                        case SAVE_PROMPT_REPAIR:
+                            gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+                            SET_SAVE_STATE(SAVE_MENU_PAK_INIT | SAVE_STEP_PROMPT);
+                            gSavePrompt = SAVE_PROMPT_QUIT;
                             break;
                     }
                 }
-                gSaveMenuState &= ~0x800;
+                gSaveMenuState &= ~SAVE_MENU_CHOICE_SHOWN;
             } else if (gButtonsPressed & B_BUTTON) {
                 switch (gSavePrompt) {
-                    case 6:
-                    case 7:
-                    case 13:
-                    case 14:
-                    case 15:
-                    case 17:
-                    case 18:
-                    case 21:
-                    case 22:
-                    case 23:
+                    case SAVE_PROMPT_REPAIR:
+                    case SAVE_PROMPT_QUIT:
+                    case SAVE_PROMPT_NO_PAK:
+                    case SAVE_PROMPT_NO_SAVE_DATA:
+                    case SAVE_PROMPT_OTHER_PAK_TO_SAVE:
+                    case SAVE_PROMPT_PAK_DAMAGED:
+                    case SAVE_PROMPT_CONNECT_OTHER:
+                    case SAVE_PROMPT_OVERWRITE_ONLY:
+                    case SAVE_PROMPT_ERASE_OTHER:
+                    case SAVE_PROMPT_CONTINUE:
                         break;
                     default:
-                        gSaveMenuState &= ~0x800;
+                        gSaveMenuState &= ~SAVE_MENU_CHOICE_SHOWN;
                         gSaveInputDelay = 2;
-                        SET_SAVE_STATE(0);
+                        SET_SAVE_STATE(SAVE_STEP_LIST);
                         break;
                 }
             }
@@ -521,10 +531,10 @@ void DrawSaveList(s32 arg0) {
 
     n = 0;
     text = D_80061650;
-    if (gSaveMenuState & 0x20) {
+    if (gSaveMenuState & SAVE_MENU_LOWER_ROW) {
         if (gSaveSlotCursor == 0) {
             slot = gSaveSlotCursor;
-            gSaveMenuState &= ~0x20;
+            gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
         } else {
             slot = gSaveSlotCursor - 1;
         }
@@ -550,6 +560,13 @@ void DrawSaveList(s32 arg0) {
             DrawMenuNumber(2, 0x8A, 0x6C, gSaveList[slot].stats.spirits[1], 0xA);
             DrawMenuNumber(2, 0xAF, 0x6C, gSaveList[slot].stats.spirits[2], 0xA);
             DrawMenuNumber(2, 0xD4, 0x6C, gSaveList[slot].stats.spirits[3], 0xA);
+            /* the place name by the save's map: maps 15, 16, 18 and 22 hold two inns and tell them apart by the room
+               (any other room gets the second), map 23 names its four inns' rooms, and the other maps listed have one
+               inn each, so a save from any room of a listed map shows one of its inns. The game saves only at its
+               17 inns, all listed. A save from a map not listed, or from another room of map 23 (an edited save, or
+               a new inn there), leaves k as it was: unset on the first row; on the second the first row's hours (k
+               counts them below: a wrong name below 17, a NULL entry at 17 and 18, read through as address 0, an
+               exception on the N64, past gSavePlaceNames from 19), or unset when the first row's slot was skipped */
             switch (gSaveList[slot].map) {
                 case 15:
                     if (gSaveList[slot].room == 5) {
@@ -652,7 +669,8 @@ void DrawSaveList(s32 arg0) {
                 DrawMenuNumber(2, 0x8A, 0xBA, gSaveList[slot].stats.spirits[1], 0xA);
                 DrawMenuNumber(2, 0xAF, 0xBA, gSaveList[slot].stats.spirits[2], 0xA);
                 DrawMenuNumber(2, 0xD4, 0xBA, gSaveList[slot].stats.spirits[3], 0xA);
-                switch (gSaveList[slot].map) {
+                /* the second row's place name: as the first row's */
+            switch (gSaveList[slot].map) {
                     case 15:
                         if (gSaveList[slot].room == 5) {
                             k = 0;
@@ -739,7 +757,7 @@ void DrawSaveList(s32 arg0) {
     if (gSaveSlotCursor >= 2) {
         DrawMenuSprite(5, 0x38, 0x4D, 7, 7);
         DrawMenuSprite(0x53, 0x36, n + 0x3F, 0xC, 0x10);
-    } else if (gSaveSlotCursor == 1 && !(gSaveMenuState & 0x20)) {
+    } else if (gSaveSlotCursor == 1 && !(gSaveMenuState & SAVE_MENU_LOWER_ROW)) {
         DrawMenuSprite(5, 0x38, 0x4D, 7, 7);
         DrawMenuSprite(0x53, 0x36, n + 0x3F, 0xC, 0x10);
     }
@@ -747,7 +765,7 @@ void DrawSaveList(s32 arg0) {
         DrawMenuSprite(5, 0x38, 0xA4, 7, 7);
         DrawMenuSprite(0x54, 0x36, 0xAC - n, 0xE, 0xB);
     }
-    if (gSaveMenuState & 0x20) {
+    if (gSaveMenuState & SAVE_MENU_LOWER_ROW) {
         DrawMenuSprite(1, n + 0x42, 0x80, 0x10, 0xD);
     } else {
         DrawMenuSprite(1, n + 0x42, 0x37, 0x10, 0xD);
@@ -762,10 +780,10 @@ void DrawSaveList(s32 arg0) {
                     gSaveSlotCursor--;
                     stop = 1;
                 }
-                if (!(gSaveMenuState & 0x20) && stop == 0) {
-                    gSaveMenuState |= 0x20;
+                if (!(gSaveMenuState & SAVE_MENU_LOWER_ROW) && stop == 0) {
+                    gSaveMenuState |= SAVE_MENU_LOWER_ROW;
                 } else if (stop == 0) {
-                    SET_SAVE_STATE(6);
+                    SET_SAVE_STATE(SAVE_STEP_PAUSE);
                     gSaveInputDelay = 4;
                 }
             }
@@ -779,10 +797,10 @@ void DrawSaveList(s32 arg0) {
                     gSaveSlotCursor = 0;
                     stop = 1;
                 }
-                if (gSaveMenuState & 0x20) {
-                    gSaveMenuState &= ~0x20;
+                if (gSaveMenuState & SAVE_MENU_LOWER_ROW) {
+                    gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
                 } else if (stop == 0) {
-                    SET_SAVE_STATE(6);
+                    SET_SAVE_STATE(SAVE_STEP_PAUSE);
                     gSaveInputDelay = 4;
                 }
             }
@@ -791,36 +809,36 @@ void DrawSaveList(s32 arg0) {
         } else {
             gSaveListRepeat = 0;
         }
-        if (gButtonsPressed & 0x8000) {
+        if (gButtonsPressed & A_BUTTON) {
             slot = gMenuState & SAVE_MODE_MASK;
             PlaySound(0, SFX_DECIDE, 0xFF);
             switch (slot) {
                 case SAVE_MODE_LOAD:
-                    gSaveMenuState |= 0x2000;
-                    gSaveMessage = 1;
-                    SET_SAVE_STATE(2);
+                    gSaveMenuState |= SAVE_MENU_MESSAGE;
+                    gSaveMessage = SAVE_MESSAGE_LOADING;
+                    SET_SAVE_STATE(SAVE_STEP_LOAD);
                     break;
                 case SAVE_MODE_DELETE:
-                    gSavePrompt = 5;
+                    gSavePrompt = SAVE_PROMPT_ERASE;
                     gSaveInputDelay = 10;
-                    SET_SAVE_STATE(5);
+                    SET_SAVE_STATE(SAVE_STEP_PROMPT);
                     break;
                 case SAVE_MODE_SAVE:
                     if (gSaveSlots[gSaveSlotCursor * 2] == -2) {
-                        gSaveMenuState |= 0x2000;
-                        gSaveMessage = 2;
-                        SET_SAVE_STATE(3);
+                        gSaveMenuState |= SAVE_MENU_MESSAGE;
+                        gSaveMessage = SAVE_MESSAGE_SAVING;
+                        SET_SAVE_STATE(SAVE_STEP_SAVE);
                     } else {
-                        gSavePrompt = 4;
+                        gSavePrompt = SAVE_PROMPT_OVERWRITE;
                         gSaveInputDelay = 10;
-                        SET_SAVE_STATE(5);
+                        SET_SAVE_STATE(SAVE_STEP_PROMPT);
                     }
                     break;
             }
-        } else if (gButtonsPressed & 0x5000) {
-            gSavePrompt = 7;
+        } else if (gButtonsPressed & (B_BUTTON | START_BUTTON)) {
+            gSavePrompt = SAVE_PROMPT_QUIT;
             gSaveInputDelay = 10;
-            SET_SAVE_STATE(5);
+            SET_SAVE_STATE(SAVE_STEP_PROMPT);
             PlaySound(0, SFX_CANCEL, 0xFF);
         }
     }
@@ -830,7 +848,7 @@ void SaveMenuWait(void) {
 
     gSaveInputDelay--;
     if (gSaveInputDelay < 0) {
-        SET_SAVE_STATE(0);
+        SET_SAVE_STATE(SAVE_STEP_LIST);
     }
 }
 void DeleteSaveSlot(void) {
@@ -843,24 +861,24 @@ void DeleteSaveSlot(void) {
         code = -PakErrorCode(err);
         switch (code) {
             case 1:
-                gSavePrompt = 8;
+                gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 0xA;
                 break;
             case 4:
-                gSavePrompt = 0xC;
+                gSavePrompt = SAVE_PROMPT_ERASE_NOT_FOUND;
                 gSaveInputDelay = 0xA;
                 break;
             default:
-                gSavePrompt = 0x11;
+                gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 0xA;
                 break;
         }
-        SET_SAVE_STATE(5);
-        gSaveMenuState &= ~0x2000;
+        SET_SAVE_STATE(SAVE_STEP_PROMPT);
+        gSaveMenuState &= ~SAVE_MENU_MESSAGE;
     } else {
-        SET_SAVE_STATE(5);
-        gSaveMenuState &= ~0x2000;
-        gSavePrompt = 0x16;
+        SET_SAVE_STATE(SAVE_STEP_PROMPT);
+        gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+        gSavePrompt = SAVE_PROMPT_ERASE_OTHER;
         gSaveInputDelay = 0xA;
         gSaveSlots[gSaveSlotCursor * 2 + 1] = -1;
     }
@@ -874,24 +892,24 @@ void LoadSaveSlot(void) {
         gSavePakError = err;
         switch (-PakErrorCode(err)) {
             case 1:
-                gSavePrompt = 8;
+                gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 0xA;
                 break;
             case 4:
-                gSavePrompt = 0xB;
+                gSavePrompt = SAVE_PROMPT_NO_GAME_DATA;
                 gSaveInputDelay = 0xA;
                 break;
             default:
-                gSavePrompt = 0x11;
+                gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 0xA;
                 break;
         }
-        SET_SAVE_STATE(5);
-        gSaveMenuState &= ~0x2000;
+        SET_SAVE_STATE(SAVE_STEP_PROMPT);
+        gSaveMenuState &= ~SAVE_MENU_MESSAGE;
     } else {
         ReadSaveRecord(gSaveSlotCursor);
-        gSaveMenuState |= 0x80;
-        gSaveMenuState |= 0x8000;
+        gSaveMenuState |= SAVE_MENU_LOADED;
+        gSaveMenuState |= SAVE_MENU_CLOSE;
     }
 }
 void SaveToPak(void) {
@@ -924,7 +942,8 @@ void SaveToPak(void) {
         ret = AllocateSaveNote(gControllerChannel, n);
         if (ret >= 0) {
             gSaveSlots[gSaveSlotCursor * 2] = ret;
-        } else { /* the original leaves this branch empty */
+        } else { /* BUG: never runs: AllocateSaveNote returns u8, so ret >= 0 always holds, and a failed allocation
+                    stores (u8)-err as the file. The original leaves this branch empty */
         }
         WriteSaveRecord(gSaveSlotCursor);
     } else {
@@ -936,20 +955,20 @@ void SaveToPak(void) {
         gSavePakError = ret;
         switch (-PakErrorCode(ret)) {
             default:
-                gSavePrompt = 0x11;
+                gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 10;
                 break;
             case 1:
-                gSavePrompt = 0xD;
+                gSavePrompt = SAVE_PROMPT_NO_PAK;
                 gSaveInputDelay = 10;
                 break;
             case 4:
-                gSavePrompt = 0xE;
+                gSavePrompt = SAVE_PROMPT_NO_SAVE_DATA;
                 gSaveInputDelay = 10;
                 break;
         }
-        SET_SAVE_STATE(5);
-        gSaveMenuState &= ~0x2000;
+        SET_SAVE_STATE(SAVE_STEP_PROMPT);
+        gSaveMenuState &= ~SAVE_MENU_MESSAGE;
         return;
     }
     ret = WritePakNote(gControllerChannel, gSaveSlots[gSaveSlotCursor * 2], SAVE_DATA_OFFSET, SAVE_DATA_BYTES,
@@ -958,25 +977,25 @@ void SaveToPak(void) {
         gSavePakError = ret;
         switch (-PakErrorCode(ret)) {
             default:
-                gSavePrompt = 0x11;
+                gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 10;
                 break;
             case 1:
-                gSavePrompt = 0xD;
+                gSavePrompt = SAVE_PROMPT_NO_PAK;
                 gSaveInputDelay = 10;
                 break;
             case 4:
-                gSavePrompt = 0xE;
+                gSavePrompt = SAVE_PROMPT_NO_SAVE_DATA;
                 gSaveInputDelay = 10;
                 break;
         }
-        SET_SAVE_STATE(5);
-        gSaveMenuState &= ~0x2000;
+        SET_SAVE_STATE(SAVE_STEP_PROMPT);
+        gSaveMenuState &= ~SAVE_MENU_MESSAGE;
         return;
     }
-    SET_SAVE_STATE(5);
-    gSaveMenuState &= ~0x2000;
-    gSavePrompt = 0x17;
+    SET_SAVE_STATE(SAVE_STEP_PROMPT);
+    gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+    gSavePrompt = SAVE_PROMPT_CONTINUE;
     gSaveInputDelay = 10;
 }
 
@@ -989,26 +1008,26 @@ void RepairSaveSlot(void) {
         gSavePakError = err;
         switch (-PakErrorCode(err)) {
             case 1:
-                gSavePrompt = 8;
+                gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 0xA;
                 break;
             case 3:
-                gSavePrompt = 0x10;
+                gSavePrompt = SAVE_PROMPT_BLANK_16;
                 gSaveInputDelay = 0xA;
                 break;
             default:
-                gSavePrompt = 0x11;
+                gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 0xA;
                 break;
         }
-        gSaveMenuState &= ~7;
-        gSaveMenuState &= ~0x4000;
-        gSaveMenuState |= 0x1000;
+        gSaveMenuState &= ~SAVE_MENU_STEP;
+        gSaveMenuState &= ~SAVE_MENU_OPEN;
+        gSaveMenuState |= SAVE_MENU_PAK_INIT;
     } else {
-        gSaveMenuState &= ~0x2000;
-        gSaveMenuState &= ~7;
-        gSaveMenuState &= ~0x4000;
-        gSaveMenuState |= 0x1000;
+        gSaveMenuState &= ~SAVE_MENU_MESSAGE;
+        gSaveMenuState &= ~SAVE_MENU_STEP;
+        gSaveMenuState &= ~SAVE_MENU_OPEN;
+        gSaveMenuState |= SAVE_MENU_PAK_INIT;
         gPakRepairCount++;
     }
 }
@@ -1049,13 +1068,13 @@ void ScanSaveList(void) {
                 gSavePakError = err;                  /* BUG: stores and decodes err (0 the first time), not ret */
                 err = -PakErrorCode(err);
                 if (err == 1) {
-                    gSavePrompt = 8;
+                    gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                     gSaveInputDelay = 10;
                 } else {
-                    gSavePrompt = 0x11;
+                    gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                     gSaveInputDelay = 10;
                 }
-                SET_SAVE_STATE(5);
+                SET_SAVE_STATE(SAVE_STEP_PROMPT);
             } else if (gSaveList[i].cleared != 0) {
                 gGameState |= GAME_STATE_CLEARED;
             }

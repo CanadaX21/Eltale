@@ -79,7 +79,7 @@ void StartMenu(mkst* dyn) {
         if (gMenuState & MENU_SAVE) {
             switch ((u16)(gMenuState & SAVE_MODE_MASK)) {
                 case SAVE_MODE_LOAD:
-                    if (gSaveMenuState & 0x80) {
+                    if (gSaveMenuState & SAVE_MENU_LOADED) {
                         gGameMode = MODE_GAMEPLAY;
                         gRespawnOnExit = 1;
                     } else {

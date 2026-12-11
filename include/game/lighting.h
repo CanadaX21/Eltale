@@ -5,12 +5,13 @@
 
 #include "common.h"
 
-/* The day (src/game/lighting.c): gTimeOfDay counts the frames played in towns and fields, outside battles, the item menu,
-   messages and freezes. */
+/* The day (src/game/lighting.c): gTimeOfDay counts the frames played in towns and fields, outside battles, the item menu
+   and messages (UpdateTimeOfDay also tests gFieldFreeze, which the game only ever sets to 0). */
 #define DAY_LENGTH            27000  /* 0x6978: gDayLength (ResetTimeOfDay) */
 #define TIME_OF_DAY_NEW_GAME  7875   /* 0x1EC3: a new game's time of day (ResetTimeOfDay) */
 #define DAY_COUNT_MAX         999    /* UpdateTimeOfDay stops counting days here (SetTimeOfDay at 9999) */
-#define PLAY_MINUTE_TICKS     1501   /* the calls of UpdateTimeOfDay that make one minute of gPlayTime */
+#define PLAY_MINUTE_TICKS     1501   /* the calls of UpdateTimeOfDay in one room that make one minute of gPlayTime
+                                       (InitDayPalette zeroes the count at every field start) */
 #define PLAY_TIME_MAX         59939  /* gPlayTime, in minutes, stops here */
 
 void ResetTimeOfDay(void);
@@ -34,7 +35,7 @@ void SetupLights(Lights3* lights, s32* colors, s32* dirs);
  * unit's .bss layout (include/bss_order.h). */
 extern s32 gNextDayPeriod;   /* the next period */
 extern s32 gFirstDayPeriodEnd;   /* the first period's end */
-extern u16 gPlayTimeTicks;   /* ticks toward the next play-time minute (1501 each) */
+extern u16 gPlayTimeTicks;   /* ticks toward the next play-time minute (1501 each); zeroed at every field start */
 extern s32 gPaletteFadeSteps;   /* palette fade steps left (counted down by the caller) */
 extern s32 gPaletteFadeLength;   /* steps in the fade */
 extern u16* gPaletteFadeTarget;   /* the colours it fades towards */

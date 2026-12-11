@@ -48,7 +48,10 @@ RSP draws the other.
    (Counted: decoded from the ROM.)
 3. The depth buffer is cleared by FILL to 0xFFFC, then the frame's framebuffer is filled with the sky's clear colour
    (in the field, the ending and the staff credits) or black. Both fills cover (8,8)-(311,231): the picture is
-   304x224, with 8 pixels left blank on each side.
+   304x224, with 8 pixels left blank on each side. The clear colour (`gSkyFillR` and the rest) is set by
+   `StepLightAnim`, which the frame runs after the clear (on `MAP_FOG_SKY` maps the fog colour it computes, else
+   black; the map's light animation first, the actor light's last), so each frame clears with the colour the last
+   light animation stepped in the frame before left: a change shows a frame late.
 4. The cycle type is set to 2-cycle.
 
 **The world, in this order** (the field, the ending's scenes and the staff credits):
@@ -56,7 +59,7 @@ RSP draws the other.
 2. `UpdateFrameLights`;
 3. the sky, under `LIGHT_SKY`;
 4. the map (`DrawMapFrame`);
-5. Brian, the NPCs, the map objects, the billboards, the enemies, the boss;
+5. Brian, the NPCs, the map objects, the translucent models, the enemies, the boss;
 6. the spirits' sparkles;
 7. the shadows, the dust, the effects;
 8. the screen fade;
@@ -115,7 +118,8 @@ A frame cannot be drawn twice without stepping the game twice. Everything one ti
 - **A battle in the first field.** The script set it up: an encounter forced, the two monsters' type set to 0, the
   spirits set to 50, Brian's HP kept full and his MP set to 99 (current and maximum, up from 15). One spell of each
   element was cast.
-- In the field: at most 174 matrices (map 0) and 687 commands (map 8).
+- In the field: at most 174 matrices (map 0) and 687 commands (map 8); with Brian standing in map 26's densest view
+  (room 0, where the first draw list holds 286 models: [MAPS.md](MAPS.md)), 357 matrices and 1,106 commands.
 - In the battle: at most 196 matrices (while a spell was drawn) and 1,195 commands.
 
 These are only the frames measured. A fuller battle, a place not measured or a modification can use more, and
@@ -123,7 +127,11 @@ nothing stops at either limit.
 
 **Pacing:**
 - **The field, the ending and the staff credits** send a frame only after two retraces since the last
-  (`gRetraceCount >= 2`): at most 30 frames a second at NTSC's 60 fields. A slower frame waits longer.
+  (`gRetraceCount >= 2`): at most 30 frames a second at NTSC's 60 fields. A slower frame waits longer. The
+  scheduler sends both its messages, a retrace (1) and a task done (2), on one queue (`gSchedDoneQueue`):
+  `WaitForScheduler` takes messages until one of the type it wants arrives and drops the others; the first frame
+  waits for a retrace, each later one for the last task's end and then until two retraces are counted; the count is
+  reset after the frame is sent, so retraces that pass while a frame is built count toward the next.
 - **The Start menu, the title, the splash and the epilogue** wait only for the scheduler.
 - **Measured** in ares on the original ROM, counting `BuildFrame` calls (the frames built) against libultra's count
   of the VI's retraces (`__osViIntrCount`) and the buffers the graphics thread shows (`osViSwapBuffer`):
@@ -314,11 +322,17 @@ is in front of the near plane gives x = 160 - 160 · 0.75 · ox / w and y = 120 
 
 **The day** (`src/game/lighting.c`):
 - `gTimeOfDay` counts frames from 0 to `DAY_LENGTH` (27,000).
-- It runs in towns and fields only, outside battles, the item menu, messages and freezes.
+- It runs in towns and fields only, outside battles, the item menu and messages (`UpdateTimeOfDay` also tests a
+  field freeze, `gFieldFreeze`, which the game only ever sets to 0).
+- Only the lights and the sky's palettes (`src/game/lighting.c`), the maps' palette fade (`FadeMapPalette`) and the inn's
+  rest, which moves it on 9,000 frames, read it: no NPC, encounter, enemy, door or map object code does.
 - A new game starts at `TIME_OF_DAY_NEW_GAME` (7,875).
 - At the end of a day `gDayCount` goes up (to `DAY_COUNT_MAX`, 999; `SetTimeOfDay` counts to 9,999).
 - `gPlayTime`, the saved play time in minutes, gains one every `PLAY_MINUTE_TICKS` (1,501) calls of
-  `UpdateTimeOfDay`, up to `PLAY_TIME_MAX`.
+  `UpdateTimeOfDay` within one room, up to `PLAY_TIME_MAX`. `InitDayPalette` zeroes the count (`gPlayTimeTicks`) at
+  every field start, and nothing else reads it: each room's partial minute is lost, and a stay shorter than 1,501
+  frames never counts. A defect of the original, marked `BUG` in the source; a port that keeps the save list's
+  times as the original shows them keeps it.
 
 **The lights.** A submap's light record (`MapLight`) gives the light keys. Each key holds a time, four colours (the
 ambient, the directional light, the camera's light, and the fog's) and a fog range.
@@ -352,7 +366,13 @@ ambient, the directional light, the camera's light, and the fog's) and a fog ran
   - A clock set back changes nothing until it reaches that next period.
 - **The maps'.** `FadeMapPalette` fades `gMapPalette` between three palettes `LoadMap` reads once (`gMapDayPalettes`,
   from the segment `sky_palettes`, an older name), by the ranges of `gMapPaletteKeys`. The maps' CI8 textures load
-  `gMapPalette` as their palette (counted: 50 palette loads), all but map 29's.
+  `gMapPalette` as their palette (counted: 50 palette loads), all but map 29's. Its statics start as a fade with 1
+  step left, a total of 0 and no palettes, so a first call that wanted palette 1 (a time from 20,250 to 25,874)
+  would read through a NULL pointer, a TLB miss that stops the thread, before it divided by that 0. Every identified
+  path to the first call wants palette 0 (every title follows `ResetTimeOfDay`'s 7,875, the time is not saved, and
+  the ending's 16,875 and the staff credits' 13,500 want palette 0 too), and no shipped path is known to reach the
+  palette-1 case: a latent defect, marked `BUG`, that a modification or a port reaches by starting or restoring the
+  clock in that range.
 - **The lava's.** Map 29's CI8 textures load their own palette, `gLavaPalette` (counted: 4 palette loads).
   `UpdateLavaPalette` turns 19 of its colours by one each frame on that map.
 - **`RotatePalette`** turns `gRotatingPalette` by one colour each frame, but no list loads it: no word in the ROM
@@ -398,7 +418,13 @@ five named lists, each counted once.
   - one 1-cycle `G_RM_OPA_SURF`;
   - 0 in segment 1's frame setup, before any draw sets its own.
 - **Combiners:** nine. The most common is the lit, textured, environment-added one, `(TEXEL0 × SHADE)` then `+
-  ENVIRONMENT`.
+  ENVIRONMENT`. The monsters' models use it and set no environment colour, nor does `DrawEnemies`: they add the
+  colour the draws before them left, in `BuildFrame`'s order the translucent models' black (0, 0, 0, the prop alpha:
+  `DrawMapTranslucent`) in a frame that draws a translucent model, a scrolling texture or a flame, and otherwise the
+  actor light's
+  (`StepLightAnim(gActorLightAnim)` in `DrawBrian`: its colour channel, black with the channel off, alpha 0xB4). A
+  renderer that does not carry the environment colour from draw to draw changes the enemies' colour whenever the
+  actor light has one.
 - **Textures,** by their render tiles' formats:
   - RGBA16 (6,486), I4 (548), CI8 (69, with RGBA16 palettes), IA4 (6) and I8 (2). A 4-bit texture's image is set up
     as 8-bit for its load (`gDPLoadTextureTile_4b`), so the image settings alone would show I8 and IA8;
@@ -462,7 +488,13 @@ supply, and the findings a port must handle.
     `gSavePromptHand`), and a boss's battle, every return of control after a message window and the ending's page
     timer wait for the count to reach 0; `ItemMenu` uses the chosen item (it takes it from the inventory, closes the
     menu and starts Brian's use); `SpiritGainWindow`, which `DrawHUD` draws, adds the chosen spirit and ends its window
-    (`DrawHUD` is skipped after the last boss); and the draw pass's random draws ([BATTLE.md](BATTLE.md)).
+    (`DrawHUD` is skipped after the last boss); the draw pass's random draws ([BATTLE.md](BATTLE.md)); and three
+    lists the draw builds, which the logic reads the next frame: the NPCs within 300 units of Brian (`DrawNPCs`:
+    `gNpcsDrawn`, `gNpcsDrawnList`), which talking (`FindTalkTarget`), the pushes (`PushBrianOutOfEnemies`,
+    `PushNPCOutOfBrian`) and the camera's lift over NPCs (`CameraAboveNpcs`) read; the enemies drawn (`DrawEnemies`:
+    `gDrawnEnemies`), for the pushes; and the props of the tiles around the camera's eye (`SortMapModels`:
+    `gPropsNear`), for the three pushes. `SetupNPCs` does not clear `gNpcsDrawn`, so a room's first frame can read
+    the last room's count over the NPCs it has just spawned (a reading of the code; its effect not shown).
 - **The renderer's contract.** The renderer must support:
   - F3DEX 1.23 commands, with G_DL's call and branch forms;
   - the RDP's 2-cycle mode with the fog blender;
@@ -487,7 +519,7 @@ supply, and the findings a port must handle.
 - **Capacities.**
   - A port that keeps the frame block must keep the 550-matrix pool and the 2,560-command list, or bound them. A
     modification that draws more risks both, since only some effects and the dust stop themselves (above). The
-    frames measured used at most 196 and 1,195.
+    frames measured used at most 357 matrices and 1,195 commands.
   - The props' 1,500-unit range, the NPCs' 300 and the far plane are the game's draw distance.
 
 ## Changing the view

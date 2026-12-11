@@ -67,8 +67,8 @@ extern EncounterSet* gSubmapEncounterSet;
 extern AnimEntry** gFieldMonsterAnims;   /* the field's gMonsterAnims, kept while a boss battle uses gBossAnimTables */
 extern u8** gFieldEnemyNames;   /* the field's gEnemyNames, kept while a boss battle uses gBossNames */
 extern s32 gBattleBoss;
-extern f32 gEncounterWalkDistance;   /* distance walked toward the next encounter roll */
-extern u16 gEncounterChance;   /* encounter chance out of 2000, +50 per 50 units walked */
+extern f32 gEncounterWalkDistance;   /* Brian's steps (gBrianStepDistance) toward the next encounter roll */
+extern u16 gEncounterChance;   /* encounter chance out of 2000, +50 per 50 units of steps */
 
 /* The initialised data src/game/encounter.c defines (.data), in its storage order. */
 extern Vec3f gBattleCameraMapAdjust[MAP_COUNT];   /* by map: x is added to the battle camera's height, y to its planar

@@ -275,7 +275,7 @@ void BuildFrame(GfxFrame* frame) {
         }
         DrawNPCs(dyn->mtx.list);
         DrawMapObjects(dyn->mtx.list);
-        DrawMapBillboards(&dyn->mtx);
+        DrawMapTranslucent(&dyn->mtx);
         DrawEnemies(dyn->mtx.list);
         DrawBoss(dyn->mtx.list);
         UpdateSpiritSparkles();

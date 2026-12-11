@@ -18,7 +18,8 @@ lowest letter from 0x10, the pak's `0`, that no listed save uses). Inside the no
 | 0x080 | 0xE0 | the save data | `gSaveData` (`SaveData`, 0xC8) | `gPakReadBuffer` (`LoadSaveSlot`) |
 | 0x160 | 0xA0 | nothing | never written: it keeps what the pages held | never read |
 
-- `SaveSlot`: Brian's stats (`BrianData1`, 0x38), the play time and day count, the map and room, the Return and Exit
+- `SaveSlot`: Brian's stats (`BrianData1`, 0x38), the play time (each room's partial minute lost:
+  [VIEW.md](VIEW.md)) and day count, the map and room, the Return and Exit
   spells' destinations, the respawn map, room and entrance, the message speed and music volume, the cleared flag.
 - `SaveData`: the opened map objects (0x20 bytes), the spirits found (0x10), the inventory (0x97), the first
   story-flag byte.
@@ -65,6 +66,62 @@ game's while that byte is not 0x30 (0x00 in ares). Pak errors go through `PakErr
 repair action (`RepairSaveSlot`, `RepairPak`), after `PFS_ERR_ID_FATAL`: a Rumble Pak or a Transfer Pak (osMotorInit,
 osGbpakInit) gets `PFS_ERR_CONTRFAIL`; otherwise osPfsInitPak runs again and, unless it reports no pak, a new pak or
 a device error, osPfsRepairId repairs the ID (after a 0 too). Any other error is answered with osPfsInitPak.
+
+### The save pages' state
+
+`gSaveMenuState` (`SAVE_MENU_` in `include/game/save_menu.h`) runs the pages: `src/game/save_menu.c` reads and writes it,
+`src/game/start_menu.c` clears it and reads `SAVE_MENU_LOADED`. `EnterSaveMode`, the only writer of `MENU_SAVE`, starts it at
+`SAVE_MENU_PAK_INIT`.
+1. **The check:** the first frame draws "checking the Controller Pak" (`SAVE_MENU_MESSAGE`); the next runs
+   `OpenSaveMenu` (`SAVE_MENU_OPEN`). With `SAVE_MENU_PAK_INIT` it initialises the pak (`osPfsInitPak`; a new pak,
+   `PFS_ERR_NEW_PACK`, is accepted; on `PFS_ERR_ID_FATAL` a Rumble or Transfer Pak that answers counts as no
+   Controller Pak, `PFS_ERR_NOPACK`), scans it and shows the list or a prompt. `OpenSaveMenu`'s error code is set
+   only under `SAVE_MENU_PAK_INIT`, which every way into it sets.
+2. **The steps** (`SAVE_MENU_STEP`, one each frame): the list (`SAVE_STEP_LIST`; `SAVE_MENU_LOWER_ROW` while its
+   cursor is on the lower of its two rows), a prompt (`SAVE_STEP_PROMPT`), the load, the save, the erase and the
+   repair (each under its progress message), and the list's short pause after it scrolls (`SAVE_STEP_PAUSE`).
+3. **The end:** `SAVE_MENU_CLOSE` closes the Start menu, which then goes to play (a save, or a load that set
+   `SAVE_MENU_LOADED`) or to the title. A restart clears `SAVE_MENU_OPEN` and sets `SAVE_MENU_PAK_INIT`: the check
+   runs again.
+
+The prompts (`gSavePrompt`, `SAVE_PROMPT_`, named by what their texts say; 0 to 3 are the choice labels). The two
+text tables (`gSaveModePromptTexts` in save mode, `gTitleModePromptTexts` in the title's) share every text but 6, 7
+and 18, whose separate copies are byte for byte the same. After a 10-frame delay a prompt that asks opens its
+choice box (`SAVE_MENU_CHOICE_SHOWN`), A or B pressed or not (they add the decide sound; 18's opens a frame later
+when one is pressed as its delay runs out):
+Repair / Reconnect (`SAVE_MENU_REPAIR_BOX`) for a damaged pak, else Yes / No with the hand on Yes for 4, 5, 6 and
+18, on No for the others. A prompt that only informs waits for A. In a box the stick moves the hand once per push
+(`SAVE_MENU_STICK_HELD`) and A answers:
+
+| Prompt | Shown by | A on Yes (Reconnect) | A on No (Repair) | B in the box |
+|---|---|---|---|---|
+| 4 overwrite | A on a used row (save mode) | save | back to the list | back to the list |
+| 5 erase | A on a row (erase mode) | erase | back to the list | back to the list |
+| 6 repair | Repair on 17 | repair | prompt 7, whose No then restarts with the pak re-checked | none |
+| 7 quit | B or Start on the list; No on 6 | close | back to the list (a restart after No on 6) | none |
+| 8 connect a pak | no pak (load, erase, the steps' errors) | A: close | | |
+| 9, 10 no Eltale data | the pak holds no save (load, erase) | A: close | | |
+| 11 no game data | a load's error 4 | A: close | | |
+| 12 nothing to erase | an erase's error 4 | A: close | | |
+| 13 no pak | no pak (save mode) | close | restart | none |
+| 14 no save data | a save's error 4 | restart | prompt 15 | none |
+| 15 another pak to save | No on 14 or 21 | restart | close | none |
+| 16 (blank) | set by a repair's error 3, never shown (below) | (A: close, unreached) | | |
+| 17 pak damaged | the other errors | prompt 18 | prompt 6 | none |
+| 18 connect another | Reconnect on 17 | restart | close | none |
+| 19 (blank) | no code | A or B: restart | | |
+| 20 no space | save mode, a full pak without the game's saves | A: close | | |
+| 21 overwrite only | save mode, a full pak with the game's saves | the list | prompt 15 | none |
+| 22 erase another | an erase done | restart | close | none |
+| 23 continue | a save done | restart | close | none |
+| 24 no space (help) | after a repair, the pak still full (load, erase) | A: restart | | |
+
+A load that succeeds sets `SAVE_MENU_LOADED` and closes. A repair, done or failed, restarts; the prompt a failure
+sets (16 for error 3, 8 with no pak, else 17) gives way to the one the restart's check sets, or to the list, so
+prompt 16 is never shown. The No to prompt 7 after a declined repair (the one No that finds `SAVE_MENU_PAK_INIT`
+set: 4 and 5 come only from the list) sets `SAVE_MENU_MESSAGE` as it restarts, and a failed repair leaves it set:
+the progress box is drawn once more with the message it last held, and the menu reopens the next frame without
+the check message's frame.
 
 ## The boot-time Controller Pak manager
 

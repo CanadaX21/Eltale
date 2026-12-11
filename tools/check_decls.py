@@ -31,7 +31,7 @@ LOCAL_OK = 'local declaration:'
 # the local declarations docs/DECLARATIONS.md lists, each with its reason in place; a marked one not here is a
 # problem (a new exception is added here and to the reference together)
 LOCAL_DOCUMENTED = {('src/game/spells.c', n) for n in ('gEnemyCount', 'gEnemies', 'gArrivalFlags', 'gPlayerState',
-                                                 'gBrianStats')} | {('src/game/message.c', 'D_800616B4')}
+                                                 'gBrianStats')}
 KEYW = {'extern', 'static', 'const', 'volatile', 'unsigned', 'signed', 'struct', 'union', 'enum', 'register', 'void',
         'char', 'short', 'int', 'long', 'float', 'double', 'typedef', 'sizeof'}
 

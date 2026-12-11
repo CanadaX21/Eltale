@@ -50,7 +50,7 @@ there:
 - **The whole `flags` value is also the face mask.** A face counts only if its flags share a bit with it.
 - **The floor is chosen in x and z only.**
   - Order: the poll walks the model instances of the sample's tile (or the untiled set's list), then the set's
-    non-tiled models. A model collides only if its `flags & 0xFF` is below 0x10; props, flames and billboards do not.
+    non-tiled models. A model collides only if its `flags & 0xFF` is below 0x10; props, flames and translucent models do not.
   - Inside a model it walks the faces in order. The first face whose triangle holds (x, z) wins (a ray-crossing
     test), and the poll stops.
   - The sample's y never decides which face is taken. Floors stacked over one another are told apart only by the
@@ -75,6 +75,23 @@ there:
 - **Not a ray cast:** a step longer than the wall's reach can pass through a thin wall.
 - **A known original bug:** at the second end of a segment the push goes away from the first end. It is marked in
   `PushOutOfWallSegment`.
+- **A mover exactly on some vertices of a slanted segment stops the game:** at a first end whose rounded foot point
+  falls outside the segment's box, the end push divides by the mover's distance to that end, 0; and the push along
+  the segment tests the distance to the line (`dist != 0.0f`), not to the foot point, so a rounding residue with the
+  foot point on the mover divides by 0 too (at a second end). 0 × infinity then raises the invalid-operation
+  exception, which the SDK enables on every thread (`FPCSR_EV`): the thread stops. A segment along x or z gives its
+  foot point exactly and never stops. Measured in ares on the original ROM: Brian put at (3150, -1750) in map 27,
+  room 0 (a first end), and at (72, 170) in map 0, room 0 (a second end), stopped the main thread in
+  `PushOutOfWallSegment` on the first frame; 0.37 units away, nothing happened. Over the actor walls, 2,784 of the
+  20,492 wall vertices stop a mover at a first end and 121 in the push along the segment, in the order
+  `PushOutOfWalls` takes the walls [static]. None of the 722 fixed places checked (the entrances, NPC records,
+  respawn rows and Wings destinations), nor the new game's spawn or the ending's NPC records, lies on such a vertex
+  [static]. A walking mover is pushed out to its radius plus 0.1 from the walls it touches, so it would meet one
+  only by a step that lands exactly on it; that, and the places the game computes (a door arrival set by its door
+  model, an enemy set at an encounter circle by its pack's offset, a knockback), were not checked. One comes close:
+  map 27's encounter circle is centred exactly on a wall's first end, where no pack of that map sets an enemy (none
+  has a zero offset). Whether normal play can reach a trap is neither shown nor ruled out. A modified placement, a
+  warp or a tool that puts a mover exactly on such a vertex reaches it.
 
 **Who calls it** (read from the code):
 
@@ -160,8 +177,9 @@ further, to the obstacle's next wall (x 455 plus his radius), not 30.
 **Input** (`BrianFieldMovement`, states 0-2):
 - **The stick:** both axes are negated, and anything within ±8 counts as 0. The rest is rotated by the camera's target
   yaw, so the stick is relative to the view.
-- **What stops it:** it counts as 0 during a field or input freeze, the item menu, a message, spell input, the spirit
-  window, `STATUS_IMMOBILE`, the enemies' turn or a battle's start, and the turn delay.
+- **What stops it:** it counts as 0 during the item menu, a message, spell input, the spirit window,
+  `STATUS_IMMOBILE`, the enemies' turn or a battle's start, and the turn delay. The code also tests a field and an
+  input freeze (`gFieldFreeze`, `gInputFreeze`), which the game only ever sets to 0.
 - **The target speed** is the stick's length × 0.025, at most 2.0 (units a frame). Above 1.5 Brian runs.
 
 **The states** (read from the code; measured in map 12, room 0, and each figure the code's):
@@ -227,7 +245,8 @@ in a battle:
   these states run in full. `DOOR_ARRIVE_STANDING` has him stand for 15 frames; it is independent of
   `DOOR_LEAVE_STANDING`. Otherwise:
   - **kinds 1, 3 and 4:** he walks in for 15 frames from rest: a stick of length 20, a target of 0.5, about 7.4
-    units. Kind 3 also starts a door's animation, through an unset local (the quirk below);
+    units. Kind 3 also starts a door's animation, through an unset local that in this build names no model, so the
+    arrival's gate never moves (the quirk below);
   - **kind 2:** through the door model, by root motion (`BrianState_ThroughDoor`);
   - **any other kind** (kind 0): he stands, in the state `SpawnBrian` set before its switch.
 
@@ -273,8 +292,12 @@ supply, and the findings a port must handle.
 - **Its arithmetic is mostly single-precision.** The wall margin (radius + 0.1) and the degree-to-radian constant
   are double. Points exactly on an edge depend on `EdgeCrossesRight`'s comparisons.
 - **The original's quirks, kept:**
-  - the wall push's second-end bug (`PushOutOfWallSegment`);
-  - Brian's door arrival reading an unset local (`door`, case 3 of the arrival in `SpawnBrian`, marked `BUG`);
+  - the wall push's second-end bug (`PushOutOfWallSegment`), and its divisions by zero at some vertices of slanted
+    walls, which on the N64 stop the thread and on a host with the exception masked give a position of NaN;
+  - Brian's door arrival reading an unset local (`door`, case 3 of the arrival in `SpawnBrian`, marked `BUG`): in
+    this build the stack word `SetupMapSpirits`' frame leaves, 0xFFFFFFFC (read in ares at a passage, and the same
+    at every field start by the stack's layout), which names no model, so no kind-3 arrival moves its gate. A host
+    compile leaves another stale value, which could move a model;
   - the damage floor's timer (a hit, then the next only after 65,536 frames);
   - the single wall pass, which can leave a mover overlapping.
 

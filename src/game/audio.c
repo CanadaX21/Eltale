@@ -31,7 +31,8 @@ f32 gSoundPitchTable[73] = {
    - the slot word: SS_SLOTS_0_TO_3 (0: the sound takes slots 0-3 in turn) or SS_SLOT_4 (nonzero: slot 4, one
      such sound at a time, which StopLoopingSoundSlot4 clears; the map models' sounds use it);
    - a step, SS_STEP(frames, pitch, volume, pan): hold for that many frames; the pitch a quarter-tone step of
-     gSoundPitchTable (SS_PITCH(n): n quarter tones from the sample's own pitch, -48 to +24), the volume
+     gSoundPitchTable (SS_PITCH(n): n quarter tones from the sample's own pitch, its pitch played at the audio's
+     output rate, -48 to +24), the volume
      0-0x7FFF and the pan 0-127 (SS_PAN_CENTRE 0x40); SS_KEEP (0xFFFF) leaves one as it was;
    - SS_LOOP_START (0xFFFD) marks where SS_LOOP_BACK (0xFFFE) jumps back to; SS_END (0xFFFF) stops the sound.
    A sound queued with a volume scale (PlaySound: its gSoundVolumes entry, the level and gSoundVolume) plays each
@@ -2100,7 +2101,10 @@ void __clearAudioDMA(void) {
 #define NUM_FIELDS 1               /* video fields per audio frame, as in the SDK's audiomgr.h */
 /* The audio thread: the SDK audio manager's frame loop on the nnsched scheduler. On each retrace it builds one audio
    frame into one of two command lists, runs it as an RSP task and hands the output buffer (one of three) to the AI.
-   After PRE-NMI it fades both music players out over 28 frames, then stops making frames. */
+   After PRE-NMI it fades both music players out, each retrace by a 28th of its volume at the press (integer):
+   29 retraces at every music setting but the lowest (23,167 at the default, 827 a step), 32 at the lowest (127, 4
+   a step). A volume of 1 to 27, which a finished fade-out can leave on the stopped player, steps by 0 and never
+   ends. Once both are 0 it stops making frames. */
 void AudioThread(NNSched* sc) {
     static s32 sCurAcmdList = 0;               /* the task and command list being built, 0 or 1 */
     static s32 sFrameCount = 1;                /* audio frames made; the output buffer is this % 3 */
@@ -2353,6 +2357,12 @@ void InitSoundEffects(u8* bankStart, u8* bankEnd, u8* table) {
 }
 void StartSound(s32 id) {
     alSndpSetSound(&gSndPlayer, gSoundIds[id]);
+    /* Plays only a stopped sound: one asked for again while it plays is left playing, not restarted. BUG, apart from
+       that rule: a stop is only posted (StepLoopingSound's at a script's end, or StopSound's from the game thread),
+       and the sound player handles it in a later alAudioFrame, marking the sound stopped after its release. A
+       request for the same sound that ProcessSoundQueue takes before then (in the retrace a script ends, at least)
+       finds it not stopped, is not played, and the stop then ends the sound: the request's whole script runs
+       silent */
     if (alSndpGetState(&gSndPlayer) == AL_STOPPED) {
         alSndpPlay(&gSndPlayer);
         alSndpSetFXMix(&gSndPlayer, 0x10);

@@ -77,7 +77,7 @@ it declares the unit's functions, types and state ([DECLARATIONS.md](DECLARATION
 | `src/game/player.c` | `game/player` | Brian: his setup, place and arrival, his states, his movement in the field and in battle, the staff, damage to him, growth, spell input, finding someone to talk to; `gPlayerState`, `gBrianStats` |
 | `src/game/enemy.c` | `game/enemy` | **the NPCs** (its first half: setting up, talking, wandering) and **the enemies** (its second half: spawning, turn order, actions, AI, damage), and the boss effect scripts |
 | `src/game/boss.c` | `game/boss` | the bosses (loading, spawning, their scenes, `OnBossDefeated`) and **the story flags** (`gStoryFlags`: the bosses beaten) |
-| `src/game/map.c` | `game/map` | `LoadMap` (with the Return and Exit points), drawing the map (its frame, billboards, sky, props, flames), door animations, the map's dust, palettes; the current map's state |
+| `src/game/map.c` | `game/map` | `LoadMap` (with the Return and Exit points), drawing the map (its frame, the translucent models, sky, props, flames), door animations, the map's dust, palettes; the current map's state |
 | `src/game/collision.c` | `game/collision` | the floor and wall polls; door triggers and warps (`CheckDoorTriggers`, `SetDoorWarp`, `gPendingWarp`) |
 | `src/game/lighting.c` | `game/lighting` | the time of day, the lights and their animations, palette fades |
 | `src/game/shadow.c` | `game/shadow` | shadows |

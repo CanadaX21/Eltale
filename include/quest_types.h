@@ -729,15 +729,52 @@ typedef struct {
    text/encoding.json's NPC name pools and sign names give the same limit (tools/text_build.py stops the build if
    they differ). */
 #define SPEAKER_NAME_SIZE 0x20
+/* Message.flags: a message window's state. src/game/message.c is its only reader and writer, and every step after the
+   open runs in DrawDialogueBox, in the frame's drawing. A window opens (MESSAGE_OPENING, 10 drawn frames), is open
+   (MESSAGE_OPEN) as the front window (MESSAGE_FRONT) with text left (MESSAGE_TEXT_LEFT), types, waits at each full
+   page (MESSAGE_PAGE_FULL), reaches its last page (MESSAGE_LAST_PAGE) and closes (MESSAGE_CLOSING, 8 drawn
+   frames); its word is then 0. A text that asks (TEXT_CHOICE) opens a choice box (MESSAGE_CHOICE) in front of
+   its window. Four windows at most: an open with all four open still moves each back a place (none past 1), and
+   opens none. */
+#define MESSAGE_PLACE              0x00000007  /* the window's place in the drawing order (not on screen): 1 to 4,
+                                                 4 the front (drawn last); 0 a free slot. An open puts the new
+                                                 window at 4 and moves each open one back a place (none past 1;
+                                                 one that moves loses MESSAGE_FRONT); a close moves every other
+                                                 placed window forward one */
+#define MESSAGE_PLACE_FRONT        4
+#define MESSAGE_CLOSE_AFTER_CHOICE 0x00040000  /* its text asked (TEXT_CHOICE): it closes by itself once it is the
+                                                 front again, on its last page */
+#define MESSAGE_SAVE_MENU_CHOICE   0x00080000  /* the save menu's window: OpenMessageWindow(-2) a text window whose
+                                                 question would open a -3, (-3) a choice box whose answer goes to
+                                                 gSavePromptHand; the open skips the name, text, lines, type,
+                                                 position, size and typing delay (it still sets the place). No call
+                                                 passes -2, and -3 is passed only for a window that has it already,
+                                                 so nothing in the game sets it */
+#define MESSAGE_SKIP               0x00100000  /* A or Z while typing (always at message speed 0): the rest of the
+                                                 page shows at once */
+#define MESSAGE_BEHIND             0x00400000  /* a newer window is in front: set at each open and at TEXT_CHOICE,
+                                                 cleared back in front; nothing reads it */
+#define MESSAGE_CLOSING            0x01000000  /* the closing animation */
+#define MESSAGE_LAST_PAGE          0x02000000  /* the text has ended: A or Z closes the window */
+#define MESSAGE_PAGE_FULL          0x04000000  /* a full page waits for A or Z (the quill moves): PageMessage sets it
+                                                 when the page's rows fill or at TEXT_PAGE, the skip at a full page
+                                                 or a TEXT_PAGE */
+#define MESSAGE_TEXT_LEFT          0x08000000  /* text is left to show: typing, or a full page waiting */
+#define MESSAGE_OPENING            0x10000000  /* the opening animation */
+#define MESSAGE_OPEN               0x20000000  /* past the opening animation (until the word is cleared) */
+#define MESSAGE_CHOICE             0x40000000  /* a choice box: one option per line, the hand on Message.choice */
+#define MESSAGE_FRONT              0x80000000  /* the front window: it types and pages, and takes A, Z and the stick */
 typedef struct Message
 {
-    s32 flags; 
+    s32 flags;                      /* 0x00: MESSAGE_ (above) */
     s16 xpos; 
     s16 ypos; 
     s16 width; 
     s16 height; 
     s16 quillTimer; 
-    u8 id;                          /* 0x0E: the message id the window shows (FindMessageWindow); 0x80 = none */
+    u8 type;                        /* 0x0E: the window's type: OpenMessageWindow's 0 to 3 (its place on screen,
+                                       D_80061668) or 0x80 for a choice box; 0 once reset. FindMessageWindow,
+                                       which nothing calls, finds a window by it */
     u8 charDelay;                   /* 0x0F: frames per character */
     s8 charTimer;                   /* 0x10: frames left until the next character */
     s8 unk11;
@@ -923,14 +960,64 @@ typedef struct unk_db38_s
 /* C910.c */
 /* C910.c */
 /* C910.c */
+/* ModelTransform.flags: a placed model's kind and roles. The map file holds the records and the game writes into
+   them: LoadMap (the floor drop, a prop's angle, the timers), SortMapModels (the floating models' places),
+   DrawMapFrame (a path model's frame), the flames and the dust (their counters in index). */
+#define MODEL_KIND         0x00FF  /* the kind (MODEL_KIND_, below); for a path model its current frame instead,
+                                      which LoadMap and PollModelInstance still read as a kind (in the shipped
+                                      data to no effect: no path model has faces, and at frame 16, taken for a
+                                      prop at a room load, its angle and row are 0 or its map has one room) */
+#define MODEL_ARG          0x0F00  /* bits 8-11: with MODEL_PATH the path (gMapModelPaths), with MODEL_SOUND the
+                                      sound (gMusicSourceSounds); otherwise only bit 8 is read (MODEL_DOOR). 113
+                                      shipped plain models also carry 0x400, which no code reads */
+#define MODEL_ARG_SHIFT    8
+#define MODEL_DOOR         0x0100  /* without MODEL_PATH: a door's model, which DrawMapFrame moves and turns by the
+                                      door's running animation (FindDoorAnim; in the first list only) */
+#define MODEL_SOUND        0x1000  /* a looping sound source: SortMapModels finds the nearest within 600 units of
+                                      Brian and DrawMapFrame plays it (PlaySoundNow, full within 200, fading
+                                      out to 600), or stops slot 4 when none is left; its sound in MODEL_ARG */
+#define MODEL_PATH         0x2000  /* follows a path (MODEL_ARG) in each frame it is in the first list, and counts as
+                                      kind 0 there; MODEL_KIND holds the path's current frame */
+#define MODEL_LATE         0x4000  /* drawn in the second list, after the first */
+#define MODEL_ON_FLOOR     0x8000  /* set onto the floor at each room load (y from the objects' poll) */
+/* the kinds (flags & MODEL_KIND; SortMapModels sorts by them). PollModelInstance takes a floor only from a kind
+   below MODEL_KIND_PROP; kinds 4-7 and 9-0x0F collide but no list draws them. */
+#define MODEL_KIND_DRAWN        0x00  /* drawn (the first list, or the late one) */
+#define MODEL_KIND_FLOATING     0x01  /* 1-3: floating, swaying around a rest place (gFloatingRests) by sway set
+                                           1-3; drawn in the translucent list */
+#define MODEL_KIND_DRAWN_8      0x08  /* drawn as kind 0 */
+#define MODEL_KIND_PROP         0x10  /* a prop: solid to the movers (gPropsNear), drawn facing the camera by
+                                           DrawMapProps; index is its prop type (gMapHeader->propGfx), and its
+                                           angle becomes its row of gPropFloorNormals at the load */
+#define MODEL_KIND_FLAME_0      0x11  /* a flame of look 0, drawn facing the camera (DrawFlames: kind - 0x11 picks
+                                           the look); index is its frame counter */
+#define MODEL_KIND_FLAME_1      0x12  /* a flame of look 1 */
+#define MODEL_KIND_SCROLLING    0x40  /* 0x40-0x45: a translucent scrolling texture, kind - 0x40 its texture
+                                           (DrawMapTranslucent' five: a 0x45 passes SortMapModels' test and
+                                           reads past them) */
+#define MODEL_KIND_TRANSLUCENT   0x7F  /* drawn at its own angle in DrawMapTranslucent's translucent pass (the map's
+                                           prop alpha), in the list the floating kinds share; the list's models
+                                           set their own render mode, translucent without depth write in all but
+                                           three of the data's */
+#define MODEL_KIND_TRANSLUCENT_80 0x80 /* as 0x7F; no shipped model has it */
+#define MODEL_KIND_ENVIRONMENT  0x81  /* an environment object (UpdateEnvironmentObjects: its smoke) */
+#define MODEL_KIND_SPINNING     0x82  /* a spinning prop (AddSpinningProp) */
+#define MODEL_KIND_DUST_PUFFS   0x83  /* puffs of dust, eight frames then a pause of 60 to 120 (UpdateDustEmitter;
+                                           index its counter; its angle used as radians); no shipped model
+                                           has it */
+#define MODEL_KIND_DUST_TIMER   0x84  /* one dust every 150 to 299 frames (TickDustEmitter; index its countdown);
+                                           no shipped model has it */
 typedef struct {
     f32 x;
     f32 y;
     f32 z;
-    f32 angle;        /* degrees */
+    f32 angle;        /* degrees; a prop's (MODEL_KIND_PROP) is replaced at the load by its gPropFloorNormals row;
+                         a dust emitter's (MODEL_KIND_DUST_PUFFS) is used as radians */
     f32 model_scale;
-    s16 index;        /* into the geometry table gMapGeometry */
-    u16 flags;
+    s16 index;        /* 0x14: the geometry (gMapGeometry[index]) of the kinds drawn from it; a prop's type
+                         (gMapHeader->propGfx); a flame's frame counter; the dust kinds' counters; not read for
+                         an environment object */
+    u16 flags;        /* 0x16: MODEL_ (above) */
 } ModelTransform;                   /* 0x18: a placed map model (gMapModels[]; doors use x/z/angle, BrianWalkThroughDoor) */
 typedef struct unk_e3c4_s 
 {
@@ -1254,7 +1341,8 @@ typedef struct map_data_s{
                                 maps 26 to 29 and map 35 */
 /* ---- from collision.c: what a floor poll (PollWorldCollision) returns ---- */
 typedef struct {
-    f32 x;
+    f32 x;     /* in: the mover's radius, which only the walls use (gCollisionRadius); out: the place's x, pushed out
+                  of the walls */
     f32 y;
     f32 z;
     f32 sn_x;  /* surface normal */
@@ -1264,7 +1352,7 @@ typedef struct {
 } CollisionPollingResult;
 
 /* ---- from spells.c (enemy.c uses it too) ---- */
-/* spell animation definition (tempStruct14F48.unk30; names from vbhayden's Quest 64 scratches) */
+/* spell animation definition (gSpellAnimDefs[element][index], SpellSlot.anim; names from vbhayden's Quest 64 scratches) */
 typedef struct {
     s16 model;      /* 0x00: index into gEffectModels, < 0 = none */
     u16 color;      /* 0x02 */
@@ -1322,8 +1410,6 @@ typedef struct {
     u8 freePages;                   /* 0x13: free pak pages (ScanControllerPak), 0xFF before a scan */
 } PakNoteExts;                      /* 0x14 per controller (gPakNotes) */
 
-/* ---- from collision.c / lighting.c ---- */
-
 /* ---- map objects, area spots and the map tables: shared by map_objects.c, spirits.c and signs.c ---- */
 typedef struct {
     f32 x;
@@ -1346,7 +1432,8 @@ typedef struct {
     f32 yrot;
     f32 useX;                       /* -> transform.rootMoveX: the use point (FindMapObjectInFront: Brian within 300 of it, squared) */
     f32 useZ;                      /* -> transform.rootMoveZ */
-    f32 useYaw;                      /* -> transform.yspeed: the facing Brian needs, within 45 degrees, and the use box's angle */
+    f32 useYaw;                      /* -> transform.yspeed: the facing Brian needs, meant within 45 degrees (FindMapObjectInFront's
+                                       test wraps by pi: unless it is 0 a band facing away passes too, its BUG), and the use box's angle */
     f32 useHalfWidth;                      /* -> transform.xspeed: the use box's half width; zspeed its half depth */
     f32 useHalfDepth;                      /* -> transform.zspeed */
     u8 openedFlagId;                       /* 0x20: -> transform.floorFlags, the id of its opened flag; IsMapObjectOpened picks the animation
@@ -1373,7 +1460,7 @@ typedef struct {
 } SignRef;                        /* a SignSlot as LoadSignText reads it (UpdateBrian passes gSignTarget): text is
                                      SignSlot.sign seen as a SignText, readYaw is SignSlot.angle */
 
-/* ---- NPC records: shared by spirits.c and signs.c ---- */
+/* ---- the spirits' sparkles and the room's signs: shared by spirits.c and signs.c ---- */
 typedef struct {
     u16 frames;                     /* the particle's frames left (Dust.frames): DrawDust counts it down before
                                        DrawSpiritSparkle runs, so bit 0, which picks the colour from
@@ -1411,16 +1498,14 @@ typedef struct {
     s32 unk8;
 } SignSlot;                     /* 0xC: a sign in the room (gRoomSigns); LoadSignText reads it as a SignRef */
 
-/* ---- floor / navigation mesh data: shared by collision.c and lighting.c ---- */
+/* ---- the day's palette periods (lighting.c) ---- */
 typedef struct {
     s32 time;                       /* the period starts at this time of day */
     s32 palette;                    /* index into gSkyPalettes */
     s32 fadeFrames;
 } DayPeriod;                     /* 0xC: one period of the day (4 at gDayPalettePeriods) */
-/* Area collision mesh (names from vbhayden's Quest 64 scratches) */
 
-
-/* effect objects (moved here from spells.c) */
+/* effect objects (spells.c, effects.c) */
 /* spell effect spawn parameters (names from vbhayden's Quest 64 scratches) */
 typedef struct {
     u16 sizeModeX;   /* x scaling mode: 0 hitbox width, 1 hitbox height, 3 vector scale */

@@ -79,9 +79,9 @@
   },
   {
    "bytes": "0xF2",
-   "kind": "save prompt",
+   "kind": "choice",
    "source text": "\\e",
-   "evidence": "DrawDialogueBox resizes the window (SetMessageWindowSize) and sets the save prompt's flags"
+   "evidence": "DrawDialogueBox: the window asks; SetMessageWindowSize sizes a choice box from gMessageLines' lines, and the box opens in front of the window (OpenMessageWindow(-1)); the window closes after the answer (MESSAGE_CLOSE_AFTER_CHOICE). The inns use it for their Yes / No"
   },
   {
    "bytes": "0xFE",

@@ -296,7 +296,7 @@ Two cycles where the list sets `G_CYC_2CYCLE`, or where its render mode's two bl
 
 **What the callers set** (the code's, not the catalogue's): `BuildFrame` (`src/game/main.c`) starts each frame with
 `D_1000010`, which sets alpha compare off (`G_AC_NONE`), then sets two-cycle mode; the sky, the map, Brian, the
-NPCs, the map objects and billboards, the enemies and the boss draw before any list that turns alpha compare on
+NPCs, the map objects and the translucent models, the enemies and the boss draw before any list that turns alpha compare on
 (`gMenuRenderDL` for the text and the menu sprites; the HUD's `gHudRenderSetup`, `gSpiritFlashGfx` and
 `gSpiritGlowGfx`; the item menu's `gItemMenuSetupGfx` and `D_1000388`; the damage digits' `gDigitRenderSetup`: all
 drawn after them). So for the

@@ -199,7 +199,9 @@ def samples(c, recs):
 
 
 def sample_rate(c, recs):
-    """the bank's sampleRate (ALBank), the rate its samples play at a sound's natural pitch"""
+    """the bank's sampleRate (ALBank), as the ROM holds it: 22,050 for the music bank, 44,100 for the sound effects'.
+    The game's sound player reads no bank's rate: an effect's sample plays at the audio library's output rate times
+    the sound's pitch (docs/AUDIO.md). The extracted WAVs are written at tools/vadpcm.py's PLAYBACK_RATE."""
     rates = {s32(c, off + 4) for off, (kind, size, info) in recs.items() if kind == 'bank'}
     if len(rates) != 1:
         raise ValueError(f"the file's banks have {len(rates)} sample rates")

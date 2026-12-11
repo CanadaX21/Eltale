@@ -21,8 +21,14 @@ decompilation's own command line around it (tools/vadpcm/, PROVENANCE.md).
     python3 tools/vadpcm.py loop --bank BANK.inc.c --book NAME --start S --end E IN.wav
         Print the loop record for IN.wav encoded with the codebook record NAME and looping from sample S to sample E.
 
-A WAV here is 16-bit PCM, one channel; its rate is informational (the bank's sampleRate and the sound's pitch decide
-how it plays). A sample's length is rounded up to whole 16-sample frames with silence. Python 3 standard library only.
+A WAV here is 16-bit PCM, one channel. Its rate is informational: the encoding never reads it. The game's sound player
+plays an effect's sample at the audio library's output rate times the sound's pitch, and reads no bank's sampleRate
+(the sound-effect bank's 44,100 is not the effects' rate; the music bank's says 22,050). The game asks for 22,050 Hz
+(osAiSetFrequency); on NTSC the output runs at about 22,047.9 Hz and the library computes with 22,047. The extraction
+writes every sample at PLAYBACK_RATE, the nominal 22,050, within 0.01% of that, and `encode` warns when a WAV says
+another rate: a sound recorded at that rate plays at another speed and pitch, while an edit of the game's own sample
+under an older header plays as it should. A sample's length is rounded up to whole 16-sample frames with silence.
+Python 3 standard library only.
 """
 import hashlib
 import os
@@ -36,6 +42,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL_DIR = os.path.join(ROOT, 'tools', 'vadpcm')
 BIN = os.path.join(TOOL_DIR, 'bin', 'vadpcm_tool')
 STAMP = BIN + '.stamp'
+# the rate every extracted WAV's header says: the nominal rate the game asks its audio for (osAiSetFrequency(22050));
+# the NTSC output runs at about 22,047.9 Hz, and an effect's sample plays at the output rate times its sound's pitch
+PLAYBACK_RATE = 22050
 FLAGS = ['-std=gnu11', '-O2', '-ffp-contract=off']
 SOURCES = ['vadpcm_tool.c', 'codec/vadpcm.c', 'codec/vadpcm_tabledesign.c']
 HEADERS = ['glue.h', 'util.h', 'codec/codec.h', 'codec/vadpcm.h']
@@ -277,9 +286,11 @@ def cmd_encode(bank_path, label, src, out):
     bank = parse_bank(_read(bank_path), bank_path)
     book_name, loop_name, users = sample_coding(bank, label, bank_path)
     pcm, rate = read_wav(src)
-    if bank['rates'] and rate not in bank['rates'].values():
-        print('vadpcm: warning: %s is at %d Hz; the bank plays its samples at %s Hz (a sound\'s pitch scales it)' % (
-            src, rate, '/'.join(str(r) for r in sorted(set(bank['rates'].values())))), file=sys.stderr)
+    if rate != PLAYBACK_RATE:
+        print('vadpcm: warning: %s says %d Hz, and the game plays a sample at %d Hz (nominal) at its natural pitch '
+              'whatever its file says: a sound recorded at %d Hz plays at another speed and pitch (resample it to %d '
+              'Hz), while an edit of the game\'s own sample plays as it should, only its header being off' % (
+                  src, rate, PLAYBACK_RATE, rate, PLAYBACK_RATE), file=sys.stderr)
     loop = bank['loops'][loop_name] if loop_name else None
     data, state = encode(bank['books'][book_name], pcm, (loop['start'], loop['end']) if loop else None)
     if loop and state != loop['state']:

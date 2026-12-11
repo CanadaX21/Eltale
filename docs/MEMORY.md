@@ -108,8 +108,9 @@ boss file. In Guilty's room all four are loaded at once.
   segment 1; the spell bank (0x800C0000); the resident bank (0x8039ADB0). Then the outer loop's set-up loads Brian's
   model (`InitBrian`), the item icons' palettes (`Inventory_Init`) and the text palettes and the font sheet again
   (`loadTextTextureAndPal`), and the first mode loads the intro overlay. Samples stream into the heap's DMA buffers
-  (0x8035DD40-0x80360F40) while sounds play. (An unassisted ares run of the original: power-on to the title, 760
-  DMAs in 90 s.)
+  while sounds play: 31 buffers of 0x500 bytes, 0x8035DD40-0x80367840, allocated one after another by `__amDmaNew`
+  (read in ares; the 32nd has no memory, [AUDIO.md](AUDIO.md)). (An unassisted ares run of the original: power-on
+  to the title, 760 DMAs in 90 s.)
 - **In play.** `LoadMap` loads `gameplay_common` when `gCurrentMap` is -1, and on a map change the map, `field_shared`
   where the map uses it and the region block ([MAPS.md](MAPS.md)). Entering a submap without random battles, `LoadNPCArea` loads the held objects, the area's file
   and Shannon's block ([NPCS.md](NPCS.md)); a battle area's monster set comes from `LoadMonsterSet`

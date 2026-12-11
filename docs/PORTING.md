@@ -190,7 +190,9 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
   and the staff credits, and once a retrace in the Start menu and the epilogue (60 a second, measured in ares)
   ([MOVEMENT.md](MOVEMENT.md), [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order, and the frame's drawing takes
   part in it: the camera, the active effects and spirits, and the matrices the frame takes decide how many numbers
-  the drawing takes ([BATTLE.md](BATTLE.md#the-random-numbers)).
+  the drawing takes ([BATTLE.md](BATTLE.md#the-random-numbers)). The drawing also builds lists the next frame's
+  talking, pushes and camera read: the NPCs within 300 units of Brian, the enemies drawn and the props around the
+  camera ([VIEW.md](VIEW.md), "Higher frame rates").
 - **Arithmetic.** Single precision with double constants, and 16-bit values that wrap ([BATTLE.md](BATTLE.md),
   [MOVEMENT.md](MOVEMENT.md)). A host's floating point or maths library that rounds differently can change results the
   original computes.
@@ -253,16 +255,24 @@ eltale-pc-port (`docs/MEMORY_SAFETY.md`) and re-derived in this source; the syst
 | item 25, which an NPC gives, has no `ItemData` record | [INTERFACE.md](INTERFACE.md), Memory hazards; `CheckIfItemUsable` (`src/game/hud.c`) | `gItemData[25]` reads past the 25 records, into the first item name's bytes; their codes give no use bit, so the item is never usable | add the record (a port has room for it) |
 | a save note's parts are written from smaller variables | [SAVE.md](SAVE.md) | each carries the 0x18 bytes of RAM after its variable (seen in ares: another save's stats in a record); the loads never read them | write the tails as zeros |
 | `DrawMapProps` reads the prop table's entry for each of the types 0 to 3 every frame, before it knows a prop has that type | `src/game/map.c` | past a shorter table it reads the next record's bytes and uses nothing | bound the read by the table's length |
+| `SortMapModels`' first draw list overflows: map 26's set 0 puts up to 288 models in `gDrawList[256]` | [MAPS.md](MAPS.md) | the pointers past 256 land in `gLateDrawList`, which that set never fills, and are read back in order (286 measured in ares) | size the list for 288, or keep the two lists contiguous |
+| the translucent list is declared in two parts, `gTranslucentProps[44]` and `D_80082910` after it, and `SortMapModels` fills it as one: map 27's set 0 puts up to 57 there | [MAPS.md](MAPS.md) | the entries past 44 land in `D_80082910` (56 measured in ares) | declare one list of 256; a host compiler need not keep the two parts together |
+| `PollWorldCollision` reads `tile_offsets[tile]` before it tests that the tile is in the grid | `src/game/collision.c`; [MOVEMENT.md](MOVEMENT.md) | for a sample outside the grid it reads a nearby halfword of the map file and uses nothing. It happens in ordinary play: the camera's floor poll can sit outside the grid where the actor walls run close to its edge, the tiled rooms giving the camera no walls of its own [inferred from the camera tables and the grids]; the walls of two rooms also reach past theirs, and the spells' ground polls and the battle ring are held by no wall | test the tile first, as `DrawMapFrame` does |
 | the Controller Pak manager's `.bss` is neither copied nor cleared | [SAVE.md](SAVE.md) | on a damaged pak at power-on, a scroll above 10 left in RAM would make `PakMenu_DrawNoteRow` read past its 16-entry arrays (zero in ares) | clear the module's state |
 | the save list's name test compares a stack byte `osPfsFileState` never writes | [SAVE.md](SAVE.md) | zero in ares; hardware not checked | compare the 16 bytes of the name |
-| Brian's door arrival passes an unset local (`door`) | `src/game/player.c`, `SpawnBrian` (marked `BUG`); [MOVEMENT.md](MOVEMENT.md) | uses whatever the register held | decide the value, or keep the arrival's other paths |
+| Brian's door arrival passes an unset local (`door`) | `src/game/player.c`, `SpawnBrian` (marked `BUG`); [MOVEMENT.md](MOVEMENT.md) | a kind-3 arrival (all 36 kind-3 doors) passes `StartDoorAnimation` the stack slot only the kind-2 case writes: in this build the word `SetupMapSpirits`' frame leaves there, `mainproc`'s -4 (0xFFFFFFFC; read in ares at a passage, and the same at every field start by the stack's layout). The pointer is only compared (`FindDoorAnim`), never followed, so it names no model: the arrival's gate never moves, and the call spends a door slot | decide the value: a host compile leaves another stale word, which could name a model; or keep the arrival's other paths |
 | with no controller at power-on `gControllerChannel` stays -1, and every loop calls `ReadController(-1)` | `src/game/controller.c` (`InitControllers`, `ReadController`) | reads `gContPads[-1]`, the 6 bytes before the pad array, every frame of the intro's no-controller screen | read no pad for channel -1 |
 | `AllocateSaveNote` returns `u8`, and `SaveToPak` tests `ret >= 0` | `src/game/controller.c`, `src/game/save_menu.c` | the test always passes: a failed allocation stores `(u8)-err` as the slot's file number (read back as `-err`: `gSaveSlots` is `s8`), and the empty `else` never runs | keep the `u8`, or decide what a failed allocation does: a wider return makes the `else` run |
+| a sound asked for again while a stop of it is pending (in the retrace its earlier instance's script ends, at least) is never played | `src/game/audio.c`, `StartSound` (marked `BUG`); [AUDIO.md](AUDIO.md) | the script's end only posts a stop, which the sound player handles after `StartSound` has read the sound as playing: the request is not played and the stop ends the sound (seen in ares: cursor sounds 6 retraces apart, every other one silent); by a reading of the code also after a stop from the game thread, and a retrace later when the stop's release ends after the frame | keep it to sound as the original, or let the stop take effect before the test |
+| the map objects' facing test wraps the yaw difference by pi, not 2 pi | `src/game/map_objects.c`, `FindMapObjectInFront` (marked `BUG`); [MAPS.md](MAPS.md) | unless `useYaw` is 0, Brian also finds an object while facing 135 to 180 degrees away from it, in a band 20 to 45 degrees wide (72 of the 88 records); the records near +-pi refuse the part of their window across +-pi (25 to 45 degrees for 18, a rounding sliver for 7 more); counted for a yaw within +-pi, which a pickup or a passage through a door model can leave unwrapped until he turns [computed over the records in single precision] | keep the wrap to play as the original, or wrap by 2 pi |
+| `LoadMap` records any arrival in map 6 as the Return point with the arrival's entrance, -1 after the Wings | `src/game/map.c` (marked `BUG`); [GAME_FLOW.md](GAME_FLOW.md) | -1 means the last arrival's spawn place: after Brian leaves map 6 through a dungeon into a field, Return sets him down in map 6 at that field's arrival coordinates (seen in ares from map 5's room 0: outside the built area, at height 0, on no floor) | keep it, or record a place |
+| every `LoadMap` resets the floating models' rests, a change of submap too, which reloads no record | `src/game/map.c` (marked `BUG`); [MAPS.md](MAPS.md) | each room change within a map moves a floating model's rest by its sway at the last visit (seen in ares: equal steps per round trip in map 12); a change of map puts it back | keep it, or reset the rests only when the records are reloaded |
+| `InitDayPalette` zeroes the play-time ticks at every field start | `src/game/lighting.c` (marked `BUG`); [VIEW.md](VIEW.md) | each room's partial minute is lost from the saved play time; a stay shorter than 1,501 frames never counts | keep it to show the original's times |
 
 Not taken to be a defect: the last sky's fixed 0x4000-byte read (`LoadMap`) copies the Controller Pak manager's first
 0x1000 bytes into the sky buffer, and no reader of them was found.
 
-Latent: reached by no data or path in the game as shipped, but a modified game or a port can reach them.
+Latent: no data or path in the game as shipped is known to reach them, but a modified game or a port can reach them.
 - A full inventory: `AddItemToInventory` writes the 151st byte of `gInventory`, the `0xFF` end mark, which
   `RemoveKeyItem` relies on (no code calls it) and the item bar's right-arrow test reads at the last scroll
   (`src/game/hud.c`). Only an NPC's gift could write it (a pickup needs
@@ -274,9 +284,37 @@ Latent: reached by no data or path in the game as shipped, but a modified game o
   Memory hazards).
 - `SpellEffect_DrainMP`'s branch for a drain on Brian writes `gEnemies[6]`, past the table ([BATTLE.md](BATTLE.md)).
 - `gPartPositions` has four entries and no bound on its index ([PLAYER.md](PLAYER.md)).
-- A scrolling texture of kind 0x45 would read past `DrawMapBillboards`' five textures ([MAPS.md](MAPS.md)).
+- A scrolling texture of kind 0x45 would read past `DrawMapTranslucent`' five textures ([MAPS.md](MAPS.md)).
+- A mover exactly on certain vertices of a slanted wall divides by zero in `PushOutOfWallSegment` and stops the game
+  thread (both cases seen in ares). None of the game's fixed places is on one; whether normal play can reach one is
+  neither shown nor ruled out ([MOVEMENT.md](MOVEMENT.md)).
+- The maps' palette fade's first call: `FadeMapPalette`'s statics start as a fade with 1 step left, a total of 0 and
+  no palettes, so a first call that wants palette 1 (a time from 20,250 to 25,874) reads through a NULL pointer, a
+  TLB miss that stops the thread, before it would divide by the zero total. Every identified path to the first call
+  wants palette 0, and no shipped path is known to reach the palette-1 case; a modification or a port that starts or
+  restores the clock in that range reaches it ([VIEW.md](VIEW.md); marked `BUG` in `src/game/map.c`).
+- A door of kind 10 or 11 would, on arrival, start a door animation with its spline unset: `SpawnBrian` reads bits
+  8-10 (2 or 3, a door case), `StartDoorAnimation` bits 8-11 (no case for 10 or 11); the other kinds from 5 up start
+  no door animation. The 538 doors are of kinds 0 to 4 (2, 135, 355, 36 and 10 of them).
+- The save list names a save's place by its map (maps 15, 16, 18 and 22 tell their two inns apart by one room, map
+  23 names its four inns' rooms): a save from another room of a listed map but 23 shows one of that map's inns, and
+  one from a map not listed or another room of map 23 (an edited save, or a new inn there) leaves the index unset,
+  or on the second row the first row's hours: a wrong name below 17; entries 17 and 18 are NULL, and `DrawString`
+  then reads address 0, an exception on the N64; past `gSavePlaceNames` from 19 (unset again after a skipped first
+  row) (`DrawSaveList`); the 17 inns are listed.
+- A text whose end, page or question code follows a code other than these three, or stands before a later page's
+  first glyph: the typing passes over it (an end runs on past the text unless the page is full there, a page code
+  can cost the next page a glyph, a question opens no box) ([INTERFACE.md](INTERFACE.md#a-windows-state)); in the
+  original three texts end after such a code: two stop at a full page, and a blank text in a room no play reaches
+  runs on.
+- A page passed with A or Z keeps no palette code from the text's first byte
+  ([INTERFACE.md](INTERFACE.md#a-windows-state)): a text over two pages in a window without a name, or in another
+  palette, changes colour after its first page; in the original every text that runs past one page shows a name,
+  which sets palette 0.
+- The battle's capacities past the original's data: more than 7 packs in a zone, 7 enemy types or 6 enemies in a
+  pack, 5 AI options (or none), or casts that hold more than 16 spell slots or 4 queues ([BATTLE.md](BATTLE.md)).
 - The frame's pool of 550 matrices and its list of 2,560 commands have no bound in the code. The game's own frames
-  stay well inside them (at most 196 and 1,195 measured), but a modification that draws more can overrun them
+  stay well inside them (at most 357 and 1,195 measured), but a modification that draws more can overrun them
   ([VIEW.md](VIEW.md)).
 
 Behaviour, with no memory effect, which a faithful port keeps:
@@ -288,6 +326,19 @@ Behaviour, with no memory effect, which a faithful port keeps:
 - the save page's error code kept from the wrong result (`src/game/save_menu.c`);
 - `FindNoteExtension`, which no code calls (`src/game/controller.c`). It returns -1 as soon as a note's extension equals a
   candidate letter, and otherwise does not stop.
+- the encounter, MP and agility counters, which count Brian's step before the wall poll (after the pushes out of
+  enemies, NPCs and props), so pressing into a wall counts ([BATTLE.md](BATTLE.md));
+- an enemy's turn, which ends at its cast, so Brian's turn runs while its spell flies; and a status Brian casts on
+  himself, which lasts one turn less than its timer ([BATTLE.md](BATTLE.md));
+- spells, which meet the room only through the floor and pass through walls, and whose reach need not match the
+  AI's range for them ([BATTLE.md](BATTLE.md));
+- the projectile pool's 32 slots, shared by the spells, the status visuals, two item rings, the death burst and the
+  boss scripts, whose holders keep pointers into it; boosted Fire Ball Lv3 alone can need 40 ([EFFECTS.md](EFFECTS.md));
+- NPCs, which go on walking during messages and passages ([NPCS.md](NPCS.md));
+- the 16 voices music and sound effects share, taken when none is free by the lowest priority (a releasing music
+  note's 0 before a held note's or a sound's 5), the oldest first among equals, which the shipped songs reach with
+  their release tails (music alone in map 29, cutting tails); and the songs' tracks, each looping at its own
+  period, which drift apart in four songs ([AUDIO.md](AUDIO.md)).
 
 **Assumptions about the platform.** Right on the N64; a port supplies what each assumes.
 - **Addresses in 32-bit words:**
@@ -297,6 +348,12 @@ Behaviour, with no memory effect, which a faithful port keeps:
   - ROM offsets from linker symbols;
   - the Pak manager's framebuffer arithmetic and its address variables.
 - **The SDK's integer types** (`long` for 32 bits).
+- **The FPU's invalid-operation exception is enabled** (`FPCSR_EV`, set by `osInitialize` and for every thread by
+  `osCreateThread`): an invalid operation (0 × infinity, a NaN compared) stops the thread on the N64. A host masks it
+  by default and goes on with NaN, so a fault the original stops at runs on ([MOVEMENT.md](MOVEMENT.md)).
+- **The cache write-back passes a segment address:** `BuildFrame` writes back `D_2000000` (0x02000000) for 0xDA70
+  bytes, not the frame's address; it works because a length of at least the cache's size (0x2000) writes back the
+  whole cache.
 - **Big-endian data read in place,** and the fixed RAM layout and its overlay slot (above).
 - **Structs laid out to match others.** On the N64, and on i686 and x86_64 hosts with the stub, the fields agree
   (compiled: `offsetof` compared for `CameraTarget` against `MonsterBattleData` and for the base union's two members).
@@ -316,6 +373,11 @@ Behaviour, with no memory effect, which a faithful port keeps:
   must let the audio side run there, or it hangs. Before the scheduler's threads start, the Controller Pak manager takes its frames from the
   scheduler's retrace queue (`gScheduler.retraceMQ`), which `nnScCreateScheduler` has already tied to the VI's
   retrace and the reset (pre-NMI) events: a runtime must deliver those from the scheduler's creation, not its start.
+  The game thread also calls the sound player the audio thread drives: `StopSound` selects a sound and then stops
+  whatever is selected, and `PushSoundQueue` stores a request's sound before its scale and pan, which the audio
+  thread takes by the sound alone. Only `alEvtqPostEvent`'s interrupt mask separates the two: on the console a
+  retrace would have to fall inside a few instructions; a port that runs the threads at the same time must
+  serialise every audio call ([AUDIO.md](AUDIO.md)).
 - **The SDK's Pak initialisation checks the file system:** this build's `osPfsInitPak` (SDK code kept as assembly)
   ends by calling `osPfsChecker`, so every initialisation that gets past the reads before it (each returns early on
   an error) runs the library's check (and repair) of the Pak's file system, and returns its result. A runtime that
@@ -370,6 +432,11 @@ unset:
 - `t` in `src/game/lighting.c` (its condition always holds);
 - `pushX` and `pushZ` in the camera's push (the two branches cover every value but NaN, which would leave them unset
   on the N64 too).
+
+Two unset locals that `-Wall -Wextra` does not name (clang's opt-in `-Wconditional-uninitialized` does) are latent
+hazards, listed above: `anim` in `StartDoorAnimation` and
+`UpdateDoorAnimations` (a door of kind 10 or 11) and `k` in `DrawSaveList` (a save from a place the list does not
+name).
 
 ## Another decompilation of this game
 

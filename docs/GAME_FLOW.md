@@ -34,7 +34,7 @@ scheduler and the audio thread, and then runs two loops:
 
 `BuildFrame` builds every mode's display list. Its first branch, for the field, the ending's scenes and the staff
 credits, draws the world: camera, lights, sky, map, Brian (unless `GAME_STATE_HIDE_BRIAN`), NPCs, map objects,
-billboards, enemies, the boss, sparkles, shadows, dust, effects, the screen fade, the message box, the HUD (not after the
+the translucent models, enemies, the boss, sparkles, shadows, dust, effects, the screen fade, the message box, the HUD (not after the
 last boss: `FIELD_MODE_LAST_BOSS`) and the item menu, and in the staff credits the credit images
 (`DrawCreditImages`). The other modes draw their menu or overlay.
 
@@ -76,6 +76,10 @@ first frame. After a defeat (`GAME_STATE_RESPAWN`) it first takes the save point
 With `GAME_STATE_FADE_IN` it fades the screen in (`FadeScreenIn`, by `gTransitionStyle`), and with
 `GAME_STATE_MAP_MUSIC` it picks the map's music. `gFieldMode` then goes back to `FIELD_MODE_NORMAL`.
 
+A load from the title enters the field through this start, though nothing on the load's way sets
+`GAME_STATE_LOAD_NEXT`: it is still set from `InitNewGame`, which `mainproc`'s outer loop runs before every title,
+and the load relies on it.
+
 `gFieldMode` says how the field was entered:
 
 | Value | Name | Set by | Read by |
@@ -102,12 +106,23 @@ With `GAME_STATE_FADE_IN` it fades the screen in (`FadeScreenIn`, by `gTransitio
    - `gNextMap` / `gNextSubmap` take the pending warp's.
 4. The loop ends; `mainproc` runs `FieldLoop` again, and the field start loads the new place. `SpawnBrian` puts Brian at
    the entrance and makes his arrival from the same door flags (`gArrivalFlags`): standing (`DOOR_ARRIVE_STANDING`),
-   or by the kind (walking in, or through the door model). The kinds are listed at `MapDoor.flags`
-   (`include/quest_types.h`).
+   or by the kind (walking in, or through the door model). A kind-2 arrival places him by the entrance's door model
+   (`gEntranceDoorModel`: its place and angle, and the arrival's offset), not by the entrance: the entrance's x and z
+   then give only his first floor poll. The kinds are listed at `MapDoor.flags` (`include/quest_types.h`).
 
-`LoadMap` also keeps the points the Return and Exit spells lead to, by the kinds of the maps. Leaving a `MAP_TOWN` for a
-`MAP_FIELD` records the field's entrance as the Return point. Entering a `MAP_DUNGEON` records its entrance as the
-Exit point. Maps 6, 11 and 26 have special cases written into `LoadMap`.
+`LoadMap` also keeps the points the Return and Exit spells lead to (`gReturnDest`, `gExitDest` and their rooms and
+entrances). The first of these rules that fits the arrival decides, unless `gCurrentMap` was set to -1 before the
+load (a new game's first load, a respawn at the save point after a defeat or a loaded save, the ending's and the
+staff credits' loads): then none runs.
+1. into map 11: the Return point, only for an arrival in its submap 0 from a submap 2 (the submap left,
+   `gCurrentSubmap`, of whichever map); any other arrival into map 11 records nothing, and rules 3 and 4 are not
+   tried, though map 11 is a field;
+2. into map 6: the Return point, at every arrival, with the arrival's entrance (-1 after the Wings, below);
+3. from a `MAP_TOWN` into a `MAP_FIELD`: the Return point, the field's entrance;
+4. into a `MAP_DUNGEON` from another map: the Exit point, its entrance (map 26's room 4 is kept as its room 2,
+   entrance 1).
+
+No other arrival changes them.
 
 ### Warps, a defeat, the inn
 
@@ -124,6 +139,13 @@ A warp puts Brian down standing (`WARP_ARRIVAL`): the Wings at the place they na
 (`gReturnEntrance`, `gExitEntrance`). After the inn's rest the field loop ends without loading (`GAME_STATE_LOAD_NEXT` is not set), and
 `EnterSaveMode(SAVE_MODE_SAVE)` opens the save pages in `MODE_MENU`. When they close, the field comes back in the same
 place, with `GAME_STATE_FADE_IN` and the map's music.
+
+**Return after the Wings to map 6** (a defect of the original, marked `BUG` in `LoadMap`). The Wings' arrival makes
+the Return point (6, 0, -1), and an entrance of -1 keeps the spawn place as the last arrival left it. Leaving map 6
+through a dungeon into a field records no new Return point (rule 4 records only the Exit point), so Return cast in
+that field sets Brian down in map 6 at the field arrival's coordinates. Seen in ares: out through map 27 into map
+5's room 0, Return put him in map 6 at (-685, 1325), outside the built area, at height 0, where the floor poll
+finds no face; he could walk there, and the Return point was (6, 0, -1) again.
 
 ### Battles
 
@@ -229,9 +251,9 @@ for the last key taken: read from the data, not played.
 - **A door's kind** (bits 8-11 of its flags): 0 to 4, described at `MapDoor.flags` (kind 0: two doors, both
   `DOOR_LEAVE_STANDING`). `StartBrianDeparture` and
   `SpawnBrian` read them differently (`& 0xF` and `& 7`), so one name for both would hide that.
-- **The menus' inner states** (`gMenuState`'s low bits, `gSaveMenuState`), **the message windows' flag word**, and the
-  **sound and music ids**. Naming them needs a study of their own: every menu's screens, the windows' flags, what
-  each sound and piece of music is.
+- **The Start menu's inner states** (`gMenuState`'s low bits). The message windows' flag word (`MESSAGE_`,
+  [INTERFACE.md](INTERFACE.md#message-windows)), the save pages' state (`SAVE_MENU_`, [SAVE.md](SAVE.md)) and the
+  sound and music ids (`include/game/sound_ids.h`) are named.
 - **The effect bits, the NPCs' and the map objects' animation ids and the title menu's states.** Left as numbers.
   The effect bits are explained at `ProjSlot.flags` and the NPCs' animations in [NPCS.md](NPCS.md); naming each
   family is a study of its own. The camera's modes and flags and the light records' flags are named

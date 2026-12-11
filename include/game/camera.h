@@ -75,7 +75,9 @@ typedef struct {
 extern Camera gSavedCamera;   /* the camera saved while a timed override runs (SnapSpellCamera), put back when it ends (Quest D_80086B00) */
 extern s32 gCameraSetupCount;   /* camera setups in the map's table */
 extern s32 D_80085C0C;   /* unreferenced */
-extern Coordinates2D gCameraOffset;
+extern Coordinates2D gCameraOffset;   /* a 2D vector the camera code reuses: an offset in x and z (.y holds
+                                       z), rotated by an angle, when the camera is placed or aimed; and in
+                                       UpdateCamera the bob, .y added to the eye's height */
 extern s32 D_80085C18[2];   /* unreferenced */
 extern CollisionPollingResult gCameraFloorPoll;   /* the camera's floor poll */
 extern u16 gCameraFloorFlags;   /* its flags */

@@ -15,7 +15,8 @@ BSS_ORDER_PAD(0)
    (docs/DECLARATIONS.md). D_8008434C is space no code addresses (an unknown variable). ---- */
 s32 gNextDayPeriod;                         /* the next period */
 s32 gFirstDayPeriodEnd;                         /* the first period's end */
-u16 gPlayTimeTicks;                         /* ticks toward the next play-time minute (1501 each) */
+u16 gPlayTimeTicks;                         /* ticks toward the next play-time minute (1501 each); InitDayPalette
+                                               zeroes it at every field start (the BUG there) */
 s32 gPaletteFadeSteps;                         /* palette fade steps left (counted down by the caller) */
 s32 gPaletteFadeLength;                         /* steps in the fade */
 u16* gPaletteFadeTarget;                        /* the colours it fades towards */
@@ -109,7 +110,9 @@ void InitDayPalette(void) {
         gFramesPerDay = key->time;
     }
     ResetLightAnims();
-    gPlayTimeTicks = 0;
+    gPlayTimeTicks = 0;   /* BUG: at every field start (and the ending's and the staff credits'), though only the
+                             play-time minute reads the count: each room's partial minute is lost, and a stay
+                             shorter than PLAY_MINUTE_TICKS calls never counts */
 }
 
 void UpdateTimeOfDay(void) {

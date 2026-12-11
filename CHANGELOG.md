@@ -3,6 +3,140 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The message windows', save pages' and map models' state named; corrections from a third independent reading (magic, the world simulation, audio); the effects' WAVs at the rate the game plays them
+
+The ROM still builds byte-identical; the figures for the main image are unchanged. This snapshot changes names,
+comments, documentation and the audio tools.
+
+- **If you keep an edited sound effect, save it again once** ([docs/AUDIO.md](docs/AUDIO.md), "Kept edits saved
+  against the old header"):
+  - The extracted effect WAVs (`assets/audio/samples/sfx/sample_NN.wav`) now record 22,050 Hz in their header instead
+    of 44,100 Hz. The game plays an effect's sample at the audio output rate, nominally 22,050 Hz, multiplied by the
+    sound's pitch; no code reads the sound-effect bank's 44,100 Hz value. A tool or player that used the old header
+    therefore played every effect an octave high and twice as fast. Only the header changed: the sample data, the
+    bank's records and the ROM are unchanged. The music WAVs already recorded 22,050 Hz.
+  - A kept edit of an effect WAV saved before this change still records the old header, so `./configure` stops on it
+    once, with the message "the extracted sound is not the one ... replaces", and removes the generated WAV. To keep
+    the edit, copy your kept WAV (`asset_patches/audio/samples/sfx/sample_NN.wav`) to
+    `assets/audio/samples/sfx/sample_NN.wav` and save it again with
+    `python3 tools/asset_patches.py save assets/audio/samples/sfx/sample_NN.wav`. The sample data is the same, so the
+    build is the same.
+  - `tools/vadpcm.py` now warns when a WAV's header is not 22,050 Hz. An edit of the game's own sample whose header
+    still records 44,100 Hz plays correctly, because only the header is wrong; set the header to 22,050 Hz and save
+    the edit again to remove the warning. A sound recorded at 44.1 kHz plays at half its speed and pitch, and must be
+    resampled to 22,050 Hz.
+- **Renamed** (no value, type, offset or size changed). The models these names refer to are drawn at their own angle
+  in a translucent render mode, not turned toward the camera as billboards are:
+  - `DrawMapBillboards` is now `DrawMapTranslucent`;
+  - `gBillboardProps` is now `gTranslucentProps`, `gBillboardCount` is now `gTranslucentCount`, and `gBillboardPtr` is
+    now `gTranslucentPtr`;
+  - `Message.id` is now `Message.type`, because the field holds the message window's type.
+- **Names for values that were raw numbers** (no value, type, offset or size changed):
+  - the message windows' flag bits (`MESSAGE_` in `include/quest_types.h`) and the text codes the windows act on
+    (`TEXT_` in `include/game/text.h`) ([docs/INTERFACE.md](docs/INTERFACE.md));
+  - the save pages' state bits, steps, prompts and progress messages (`SAVE_MENU_`, `SAVE_STEP_`, `SAVE_PROMPT_` and
+    `SAVE_MESSAGE_` in `include/game/save_menu.h`) ([docs/SAVE.md](docs/SAVE.md));
+  - the map models' flag fields and kinds (`MODEL_` and `MODEL_KIND_` in `include/quest_types.h`)
+    ([docs/MAPS.md](docs/MAPS.md));
+  - `text/encoding.json` now describes code 0xF2 as a choice box, which the inns use for their Yes / No question, not
+    as a save prompt.
+- **Newly documented:**
+  - when a message window opens, how long it stays open, which window is in front, and when control returns to the
+    player ([docs/INTERFACE.md](docs/INTERFACE.md));
+  - the save pages' flow from the prompt to the write ([docs/SAVE.md](docs/SAVE.md));
+  - the map models' per-frame lists ([docs/MAPS.md](docs/MAPS.md));
+  - the battle path's capacities, which modified battles and a port's buffers must respect
+    ([docs/BATTLE.md](docs/BATTLE.md));
+  - where a text's end, page and question codes take effect ([docs/TEXT.md](docs/TEXT.md)). The message window acts
+    on these three codes only at the start of a typing step, right after a character, or right after another of the
+    three. Anywhere else, for example right after a new-line code or before the first character of a later page, the
+    window passes over the code without acting on it: an end code does not stop the text unless the page is full at
+    that point, a page code can make the next page lose a character, and a question code opens no choice box. The
+    original texts place every page and question code after a character, so new or edited text must do the same
+    (11 page codes fall at the start of a later page and have no effect). Three original texts end after another
+    code: two still stop because their page is full there, and the third belongs to an NPC in a room that no play
+    reaches;
+  - the hazards, each labelled with what is known to reach it ([docs/PORTING.md](docs/PORTING.md)).
+- **Defects of the original, now marked `BUG` in the source where they happen,** each with what is known to reach it
+  ([docs/PORTING.md](docs/PORTING.md)):
+  - `FindMapObjectInFront` wraps the difference between Brian's yaw and an object's use direction by pi instead of
+    2 pi. For 72 of the 88 chests and map objects, Brian can also use the object while facing 135 to 180 degrees away
+    from that direction, and objects whose use direction is near +-pi refuse part of their intended window (computed
+    over the records, not run; `src/game/map_objects.c`, [docs/MAPS.md](docs/MAPS.md));
+  - `LoadMap` records any arrival in map 6 as the Return point. A Return cast after Brian leaves map 6 through a
+    dungeon therefore sets him down at the last arrival's coordinates, which can be outside the town and off the
+    floor (`src/game/map.c`, [docs/GAME_FLOW.md](docs/GAME_FLOW.md));
+  - floating models drift when Brian moves between rooms of the same map. The game sways each floating model around
+    a rest position. Every `LoadMap` clears the rest positions, and the next `SortMapModels` saves each floating
+    model's current position as its new rest position. A change of room inside the same map does not reload the
+    map's model records, so that current position still includes the sway from the last visit, and the model moves a
+    little further with every such change. In ares, map 12's floating models moved by the same step, about
+    (+21.8, +0.3, -21.8), on every round trip. Loading another map reloads the records and restores the original
+    positions (`src/game/map.c`, [docs/MAPS.md](docs/MAPS.md));
+  - when Brian arrives through a kind-3 door, `SpawnBrian` passes `StartDoorAnimation` a local variable it never set.
+    The value is a stack word that names no model, so that door's gate never moves (`src/game/player.c`,
+    [docs/MOVEMENT.md](docs/MOVEMENT.md));
+  - `InitDayPalette` clears the play time's tick counter at every field start, so the partial minute of play in each
+    room is lost (`src/game/lighting.c`, [docs/VIEW.md](docs/VIEW.md));
+  - a sound requested again while a stop of the same sound is still pending is never played. In ares, cursor sounds
+    requested six retraces apart are silent every other time (`src/game/audio.c`, [docs/AUDIO.md](docs/AUDIO.md));
+  - latent: if the first call of `FadeMapPalette` requested palette 1, it would read through a NULL palette pointer
+    before it reached a division by zero. Every identified path to that first call requests palette 0, and no shipped
+    path is known to reach the palette-1 case (`src/game/map.c`, [docs/VIEW.md](docs/VIEW.md)).
+- **Behaviour a reimplementation has to keep, now documented:**
+  - the encounter roll and the MP and agility counters count the step Brian asks for before the wall test, so walking
+    into a wall advances them ([docs/BATTLE.md](docs/BATTLE.md), [docs/MAPS.md](docs/MAPS.md));
+  - an enemy's turn ends when it casts, so Brian's turn runs while the enemy's spell is still in flight
+    ([docs/BATTLE.md](docs/BATTLE.md));
+  - the projectile pool's users besides spells, the pointers its holders keep into it, its limits, and what a spell
+    spawns at each of its four stages ([docs/EFFECTS.md](docs/EFFECTS.md));
+  - the four rules by which `LoadMap` sets the Return and Exit points ([docs/GAME_FLOW.md](docs/GAME_FLOW.md));
+  - three lists that the game logic depends on are filled by drawing code, not by the logic: the NPCs within 300 units
+    of Brian (`gNpcsDrawnList`, filled by `DrawNPCs`), the enemies drawn (`gDrawnEnemies`, filled by `DrawEnemies`),
+    and the props on the map tiles around the camera (`gPropsNear`, filled by `SortMapModels`). The next frame's
+    logic uses them: talking and the camera's lift over NPCs read the NPC list, and the collision push-outs between
+    Brian and NPCs, enemies and props read all three. A port that runs the game logic without drawing, or at another
+    rate, must still fill these lists before each logic frame ([docs/VIEW.md](docs/VIEW.md),
+    [docs/MOVEMENT.md](docs/MOVEMENT.md));
+  - which NPCs are in a room depends only on the submap, and NPCs keep walking while a message window is open
+    ([docs/NPCS.md](docs/NPCS.md));
+  - music and sound effects share the audio library's 16 voices. When every voice is busy and a note or a sound
+    needs one, the library takes the voice with the lowest priority. A music note drops to the lowest priority when it
+    is released, so the library first takes notes that are fading out, which cuts their fade-out short. Some shipped
+    songs need more than 16 voices at their peaks when those fade-outs are counted, so this happens with no sound
+    effect playing: in ares, map 29's song took a voice this way. While sound effects are playing, a held note or a
+    sound can be taken instead. A port that mixes with more voices, or chooses voices another way, sounds different
+    at these moments ([docs/AUDIO.md](docs/AUDIO.md), [docs/PORTING.md](docs/PORTING.md));
+  - each track of a song loops at its own period, so the tracks of four songs drift out of step over time;
+    `gMusicPlaying` records the last change of music that took effect (a song, or -1 for silence); a song's own end
+    and a fade-out leave it unchanged, so a new request for a song that has ended or faded out is ignored;
+    which thread calls the sound player, and which audio calls a multithreaded port must serialise
+    ([docs/AUDIO.md](docs/AUDIO.md)).
+- **For a port: the FPU traps invalid operations** ([docs/PLATFORM.md](docs/PLATFORM.md),
+  [docs/MOVEMENT.md](docs/MOVEMENT.md)). `osInitialize` sets the FPU's control register to flush denormals and to
+  enable the invalid-operation exception, and every thread gets the same setting, so an invalid operation stops the
+  thread that makes it. The game relies on making none, but the wall push can: a mover exactly on certain vertices of
+  a slanted wall divides by zero, and the main thread stops (measured on the original ROM). A host with the exception
+  masked continues with NaN instead.
+- **Corrected:**
+  - the reset fade lasts 29 retraces at every music setting but the lowest, and a finished fade-out can leave the
+    stopped music player at a volume of 1 to 27, which the reset fade never ends (`src/game/audio.c`,
+    [docs/AUDIO.md](docs/AUDIO.md));
+  - the audio heap's DMA buffers are 31 buffers of 0x500 bytes ([docs/MEMORY.md](docs/MEMORY.md));
+  - `gPropsNear` holds the props of the tiles around the camera's eye, not the props near Brian
+    (`include/game/map.h`);
+  - [docs/EFFECTS.md](docs/EFFECTS.md) referred to a description of the spells' particles that did not exist; it now
+    describes what a spell spawns;
+  - the time of day's comment no longer lists a freeze that nothing sets (`include/game/lighting.h`);
+  - the statements about wall traps now cover only what was checked: the 722 fixed places, the new game's spawn and
+    the ending's NPC records lie on no trapping vertex, and whether normal play can reach a trap is neither shown nor
+    ruled out ([docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/PORTING.md](docs/PORTING.md));
+  - seven encounter zones, not nine, hold seven packs ([docs/BATTLE.md](docs/BATTLE.md));
+  - the save list's place name also depends on the room in maps 15, 16, 18 and 22, and entries 17 and 18 of the
+    place-name table are NULL ([docs/PORTING.md](docs/PORTING.md)).
+- **Docs:** ARCHITECTURE, AUDIO, BATTLE, CATALOGUE, DECLARATIONS, EFFECTS, GAME_FLOW, INTERFACE, MAPS, MEMORY,
+  MOVEMENT, NPCS, PLATFORM, PORTING, SAVE, TEXT and VIEW.
+
 ## Corrections from a second independent reading: the animation key's axes, the boss camera table's whole extent, the game state the frame's drawing changes, the story's keys and the measured frame rates
 
 The ROM still builds byte-identical; the figures for the main image are unchanged. A catalogue fix, a type's member

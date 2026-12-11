@@ -148,6 +148,13 @@ MapObject* FindMapObjectInFront(ActorTransform* brian) {
         do {
             if (IsMapObjectOpened(obj->transform.floorFlags) == 0) {
                 d = brian->yrot - obj->transform.yspeed;
+                /* BUG: wraps the difference by pi, not 2 pi. A difference past +-pi comes out pi off, so a record
+                   whose useYaw is not 0 also passes Brian facing 135 to 180 degrees away from useYaw, in a band
+                   on one side (20 to 45 degrees wide: 72 of the game's 88 records), and a record whose useYaw is
+                   near +-pi refuses the part of its window across +-pi (25 to 45 degrees for 18 records, a
+                   rounding sliver for 7 more). Only useYaw 0 is tested as intended, and only while Brian's yaw
+                   is within +-pi: a pickup and a passage through a door model set it from an angle they do not
+                   wrap, which can leave it outside until he turns */
                 if (d > 3.141592653589793) {
                     d -= 3.141592653589793;
                 } else if (d < -3.141592653589793) {

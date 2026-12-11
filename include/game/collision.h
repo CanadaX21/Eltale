@@ -20,7 +20,7 @@
 #define POLL_MASK_CAMERA   (FACE_FOR_CAMERA | FACE_FOR_ALL | COLLISION_CAMERA_WALLS)   /* 0x602: the camera */
 #define POLL_NO_FLOOR      0x8000   /* CollisionPollingResult.flags while no face is found: y is the sample's */
 
-void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, CollisionPollingResult* result);   /* floor poll (collision.c) */
+void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, CollisionPollingResult* result);   /* floor poll (collision.c): result->x carries the mover's radius in */
 s32 PollModelInstance(f32 sample_x, f32 sample_z, u16 face_mask, u16 model_index, CollisionPollingResult* result);
 s32 PollModelFaces(f32 x, f32 z, f32 scale, u16 face_mask, ModelGeometry* geometry, CollisionPollingResult* result);
 s32 EdgeCrossesRight(f32 x, f32 z, f32 ax, f32 az, f32 bx, f32 bz);
@@ -36,7 +36,11 @@ void SetDoorWarp(MapDoor* door);
 extern f32 gCollisionRadius;   /* collision radius (Quest D_80085340) */
 extern s32 D_800842F4;   /* unreferenced (at least two variables before gPendingWarp; */
 extern s32 D_800842F8;   /* unreferenced  0x800842FC may be padding) */
-extern PendingWarp gPendingWarp;   /* the pending warp: map, submap, entrance, ... */
+extern PendingWarp gPendingWarp;   /* the change of place under way: map, submap, entrance, the door. In this unit's
+                                     .bss; set by the doors (SetDoorWarp), the Return and Exit spells, the Wings,
+                                     the new game and scenes (entrance -1), Brian's defeat (the saved place:
+                                     BrianState_KnockedDown) and RespawnAtSavePoint (its entrance); read by the
+                                     field loop, Brian's departure and arrival, LoadMap and the camera */
 extern u16* gWarpDoorDest;   /* the destination triple of the door last used */
 extern Coordinates2D gDoorOffset;
 

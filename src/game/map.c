@@ -35,7 +35,11 @@ NavMeshData* gWallNavmeshActors;                 /* wall navmesh, actors */
 NavMeshData* gWallNavmeshCamera;                 /* wall navmesh, camera */
 s32 gPropsDrawn;                        /* props drawn this frame */
 s32 gPropsNearCount;
-ModelTransform* gPropsNear[256];               /* the props near Brian (player.c, enemy.c) */
+ModelTransform* gPropsNear[256];               /* the props of the tiles around the camera's eye (and any prop of
+                                                  the untiled list: the game's data has none), which the frame's
+                                                  drawing sorts (DrawMapFrame, SortMapModels); the pushes read them
+                                                  the next frame (PushBrianOutOfEnemies, PushNPCOutOfBrian,
+                                                  PushEnemyOut) */
 s32 gSpinningPropsLast;
 s32 gSpinningPropsAdded;                /* entries this frame */
 u8 gSkyTexture[0x4000];                  /* the sky's texture data: LoadMap reads 0x4000 bytes of the sky record into it,
@@ -48,27 +52,38 @@ u16 gRotatingPalette[256];              /* a palette; RotatePalette rotates its 
 s32 gDrawListCounts;                    /* models in each draw list */
 s32 gLateDrawCount;
 s32 gPropDrawCount;
-s32 gBillboardCount;
+s32 gTranslucentCount;
 s32 gFlameCount;
 s32 gScrollingCount;
 ModelTransform** gDrawListPtrs;         /* the draw lists' write pointers */
 ModelTransform** gLateDrawListPtr;
 ModelTransform** gPropsNearPtr;
-ModelTransform** gBillboardPtr;
+ModelTransform** gTranslucentPtr;
 ModelTransform** gFlamePtr;
 ModelTransform** gScrollingPtr;
 s32 gSaveFloatingRest;
-ModelTransform gFloatingRests[32];               /* reset from gZeroModelTransform on every map load */
+ModelTransform gFloatingRests[32];               /* reset from gZeroModelTransform by every LoadMap, a change of submap
+                                                    too (the BUG at gSaveFloatingRest's set) */
 ModelTransform* gFloatingRestPositions; /* the floating models' rest positions */
 Coordinates2D gDustPuffOffset;          /* the dust puff's offset, rotated by the emitter's angle */
 s32 D_80081FF8[2];                      /* unreferenced */
 CollisionPollingResult gMapModelPoll;
-ModelKey gDoorKeySample;                /* the sampled door key, 0x28 (LoadMap's loop over gFloatingRests ends its fourth pointer inside it, the asm's D_80082030) */
+ModelKey gDoorKeySample;                /* the sampled door key, 0x28. The address 0x80082030 inside it is where LoadMap's
+                                           reset of gFloatingRests, unrolled by four, ends its fourth pointer: an address
+                                           computed from gFloatingRests, not a use of this variable */
 u16 gFloatingSwayPhases[4][2];
-ModelTransform* gDrawList[256];        /* this frame's animated models (the first draw list) */
+ModelTransform* gDrawList[256];        /* this frame's drawn models (the first draw list). No bound: map 26's set
+                                          0 puts up to 288 here, the rest landing in gLateDrawList, which that set
+                                          leaves empty */
 ModelTransform* gLateDrawList[256];        /* the second draw list */
-ModelTransform* gBillboardProps[44];    /* this frame's plain billboard props (gBillboardCount of them) */
-u8 D_80082910[0x350];                   /* unreferenced */
+ModelTransform* gTranslucentProps[44];    /* this frame's translucent models drawn at their own angle (kinds 0x7F,
+                                           0x80 and the floating kinds; gTranslucentCount of them):
+                                           the list's first 44 entries; with D_80082910 it is 0x400 bytes, 256 entries
+                                           as each sibling list. SortMapModels appends with no bound, and the
+                                           original's data puts up to 57 here (map 27) */
+u8 D_80082910[0x350];                   /* the translucent list's entries 44 to 255, which SortMapModels writes and
+                                           DrawMapTranslucent reads through gTranslucentProps; declared apart for the
+                                           .bss order's sake (docs/DECLARATIONS.md) */
 ModelTransform* gFlameProps[256];       /* the flames (gFlameCount, DrawFlames) */
 ModelTransform* gScrollingProps[256];   /* the scrolling ones (gScrollingCount) */
 SpinningProp gSpinningProps1[8];
@@ -116,7 +131,12 @@ void LoadMap(void) {
                 gReturnRoom = gNextSubmap;
                 gReturnEntrance = gPendingWarp.entrance;
             }
-        } else if (gNextMap == 6) {
+        } else if (gNextMap == 6) {   /* BUG: records any arrival's entrance, -1 after the Wings ("keep the place
+                                         they set", gBrianSpawnX/Z/Yaw). Every later arrival rewrites that place,
+                                         and leaving map 6 through a dungeon into a field records no new Return
+                                         point, so Return cast there sets Brian down in map 6 at the last
+                                         arrival's coordinates (from map 27 into map 5's room 0: (-685, 1325),
+                                         outside the built area, at height 0, on no floor) */
             gReturnDest = gNextMap;
             gReturnRoom = gNextSubmap;
             gReturnEntrance = gPendingWarp.entrance;
@@ -198,23 +218,25 @@ void LoadMap(void) {
     gPropsNearCount = 0;
     propNormal = gPropFloorNormals;
     for (n = 0; count != 0; count--, model++) {
-        if (model->flags & 0x8000) {
+        if (model->flags & MODEL_ON_FLOOR) {
             PollWorldCollision(model->x, model->y, model->z, POLL_MASK_OBJECTS, &gMapModelPoll);
             model->y = gMapModelPoll.y;
         }
-        kind = model->flags & 0xFF;
-        if (kind == 0x10) {
+        kind = model->flags & MODEL_KIND;
+        if (kind == MODEL_KIND_PROP) {
             (*propNormal)[0] = gMapModelPoll.sn_x;
             (*propNormal)[1] = gMapModelPoll.sn_y;
             (*propNormal)[2] = gMapModelPoll.sn_z;
-            model->angle = n;
+            model->angle = n;   /* the prop's row of gPropFloorNormals, kept in its angle; no
+                                   bound on the rows (256; the original's data has 88 at most, map 2) */
             n++;
             propNormal++;
-        } else if (kind == 0x83) {
+        } else if (kind == MODEL_KIND_DUST_PUFFS) {
             model->index = 0;
-        } else if (kind == 0x84) {
+        } else if (kind == MODEL_KIND_DUST_TIMER) {
             model->index = getRandomNumber(0x96) + 0x96;
-        } else if ((model->flags >= 0x11) && (model->flags < 0x15)) {
+        } else if ((model->flags >= MODEL_KIND_FLAME_0) && (model->flags < MODEL_KIND_FLAME_0 + 4)) {   /* the whole word,
+                     not the kind: a flame with a high bit would start at frame 0 (no shipped flame has one) */
             model->index = getRandomNumber(0x10);
         }
     }
@@ -225,7 +247,10 @@ void LoadMap(void) {
     for (i = 0; i < 32; i++) {
         gFloatingRests[i] = gZeroModelTransform;
     }
-    gSaveFloatingRest = 1;
+    gSaveFloatingRest = 1;   /* BUG: also on a change of submap within the map, which reloads no record (the
+                                map's DMA is skipped): the next SortMapModels saves each floating model's record as
+                                the sway left it on the last visit, so its rest moves by that offset at every such
+                                change (a change of map reloads the records and puts it back) */
     ResetDoorAnims();
     ResetSpinningProps();
     gMusicSourceLastSong = -1;
@@ -277,14 +302,14 @@ void DrawMapFrame(mkst* arg0) {
     gLateDrawCount = 0;
     gDrawListCounts = 0;
     gPropDrawCount = 0;
-    gBillboardCount = 0;
+    gTranslucentCount = 0;
     gFlameCount = 0;
     gScrollingCount = 0;
     gPropsNearCount = 0;
     gDrawListPtrs = gDrawList;
     gLateDrawListPtr = gLateDrawList;
     gPropsNearPtr = gPropsNear;
-    gBillboardPtr = gBillboardProps;
+    gTranslucentPtr = gTranslucentProps;
     gFlamePtr = gFlameProps;
     gScrollingPtr = gScrollingProps;
     gFloatingRestPositions = gFloatingRests;
@@ -349,11 +374,11 @@ void DrawMapFrame(mkst* arg0) {
         py = t->y;
         pz = t->z;
         angle = t->angle;
-        if (t->flags & 0x2000) {
-            door = (t->flags & 0xF00) >> 8;
+        if (t->flags & MODEL_PATH) {
+            door = (t->flags & MODEL_ARG) >> MODEL_ARG_SHIFT;   /* the path */
             anim = &gMapModelPaths[door];
             count = t->flags;
-            count &= 0xFF;
+            count &= MODEL_KIND;   /* the path's current frame */
             SampleSpline(anim, &gDoorKeySample, count++);
             px += gDoorKeySample.x * t->model_scale;
             py += gDoorKeySample.y * t->model_scale;
@@ -361,8 +386,8 @@ void DrawMapFrame(mkst* arg0) {
             if (count >= anim->frames) {
                 count = 0;
             }
-            t->flags = (t->flags & 0xFF00) | count;
-        } else if (t->flags & 0x100) {
+            t->flags = (t->flags & 0xFF00) | count;   /* the flags kept, the frame stepped */
+        } else if (t->flags & MODEL_DOOR) {
             door = FindDoorAnim(t);
             if (door != 0) {
                 rec = &gDoorAnims[door - 1];
@@ -430,15 +455,15 @@ void DrawMapFrame(mkst* arg0) {
     gMusicSourceLastSong = song;
 }
 
-/* ---- the start of map.c's .data (0x8004DD70-0x8004DDAF): defined here because DrawMapBillboards's statics
+/* ---- the start of map.c's .data (0x8004DD70-0x8004DDAF): defined here because DrawMapTranslucent's statics
    (0x8004DDB0-0x8004DDD3) follow them, and IDO writes .data (statics included) in definition order. The rest of
    the .data is defined further down. ---- */
-u16 gPropsDrawnFrames = 0;                  /* frames the props were drawn (DrawMapBillboards; nothing reads it); IDO pads it to a word */
+u16 gPropsDrawnFrames = 0;                  /* frames the props were drawn (DrawMapTranslucent; nothing reads it); IDO pads it to a word */
 u16 gFloatingSwaySpeeds[4][2] = { { 0, 0 }, { 0x160, 0x160 }, { 0x160, 0x160 }, { 0x160, 0x100 } };
 s16 D_8004DD84[2] = { 0x50, 0x50 };
 s32 gMusicSourceSounds[4] = { SFX_MAP_SOURCE_0, SFX_MAP_SOURCE_1, SFX_MAP_SOURCE_2, SFX_MAP_SOURCE_3 };
 ModelTransform gZeroModelTransform = { { 0 } };    /* the empty entry gFloatingRests[] is reset from */
-void DrawMapBillboards(mkst* dyn) {
+void DrawMapTranslucent(mkst* dyn) {
     static u16 sScroll = 0;          /* the scrolling props' texture offset, in rows */
     static u8* sTextures[5] = {      /* the scrolling props' textures by kind - 0x40 (RGBA16, 32 wide): two in
                                         gameplay_common, then in maps 32, 17 and 27 as loaded (only one map has each) */
@@ -451,8 +476,8 @@ void DrawMapBillboards(mkst* dyn) {
     s32 kind;
     f32 angle;
 
-    gBillboardPtr = gBillboardProps;
-    n = gBillboardCount;
+    gTranslucentPtr = gTranslucentProps;
+    n = gTranslucentCount;
     if (n != 0) {
         gDPPipeSync(gDisplayListHead++);
         gDPSetRenderMode(gDisplayListHead++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2);
@@ -460,7 +485,7 @@ void DrawMapBillboards(mkst* dyn) {
         gDPSetTextureFilter(gDisplayListHead++, G_TF_BILERP);
     }
     for (; n != 0; n--) {
-        t = *gBillboardPtr++;
+        t = *gTranslucentPtr++;
         type = t->index;
         guPosition(&dyn->drawMtx[gMatrixHead], 0.0f, t->angle, 0.0f, t->model_scale, t->x, t->y, t->z);
         gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
@@ -479,7 +504,7 @@ void DrawMapBillboards(mkst* dyn) {
         t = *gScrollingPtr++;
         angle = t->angle;
         type = t->index;
-        kind = (t->flags & 0xFF) - 0x40;
+        kind = (t->flags & MODEL_KIND) - MODEL_KIND_SCROLLING;
         guPosition(&dyn->drawMtx[gMatrixHead], 0.0f, angle, 0.0f, t->model_scale, t->x, t->y, t->z);
         gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
@@ -496,8 +521,8 @@ void DrawMapBillboards(mkst* dyn) {
         gDPSetRenderMode(gDisplayListHead++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2);
         gDPSetTextureFilter(gDisplayListHead++, G_TF_BILERP);
         gFlamePtr = gFlameProps;
-        DrawFlames(dyn, gFlameCount, 0x11, gFlamePtr);
-        DrawFlames(dyn, gFlameCount, 0x12, gFlamePtr);
+        DrawFlames(dyn, gFlameCount, MODEL_KIND_FLAME_0, gFlamePtr);
+        DrawFlames(dyn, gFlameCount, MODEL_KIND_FLAME_1, gFlamePtr);
     }
     gPropsDrawnFrames++;
     gDPPipeSync(gDisplayListHead++);
@@ -506,6 +531,13 @@ void DrawMapBillboards(mkst* dyn) {
     sScroll += 2;
 }
 
+/* Puts count models of a tile's list (or the untiled list) into this frame's lists by their kind (MODEL_KIND_):
+ * the first or the late draw list, the translucent list (the floating kinds too, after placing them on their
+ * sway), the flames, the props near, the scrolling textures; the environment objects, the spinning props and
+ * the dust kinds act at once; and it keeps the nearest sound source. No list has a bound, and a tile a
+ * neighbourhood visits twice is appended twice. The original's data puts up to 288 models in the first list (map
+ * 26's set 0, whose late list stays empty: the pointers past 256 land in gLateDrawList and are read back in
+ * order) and up to 57 in the translucent list (map 27's set 0). */
 void SortMapModels(s32 count, u16* list) {
     ModelTransform* t;
     f32 dx;
@@ -517,24 +549,24 @@ void SortMapModels(s32 count, u16* list) {
 
     for (; count != 0; count--) {
         t = &gMapModels[*list++];
-        if (t->flags & 0x1000) {
+        if (t->flags & MODEL_SOUND) {
             dx = t->x - gPlayerState.brian.transform.pos.x;
             dy = t->y - gPlayerState.brian.transform.pos.y;
             dz = t->z - gPlayerState.brian.transform.pos.z;
             dist = sqrtf(dx * dx + dy * dy + dz * dz);
             if (dist < gMusicSourceDistance) {
                 gMusicSourceDistance = dist;
-                gMusicSourceSong = (t->flags & 0xF00) >> 8;
+                gMusicSourceSong = (t->flags & MODEL_ARG) >> MODEL_ARG_SHIFT;
             }
         }
         flags = t->flags;
-        if (flags & 0x2000) {
-            kind = 0;
+        if (flags & MODEL_PATH) {
+            kind = MODEL_KIND_DRAWN;
         } else {
-            kind = flags & 0xFF;
+            kind = flags & MODEL_KIND;
         }
-        if (!kind || kind == 8) {
-            if (flags & 0x4000) {
+        if (!kind || kind == MODEL_KIND_DRAWN_8) {
+            if (flags & MODEL_LATE) {
                 *gLateDrawListPtr = t;
                 gLateDrawListPtr++;
                 gLateDrawCount++;
@@ -543,39 +575,41 @@ void SortMapModels(s32 count, u16* list) {
                 gDrawListPtrs++;
                 gDrawListCounts++;
             }
-        } else if (kind < 4) {
+        } else if (kind < MODEL_KIND_FLOATING + 3) {
             if (gSaveFloatingRest != 0) {
                 *gFloatingRestPositions = *t;
             }
             t->x = (f32)sins(gFloatingSwayPhases[kind][0] + 0xA000) / gFloatingSwayDivX[kind] + gFloatingRestPositions->x;
             t->z = (f32)sins(gFloatingSwayPhases[kind][0] + 0x2000) / gFloatingSwayDivZ[kind] + gFloatingRestPositions->z;
             t->y = (f32)sins(gFloatingSwayPhases[kind][1]) / gFloatingSwayDivY[kind] + gFloatingRestPositions->y;
-            *gBillboardPtr = t;
-            gBillboardPtr++;
-            gBillboardCount++;
+            *gTranslucentPtr = t;
+            gTranslucentPtr++;
+            gTranslucentCount++;
             gFloatingRestPositions++;
-        } else if (kind == 0x11 || kind == 0x12) {
+        } else if (kind == MODEL_KIND_FLAME_0 || kind == MODEL_KIND_FLAME_1) {
             *gFlamePtr = t;
             gFlamePtr++;
             gFlameCount++;
-        } else if (kind == 0x10) {
+        } else if (kind == MODEL_KIND_PROP) {
             *gPropsNearPtr = t;
             gPropsNearPtr++;
             gPropDrawCount++;
             gPropsNearCount++;
-        } else if (kind == 0x7F || kind == 0x80) {
-            *gBillboardPtr = t;
-            gBillboardPtr++;
-            gBillboardCount++;
-        } else if (kind == 0x81) {
+        } else if (kind == MODEL_KIND_TRANSLUCENT || kind == MODEL_KIND_TRANSLUCENT_80) {
+            *gTranslucentPtr = t;
+            gTranslucentPtr++;
+            gTranslucentCount++;
+        } else if (kind == MODEL_KIND_ENVIRONMENT) {
             UpdateEnvironmentObjects(t->x, t->y, t->z, t);
-        } else if (kind == 0x83) {
+        } else if (kind == MODEL_KIND_DUST_PUFFS) {
             UpdateDustEmitter(t);
-        } else if (kind == 0x84) {
+        } else if (kind == MODEL_KIND_DUST_TIMER) {
             TickDustEmitter(t);
-        } else if (kind == 0x82) {
+        } else if (kind == MODEL_KIND_SPINNING) {
             AddSpinningProp(t->x, t->y, t->z, t->angle, t);
-        } else if (kind >= 0x40 && kind < 0x46) {
+        } else if (kind >= MODEL_KIND_SCROLLING && kind < MODEL_KIND_SCROLLING + 6) {   /* BUG: lets 0x45 in, for
+                                                       which DrawMapTranslucent's sTextures has no entry (no model
+                                                       of the game has the kind) */
             *gScrollingPtr = t;
             gScrollingPtr++;
             gScrollingCount++;
@@ -708,7 +742,8 @@ void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
 
     gfx = gMapHeader->propGfx;
     drawn = 0;
-    setup = gfx[type].setup;
+    setup = gfx[type].setup;   /* BUG: read for each type 0-3 in every frame that draws props, before a prop of the
+                                  type is known: past a shorter table, the next record's bytes, unused */
     model = gfx[type].model;
     while (count != 0) {
         prop = *props++;
@@ -859,7 +894,7 @@ typedef struct {
 
 /* ---- map.c's .data (0x8004DD70-0x8004DED0, ROM 0x4E970). In address order: IDO writes
    .data in definition order. ---- */
-/* 0x8004DD70-0x8004DDAF are defined above DrawMapBillboards, 0x8004DDB0-0x8004DDD3 are its statics */
+/* 0x8004DD70-0x8004DDAF are defined above DrawMapTranslucent, 0x8004DDB0-0x8004DDD3 are its statics */
 f32 gFloatingSwayDivX[4] = { 0.0f, 5000.0f, 1000.0f, 3000.0f };
 f32 gFloatingSwayDivY[4] = { 0.0f, 30000.0f, 30000.0f, 48000.0f };
 f32 gFloatingSwayDivZ[4] = { 0.0f, 1000.0f, 5000.0f, 3000.0f };
@@ -908,19 +943,19 @@ void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list) {
     u32** frames;
     Gfx* model;
 
-    idx = kind - 0x11;
+    idx = kind - MODEL_KIND_FLAME_0;
     started = 0;
-    model = gFlameModelLists[kind - 0x11].model;
-    frames = gFlameFrameTables[kind - 0x11];
+    model = gFlameModelLists[kind - MODEL_KIND_FLAME_0].model;
+    frames = gFlameFrameTables[kind - MODEL_KIND_FLAME_0];
     for (; count != 0; count--) {
         t = *list++;
-        if ((t->flags & 0xFF) == kind) {
+        if ((t->flags & MODEL_KIND) == kind) {
             if (started == 0) {
                 gSPDisplayList(gDisplayListHead++, gFlameModelLists[idx].setup);
                 started++;
             }
             gDPLoadTextureBlock(gDisplayListHead++, frames[(t->index >> 1) & 7], G_IM_FMT_CI, G_IM_SIZ_8b,
-                                gFlameTexWidths[kind - 0x11], 32, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
+                                gFlameTexWidths[kind - MODEL_KIND_FLAME_0], 32, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
                                 G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             BuildActorMtx(&dyn->drawMtx[gMatrixHead], 0.0f, gCamera.yaw, 0.0f, t->model_scale, t->x, t->y, t->z);
             gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
@@ -972,6 +1007,12 @@ void FadeMapPalette(void) {
         gMapPaletteFadeTo = &gMapDayPalettes[gMapPaletteWanted * 256];
         gMapPaletteFadeOut = gMapPalette;
     }
+    /* BUG: the statics start as a fade with 1 step left, a total of 0 and no palettes, so a first call that wants
+       palette 1 (a time from 0x4F1A to 0x6512) starts no fade and runs this step anyway: it reads the palette to
+       fade from through a NULL pointer (a TLB miss, which stops the thread) before it would divide by the zero
+       total. Latent: every identified path to the first call wants palette 0 (ResetTimeOfDay's 7875 before every
+       title; the time of day is not saved; the ending's and the staff credits' times want palette 0 too), and no
+       shipped path is known to reach the palette-1 case */
     if (gMapPaletteFadeLeft != 0) {
         out = gMapPaletteFadeOut;
         from = gMapPaletteFadeFrom;

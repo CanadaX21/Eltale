@@ -24,12 +24,11 @@ original layout anyway, and what a contributor does.
 Each is stated where it stands.
 
 - **Variables.** A C file declares no variable itself, except under a comment that holds `local declaration:` and the
-  reason, only for a variable that no header the file includes declares, and only for these two (the checker holds
-  the same list; a new exception goes into both):
-  - `src/game/spells.c` declares the five player and enemy variables it uses (RULE-EXCEPTION R25: it includes neither
-    `game/player.h` nor `game/enemy.h`, whose prototypes would change its calls);
-  - `DrawDialogueBox` (`src/game/message.c`) declares `D_800616B4` at block scope: its type, `WindowOrder`, is the
-    function's own.
+  reason, only for a variable that no header the file includes declares, and only for this one (the checker holds
+  the same list; a new exception goes into both): `src/game/spells.c` declares the five player and enemy variables it uses
+  (RULE-EXCEPTION R25: it includes neither `game/player.h` nor `game/enemy.h`, whose prototypes would change its
+  calls). `D_800616B4`, `DrawDialogueBox`'s starting draw order, is defined at file scope and declared in
+  `game/message.h` with its type, `WindowOrder`.
 - **Functions.**
   - RULE-EXCEPTION R25, a function only its own unit calls with another argument list, stays out of its header:
     `ClearHitMaskBit` and `SpellCollision0` (`src/game/spells.c`), `SwitchMusic` (`src/game/audio.c`), `UpdateLightDirections`
@@ -133,7 +132,7 @@ In three units, function statics sit among the file-scope `.bss` in the original
 header must tie with one of them modulo 256, so the spacing of those declarations and the spacing of the statics'
 declarations must agree. The second slot shifts the statics as a group; it cannot change their spacing.
 
-- `src/game/map.c`: in `game/map.h`, `gBillboardProps`, `D_80082910`, `gFlameProps`, `gScrollingProps` and
+- `src/game/map.c`: in `game/map.h`, `gTranslucentProps`, `D_80082910`, `gFlameProps`, `gScrollingProps` and
   `gSpinningProps1` stay consecutive, and in `FadeMapPalette` the static declarations from `gMapPaletteFadeTotal` to
   `gMapPaletteFadeOut` keep their order and spacing. A declaration inserted or removed there is refused: `fix` writes
   nothing and names the statics, their neighbours and the stretch. Comments at both places say so.

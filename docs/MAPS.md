@@ -51,23 +51,61 @@ The row holds the ROM range, the load address and the pointers below (as names);
 | npcList | sMapList: count and NpcRecord[] (0x2C) | count |
 
 Main's other tables into a map: gMapObjectTable (SpawnMapObjects, `src/game/map_objects.c`), gSubmapSpiritTable (SetupMapSpirits,
-`src/game/spirits.c`), DrawMapBillboards' sTextures and sHeights (`src/game/map.c`), and gLavaPalette, map 29's palette that
+`src/game/spirits.c`), DrawMapTranslucent' sTextures and sHeights (`src/game/map.c`), and gLavaPalette, map 29's palette that
 UpdateLavaPalette rotates (a name of map 29's record). Nothing else outside the maps holds an address of their records:
 a sweep of every code site that builds an address in the maps' RAM and every aligned word outside them found these
 tables and that palette, and otherwise text bytes, the shared blocks' own pointers and data with no structure.
 
 ### Models, tiles and what is drawn
 
-- **Placed models** (SortMapModels): a transform's kind is `flags & 0xFF`, or 0 if flags & 0x2000: such a model
-  follows a path (DrawMapFrame: `gMapModelPaths[(flags & 0xF00) >> 8]`, its frame counter kept in the low byte, which
-  the game rewrites every frame). Doors are models with flags & 0x100 (FindDoorAnim). 0 and 8 are drawn (flags &
-  0x4000: the late list); 1-3 float (the game writes their x, y, z); 0x10 props; 0x11, 0x12 flames (DrawFlames: main's
+- **Placed models** (SortMapModels; the word's parts are `MODEL_` and the kinds `MODEL_KIND_` in
+  `include/quest_types.h`): a transform's kind is `flags & 0xFF`, or 0 if flags & 0x2000: such a model
+  follows a path (DrawMapFrame: `gMapModelPaths[(flags & 0xF00) >> 8]`, its current frame kept in the low byte,
+  stepped each frame the model is in the first list; LoadMap and PollModelInstance still read that byte as a kind,
+  to no effect in the shipped data: no path model has collision faces, and one taken for a prop at a room load keeps
+  its angle 0 or is in a one-room map). Bits 8-11 are read three ways: with 0x2000 the path, with 0x1000 the sound,
+  and otherwise only bit 8, the door mark: DrawMapFrame (in the first list only) moves and turns a model with flags &
+  0x100 by its door's running animation (FindDoorAnim). 415 models carry it: 375 are animated (named by a kind 2-4
+  door, or the arrival model of an entrance a kind-2 door leads to) and 40 never; two kind-2 doors (map 30, room 11)
+  name a model without it, so their animation runs unseen. 113 plain models carry 0x400, which no code reads.
+  flags & 0x8000 sets the model onto the floor at each room load (all 657 props have it). 0 and 8 are drawn (flags &
+  0x4000: the late list); 1-3 float (the game writes their x, y, z; their rest places pair with the models in the
+  order they are visited, fixed in the data: all 13 are untiled; every LoadMap resets the rests, a change of
+  submap too, which reloads no record, so each room change within a map moves a floating model's rest by its sway
+  at the last visit, a defect of the original marked BUG: seen in ares in map 12 as equal steps of about (+21.8,
+  +0.3, -21.8) per round trip of equal stays; a change of map puts the rests back); 0x10 props, drawn facing the
+  camera by
+  DrawMapProps, their index the prop type (`gMapHeader->propGfx[index]`; LoadMap replaces a prop's angle with its
+  row of `gPropFloorNormals`, 256 rows with no bound, 88 at most in the data, map 2);
+  0x11, 0x12 flames (DrawFlames: main's
   model and frames, the index is the animation counter, seeded at random when the map loads); 0x40-0x45 scrolling
-  textures (DrawMapBillboards: sTextures[kind - 0x40], an RGBA16 tile 32 wide and sHeights rows; sTextures has five
-  entries, so a kind 0x45 would read past it: no map places one); 0x7F, 0x80 billboards; 0x81 environment objects (their smoke);
+  textures (DrawMapTranslucent: sTextures[kind - 0x40], an RGBA16 tile 32 wide and sHeights rows; sTextures has five
+  entries, so a kind 0x45 would read past it: no map places one); 0x7F, 0x80 translucent models; 0x81 environment objects (their smoke);
   0x82 spinning props; 0x83, 0x84 dust emitters, which no map places ([EFFECTS.md](EFFECTS.md): the flames, the smoke, the spinning
-  props, the dust). flags & 0x1000 makes a music source (song (flags & 0xF00) >> 8). For
-  kinds 0-3, 8, 0x40-0x45, 0x7F, 0x80 and 0x82 the index names a geometry entry.
+  props, the dust). flags & 0x1000 makes a looping sound source (`gMusicSourceSounds[(flags & 0xF00) >> 8]`: the
+  shipped models use `SFX_MAP_SOURCE_1` and `_3`): DrawMapFrame plays the nearest within 600 units of Brian
+  (`PlaySoundNow`, full within 200, fading out to 600) and stops slot 4 when none is left. For kinds 0-3, 8,
+  0x40-0x45, 0x7F, 0x80 and 0x82 the index names a geometry entry; an environment object's (0x81) is not read.
+  0x7F and 0x80, with the floating kinds, are drawn at their own angle in DrawMapTranslucent's translucent pass (the
+  map's prop alpha), as the scrolling textures are; their display lists set the render mode themselves:
+  translucent without depth write for 188 of the 191 in the rooms' sets, opaque with depth write for map 2's set 0
+  model 35 and map 11's set 1 model 6 and set 2 model 5 [static]. The props and the flames are the ones built
+  facing the camera. Kinds 4-7 and 9-0x0F collide (PollModelInstance polls the kinds below 0x10) but no list draws them;
+  a scrolling kind 0x45 would pass SortMapModels' test and read past the five textures. A model's angle is in
+  degrees but a prop's (its row, above) and a dust emitter's (0x83, used as radians; none in the data). LoadMap
+  starts a flame's counter by testing the whole word against 0x11-0x14, not the kind: a flame with a high bit would
+  start at 0 (no shipped flame has one). Over the rooms' model sets: 7,092 models, 29 distinct words.
+- **The frame's lists have no bound** (SortMapModels appends to each, a tile visited twice twice over):
+  `gDrawList` and `gLateDrawList` 256 entries each; the translucent list (0x7F, 0x80 and the floating kinds)
+  256, declared as `gTranslucentProps[44]` and the 0x350 bytes of `D_80082910` after it, two declarations for the
+  .bss order's sake ([DECLARATIONS.md](DECLARATIONS.md)) that the code fills as one list; `gFlameProps`,
+  `gPropsNear` and `gScrollingProps` 256; `gFloatingRests` 32; LoadMap's `gPropFloorNormals` 256 rows. The
+  original's data, every camera tile of every set: up to 288 in the first draw list (map 26's set 0) and 57 in
+  the translucent list (map 27's set 0); 88 props in one set (map 2). Measured in ares on the original ROM with
+  Brian standing on those rooms' floor: 286 in map 26's first list (its late list is empty, so the 30 pointers
+  past 256 land in `gLateDrawList` and are read back in order) and 56 in map 27's translucent list. A set that
+  draws more than 256 in the first list together with any late model would overwrite one list with the other; a
+  port's lists must hold the original's counts.
 - **Tiles** (DrawMapFrame, PollWorldCollision): a set of tile_columns x tile_rows tiles of tile_w x tile_d from
   (min_x, min_z); tile = columns x z index + x index; its list is `wall_defs[tile_offsets[tile]]`. An untiled set (tile
   mode 0) is drawn from `wall_defs[tile_offsets[0]]` but polled for collision from `wall_defs` itself: the same list
@@ -83,18 +121,22 @@ tables and that palette, and otherwise text bytes, the shared blocks' own pointe
   (maps 13, 16, 23, 25: types no prop has; marked "drawn by no prop" with the lists only they reach).
 - **Collision** ([MOVEMENT.md](MOVEMENT.md) has the service, the faces' flags and the movers): PollWorldCollision polls the models of the sample's tile, then the set's non-tiled list, and stops at
   the first model whose faces give a floor (terrain height); PollModelInstance polls a model only if `flags & 0xFF` is
-  below 0x10 (props, flames, billboards and the other special kinds give no floor; a path-following model's low byte
+  below 0x10 (props, flames, translucent models and the other special kinds give no floor; a path-following model's low byte
   is its frame). A geometry entry's collision vertices are in the model's
   own space: the transform's position, angle and scale apply (map 9's model 39 draws geometry 13 at scale 2, so its
   vertices raised by 40 raise the floor by 80: run and measured). The collision is not the drawn mesh: a change to one
   does not change the other. Walls are the submap's actor navmesh (PushOutOfWalls). A placed model has no wall of its
-  own, except a prop (kind 0x10): Brian, the NPCs and the enemies are pushed out of a circle around each prop near
-  them, of their own radius plus 2 x the prop's scale (PushBrianOutOfEnemies, PushNPCOutOfBrian, PushEnemyOut, over
-  gPropsNear). A prop placed in a room is solid (seen in a test: map 25's type-1 prop stops Brian).
+  own, except a prop (kind 0x10): Brian, the NPCs and the enemies are pushed out of a circle around each prop of
+  gPropsNear, of their own radius plus 2 x the prop's scale (PushBrianOutOfEnemies, PushNPCOutOfBrian, PushEnemyOut).
+  gPropsNear holds the props of the tiles around the camera's eye, which the last frame's drawing sorted
+  (SortMapModels), not those around the mover: all of a room's when it has one tile, and a prop of a model set's
+  untiled list wherever the camera is (the game's three untiled lists, maps 31 to 33, hold none). A prop placed in
+  a room is solid (seen in a test: map 25's type-1 prop stops Brian).
 
 ### Encounters and spirits
 
-- RollRandomEncounter: every 50 units Brian walks the chance grows by 50; a fight starts when rand(2000) < chance, if
+- RollRandomEncounter: every 50 units of Brian's steps (a step into a wall counts: [BATTLE.md](BATTLE.md)) the chance
+  grows by 50; a fight starts when rand(2000) < chance, if
   Brian is 50-90 units from a fight spot (at most 6 considered) and inside a zone. CreateEncounter: the zone's
   `encounters` is a count and that many pack indices; it draws one; each of the pack's spawn entries places
   base_count + rand(count_variance + 1) enemies on the set's position list from position_index.
@@ -166,7 +208,14 @@ copies it into:
   submap. A spot's flag is a bit of `gSpiritsFound` (16 bytes, flags 0-127), which a save keeps.
 - **Map objects** (`gMapObjectTable`, `src/game/map_objects.c`): `SpawnMapObjects` takes the first row for the current map, then
   that map's list for the submap; `gMapObjects` holds 16 with no bound check: at most 16 objects in a submap. An
-  object's opened flag is a bit of `gObjectsOpened` (32 bytes, flags 0-255), which a save keeps.
+  object's opened flag is a bit of `gObjectsOpened` (32 bytes, flags 0-255), which a save keeps. Brian finds the
+  object in front of him for A (`FindMapObjectInFront`) near its use point and facing its `useYaw` within 45
+  degrees, as meant: the test wraps the yaw difference by pi, not 2 pi, so unless `useYaw` is 0 a band of facings
+  135 to 180 degrees away also passes (20 to 45 degrees wide: 72 of the 88 records), and the records near +-pi
+  refuse the part of their window across +-pi (25 to 45 degrees for 18, a rounding sliver for 7 more). That holds
+  while Brian's yaw is within +-pi: a pickup and a passage through a door model set it from an angle they do not
+  wrap, which can leave it outside until he turns, and then even `useYaw` 0 can be tested wrongly. A defect of
+  the original, marked `BUG` (computed over the records in single precision, not run).
 
 **A row added, demonstrated**: a build from this source with a 39th `gSigns` row, a third sign on map 2 submap 0 with
 the first one's strings, and no other edit (with the changed rule table and boss row in [BATTLE.md](BATTLE.md)).

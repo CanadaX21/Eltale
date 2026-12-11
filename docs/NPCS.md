@@ -36,7 +36,8 @@ pool), the animation it plays when talked to (`talkAnim`), its position, angle a
 
 - each map's NPC list (`gMap<map>NpcList`, the map header's `npcList`): `SetupNPCs` spawns the records of the current
   submap; the submap's area decides which file is loaded, so a record names a model in that area's file (or in
-  Shannon's block, which every area loads);
+  Shannon's block, which every area loads). Who is there depends only on the submap (no story flag, time or day),
+  and `SetupNPCs` spawns no one in a submap with random battles (`SUBMAP_ENCOUNTERS`);
 - the ending's seven scenes (`gEndingScenes` in the ending's data, `event_blob_a`, loaded by `EndingLoop`):
   `LoadEndingScene` loads a map and submap and spawns the scene's list (`gEndingScene0Npcs` ... `gEndingScene6Npcs`, 12
   records). The ending's data is typed whole ([PRESENTATION.md](PRESENTATION.md)), so these records name their models,
@@ -70,7 +71,8 @@ to its own business:
 - one with `NPC_REC_NO_TURN` stands;
 - any other turns back to its own facing (`NPC_STATE_TURN_BACK`).
 
-`UpdateNPCs` runs those states, and walks a wandering NPC about (`NPC_STATE_WALK`). At most three walk at once
+`UpdateNPCs` runs those states, and walks a wandering NPC about (`NPC_STATE_WALK`), every field frame: NPCs go on
+walking while a message is open and while Brian passes a door. At most three walk at once
 (`gWalkingNpcCount`). A talk that interrupts a walk never counts it down, a bug of the original: after three such
 talks no NPC of the submap sets off again until the next field start.
 

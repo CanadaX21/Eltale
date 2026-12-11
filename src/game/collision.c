@@ -12,7 +12,11 @@ BSS_ORDER_PAD(0)
 f32 gCollisionRadius;                    /* collision radius (Quest D_80085340) */
 s32 D_800842F4;                          /* unreferenced (at least two variables before gPendingWarp; */
 s32 D_800842F8;                          /* unreferenced  0x800842FC may be padding) */
-PendingWarp gPendingWarp;                /* the pending warp: map, submap, entrance, ... */
+PendingWarp gPendingWarp;                /* the change of place under way: map, submap, entrance, the door. In this unit's
+                                            .bss; set by the doors (SetDoorWarp), the Return and Exit spells, the Wings,
+                                            the new game and scenes (entrance -1), Brian's defeat (the saved place:
+                                            BrianState_KnockedDown) and RespawnAtSavePoint (its entrance); read by the
+                                            field loop, Brian's departure and arrival, LoadMap and the camera */
 u16* gWarpDoorDest;                      /* the destination triple of the door last used */
 Coordinates2D gDoorOffset;
 
@@ -59,7 +63,11 @@ void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, Col
         tile_z = (sample_z - map_model_data->min_z) / map_model_data->tile_d;
 
         tile_index = (map_model_data->tile_columns * tile_z) + tile_x;
-        area_wall_defs = map_model_data->tile_offsets[tile_index] + map_model_data->wall_defs;
+        area_wall_defs = map_model_data->tile_offsets[tile_index] + map_model_data->wall_defs;   /* BUG: read before
+                                       the test below: outside the grid (the camera's floor poll can be, in
+                                       ordinary play) it reads a halfword elsewhere: another tile's entry beyond
+                                       the far x edge, past the table beyond the far z edge, before it below the
+                                       near edges; unused */
     }
 
     if ((tile_x >= 0) && (tile_x < map_model_data->tile_columns) && (tile_z >= 0) &&
@@ -114,7 +122,7 @@ s32 PollModelInstance(f32 sample_x, f32 sample_z, u16 face_mask, u16 model_index
         sample_z = local_coord.y;
     }
 
-    if ((transform->flags & 0xFF) < 0x10) {
+    if ((transform->flags & MODEL_KIND) < MODEL_KIND_PROP) {
         hit_terrain = PollModelFaces(sample_x, sample_z, transform->model_scale, face_mask, geometry, result);
         if (hit_terrain) {
             result->y += transform->y;
@@ -301,7 +309,9 @@ s32 PushOutOfWallSegment(f32* x, f32* z, f32 radius, f32 ax, f32 az, f32 bx, f32
             if (c < radius) {
                 dx = ax - *x;
                 dz = az - *z;
-                scale = ((radius + 0.1) - c) / sqrtf(dx * dx + dz * dz);
+                scale = ((radius + 0.1) - c) / sqrtf(dx * dx + dz * dz);   /* BUG: a mover exactly on the first
+                   end whose rounded foot point falls outside the wall's box (a slanted wall) divides by 0, and
+                   dx * scale (0 x infinity) raises the invalid-operation exception, which stops the thread */
                 *x -= dx * scale;
                 *z -= dz * scale;
                 return 1;
@@ -321,7 +331,8 @@ s32 PushOutOfWallSegment(f32* x, f32* z, f32 radius, f32 ax, f32 az, f32 bx, f32
         }
         dx = cx - *x;
         dz = cz - *z;
-        if (dist != 0.0f) {
+        if (dist != 0.0f) {   /* BUG: tests the distance to the line, not to the foot point: a rounding residue
+                                 with the foot point on the mover still divides by 0 below (slanted walls) */
             scale = ((radius + 0.1) - dist) / sqrtf(dx * dx + dz * dz);
             *x -= dx * scale;
             *z -= dz * scale;

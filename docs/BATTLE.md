@@ -64,11 +64,17 @@ refers to `gBattleState`: only a memory edit can set it, and a battle's start cl
 
 **A random encounter** (`RollRandomEncounter`, `IsInEncounterCircle`, `FindEncounterZone`, `CreateEncounter`)
 [traced, forced chance]:
-1. It runs only outside a battle, with `BATTLE_NO_ENCOUNTERS` clear, while Brian is not busy and is moving. His steps
-   add up in `gEncounterWalkDistance`. Every 50 units it starts again from 0, `gEncounterChance` grows by 50, and the
+1. It runs only outside a battle, with `BATTLE_NO_ENCOUNTERS` clear, while Brian is not busy and his step is not 0.
+   His steps add up in `gEncounterWalkDistance`: `gBrianStepDistance`, the step as `MoveBrian` copies it, after the
+   pushes out of enemies, NPCs and props and before the wall poll. So pressing into a wall counts (0.4 units a frame
+   at full stick while he stands still, measured in ares: a roll about every 125 frames), and a push out of an NPC,
+   an enemy or a prop changes the step first. The MP he regains and the agility walks count the same steps (Growth).
+   That is the original's rule; the code does not show whether it was meant (not shown to be a defect). Every 50
+   units it starts again from 0, `gEncounterChance` grows by 50, and the
    roll `getRandomNumber(2000) < gEncounterChance` asks for a battle. The chance is reset when a random battle
    starts and at every room load (`InitEncounters`, which `FieldLoop` calls each time it loads a room, whatever the
-   room's flags): a roll that finds no fight spot or zone leaves it as high as it was.
+   room's flags): a roll that finds no fight spot or zone leaves it as high as it was. Nothing Brian carries or
+   casts, nor the time or the day, changes the chance.
 2. The battle needs a fight spot 50 to 90 units away (the distance squared in [2500, 8100]). The first six such spots
    in the submap's table are kept and one is chosen at random. It also needs a zone of the submap's
    `EncounterZoneList` that holds Brian (`x <= Brian.x <= x + width`, the same for z). `docs/MAPS.md` describes
@@ -127,11 +133,20 @@ battle:
     which sets `ENEMY_FLAG_AT_LEASH` at the edge.
   - Everyone stays inside the battle circle, except Brian outside a boss battle: he may walk out of it, and that is
     the escape.
-  - Brian cannot move while an enemy acts, during the intro, or during the turn delay.
+  - Brian cannot move while an enemy acts, during the intro, or during the turn delay. An enemy's turn ends at its
+    cast: `EnemyCastAttack` calls `EndBattleTurn` in the frame it spawns the spell, with no delay after an enemy,
+    so Brian's turn starts the next frame while that spell still flies. He can walk in his ring then, and cannot
+    act until no spell is left (`CanBrianAct`) [static].
 
 Brian's turn ends when his staff swing ends, when his spells have all ended, when an item's use ends, or when he
 presses A or Z with no enemy in reach to hit (passing the turn) [traced]. Each of these calls `CountBattleAgility`
-and `EndBattleTurn`.
+and `EndBattleTurn`. A hit during his cast is not one of them: `DamageBrian` sets the hit state from any state but
+`BRIAN_STATE_DEFEATED`, and
+its handler (`BrianState_KnockedDown`) ends standing, with `ACTOR_BUSY` cleared and no `EndBattleTurn`, so a cast
+cut off by a hit leaves his turn open, its MP spent [static]. Opening spell input needs no spell in the air
+(`CanBrianAct`, which reads the live slots, not the queues), and the press that confirms the spell does not test
+again, so once input opened in a gap between an enemy's queued shots, his cast can start with the next shot to come
+or in the air; whether any enemy's spell leaves such a gap was not counted.
 
 ## What Brian can do
 
@@ -179,11 +194,14 @@ right wind (Wind Cutter), as the game's spell banner names them.
 - **Finding the spell**: `GetSpellFromPath` looks it up; it sorts the directions after the first, so their order
   does not matter.
 - **Casting** (`BrianStartCast`): the MP cost `gSpellMpCosts[presses - 1]` (1, 2, 3) is paid at the start [traced].
-  Brian enters `BRIAN_STATE_CAST`, and the spell spawns 18 frames later. With all four elements at 50 it spawns with
+  Brian enters `BRIAN_STATE_CAST`, and the spell spawns 17 frames after the press (an 18-count, the press frame its
+  first). With all four elements at 50 it spawns with
   `SPELLSLOT_BOOSTED`: twice the extra shots, and half again the lifetime for the spells `SpawnSpell`'s first
   placement case places.
 - **A spell on himself** plays the item-use animation (`PLAYER_CAST_ON_SELF`).
-- His turn ends when no spell is left in the air.
+- His turn can end once the cast animation's length, 30 frames (18 for a spell on himself), has run from the spawn,
+  47 (35) frames after the press: at the first check that then finds no spell left in the air; the check repeats
+  every 8 frames (`BrianState_Cast`).
 
 **Items** [static]. `ItemData.canBeUsed` holds `ITEM_USE_FIELD`, `ITEM_USE_BATTLE` and `ITEM_NOT_BOSS`; its bit 4
 (on items 20 to 24) has no reader. `type`:
@@ -315,6 +333,15 @@ of those kinds following its target sideways while the target is not busy. Fire 
 and stays there (kind 1, set on the ground). So it reaches only an enemy right in front of him. In three traced runs
 Water Pillar cast at enemies 50 or more units away never hit.
 
+A spell meets the room only through the floor: its polls (`POLL_MASK_OBJECTS`) are read for their height alone, so a
+spell passes through walls [static]. **A spell's reach is not the AI's range:** Fire Ball Lv1 (fire 0) lives 9
+updates (13 when boosted) and, unboosted, ends about 55 units ahead of its caster's centre (measured in ares:
+Brian's cast missed an enemy 75 units away and hit one at 35). `PickEnemyAIOption`'s range test lets set 0's
+monster 4 choose it from up to 80.5 units, centre to centre, and an enemy that approached without coming in range
+casts it when its tries run out or at its ring's edge, farther still ("The approach", above). Its shot starts 12.9
+units ahead, so its casts from about 68 units on fall short [static: no enemy's cast was run]. Two values the data
+does not tie together: not shown to be a defect.
+
 **Spell power** (`CalcSpellPower`) [traced]:
 1. The level is the enemy's record `atk`, or, for Brian, his spirits in the spell's element plus a sixteenth of the
    opposed element's and an eighth of each of the other two (`gElementPowerOrder`).
@@ -400,7 +427,10 @@ The flags share one bit space. A spell passes its `on_hit` as the flags, so `SPE
 
 ## Statuses
 
-`ActorStats.statusFlags` holds one bit per slot (`1 << slot`); `statusTimers[slot]` counts the bearer's turns.
+`ActorStats.statusFlags` holds one bit per slot (`1 << slot`); `statusTimers[slot]` counts the bearer's turns:
+`EndBattleTurn` first counts its actor's statuses down. A status Brian casts on himself lands during his casting
+turn, whose end then counts it, so it lasts one turn less than its timer; an enemy's spell on itself lands after
+its turn has ended (its turn ends at the cast), so it lasts its whole timer [static]. Not shown to be a defect.
 - **`RollStatus`** [traced]:
   - sure for `SPELLSLOT_SURE` and for a spell whose target type is `SPELL_TARGET_SELF`;
   - an enemy's spell: `getRandomNumber(64) < gStatusChances[slot]`;
@@ -465,9 +495,10 @@ Brian has four counters (`BrianData1`):
 - `MPXP` grows when one of his spells has an effect: each hit `DamageEnemy` returns non-zero for, a heal or MP drain
   that adds, an escape, a warp, a status-only hit on an enemy, an instant kill. It also grows when a cure clears
   statuses on him, whoever cast it (an enemy's damage-and-cure included).
-- `agiXP` grows when he dodges a melee attack (not a spell), per 800 units walked out of battle in a submap with
-  encounters (1,500 elsewhere), and per 35 units of `CountBattleAgility` [traced]. That counts, at the end of each
-  battle turn, how far he stands from where the turn began, carried over from turn to turn.
+- `agiXP` grows when he dodges a melee attack (not a spell), per 800 units of steps out of battle in a submap with
+  encounters (1,500 elsewhere; the encounter roll's steps: a wall counts), and per 35 units of
+  `CountBattleAgility` [traced]. That counts, at the end of each battle turn, how far he stands from where the turn
+  began, carried over from turn to turn.
 
 `UpdateBrianGrowth` runs on each frame Brian stands, walks or runs, in a battle or out of one: its only caller is
 `BrianFieldMovement`, the handler of states 0 to 2. It also clears his `ACTOR_BUSY` there unless a message or the
@@ -484,7 +515,8 @@ element-at-50 bits]
 **Spirit levels come from experience**: `exp` at `gSpiritExpTable[level]` or more gives a level (to 98, where
 experience stops) and opens the spirit window (`GAME_STATE_SPIRIT_WINDOW`), in which Brian adds one spirit to an
 element (`SpiritGainWindow`). An element reaching 50 sets `PLAYER_AT_50(element)`, and all four set
-`PLAYER_ALL_AT_50`. Outside a battle his MP also returns, 1 per 60 units walked.
+`PLAYER_ALL_AT_50`. Outside a battle his MP also returns while below its maximum, 1 per 60 units of the same steps
+(pressing into a wall at full stick: 1 MP about every 150 frames).
 
 ## What differs in a boss battle
 
@@ -516,6 +548,10 @@ element (`SpiritGainWindow`). An element reaching 50 sets `PLAYER_AT_50(element)
 | `gStaffSpiritScale` | `src/game/player.c` | `CalcStaffPower` |
 | item records `gItemData`, `gWingData` | the cutscene bank, typed (`include/interface_data.h`) | item use |
 | Brian's animations by state | `docs/PLAYER.md` | his battle states |
+
+None of it loads at the battle's start. The area's monster set loads with the room (`ResetEnemies`, at every load of
+a room with `SUBMAP_ENCOUNTERS`), the room's encounter data comes with the map file, and the spell bank and the
+cutscene bank are resident; a battle's start loads only the battle music and Brian's animations as he needs them.
 
 ## What each side can cast
 
@@ -610,6 +646,29 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
   reach a seventh writes past the table.
 - **The elements** are five (`ELEMENT_FIRE` to `ELEMENT_NONE`): `gElementMasks` gives each one bit, and the pair rule
   ORs two.
+- **The rest of the battle path's capacities**, none checked by the code (the original's data at most, counted over
+  every room [static]):
+  - a zone's packs: `EncounterZone.encounters[8]`, the count then 7 packs (7, in seven zones: map 5 room 0's zone 2,
+    zone 0 of room 0 in maps 28 and 31, and map 33 room 0's four); a larger count reads the next
+    zone's corners as packs;
+  - a pack's enemy types: 7, `CreateEncounter`'s stack array `spawn_info` (written, never read), and 8 group heads
+    (`gEnemyGroupHeads`, the count after them) (4); an eighth type writes past the array into the function's frame;
+  - a pack's positions: one per enemy, from `position_index` in the set's first list (6 at most); maps 28 and 29
+    read past that list's 4 entries into the next one (6 and 5 positions), which holds only because the two lie
+    together in the map file;
+  - an enemy's AI options: `PickEnemyAIOption` sorts them in a stack array of 5 (3); and with no option
+    (`aiScriptNumber` 0) its sort runs over the whole unsigned range;
+  - the spells: four queues, `SpawnSpell` taking the first free of the first three or else the fourth, busy or
+    not; sixteen slots, the first free of the first fifteen or else the sixteenth, busy or not: a spell then
+    loses its remaining shots, or a projectile vanishes. One cast holds one queue and at most 14 slots (Earth 1/8
+    boosted, Brian with all four at 50: a queued shot spawns in the frame its timer runs out, before the slots
+    update; 15 if its rocks land on their last frame); most casts hold 10 or fewer. `AnySpellActive` counts the
+    slots, not the queues, so Brian can act between two shots of one cast, and a boosted cast whose shots are still
+    queued as his turn ends can overlap the next enemy's cast: a path the code allows, not run here; the worst
+    totals found stay within the 16 slots and the 4 queues [static];
+  - rooms flagged for encounters where no battle can start: map 34's rooms 6 and 9 (one zone each, with no pack
+    list or circle) and map 19's rooms 0 and 1 (the map has no encounter list: `InitEncounters` leaves the zones
+    NULL); the area's monster set still loads with the room.
 
 **A changed rule table and boss row, demonstrated**: a build from this source with two of the battle's tables changed as
 data, together with an added sign row ([MAPS.md](MAPS.md)): the revealed status lasts `rand(6) + 2` turns on another

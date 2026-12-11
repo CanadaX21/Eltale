@@ -15,7 +15,9 @@ BSS_ORDER_PAD(0)
 Camera gSavedCamera;                 /* the camera saved while a timed override runs (SnapSpellCamera), put back when it ends (Quest D_80086B00) */
 s32 gCameraSetupCount;                         /* camera setups in the map's table */
 s32 D_80085C0C;                         /* unreferenced */
-Coordinates2D gCameraOffset;
+Coordinates2D gCameraOffset;                         /* a 2D vector the camera code reuses: an offset in x and z (.y holds
+                                                     z), rotated by an angle, when the camera is placed or aimed; and in
+                                                     UpdateCamera the bob, .y added to the eye's height */
 s32 D_80085C18[2];                      /* unreferenced */
 CollisionPollingResult gCameraFloorPoll;      /* the camera's floor poll */
 u16 gCameraFloorFlags;                         /* its flags */
@@ -141,7 +143,7 @@ void InitRoomCamera(void) {
     }
 }
 void UpdateCamera(FrameDynamic* dyn) {
-    /* The camera's frame: Brian's camera preset on maps with flag 2, the mode's handler, L cycles the map's camera
+    /* The camera's frame: Brian's camera preset on submaps with SUBMAP_FLOOR_CAMERAS, the mode's handler, L cycles the map's camera
        setups, the bob, the projection (gFieldOfView degrees, 4:3) and view into the frame's matrices, the screen
        shake (gCameraShakeTimer frames of a translate that flips and shrinks by 0.8), the look-at, perspNorm, and
        gTanHalfFieldOfView = tan(half the field of view) */

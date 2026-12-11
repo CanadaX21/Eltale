@@ -41,9 +41,9 @@ The field loop (`src/game/main.c`) resets every effect when a map loads: `ResetE
 damage numbers, the projectiles, the rings) and `ResetDust` the particle pool. Each frame `BuildFrame` draws, in this
 order:
 1. the map (`DrawMapFrame`): its geometry and the spinning props; it also sorts the placed models of the tiles it draws
-   (`SortMapModels`), which collects the flames and the billboards and runs the smoke's timers and the dust emitters;
+   (`SortMapModels`), which collects the flames and the translucent models and runs the smoke's timers and the dust emitters;
 2. Brian, the NPCs, the map's objects;
-3. the billboards, the scrolling props (kinds 0x40 to 0x45) and then the flames (`DrawMapBillboards`, which calls
+3. the translucent models, the scrolling props (kinds 0x40 to 0x45) and then the flames (`DrawMapTranslucent`, which calls
    `DrawFlames`);
 4. the enemies and the boss;
 5. `UpdateSpiritSparkles`, which spawns the spirits' sparkles into the pool;
@@ -136,7 +136,7 @@ Their art is in the catalogue with `not_known_drawn` and its reason ([CATALOGUE.
 Map props of kind 0x11 and 0x12 (counted: kind 0x11 42 in maps 10, 13, 16, 21 and 24; kind 0x12 28 in maps 14 and
 24). `LoadMap` gives a model whose whole flags word is 0x11 to 0x14 a random `index` from 0 to 15 (counted: every
 flame the maps place has flags exactly 0x11 or 0x12); `SortMapModels` collects them (`gFlameProps`, `gFlameCount`);
-`DrawMapBillboards` calls `DrawFlames` once for each kind, after the billboards and the scrolling props.
+`DrawMapTranslucent` calls `DrawFlames` once for each kind, after the translucent models and the scrolling props.
 - **Drawn:** the kind's setup list once (`gFlameModelLists[kind - 0x11].setup`: the 256-colour palette, the
   combiner), then for each flame of the kind: its frame loaded (`gDPLoadTextureBlock`, CI8, width
   `gFlameTexWidths[kind - 0x11]`, height 32), a matrix facing the camera's yaw at its place and scale, its alpha
@@ -167,7 +167,7 @@ angle and spins it about its own z axis, 0.9 degrees a frame, then draws the mod
 | damage numbers | 10 (`gDamageNumbers`) | `SpawnDamageNumber(target, kind, damage)`: the battle (`src/game/spells.c`, `src/game/hud.c`, `src/game/enemy.c`, `src/game/player.c`) | 45 frames | the tenth is taken again |
 | staff's hits | 32 (`gStaffHitSlots`) | `SpawnStaffHitEffect(x, y, z)`: Brian's staff hitting (`src/game/player.c`) and an enemy's melee hit (`EnemyMeleeAttack`, `src/game/enemy.c`): 16 streaks | 10 to 17 frames | the streaks stop at the last slot, which is taken |
 | ground rings | 4 (`gGroundRings`) | `SpawnBattleRing(type, x, y, z, radius)`, `StartGroundRing(index, ...)`: a battle's start and its turns (`src/game/encounter.c`) | 20 or 12 frames growing, then 10 fading | the fourth is taken again |
-| projectiles | 32 (`gProjSlots`) | `AllocProjectileSlot(anim, model, texture, colour, flags, ...)`: the spells (`src/game/spells.c`) | the animation's frames, or looping | the thirty-second is taken again |
+| projectiles | 32 (`gProjSlots`) | `AllocProjectileSlot(anim, model, texture, colour, flags, ...)`: the spells (`src/game/spells.c`); the status visuals (`UpdateStatusVisuals`), the healing item's and the Wings' light rings (`UseHealingItem`, `UseWings`; `src/game/hud.c`); an enemy's death burst (`SpawnEnemyLandingBurst`) and the boss effect scripts (`UpdateBossEffectScript`; `src/game/enemy.c`) | the animation's frames, or looping | the thirty-second is taken again |
 | level-up glows | 4 (`gGlowSlots`), one for each stat | `StartLevelUpEffect(stat)`: a stat rising (`src/game/player.c`) | 25 frames | (one slot a stat) |
 
 - **Damage numbers:** the digits (`count_digits`) of the absolute damage over the target, at its height (a ground
@@ -187,8 +187,43 @@ angle and spins it about its own z axis, 0.9 degrees a frame, then draws the mod
   `gParticleColours` and flags (1 loops, 2 flickers, 4 faces its velocity, 8 culls backfaces, 0x20 lit, 0x80 fades
   in). `DrawProjectiles` draws each through `DrawProjectileModel`; a CI8 material's palette is loaded only when it
   differs from the last.
+  - **Holders keep pointers into the pool.** A spell writes its model's place every frame (`UpdateSpells`) and a
+    status visual keeps its row (`statusFx`), with no check that the slot is still theirs; when the pool is full the
+    thirty-second slot is taken again, so such a write can land in another effect's slot (a reading of the code,
+    not shown in a run).
+  - **The spells can fill it.** Boosted Fire Ball Lv3 (fire 5) fires five shots a frame apart, each trailing a
+    piece every frame that lives 8 frames: up to 40 at once, so its trail loses pieces once all four elements are
+    at 50 (from the records, not run).
+  - **A model can end before its spell.** Water Pillar's at all three levels (water 0's `gEffectModels[53]`, water 1's
+    and 4's `gEffectModels[20]`, all animation 23: 25 frames, not looping) ends 5 frames before the spell's 30,
+    which can still hit.
 - **Level-up glows:** at Brian's place, 70 x his scale up, facing the camera; alpha 200 less a random 0 to 31, fading
   in over the first 4 frames and out over the last 8; the stat's colour (`gGlowColours`: red, yellow, blue, green).
+
+### What a spell spawns
+
+A spell's look and sounds are two records of the spell bank, by element and index, beside its rules
+([BATTLE.md](BATTLE.md)): its `SpellAnimDef` (`gSpellAnimDefs`) and its `SpellBurstDef` (`gSpellBurstDefs`). The
+first has four stages, each a model of `gEffectModels` (none when negative) with its colour, flags and size, and a
+sound with its delay. The model's size modes scale each axis of the size (`SpawnEffectObject`): by the spell's
+radius (mode 3), by the radius or the height, times its scale, of the actor the model is tied to (modes 0 and 1:
+the caster, but for the hit the actor hit, or the caster with flag 0x40), or not at all. The second record gives
+three of the stages a sparkle burst at the top of an actor: kind 1 a sparkle every other frame for 30 frames
+(`QueueSparkleBurst`), kind 2 all at once (`SpawnSparkleBurst`), both the particle pool's sparkles (above). Every
+stage's model is a projectile slot (`SpawnEffectObject`, the table above). In `src/game/spells.c`:
+- **The main stage** (`StartSpellVisual`, from `SpawnSpell`): the model that travels with the spell (`fx`), turned
+  along its course, or as the caster faces for a spell that starts still. `UpdateSpells` moves it with the spell
+  every frame; at the spell's end a looping one gets 7 more frames. The burst at the caster; the spell's sound.
+- **The trail** (`SpawnSpellTrail`, from `UpdateSpells`, when the record has a trail model): a piece at the spell's
+  place every `(trail_rate >> 8) + 1` frames, given the spell's velocity; with flag 0x10 each piece is turned by
+  the spell's lifetime x pi / 10. `trail_rate` itself is the pieces' colour argument. A sound with each piece.
+- **The hit** (`StartSpellHitVisual`, when a hit resolves in `UpdateSpells`): on the actor hit, or on the caster
+  with flag 0x40; at its place's height, or with flag 0x100 at mid-body (a flying monster: its flying height);
+  the burst there; the hit sound, or `SFX_HIT` when the record has none and the spell was not cast on its caster.
+- **The landing:** when a spell of ground mode 1 goes below the floor it stops and lives 8 more frames, its main
+  model 15, and the camera shakes. Then `StartSpellLandVisual` (in `SpellMovement0` only when the record has a
+  landing model, always in `SpellMovement1`) puts a model at the spell's place and the burst at the target, with
+  the landing sound.
 
 ## The art
 
@@ -256,5 +291,5 @@ address is a name; only the texels before them stay raw bytes. (Absorbing the lo
 
 - The census of map props is over the typed model sets of the 36 maps; a model set the code builds at run time
   would not be in it (none is known).
-- Which particles the battle's spells spawn, in which colours, is in their effect scripts ([BATTLE.md](BATTLE.md)),
-  not listed here.
+- Each spell's models, colours and sounds are its two records in the spell bank ("What a spell spawns", above),
+  not listed here spell by spell.

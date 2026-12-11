@@ -7,7 +7,7 @@ The shared blocks (gameplay_common, interiors_common, field_shared, region_0 to 
 typed sources: each record is a symbol of its block in symbol_addrs.txt. Who uses a record:
   - a map, when one of its generated files (assets/map_NN/) names it;
   - main's code, when a C file under src/ names it (main:FILE: the code reads it, e.g. DrawMapObjects reads
-    gMapObjectAnims, DrawMapBillboards the scrolling textures, for whichever map is loaded);
+    gMapObjectAnims, DrawMapTranslucent the scrolling textures, for whichever map is loaded);
   - a sky, when gSkyRecords' row (src/game/sound.c) names one of segment 1's lists;
   - and whatever uses a record of the block uses what that record's own initializer names (a list names the textures
     and vertex runs it draws; in a unit of records, each record's initializer names the records it points to), so a
