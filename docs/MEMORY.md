@@ -109,8 +109,14 @@ boss file. In Guilty's room all four are loaded at once.
   model (`InitBrian`), the item icons' palettes (`Inventory_Init`) and the text palettes and the font sheet again
   (`loadTextTextureAndPal`), and the first mode loads the intro overlay. Samples stream into the heap's DMA buffers
   while sounds play: 31 buffers of 0x500 bytes, 0x8035DD40-0x80367840, allocated one after another by `__amDmaNew`
-  (read in ares; the 32nd has no memory, [AUDIO.md](AUDIO.md)). (An unassisted ares run of the original: power-on
-  to the title, 760 DMAs in 90 s.)
+  (read in ares; the 32nd has no memory, [AUDIO.md](AUDIO.md)). With no input, the original reaches the title about
+  132 s after power-on in emulated time (counted in video retraces, 60 a second), after about 2,060 DMAs. Sixty-one
+  of them bring in game code and data, in 16 reads: the text palettes and the font sheet are read twice, the sequence
+  bank three times (its header in two, then the opening song), and a read of more than 0x4000 bytes is moved in pieces
+  of that size (`dma_write`). The rest are audio-sample transfers into those buffers (measured in ares; the title's
+  retrace and the sample count differed by one between two runs with different Vulkan drivers). An earlier ares run
+  logged 760 DMAs in 90 s, but those were seconds of host time, with the emulator stopped at every DMA. It ended in
+  the intro: in the later run the 760th DMA comes about 62 s into the game, well before the title.
 - **In play.** `LoadMap` loads `gameplay_common` when `gCurrentMap` is -1, and on a map change the map, `field_shared`
   where the map uses it and the region block ([MAPS.md](MAPS.md)). Entering a submap without random battles, `LoadNPCArea` loads the held objects, the area's file
   and Shannon's block ([NPCS.md](NPCS.md)); a battle area's monster set comes from `LoadMonsterSet`
@@ -135,16 +141,23 @@ top from the heap's own cursor.
 | 0x80295AB0-0x802A0000 | 42,320 | above the largest monster set (set 1), below Shannon's block |
 | 0x80381550-0x8039ADB0 | 104,544 | the audio heap's top, never allocated in the run that tracked it (part of the heap: other data cannot use it unless the heap shrinks) |
 
-The runs: power-on to the title with no input; then, with the controller and recorded RAM writes (a new game, items
+The runs: power-on with no input, through the intro to the title and more than 10 s past it (an earlier run of this
+kind ended in the intro after 760 DMAs, see [Loading](#loading)); then, with the controller and recorded RAM writes (a new game, items
 given, warps), a new game, the Start menu's pages, the item menu, Melrode, the field and a random battle, Guilty's
 room, speech and fight, the ending's scenes, the epilogue and five minutes of the staff credits. No DMA reached a range
 and every canary held; the heap's cursor did not move in the run that tracked it (four checkpoints: power-on, a new
 game, Melrode, Guilty's room). The frames were swapped to the two framebuffers only, and the display lists set colour images
 only on the framebuffers and the depth buffer (which each frame clears as a colour image).
 
-Not covered: the Controller Pak manager's menu, saving and loading, spells cast, the other seven bosses, and most maps.
-The ranges are shown unused in the runs, not in the whole game. Together with the static scan, the runs are the
-evidence that the space a region grows into is free.
+Later runs of the same kind in ares added what these had left out: the Controller Pak manager's menu, a save at an inn
+and its load, random battles with up to 15 spells cast in one and boosted spells in another, every submap of the 36
+maps entered once, all eight boss rooms entered with their boss's file loaded, and the start of a fight with Nepty
+(her speech, one of her spells and two casts of Brian's). In each of them no DMA reached a range, every canary held
+(they were written into all four ranges), and the heap's cursor did not move.
+
+Not covered: the rest of Nepty's fight, the other six bosses' speeches and fights, the manager's deletions and repairs,
+and play beyond the entrance in most maps. The ranges are shown unused in the runs, not in the whole game. Together
+with the static scan, the runs are the evidence that the space a region grows into is free.
 
 ## Growing a region
 

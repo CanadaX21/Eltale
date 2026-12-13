@@ -146,7 +146,7 @@ nothing stops at either limit.
   frames are retraces: the menu's 32-frame page turn takes about half a second,
   and the epilogue's 3,571 frames about 60 seconds. ares models the RCP's timing approximately, so these are the
   emulator's rates: on a console, a frame the RCP takes longer than a retrace to draw would wait for the next one.
-  The title and the splash were not measured.
+  The splash and the title's menu also read the controller once a retrace in ares, so they run at 60 frames a second.
 - **No fixed time step.** `FieldLoop` measures a time each frame (`gFrameDeltaMicros`), but no game C reads it: the
   game's logic steps once per frame, whatever the frame's length.
 
@@ -493,8 +493,24 @@ supply, and the findings a port must handle.
     `gNpcsDrawn`, `gNpcsDrawnList`), which talking (`FindTalkTarget`), the pushes (`PushBrianOutOfEnemies`,
     `PushNPCOutOfBrian`) and the camera's lift over NPCs (`CameraAboveNpcs`) read; the enemies drawn (`DrawEnemies`:
     `gDrawnEnemies`), for the pushes; and the props of the tiles around the camera's eye (`SortMapModels`:
-    `gPropsNear`), for the three pushes. `SetupNPCs` does not clear `gNpcsDrawn`, so a room's first frame can read
-    the last room's count over the NPCs it has just spawned (a reading of the code; its effect not shown).
+    `gPropsNear`), for the three pushes.
+  - **The first frame of a room reads the last room's NPC list** (a defect of the original). `SetupNPCs` counts the new
+    room's NPCs from 0 and spawns them over the first slots of `gNpcs`. It clears neither the list nor the slots past
+    the new count, which still hold the last room's NPCs where they stood. Until the first `DrawNPCs` the list points
+    at both, and two readers run before it:
+    - **The push.** After all but two of the game's 538 doors `MoveBrian` runs on that first frame, and it pushes Brian
+      out of a listed NPC, one of the last room's too. (Those two doors, with `DOOR_ARRIVE_STANDING`, and every warp hold
+      him still for 15 frames.) Passing 134 of the doors can leave an NPC of the last room listed, but nearly always too
+      far from where he arrives. At one door it always stands close enough: from map 17 submap 0 through door 1, an NPC
+      3.4 units away moves him 4 units aside (seen in ares). At eight more it can, if an NPC that wanders has walked
+      there: map 6 submap 0's doors 2 to 6, and map 13's submap 10 doors 0 and 1 and submap 15 door 1. (By distance only:
+      walls, which can keep an NPC away, were not considered.)
+    - **The camera.** The following camera, which keeps its eye above NPCs near it (`CameraAboveNpcs`), reads the list
+      later in that frame, after a warp too. An NPC of the last room within 30 units of the eye makes it aim 30 units
+      above that NPC for one frame, which moves it less than two hundredths of the way (`gCamera.pull`, 0.02, times 0.8
+      up or 0.2 down).
+
+    A port that clears the list at the set-up changes these arrivals.
 - **The renderer's contract.** The renderer must support:
   - F3DEX 1.23 commands, with G_DL's call and branch forms;
   - the RDP's 2-cycle mode with the fog blender;

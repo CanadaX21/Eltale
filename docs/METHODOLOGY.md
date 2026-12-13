@@ -109,6 +109,10 @@ plausible forms reproduced the compiler's choices of registers or stack slots, t
 compiled effect, not because it is known to be the original; the exceptions above are the cases where that choice
 bends a rule.
 
+Nor does it prove what these pages say the game does. They describe its behaviour in words, mostly from reading this
+code. Where a statement was measured by running the original ROM, its page says so, and the optional kit that
+[OBSERVING.md](OBSERVING.md) describes can run many of those measurements again on your own copy.
+
 ## Known limits
 
 - **What is still assembly.** The SDK library code (27.1% of the CPU code above) is assembly, regenerated from your

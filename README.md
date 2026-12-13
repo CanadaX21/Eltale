@@ -208,6 +208,10 @@ in `DrawSpellBanner` (`src/game/hud.c`), and run `ninja`: the checksum fails. Th
 The declaration tools check the source itself: `python3 tools/check_decls.py` (every variable declared once, in a
 header) and `python3 tools/bss_order.py check` (IDO 5.3's `.bss` order, [docs/DECLARATIONS.md](docs/DECLARATIONS.md)).
 
+A byte match shows that the code is the original's. It does not show that the documentation describes its behaviour
+correctly. For that, an optional kit runs your original ROM in the ares emulator and checks statements the pages make
+about what the game does: [docs/OBSERVING.md](docs/OBSERVING.md). Nothing in the build needs it.
+
 ## Where to start
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a map of the source: how the game runs, what each file holds, where
@@ -264,6 +268,7 @@ them names. The Eltale Texture Tool reads both.
 | The effects: the particles, the flames, the dust and their art | [docs/EFFECTS.md](docs/EFFECTS.md) |
 | What is in RAM, where and when, and what can grow | [docs/MEMORY.md](docs/MEMORY.md), `tools/memory_layout.tsv` |
 | What links the systems when something new is added (an NPC, a line, an item), and the limit each sets | [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md) |
+| What the original does when it runs, measured in an emulator, and how to check a statement or answer a new question | [docs/OBSERVING.md](docs/OBSERVING.md), `tools/observe/` (optional) |
 | What the game needs from the N64's system software (for a port) | [docs/PLATFORM.md](docs/PLATFORM.md) |
 | What a port must supply, what a host compiler reports, and the game's defects a port must keep harmless | [docs/PORTING.md](docs/PORTING.md), `tools/n64recomp.toml` (N64Recomp's configuration for this build) |
 | Why some code is written the way it is | the comments at the code, and the documented exceptions in [docs/METHODOLOGY.md](docs/METHODOLOGY.md) |
@@ -299,6 +304,7 @@ them names. The Eltale Texture Tool reads both.
 | `tools/save_format.py`, `tools/save_format.json`, `tools/eltale_save.py`, `tools/test_eltale_save.py` | the save format (checked by the build), the save tool and its tests |
 | `tools/check_signs.py` | the signs checked against their strings and the room table, after the link and before the ROM is written |
 | `tools/n64crc.py` | a changed ROM's boot checksum |
+| `tools/observe/` | the observation kit: runs your original ROM in ares and checks what the pages say it does (optional; [docs/OBSERVING.md](docs/OBSERVING.md)) |
 | `tools/n64recomp.toml` | [N64Recomp](https://github.com/N64Recomp/N64Recomp)'s configuration for this build's ELF ([docs/PORTING.md](docs/PORTING.md)) |
 | `first_diff.py`, `tools/make_expected.py`, `tools/objdiff_gen.py`, `tools/trim_padding.py`, `tools/c_deps.py`, `tools/image_converter.py` | the build's helpers: the first difference from the last matching build, [objdiff](https://github.com/encounter/objdiff) support, the header dependencies, images |
 | `tools/splat`, `tools/asm-processor` | submodules: [splat](https://github.com/ethteck/splat) and [asm-processor](https://github.com/simonlindholm/asm-processor) at pinned commits |
@@ -367,6 +373,7 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/MEMORY.md](docs/MEMORY.md) | the RAM layout: every region's bounds, owner, lifetime and loader, the shared and overlapping regions, the unused RAM, and what can grow |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | where every declaration lives, and how IDO 5.3's `.bss` order is kept |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | what counts as a match, the documented exceptions, what the figures cover, and what a byte match does not prove |
+| [docs/OBSERVING.md](docs/OBSERVING.md) | the observation kit: what it needs, how to run it, what each of its 18 probes shows and does not show |
 | [docs/ROM_MAP.md](docs/ROM_MAP.md) | the ROM block by block: what each block holds, the function that loads it and the RAM it goes to, the pointer tables, the open questions |
 | [docs/PLATFORM.md](docs/PLATFORM.md) | where the game's code meets the N64's system software: the services it uses, what it assumes about the hardware, notes for a port |
 | [docs/PORTING.md](docs/PORTING.md) | for a port: the two routes and what each must supply, what a host compiler reports, the code and data not in C, the game's defects, the platform's assumptions, the matching build's forms and the host-only hazards kept apart, the other decompilation of this game |

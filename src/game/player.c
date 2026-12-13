@@ -376,6 +376,11 @@ void UpdateBrian(void) {
             }
         }
     } else if (gGameState & GAME_STATE_SPELL_INPUT) {
+        /* BUG: the press that opens spell input is checked for whose turn it is and for what Brian is doing
+           (CanBrianAct, above); the press that casts is not. Input opened in the field stays open when a battle starts,
+           so he can cast in an enemy's turn: that enemy then loses its turn, or he gets an extra cast. Pressed while a
+           killing blow has him in BRIAN_STATE_HIT, the cast replaces that state, whose end starts the defeat, and he
+           stands at 0 HP until the next hit. All three outcomes were seen in ares (docs/BATTLE.md, "Turns") */
         if (BrianSpellInput(state)) {
             BrianStartCast(state, brian, anims);
         }

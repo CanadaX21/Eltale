@@ -1,0 +1,144 @@
+"""build.py: what the observation kit takes from the build, so that a probe names the game's state the way the source
+does, and nothing is a second definition:
+- **addresses** from the ELF the build linked (`build/eltail.jp.elf`), each symbol keyed by its section, because the
+  overlays share their link addresses;
+- **the variables' types** from the asset catalogue's `symbols` (`build/eltail.jp.catalogue.json`): main's variables
+  that a project header declares, with the header and the declared type;
+- **type layouts** from `tools/c_layout.py` over the project's headers (the catalogue's engine, IDO's o32 rules),
+  with the SDK's headers that a type needs added by name;
+- **the boot address** from the build's own ROM header (offset 8): the ELF's entry field is not set by the link.
+
+The ELF's addresses are the original ROM's only when the build is byte-identical: `Build.check_rom(rom)` compares
+the ROM a probe runs with the build's own (`build/eltail.jp.z64`), and every run checks RAM against the ELF's bytes
+too (the positive control in the probes)."""
+import hashlib
+import json
+import os
+import re
+import struct
+import sys
+
+from elf32 import Elf
+
+ORIGINAL_SHA1 = '4161b5c100ec82b0241b20ca8f81366e23564ccb'
+
+
+class Build:
+    def __init__(self, root):
+        self.root = root
+        self.elf_path = os.path.join(root, 'build', 'eltail.jp.elf')
+        self.rom_path = os.path.join(root, 'build', 'eltail.jp.z64')
+        cat = os.path.join(root, 'build', 'eltail.jp.catalogue.json')
+        for p, how in ((self.elf_path, './configure && ninja'), (self.rom_path, './configure && ninja'),
+                       (cat, 'ninja -f catalogue.ninja build/eltail.jp.catalogue.json (docs/CATALOGUE.md); the '
+                             'default build does not write it')):
+            if not os.path.exists(p):
+                raise FileNotFoundError('%s is missing: %s' % (os.path.relpath(p, root), how))
+        self.elf = Elf(self.elf_path)
+        self.catalogue = json.load(open(cat, encoding='utf-8'))
+        self.vars = {s['name']: s for s in self.catalogue['symbols']}
+        self.entry = struct.unpack('>I', self.elf.bytes_at(8, 4, section='.header'))[0]
+        self._layouts = {}
+        sys.path.insert(0, os.path.join(root, 'tools'))
+        import c_layout                      # the build's own module (the catalogue's layouts)
+        self.c_layout = c_layout
+
+    # -- the ROM --------------------------------------------------------------------------------------------------
+    def build_rom_sha1(self):
+        return hashlib.sha1(open(self.rom_path, 'rb').read()).hexdigest()
+
+    def check_rom(self, rom):
+        """(sha1 of the ROM to run, whether it is the build's own ROM, whether it is the original)"""
+        sha = hashlib.sha1(open(rom, 'rb').read()).hexdigest()
+        return sha, sha == self.build_rom_sha1(), sha == ORIGINAL_SHA1
+
+    # -- symbols and types ----------------------------------------------------------------------------------------
+    def addr(self, name, section=None):
+        return self.elf.addr(name, section)
+
+    def layout(self, type_name, sdk=()):
+        """The layout of `type_name` from the project's headers, and the SDK headers named in `sdk` (paths under
+        include/2.0I/, such as 'PR/libaudio.h'): a c_layout Aggregate (.size, .members, .member(name))."""
+        key = (type_name, tuple(sdk))
+        if key not in self._layouts:
+            texts = []
+            inc = os.path.join(self.root, 'include')
+            for dirpath, dirs, files in os.walk(inc):
+                if os.path.normpath(dirpath).startswith(os.path.normpath(os.path.join(inc, '2.0I'))):
+                    continue
+                for f in sorted(files):
+                    if f.endswith('.h'):
+                        texts.append(open(os.path.join(dirpath, f), encoding='utf-8', errors='replace').read())
+            for h in ('PR/ultratypes.h',) + tuple(sdk):
+                texts.append(open(os.path.join(inc, '2.0I', h), encoding='utf-8', errors='replace').read())
+            self._layouts[key] = self.c_layout.Layouts(texts).get(type_name)
+        return self._layouts[key]
+
+    def define(self, name, sdk=()):
+        """The integer an object-like `#define` gives `name` in the project's headers (and the SDK headers named),
+        following a define of another name (`#define START_BUTTON CONT_START`). A name defined twice differently
+        (this reader does not evaluate #if) stops it when it is asked for, never when another name is: the rule of
+        tools/c_layout.py for array sizes."""
+        key = ('#define',) + tuple(sdk)
+        if key not in self._layouts:
+            found = {}
+            inc = os.path.join(self.root, 'include')
+            paths = []
+            for dirpath, dirs, files in os.walk(inc):
+                if not os.path.normpath(dirpath).startswith(os.path.normpath(os.path.join(inc, '2.0I'))):
+                    paths += [os.path.join(dirpath, f) for f in sorted(files) if f.endswith('.h')]
+            paths += [os.path.join(inc, '2.0I', h) for h in sdk]
+            rx = re.compile(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(0[xX][0-9A-Fa-f]+|\d+|[A-Za-z_]\w*)[uUlL]*'
+                            r'[ \t]*(?:/\*.*|//.*)?$', re.M)   # a comment may run on to the next lines
+            for p in paths:
+                for m in rx.finditer(open(p, encoding='utf-8', errors='replace').read()):
+                    v = m.group(2)
+                    v = int(v, 0) if v[0].isdigit() else v
+                    if found.get(m.group(1), v) != v:
+                        v = ValueError('%s: defined twice differently' % m.group(1))
+                    found[m.group(1)] = v
+            self._layouts[key] = found
+        found, v, seen = self._layouts[key], name, set()
+        while not isinstance(v, int):
+            if isinstance(v, ValueError):
+                raise v
+            if v in seen or v not in found:
+                raise KeyError('%s: no integer #define for it in the headers read' % name)
+            seen.add(v)
+            v = found[v]
+        return v
+
+    def var_type(self, name):
+        """The declared element type of a variable of main that a project header declares (the catalogue's)."""
+        v = self.vars.get(name)
+        if v is None:
+            raise KeyError('%s: not among the catalogue\'s variables (main\'s, declared in a project header)' % name)
+        return v['type']
+
+    def decode(self, agg, data, base=0):
+        """{member: value} of an aggregate's scalar and pointer members from its bytes (big-endian). Nested
+        aggregates and arrays are left out: a probe reads what it names."""
+        out = {}
+        for m in agg.members:
+            if m.name is None:
+                continue
+            t = m.type
+            if isinstance(t, (self.c_layout.Scalar, self.c_layout.Pointer)):
+                v = self.c_layout.decode(t, data, base + m.offset)
+                out[m.name] = v[1] if isinstance(v, tuple) else v
+        return out
+
+    def label(self, addr):
+        return self.elf.label(addr)
+
+    def rom_label(self, off):
+        """The build's ROM segment that holds cartridge offset `off` (the linker's NAME_ROM_START to NAME_ROM_END; the
+        smallest where segments nest), with the offset into it; or the bare offset outside every segment."""
+        if not hasattr(self, '_segs'):
+            end = {s['name'][:-8]: s['value'] for s in self.elf.symbols if s['name'].endswith('_ROM_END')}
+            self._segs = sorted((e - s['value'], s['value'], e, s['name'][:-10]) for s in self.elf.symbols
+                                if s['name'].endswith('_ROM_START') for e in [end.get(s['name'][:-10])] if e)
+        for _, lo, hi, name in self._segs:
+            if lo <= off < hi:
+                return '%s%s' % (name, '+0x%X' % (off - lo) if off > lo else '')
+        return 'ROM 0x%X' % off

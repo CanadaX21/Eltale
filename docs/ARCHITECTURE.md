@@ -24,7 +24,8 @@ A map of the source for a developer who has not worked on it before. It covers:
 [ASSETS.md](ASSETS.md) says what `./configure` writes from the ROM and how to change it and keep the change.
 [DECLARATIONS.md](DECLARATIONS.md) says where every declaration lives. [METHODOLOGY.md](METHODOLOGY.md) says what
 counts as a match, what the figures cover and what a byte match does not prove. [PORTING.md](PORTING.md) says what the
-source gives a port and what a port must supply.
+source gives a port and what a port must supply. [OBSERVING.md](OBSERVING.md) says how to run the original game in an
+emulator and check, with this build's own symbols and types, what these pages say it does at run time.
 
 ## How the game runs
 

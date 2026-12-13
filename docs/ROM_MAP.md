@@ -91,8 +91,8 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
   from your ROM during the build, with every reference by name. The Controller Pak manager loads to 0x80100000,
   where `gameplay_common` goes later, and
   `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/pak_menu_module/`), one of its 16 functions, that
-  entry, still assembly. The spell and cutscene banks may hold code too; nothing in the C calls into them, and they are extracted
-  as data. The event blobs hold the ending's and the staff credits' data, typed.
+  entry, still assembly. The other blocks hold data: the spell and cutscene banks are typed records, images and texts,
+  with a few raw pieces that nothing refers to, and the event blobs hold the ending's and the staff credits' data.
 - **In the main image,** the RSP microcode text after the CPU code (from 0x4C580), binary data.
 - **In `boot`,** the cartridge's IPL3.
 
@@ -113,7 +113,9 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
   (`baseStats`, an array of `MonsterBaseData`) and its names (`namePtr`). `LoadMonsterSet` (`src/game/enemy.c`) loads
   the set for a field submap's area to 0x8020E6F0, the RAM the NPC blobs use. An encounter's enemy type indexes the
   base data; a record's `monsterID` picks its model and name, and `PickEnemyAIOption` chooses among its
-  `aiScriptNumber` AI options (`EnemyAIOption`).
+  `aiScriptNumber` AI options (`EnemyAIOption`). A model's table can hold animations the game never plays: no code sets
+  149 of the 440 animations of the monster models, or 2 of the 47 of the bosses' ([BATTLE.md](BATTLE.md), "The
+  animations an enemy plays").
 - **Bosses.** The eight placements, `gBossPlacements` (`BossPlacement`: map, submap, boss number, the model's
   animation table, position and facing), are in the cutscene bank with the bosses' base data, animation tables, names
   and talk radii. `LoadMapBoss` (`src/game/boss.c`) loads `gBossFiles[bossNumber]`, the boss's model, to 0x802A7BC0.
@@ -126,7 +128,9 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
   table into the audio heap; `LoadSequence` reads one song at a time into a music slot's 0x8000-byte buffer.
 - **Text.** `StartNPCText` (`src/game/enemy.c`) reads 0x4B0 bytes of a message from the dialogue bank, at the
   message's offset, into `gTextBuffer`. `LoadSignText` (`src/game/signs.c`) reads 0x20 bytes into `gSpeakerName` and
-  0x200 bytes of text into `gTextBuffer`, each at 0xD37700 plus an offset from the sign's data.
+  0x200 bytes of text into `gTextBuffer`, each at 0xD37700 plus an offset from the sign's data. Five of the signs' texts
+  lie so close to the bank's end that this fixed read runs on into the item icons' palettes; each text ends before that,
+  so nothing shows it ([MAPS.md](MAPS.md), "Rows in main's map tables").
   `loadTextTextureAndPal` (`src/game/text.c`) loads the font sheet and its palettes.
 - **Brian.** `InitBrian` loads the model; `LoadBrianAnimation` (both in `src/game/player.c`) loads one animation at a
   time from `gBrianAnimRom` to 0x80200000.
@@ -135,21 +139,20 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 
 ## Open questions
 
-- **Unreached bytes.** Some ranges in the data blocks are reached by no record that the code's tables lead to: about
-  44 KB over the 36 map blobs, about 19 KB in the NPC blobs and about 1.4 KB in the monster sets. They include single
-  end-of-display-list commands right after textures and palette-sized ranges.
-- **Animations the C does not play.** The C plays a model's animations 0 and 1, its hit animation and the ones its AI
-  options name. About a third of the monster models' animation entries, and two of the bosses', are none of these;
-  whether the event code plays them is not established.
-- **The last sky record's read.** Nothing found in the code or in the ROM's display lists reads the part of
-  `gSkyTexture` that the last sky record's read fills from `pak_menu_module`. That comes from reading the code, not from
-  a run; display lists built at run time, address arithmetic from another symbol and the event code were not checked.
-- **Sign messages.** Their offsets are not enumerated, so whether a sign's fixed 0x200-byte read can run past the
-  dialogue bank's end is not settled.
-- **Not partitioned.** The region blocks are located and the parts the maps reach are typed, but they are not split
-  further. In the cutscene bank, the HUD's records and lists and two pieces beside the boss tables are untyped bytes.
-  The spell effects' geometry is not decoded.
-- **Not decoded.** Nothing on this page converts content: textures, models, samples and songs are located and typed,
-  not decoded. Item icon slots 26-31 are all zero (reserved or unused).
-- **RAM at run time.** The RAM addresses here are those the code states. The audio files go to buffers allocated
-  from the audio heap at run time, so no address is given for them.
+- **Bytes nothing reaches.** Some ranges in the data blocks are reached by no record that the code's tables lead to: about
+  44 KB over the 36 map blobs, 17 KB in the NPC files (the blobs, the held objects and Shannon's file), 1.4 KB in the
+  monster sets and 1.2 KB in the spell bank. Many are explained by what they hold or where they lie, such as single
+  end-of-display-list commands between stored items ([ASSETS.md](ASSETS.md), "How the original stored its graphics") and
+  palettes that no list loads ([MAPS.md](MAPS.md), "Textures"). For the rest, all that is known is that nothing found
+  refers to them. The typed sources keep every such range as raw data, each with a note.
+- **The last sky record's read.** `LoadMap` copies the first 0x1000 bytes of `pak_menu_module` into the end of
+  `gSkyTexture` with that sky. Nothing found in the code or in the ROM's display lists reads them. In a run in ares of the
+  one room that uses the sky (map 34, submap 10, where the last boss waits), nothing read or wrote them for 240 frames.
+  The boss's speech and fight were not part of that run.
+
+## Limits
+
+- **Locations, not contents.** This page says where the data is. `./configure` writes it from your ROM as files you can
+  read and edit: PNG images, WAV samples, songs, C records and text ([ASSETS.md](ASSETS.md)).
+- **RAM at run time.** The RAM addresses here are those the code states. The audio files go to buffers allocated from the
+  audio heap at run time, so the table gives no address for them; [MEMORY.md](MEMORY.md) describes the heap.

@@ -136,17 +136,68 @@ battle:
   - Brian cannot move while an enemy acts, during the intro, or during the turn delay. An enemy's turn ends at its
     cast: `EnemyCastAttack` calls `EndBattleTurn` in the frame it spawns the spell, with no delay after an enemy,
     so Brian's turn starts the next frame while that spell still flies. He can walk in his ring then, and cannot
-    act until no spell is left (`CanBrianAct`) [static].
+    act while a shot is in the air (`CanBrianAct`) [static].
 
 Brian's turn ends when his staff swing ends, when his spells have all ended, when an item's use ends, or when he
 presses A or Z with no enemy in reach to hit (passing the turn) [traced]. Each of these calls `CountBattleAgility`
-and `EndBattleTurn`. A hit during his cast is not one of them: `DamageBrian` sets the hit state from any state but
-`BRIAN_STATE_DEFEATED`, and
-its handler (`BrianState_KnockedDown`) ends standing, with `ACTOR_BUSY` cleared and no `EndBattleTurn`, so a cast
-cut off by a hit leaves his turn open, its MP spent [static]. Opening spell input needs no spell in the air
-(`CanBrianAct`, which reads the live slots, not the queues), and the press that confirms the spell does not test
-again, so once input opened in a gap between an enemy's queued shots, his cast can start with the next shot to come
-or in the air; whether any enemy's spell leaves such a gap was not counted.
+and `EndBattleTurn`. A hit or a dodge during his cast is not one of them: each puts its own state in the cast's place
+(`DamageBrian`, from any state but `BRIAN_STATE_DEFEATED`; `StartBrianDodge`), and that state ends standing, with
+`ACTOR_BUSY` cleared and no `EndBattleTurn`. So a cast cut off by either leaves his turn open, its MP spent, and he can
+cast again [observed, for a hit].
+
+**What can cut off a cast in his own turn?** An enemy's turn ends as its spell starts, so a spell of several shots is
+still under way when Brian's turn begins. But he can open spell input only while no shot is in the air: `CanBrianAct`
+looks at the live slots, not at the shots still queued. So for input opened in his own turn it takes a spell that leaves
+him a frame with no shot in the air and another to come. Enemies and bosses cast 13 spells of more than one shot [static,
+counted over the spell records and every enemy's and boss's options]:
+- **Twelve leave no such frame.** A shot left alone is in the air for at least 9 frames after the next has started. One
+  that ends early because it hit Brian keeps him busy for 15 frames, and one he dodged for 20; by then the next is in the
+  air.
+- **Nepty's** (element 4, index 4) does. Counted from the frame the spell starts, its three shots start in frames 0, 14
+  and 29. Each lasts 15 frames, its first one counted, so the second is gone by frame 29. The third starts later in that
+  same frame, because `UpdateSpells` runs after `UpdateBrian`. If the second shot has gone wide and Brian has recovered
+  from the first, he can act in that one frame.
+
+If he starts a cast there, the third shot can hit him before his own spell leaves, 17 frames after A. In ares a C button
+was pressed in every frame of Nepty's spell while Brian ran sideways (his HP and MP raised so that he lasted): the game
+took the press in frame 29 and none before it, the third shot hit him 8 frames into his cast, no spell of his left, and
+he cast again in the same turn [observed].
+
+`STATUS_SPELL_BARRIER` opens more such frames, since a shot that stops at a hit ends when the barrier absorbs it and
+leaves him free at once; but the barrier absorbs the later shots too. A new spell leaves no such frame if its `shot_gap`
+plus 1 is below its `delay` plus `lifetime`, and its `shot_gap` is below `delay` plus 15 when its shots stop at a hit,
+and below `delay` plus 8 when they land [static].
+
+**Spell input carried into a battle** [observed; a defect of the original]. Whose turn it is is tested only when spell
+input opens. Once it is open (`GAME_STATE_SPELL_INPUT`), `UpdateBrian` hands the buttons to `BrianSpellInput` without
+asking again whose turn it is or what Brian is doing, and A or Z casts. Input opened in the field can still be open when
+a battle starts:
+1. In the field a C button opens it whenever Brian can act and has the MP and the spirits for the spell.
+2. `RollRandomEncounter` still rolls. It holds back only in a battle, while encounters are off
+   (`BATTLE_NO_ENCOUNTERS`), while Brian is busy, and when he did not move in the frame before. Open input does not make
+   him busy, and though it stops the stick, he coasts for several frames: about 7 units from a full run, of the 50
+   between two rolls.
+3. Nothing closes the input as the battle starts. Only the casting press, B on the last direction, and a new game clear
+   the flag.
+
+If an enemy has the first turn (the fastest one's agility is above Brian's), he can then cast in it, and the turns slip,
+because `EndBattleTurn` flips `BATTLE_ENEMY_TURN` for whoever calls it. How depends on when he presses A. Seen in ares,
+with his agility lowered to 1 so that an enemy went first:
+- **As the battle starts,** in about its first second: his cast ends before the enemy's turn has begun, about 82 frames
+  in. Its end gives the turn to him, and the turn that was due never comes. After his own turn it is the next enemy's.
+- **Later:** his cast ends once the enemy has begun to act. Its end gives the turn to him, and he casts again at once.
+  The enemy's action goes on meanwhile, whatever the flag says (`UpdateEnemies` runs each enemy's action every frame),
+  and when it ends, it ends Brian's turn. From there the turns alternate again: every enemy has acted in its order, and
+  Brian has cast once more. If his first spell hits the enemy while it acts, that enemy loses its action too:
+  `DamageEnemy` replaces it with the hit's (`ENEMY_ACTION_HIT`) [static].
+- **So late that the enemy's attack lands first** [static]: his cast is cut off, and the enemy's own end of its turn
+  gives him his. He has gained nothing and lost the MP.
+
+**A cast pressed during a hit** [observed]. The same missing test can keep Brian from being defeated. A hit puts him in
+`BRIAN_STATE_HIT` for 15 frames, and only the end of that state looks for 0 HP and starts the defeat
+(`BrianState_KnockedDown`). If the input is open when the hit lands, A or Z in those frames casts, which replaces the
+state. With his HP set to 1, a hit left him at 0: he cast, stood at 0 HP and went on, and the next hit, with no press,
+defeated him. Input opened in the free frame of Nepty's spell allows the same [static].
 
 ## What Brian can do
 
@@ -663,8 +714,9 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
     loses its remaining shots, or a projectile vanishes. One cast holds one queue and at most 14 slots (Earth 1/8
     boosted, Brian with all four at 50: a queued shot spawns in the frame its timer runs out, before the slots
     update; 15 if its rocks land on their last frame); most casts hold 10 or fewer. `AnySpellActive` counts the
-    slots, not the queues, so Brian can act between two shots of one cast, and a boosted cast whose shots are still
-    queued as his turn ends can overlap the next enemy's cast: a path the code allows, not run here; the worst
+    slots, not the queues, so Brian can act between two shots of one cast when none is in the air (Nepty's spell
+    leaves him such a frame, "Turns"), and a boosted cast whose shots are still queued as his turn ends can overlap
+    the next enemy's cast: a path the code allows, not run here; the worst
     totals found stay within the 16 slots and the 4 queues [static];
   - rooms flagged for encounters where no battle can start: map 34's rooms 6 and 9 (one zone each, with no pack
     list or circle) and map 19's rooms 0 and 1 (the map has no encounter list: `InitEncounters` leaves the zones

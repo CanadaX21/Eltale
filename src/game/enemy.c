@@ -71,6 +71,11 @@ s32 gElementMasks[] = { 1, 2, 4, 8, 16 };   /* by element, one bit each: DamageE
 void SetupNPCs(void) {
     sMapList* list;
 
+    /* BUG: leaves gNpcsDrawn and gNpcsDrawnList as the last room's last frame set them. The new room's first logic
+       frame runs before DrawNPCs rebuilds them, so PushBrianOutOfEnemies can push Brian, as a door walks him in, off
+       an NPC of the room he has left (one whose gNpcs slot the new room does not reuse). Seen in ares at one door,
+       where it moves him 4 units. By the map data, eight more doors allow it once an NPC that wanders has walked there
+       (distances only, walls not considered: docs/VIEW.md, "For a port") */
     gNpcCount = 0;
     if (!(gSubmapFlags & SUBMAP_ENCOUNTERS)) {
         LoadNPCArea(gSubmapHeader->area);

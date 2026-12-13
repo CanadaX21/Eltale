@@ -267,6 +267,8 @@ eltale-pc-port (`docs/MEMORY_SAFETY.md`) and re-derived in this source; the syst
 | the map objects' facing test wraps the yaw difference by pi, not 2 pi | `src/game/map_objects.c`, `FindMapObjectInFront` (marked `BUG`); [MAPS.md](MAPS.md) | unless `useYaw` is 0, Brian also finds an object while facing 135 to 180 degrees away from it, in a band 20 to 45 degrees wide (72 of the 88 records); the records near +-pi refuse the part of their window across +-pi (25 to 45 degrees for 18, a rounding sliver for 7 more); counted for a yaw within +-pi, which a pickup or a passage through a door model can leave unwrapped until he turns [computed over the records in single precision] | keep the wrap to play as the original, or wrap by 2 pi |
 | `LoadMap` records any arrival in map 6 as the Return point with the arrival's entrance, -1 after the Wings | `src/game/map.c` (marked `BUG`); [GAME_FLOW.md](GAME_FLOW.md) | -1 means the last arrival's spawn place: after Brian leaves map 6 through a dungeon into a field, Return sets him down in map 6 at that field's arrival coordinates (seen in ares from map 5's room 0: outside the built area, at height 0, on no floor) | keep it, or record a place |
 | every `LoadMap` resets the floating models' rests, a change of submap too, which reloads no record | `src/game/map.c` (marked `BUG`); [MAPS.md](MAPS.md) | each room change within a map moves a floating model's rest by its sway at the last visit (seen in ares: equal steps per round trip in map 12); a change of map puts it back | keep it, or reset the rests only when the records are reloaded |
+| spell input opened in the field stays open when a battle starts, and the press that casts is tested neither for whose turn it is nor for what Brian is doing | `src/game/player.c` (`UpdateBrian`, marked `BUG`), `src/game/encounter.c` (`RollRandomEncounter`, `EndBattleTurn`); [BATTLE.md](BATTLE.md), Turns | if an enemy has the first turn, Brian can cast in it, and the turns slip: pressed as the battle starts, that enemy's turn never comes; pressed later, he casts once more than the turns allow. Pressed while a killing blow has him reeling, the cast keeps him standing at 0 HP (all seen in ares) | keep it to play as the original, or ask `CanBrianAct` at the casting press too, as the first press does |
+| `SetupNPCs` clears neither the list of the NPCs last drawn nor the slots past the new room's count | `src/game/enemy.c` (marked `BUG`); [VIEW.md](VIEW.md), For a port | on a room's first frame an NPC of the last room can push Brian as a door walks him in: from map 17 submap 0 through door 1 it moves him 4 units (seen in ares) | keep it, or set `gNpcsDrawn` to 0 at the set-up, which changes that arrival |
 | `InitDayPalette` zeroes the play-time ticks at every field start | `src/game/lighting.c` (marked `BUG`); [VIEW.md](VIEW.md) | each room's partial minute is lost from the saved play time; a stay shorter than 1,501 frames never counts | keep it to show the original's times |
 
 Not taken to be a defect: the last sky's fixed 0x4000-byte read (`LoadMap`) copies the Controller Pak manager's first
@@ -293,6 +295,10 @@ Latent: no data or path in the game as shipped is known to reach them, but a mod
   TLB miss that stops the thread, before it would divide by the zero total. Every identified path to the first call
   wants palette 0, and no shipped path is known to reach the palette-1 case; a modification or a port that starts or
   restores the clock in that range reaches it ([VIEW.md](VIEW.md); marked `BUG` in `src/game/map.c`).
+- The sound player's event queue filled: its own tick is then what is lost, the audio thread never leaves its loop,
+  and the game stops (forced in ares). The highest use seen in the completed runs is 12 of the 32 events, which is not
+  shown to be the game's maximum. One retrace's posts
+  cannot fill it; whether play can make two retraces' posts do so was not shown ([AUDIO.md](AUDIO.md)).
 - A door of kind 10 or 11 would, on arrival, start a door animation with its spline unset: `SpawnBrian` reads bits
   8-10 (2 or 3, a door case), `StartDoorAnimation` bits 8-11 (no case for 10 or 11); the other kinds from 5 up start
   no door animation. The 538 doors are of kinds 0 to 4 (2, 135, 355, 36 and 10 of them).
@@ -333,7 +339,8 @@ Behaviour, with no memory effect, which a faithful port keeps:
 - spells, which meet the room only through the floor and pass through walls, and whose reach need not match the
   AI's range for them ([BATTLE.md](BATTLE.md));
 - the projectile pool's 32 slots, shared by the spells, the status visuals, two item rings, the death burst and the
-  boss scripts, whose holders keep pointers into it; boosted Fire Ball Lv3 alone can need 40 ([EFFECTS.md](EFFECTS.md));
+  boss scripts, whose holders keep pointers into it, so that a spell that outlives its model carries the slot's next
+  effect along; boosted Fire Ball Lv3 alone can need 40 ([EFFECTS.md](EFFECTS.md));
 - NPCs, which go on walking during messages and passages ([NPCS.md](NPCS.md));
 - the 16 voices music and sound effects share, taken when none is free by the lowest priority (a releasing music
   note's 0 before a held note's or a sound's 5), the oldest first among equals, which the shipped songs reach with

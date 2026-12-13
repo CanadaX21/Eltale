@@ -3,6 +3,61 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## An optional kit that runs the original game in an emulator and checks what the pages say; a new defect of the original; the ROM map's open questions brought up to date
+
+The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot adds the kit,
+changes the documentation and adds two comments to the source. No code, data format or build step changes.
+
+- **The observation kit** ([docs/OBSERVING.md](docs/OBSERVING.md), `tools/observe/`). Most of what the pages say about
+  the game's behaviour was read from its code. Some of it was measured by running the original game, in runs nobody
+  else could repeat. The kit makes such runs repeatable: it starts your own copy of the original ROM in the ares
+  emulator, stops it at chosen points through ares's debugger, and compares what it finds with what the pages say.
+  - **It has 18 probes.** Each prints the statement it checks and how the game was brought to that state: from
+    power-on with no input, with the controller only, or by writing a state into memory (every write is listed). A
+    probe also says when a result depends on the emulator. Examples: every transfer from power-on to the title, all
+    258 rooms entered once, the eight boss rooms, a save at an inn and its load, and a random battle with spells cast.
+  - **It reads addresses and types from your build** (the ELF, the asset catalogue, the headers), so a probe names
+    `gBattleState` rather than a number, and a new question can be asked the same way.
+  - **What it needs:** Python's standard library and ares v148, unmodified. ares publishes a Windows binary; on Linux
+    you build it from its release's source, and it needs a Vulkan driver (Mesa's software driver is enough).
+  - **It is optional.** The build, the modification tests and the byte-identity check never use it.
+  - All 18 probes pass on Windows and, from a clean clone, on Debian 13, with the same verdicts. A run in an emulator
+    shows what that run did. It does not show what a real console's timing would do, or what happens in places no
+    probe visits.
+- **A defect of the original that was not known before: spell input opened in the field stays open when a battle
+  starts.** Whose turn it is is checked only when the input opens. If a battle begins while it is open and an enemy
+  has the first turn, A casts the spell in the enemy's turn. Pressed at once, that enemy's turn never comes; pressed
+  later, Brian casts once more than the turns allow. A cast pressed while a killing blow lands keeps him standing at 0
+  HP until the next hit. All three were seen in ares ([docs/BATTLE.md](docs/BATTLE.md), "Turns"; marked `BUG` at
+  `UpdateBrian`, `src/game/player.c`).
+- **Questions the runs answered:**
+  - **The sound player's event queue** holds 32 events. If it ever filled, it would lose the player's own timer event,
+    the audio thread would never leave its loop, and the whole game would stop (forced in ares). The highest use seen
+    in the completed runs is 12 events, which is not shown to be the game's maximum ([docs/AUDIO.md](docs/AUDIO.md)).
+  - **Cutting off a cast.** In Brian's own turn only one enemy spell can do it: Nepty's, which leaves a single frame
+    between two of its shots in which he can start casting. He loses the MP, and his turn stays open
+    ([docs/BATTLE.md](docs/BATTLE.md)).
+  - **Characters left from the last room.** `SetupNPCs` does not clear the list of characters last drawn, so on a
+    room's first frame one of them can push Brian as he walks in. At one door this always happens, and he is moved 4
+    units ([docs/VIEW.md](docs/VIEW.md), "For a port"; marked `BUG` in `src/game/enemy.c`).
+  - **Effects that travel with a spell.** A spell can outlive its own model. It then goes on writing its position into
+    the freed effect slot, so the next effect to take that slot moves along with the spell
+    ([docs/EFFECTS.md](docs/EFFECTS.md)).
+- **Corrected:**
+  - [docs/MEMORY.md](docs/MEMORY.md) said that the game reaches its title after 760 transfers in 90 seconds. That run
+    had stopped in the intro. The title comes about 132 seconds after power-on, after about 2,060 transfers, nearly
+    all of them sound samples. The page now also lists what its later runs covered and what they did not.
+  - [docs/AUDIO.md](docs/AUDIO.md): cursor sounds 7 video frames apart all play; only 6 apart are lost. The audio
+    buffers' use, not measured before, is now given for each kind of run.
+  - [docs/ROM_MAP.md](docs/ROM_MAP.md) listed as open several things that other pages had settled: which animations
+    the monsters never play, whether a sign's text can read past its block (five do, harmlessly), and whether the
+    region blocks, the HUD's records and the spells' geometry were decoded (they are typed). It also said the spell
+    and cutscene banks might hold code; they hold data. The page now keeps only its two open questions and says where
+    the rest is described.
+- **Where to find it:** the README, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+  [docs/METHODOLOGY.md](docs/METHODOLOGY.md) lead to the kit's page. METHODOLOGY.md also says that a byte match does
+  not prove the pages' descriptions of behaviour, and how to check those that were measured.
+
 ## The message windows', save pages' and map models' state named; corrections from a third independent reading (magic, the world simulation, audio); the effects' WAVs at the rate the game plays them
 
 The ROM still builds byte-identical; the figures for the main image are unchanged. This snapshot changes names,

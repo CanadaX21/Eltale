@@ -188,15 +188,23 @@ angle and spins it about its own z axis, 0.9 degrees a frame, then draws the mod
   in). `DrawProjectiles` draws each through `DrawProjectileModel`; a CI8 material's palette is loaded only when it
   differs from the last.
   - **Holders keep pointers into the pool.** A spell writes its model's place every frame (`UpdateSpells`) and a
-    status visual keeps its row (`statusFx`), with no check that the slot is still theirs; when the pool is full the
-    thirty-second slot is taken again, so such a write can land in another effect's slot (a reading of the code,
-    not shown in a run).
+    status visual keeps its row (`statusFx`), with no check that the slot is still theirs. A slot changes hands under
+    its holder in two ways: the holder's own model has ended, which frees it (below), or the pool is full and the
+    thirty-second slot is taken again.
   - **The spells can fill it.** Boosted Fire Ball Lv3 (fire 5) fires five shots a frame apart, each trailing a
-    piece every frame that lives 8 frames: up to 40 at once, so its trail loses pieces once all four elements are
-    at 50 (from the records, not run).
+    piece every frame that lives 8 frames: up to 40 at once by the records, so its trail loses pieces once all four
+    elements are at 50. In ares one cast of it filled all 32 slots and took the thirty-second again 9 times.
   - **A model can end before its spell.** Water Pillar's at all three levels (water 0's `gEffectModels[53]`, water 1's
     and 4's `gEffectModels[20]`, all animation 23: 25 frames, not looping) ends 5 frames before the spell's 30,
-    which can still hit.
+    which can still hit. Two more spells outlive their model: wind 10 (40 frames of its 45) and earth 6 (35 of its 58).
+    (Water 6 and water 10 would, but each ends at its own hit first.)
+  - **Such a spell carries the next effect along.** It goes on writing its place into the slot, so whatever effect takes
+    the slot next is drawn at the spell's place until one of the two ends. Wind 10 does this to itself: it drops a trail
+    piece every 5 frames, the next piece takes the freed slot when no lower one is free, and that piece travels with the
+    spell instead of staying where it was dropped. In ares it was carried for the spell's last 5 frames, 4.9 units.
+    Boosted, the spell lives half as long again: one piece was carried for the whole 20 frames of its own life,
+    17.5 units, and the next for the spell's last 7. For the other four spells it takes another effect's start
+    in those few frames, such as an enemy's death burst, and none came then.
 - **Level-up glows:** at Brian's place, 70 x his scale up, facing the camera; alpha 200 less a random 0 to 31, fading
   in over the first 4 frames and out over the last 8; the stat's colour (`gGlowColours`: red, yellow, blue, green).
 

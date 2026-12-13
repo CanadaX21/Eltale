@@ -215,12 +215,50 @@ its next call within an `alAudioFrame` (its calls at most 16,000 microseconds of
 stopped only after its release, 100 or 500 microseconds over the pitch. Until then `StartSound` finds the sound
 not stopped and does not play it, and the stop then ends the sound: the request's whole script runs silent.
 - **Seen in ares** on the title's menu with real stick input: cursor sounds 6 retraces apart (the cursor script's
-  length, so each came in the retrace its predecessor's script ended), every other one silent; 8 or 20 apart, all
+  length, so each came in the retrace its predecessor's script ended), every other one silent; 7, 8 or 20 apart, all
   played.
 - **By a reading of the code:** a request after a stop from the game thread (`StopLoopingSounds`,
   `StopLoopingSoundSlot4`) is lost the same way, in slot 4 too, though the slot-4 scripts all loop and so never end
-  by themselves; and a request in the next retrace is lost too when the release ends after that frame's last call
-  of the player (7 apart was not tried). How often play meets either was not measured.
+  by themselves; and a request in the next retrace would be lost too if the release ended after that frame's last
+  call of the player (none of the 12 cursor sounds 7 apart was). How often play meets either was not measured.
+
+### The sound player's queue
+
+Every play, stop, pitch, volume, pan and effect mix is an event in the sound player's own queue. `alEvtqPostEvent` posts
+it with no delay, and the player handles it at its next call within an `alAudioFrame`. The player keeps its own timing in
+the same queue: the end of a sound's attack, the stop its envelope asks for, the end of a release, and its tick, which
+it posts again every 16,000 microseconds of output. The queue has 32 events for all of them (`gSndpConfig.maxEvents`).
+With none free, `alEvtqPostEvent` returns at once and the post is lost, with no error and no count.
+
+**How full it gets.** The highest use seen in the completed runs in ares is 12 events at once. The runs were a new game,
+every submap of the 36 maps, the eight boss rooms, the start of a fight with Nepty, a save and its load, and battles
+with up to 15 spells. One run reached 12, before its battle began. Every other run stayed at 9 or below, the ones that
+took the same steps included, so the peak moves from run to run. (Each music player has a queue of 64 events. Slot 0's,
+the one that plays, had at most 27 in use.) These are the highest values those runs showed, not the game's maximum.
+
+**What could fill it** [by the code]. One retrace's posts cannot:
+- a script's step posts at most three events (a pitch, a volume, a pan), so the five slots post at most 15;
+- the one sound taken from the game's queue posts at most six: the stop of the slot's old sound, the play, the effect
+  mix, and its first step's three;
+- with the timed events of the sounds that play or are ending, and the tick, that makes at most 29.
+
+Two retraces' posts together could: the scripts allow about 40. The player's calls come 353 samples apart when nothing
+else is due, and a frame can be 352 samples long, so now and then a frame passes with no call, and its posts wait for the
+next. Whether play ever posts that much then was not shown.
+
+**A full queue stops the game.** Between two calls the player holds its next event, already taken out of the queue. When
+a whole frame passes with no call, that event is its tick. The first thing the next call does with it is to post the tick
+again, and the waiting requests still fill the queue, so the tick's post is lost. (So is any request past the 32nd.) The
+call then handles what waits. With no tick to come, the queue runs empty once the last event is done (a playing sound's
+own timed stop can put that off by up to about a second). `alEvtqNextEvent` then returns a wait of 0 and an event of type
+-1, which no case handles, and `_sndpVoiceHandler` goes round again for as long as the wait is 0: that call never
+returns. The audio thread runs above the game's thread, so the whole game stops. Forced in ares, by hiding the free
+events from one post of the tick while a typing sound's events waited: in the six seconds after it no audio frame was
+made, and the game did not read the controller once.
+
+A modification that starts more sounds at once should raise `gSndpConfig.maxEvents` (`InitSoundEffects`), at 28 bytes of
+the audio heap for each event. (After the reset button's fade-out no more frames are made, so nothing empties the queue
+and it can fill; by then that has no effect.)
 
 ### The sound scripts
 
@@ -565,6 +603,7 @@ Read from the code; not observed running.
 | The reads' completion messages go to a one-slot queue that nothing empties (`__clearAudioDMA` does not take them, unlike the SDK's) | after the first read the queue stays full and later messages are dropped; nothing waits for a read, so a chunk is used on the assumption that its read has finished | a port that delays its reads must finish them before the frame's synthesis |
 | Sound 63's script has a volume of 0x8CA0, above 0x7FFF | `alSndpSetVol` takes an s16, so the step's volume arrives negative; what the synthesizer then does is not checked | keep script volumes at or below 0x7FFF |
 | A sound number of 64 or more | no code or spell record uses one | it reads past `gSoundIds`, and 70 through a NULL script (above) |
+| The sound player's event queue (32 events) | the highest use seen in the completed runs in ares is 12, which is not shown to be the game's maximum; a full queue loses the player's own tick, and the whole game stops ("The sound player's queue") | more sounds at once raise the demand: raise `gSndpConfig.maxEvents` |
 | The sound queue (8) and the delayed slots (16) | the queue is a ring with no full check: a ninth sound pushed before the first is taken overwrites it; a delayed sound finding the first 15 slots busy takes the 16th, whatever it holds | a burst of sounds loses some |
 
 ## For a port
@@ -620,5 +659,8 @@ plays compressed MIDI, and decodes VADPCM. The data a host needs is all in the f
     extracted.
 - **Unused sounds:** listed above, as not found rather than unused. The seven songs no request reaches are shown
   never requested ("What plays where").
-- **Few measurements.** The heap's free space is measured in one run only (docs/MEMORY.md), the DMA buffers'
-  peak use not at all.
+- **Measured use, not limits.** The heap's free space is measured in the runs [MEMORY.md](MEMORY.md) lists. The DMA
+  buffers are measured in ares, in a new game, every submap, the eight boss rooms, a save and its load, battles with up
+  to 15 spells, and the start of a fight with Nepty. At most 17 of the 31 buffers were in use at once, and at most 7
+  reads started in one audio frame, each of which takes one of `audDMAIOMesgBuf`'s 32 messages. These are the runs'
+  peaks, not the game's maximum: a busier moment than any of them could use more.
