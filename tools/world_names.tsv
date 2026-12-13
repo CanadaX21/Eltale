@@ -1,0 +1,372 @@
+# The names of the world's places, items and characters that the build does not give as text of its own (tools/world.py,
+# docs/WORLD.md). Names only: every fact about a place, an item or a character is read from the build.
+#
+# kind       region (the Map page's ten files, 0-9), marker (region.marker, a mark on a region's picture), map, room (map.room),
+#            save (a row of gSavePlaceNames), item, boss (a row of gBossPlacements), character (its Japanese name)
+# source     game: the original game's own name, read from one of its pictures or found in its text (the names the game holds
+#              as strings of their own, the items', characters', bosses' and save places', are read from the build instead)
+#            quest64: the official English name, from the US release of Quest 64
+#            translation: the English translation of Eltale Monsters by CanadaX21, only where it differs
+#            editorial: a label of this project's own, for a place with no name in either game
+# evidence   picture:NAME  read from that picture of the build (assets/NAME)
+#            text:LABEL    that string of the build holds the name
+#            us:OFFSET     the string at that offset of the US Quest 64 ROM holds the name
+#            us-picture:OFFSET   read from the picture at that offset of the US ROM
+#            us-record:MAP.RECORD  the name of the same NPC record in the US ROM, whose 157 records pair with this game's one to one
+#            anything else is a note. tools/world.py check tests text: evidence, and quest64 ROM tests us: and us-record:.
+kind	id	source	text	evidence
+region	0	game	ホーリープレイン	picture:map_image_0 text:DLG_SIGN_0D00
+region	0	quest64	Holy Plan	us-picture:0xF4E9E0
+region	0	translation	Holy Plains	the translation's own map picture
+region	1	game	ダーラムフラット	picture:map_image_1 text:DLG_SIGN_0D28
+region	1	quest64	Dondoran Flats	us-picture:0xF59C40 us:0x6B6D4
+region	2	game	ウエストアングルス	picture:map_image_2 text:DLG_SIGN_0D90
+region	2	quest64	West Carmagh	us-picture:0xF64EA0 us:0x6B6EC
+region	3	game	リディーンサバーブ	picture:map_image_3 text:gSavePlaceName07
+region	3	quest64	East Limelin	us-picture:0xF70100
+region	4	game	ディンガム砂漠	picture:map_image_4 text:gSavePlaceName10
+region	4	quest64	Dindom Dries	us-picture:0xF7B360 us:0x6B76C
+region	5	game	ヴェラグーンムーア	picture:map_image_5 text:gSavePlaceName11
+region	5	quest64	Baragoon Moor	us-picture:0xF865C0 us:0x6B780
+region	6	game	アクア島	picture:map_card_jp_6 text:DLG_NPC_8970
+region	6	quest64	Isle of Skye	us-picture:0xF91820 us:0xD3A467
+region	7	game	レノス湖	picture:map_card_jp_7 text:DLG_NPC_2E70
+region	7	quest64	Loch Kilderey	us-picture:0xF92180 us:0xD30810
+region	8	game	シェルウッド	picture:map_card_jp_8 text:DLG_SIGN_0780
+region	8	quest64	Shamwood	us-picture:0xF92C10
+region	9	game	浮かぶ精霊院	picture:map_card_jp_9 text:gSavePlaceName16
+region	9	quest64	The World of Mammon	us-picture:0xF933F0
+region	9	quest64	Floating Monastery	us:0x6B7E8
+marker	0.0	game	インパネス	picture:map_image_0 text:DLG_NPC_0DD8
+marker	0.0	quest64	Melrode	us-picture:0xF4E9E0 us:0x6B6B4
+marker	0.1	game	ダーラム	picture:map_image_0 text:DLG_SIGN_0098
+marker	0.1	quest64	Dondoran	us-picture:0xF4E9E0 us:0x6B6C4
+marker	0.4	game	ジャンバットの森	picture:map_image_0 text:DLG_SIGN_0098
+marker	0.4	quest64	Connor Forest	us:0xD3257A
+marker	1.2	game	グレンゴーの森	picture:map_image_1 text:DLG_SIGN_0128
+marker	1.2	quest64	Glencoe Forest	us-picture:0xF59C40
+marker	2.1	game	ララプール	picture:map_image_2 text:DLG_SIGN_01C0
+marker	2.1	quest64	Larapool	us-picture:0xF64EA0 us:0x6B700
+marker	2.2	game	ハリエル	picture:map_image_2 text:DLG_NPC_02B0
+marker	2.2	quest64	Normoon	us-picture:0xF64EA0 us:0x6B728
+marker	2.6	game	ウィンドワードの森	picture:map_image_2 text:DLG_NPC_02B0
+marker	2.6	quest64	Windward Forest	us-picture:0xF64EA0 us:0xD30C2D
+marker	2.7	game	タスクハザード	picture:map_image_2 text:gSavePlaceName05
+marker	2.7	quest64	Cull Hazard	us-picture:0xF64EA0 us:0x6B710
+marker	2.8	game	ブルーケイプ	picture:map_image_2 text:DLG_NPC_7BC0
+marker	2.8	quest64	Blue Cave	us-picture:0xF64EA0 us:0xD3549B
+marker	3.1	game	リディーン城	picture:map_image_3 text:DLG_NPC_6FD8
+marker	3.1	quest64	Limelin	us-picture:0xF70100
+marker	3.4	game	ヴェラグーントンネル	picture:map_image_3 text:DLG_SIGN_02B8
+marker	3.4	quest64	Baragoon Tunnel	us-picture:0xF70100 us:0xD38BA4
+marker	4.0	game	グリノス	picture:map_image_4 text:DLG_NPC_55A0
+marker	4.0	quest64	Greenoch	us-picture:0xF7B360 us:0x6B75C
+marker	4.3	game	ボイルドホール	picture:map_image_4 text:DLG_NPC_5DC8
+marker	4.3	quest64	Boil Hole	us-picture:0xF7B360 us:0xD377BA
+marker	5.1	game	ブラニック	picture:map_image_5 text:DLG_NPC_9298
+marker	5.1	quest64	Brannoch	us:0x6B798
+marker	5.2	game	ブラニックの城	picture:map_image_5 text:DLG_NPC_72B8
+marker	5.2	quest64	Brannoch Castle	us:0x6B7D4
+marker	0.4	quest64	Connor Fortress	us-picture:0xF4E9E0
+marker	0.2	editorial	a house	map_image_0 draws a house there and no name
+marker	0.3	editorial	a house	map_image_0 draws a house there and no name
+marker	1.0	editorial	a house	map_image_1 draws a house there and no name
+marker	1.1	editorial	a ferry landing	map_image_1 draws a ship there and no name
+marker	2.0	editorial	a ferry landing	map_image_2 draws a ship there and no name
+marker	2.3	editorial	a house	map_image_2 draws a house there and no name
+marker	2.4	editorial	a house	map_image_2 draws a house there and no name
+marker	2.5	editorial	a house	map_image_2 draws a house there and no name
+marker	3.0	editorial	a ferry landing	map_image_3 draws a ship there and no name
+marker	3.2	editorial	a house	map_image_3 draws a house there and no name
+marker	3.3	editorial	a house	map_image_3 draws a house there and no name
+marker	4.1	editorial	a house	map_image_4 draws a house there and no name
+marker	4.2	editorial	a house	map_image_4 draws a house there and no name
+marker	5.0	editorial	a house	map_image_5 draws a house there and no name
+map	8	game	リディーン	text:gSavePlaceName08
+map	8	quest64	Limelin	us:0x6B74C
+map	13	game	メルロード精霊院	text:DLG_NPC_6C08
+map	13	quest64	Melrode Monastery	us:0xD340DD
+map	14	game	ダーラム城	text:DLG_NPC_2E00
+map	14	quest64	Dondoran Castle	us:0xD32B13
+map	21	game	リディーン城	text:DLG_NPC_6FD8
+map	21	quest64	Limelin Castle	us:0xD384DC
+map	30	game	ブラニック城	text:gSavePlaceName15
+map	30	quest64	Brannoch Castle	us:0x6B7D4
+room	17.7	game	水晶の井戸	text:DLG_NPC_40A0
+room	17.7	quest64	Crystal Well	us:0xD34EA2
+room	26.2	game	クリスタルバレー	text:DLG_NPC_40A0
+room	26.2	quest64	Crystal Valley	us:0xD3555B
+room	31.1	game	ジャンバットの砦	text:DLG_SIGN_0D50
+room	31.1	translation	Connor Fortress	the translation; Quest 64 letters the whole forest so on its map picture
+room	25.0	editorial	Colleen's house	コロン and キリアク stand in it; its back door needs item 22
+room	25.1	editorial	Colleen's house, back room	behind that door; it leads to map 26 room 4
+room	25.2	editorial	the pirate ship, below deck	between the deck (map 12 room 1) and room 3, where the ship's innkeeper saves the game (gSavePlaceName14)
+room	25.4	editorial	the pirate ship, inner cabin	its only door is room 3's
+room	12.1	editorial	the pirate ship's deck, at the Isle of Skye	the ship's deck in the island's own model set (map 12, set 0, as room 0)
+room	12.2	editorial	the pirate ship's deck, on the lake	the same deck alone (set 1); キリアク, its captain, stands there
+room	25.5	editorial	ferry cabin, to West Carmagh	its only door leads to map 5 room 1
+room	25.8	editorial	ferry cabin, to East Limelin	its only door leads to map 7 room 1
+room	25.9	editorial	ferry cabin, to Dondoran Flats	its only door leads to map 3 room 1
+save	0	quest64	Melrode Inn	us:0x6B6B4
+save	1	quest64	Dondoran Inn	us:0x6B6C4
+save	2	quest64	Dondoran Flats Inn	us:0x6B6D4
+save	3	quest64	West Carmagh Inn	us:0x6B6EC
+save	4	quest64	Larapool Inn	us:0x6B700
+save	5	quest64	Cull Hazard Cottage	us:0x6B710
+save	6	quest64	Normoon Inn	us:0x6B728
+save	7	quest64	Limelin Wharf	us:0x6B738
+save	8	quest64	Limelin Inn	us:0x6B74C
+save	9	quest64	Greenoch Inn	us:0x6B75C
+save	10	quest64	Dindom Dries Hut	us:0x6B76C
+save	11	quest64	Baragoon Moor House	us:0x6B780
+save	12	quest64	Brannoch Inn	us:0x6B798
+save	13	quest64	Epona's Cottage	us:0x6B7A8
+save	14	quest64	Seagoing Ship	us:0x6B7C0
+save	15	quest64	Brannoch Castle	us:0x6B7D4
+save	16	quest64	Floating Monastery	us:0x6B7E8
+save	14	translation	Pirate Ship	the translation
+item	0	quest64	Spirit Light	us:0xD86BEC
+item	1	quest64	Fresh Bread	us:0xD86BFC
+item	2	quest64	Honey Bread	us:0xD86C0C
+item	3	quest64	Healing Potion	us:0xD86C1C
+item	4	quest64	Dragon's Potion	us:0xD86C30
+item	5	quest64	Dew Drop	us:0xD86C48
+item	6	quest64	Mint Leaves	us:0xD86C54
+item	7	quest64	Heroes Drink	us:0xD86C64
+item	8	quest64	Silent Flute	us:0xD86C74
+item	9	quest64	Celine's Bell	us:0xD86C84
+item	10	quest64	Replica	us:0xD86C98
+item	11	quest64	Giant's Shoes	us:0xD86CA4
+item	12	quest64	Silver Amulet	us:0xD86CB8
+item	13	quest64	Golden Amulet	us:0xD86CCC
+item	14	quest64	White Wings	us:0xD86CE0
+item	15	quest64	Yellow Wings	us:0xD86CF0
+item	16	quest64	Blue Wings	us:0xD86D00
+item	17	quest64	Green Wings	us:0xD86D10
+item	18	quest64	Red Wings	us:0xD86D20
+item	19	quest64	Black Wings	us:0xD86D30
+item	20	quest64	Earth Orb	us:0xD86D40
+item	21	quest64	Wind Jade	us:0xD86D50
+item	22	quest64	Water Jewel	us:0xD86D60
+item	23	quest64	Fire Ruby	us:0xD86D70
+item	24	quest64	Eletale's Book	us:0xD86D80
+item	25	quest64	Dark Gaol Key	us:0xD86D94
+item	4	translation	Dragon Drink	the translation
+item	10	translation	Replica Doll	the translation
+item	24	translation	Eletale Book	the translation
+boss	0	quest64	Solvaring	us:0xD87A98
+boss	1	quest64	Zelse	us:0xD87AA8
+boss	2	quest64	Nepty	us:0xD87AB4
+boss	3	quest64	Shilf	us:0xD87AC0
+boss	4	quest64	Fargo	us:0xD87ACC
+boss	5	quest64	Guilty	us:0xD87AD8
+boss	6	quest64	Beigis	us:0xD87AE4
+boss	7	quest64	Mammon	us:0xD87AF0
+boss	3	translation	Sylph	the translation (シルフ)
+monster	0.0	quest64	Were Hare	us-monster:0.0
+monster	0.1	quest64	Hell Hound	us-monster:0.1
+monster	0.2	quest64	Man Eater	us-monster:0.2
+monster	0.3	quest64	Big Mouth	us-monster:0.3
+monster	0.4	quest64	Bumbershoot	us-monster:0.4
+monster	0.5	quest64	Parassault	us-monster:0.5
+monster	0.6	quest64	Ork Jr	us-monster:0.6
+monster	0.7	quest64	Gremlin	us-monster:0.7
+monster	0.8	quest64	Skeleton	us-monster:0.8
+monster	0.9	quest64	Ghosthound	us-monster:0.9
+monster	0.10	quest64	Merrow	us-monster:0.10
+monster	0.11	quest64	Wolf Goat	us-monster:0.11
+monster	1.0	quest64	Goblin	us-monster:1.0
+monster	1.1	quest64	Frog King	us-monster:1.1
+monster	1.2	quest64	Apophis	us-monster:1.2
+monster	1.3	quest64	Mad Doll	us-monster:1.3
+monster	1.4	quest64	Death Hugger	us-monster:1.4
+monster	1.5	quest64	Kobold	us-monster:1.5
+monster	1.6	quest64	Man Trap	us-monster:1.6
+monster	1.7	quest64	Bat	us-monster:1.7
+monster	1.8	quest64	Frog Knight	us-monster:1.8
+monster	1.9	quest64	Marionasty	us-monster:1.9
+monster	1.10	quest64	Dark Goblin	us-monster:1.10
+monster	1.11	quest64	Hot Lips	us-monster:1.11
+monster	1.12	quest64	Ghost Stalker	us-monster:1.12
+monster	1.13	quest64	Treant	us-monster:1.13
+monster	1.14	quest64	Cockatrice	us-monster:1.14
+monster	2.0	quest64	Multi Optics	us-monster:2.0
+monster	2.1	quest64	Mimic	us-monster:2.1
+monster	2.2	quest64	Crawler	us-monster:2.2
+monster	2.3	quest64	Scorpion	us-monster:2.3
+monster	2.4	quest64	Scare Crow	us-monster:2.4
+monster	2.5	quest64	Wyvern	us-monster:2.5
+monster	2.6	quest64	Skelebat	us-monster:2.6
+monster	2.7	quest64	Cryshell	us-monster:2.7
+monster	2.8	quest64	Blood Jell	us-monster:2.8
+monster	2.9	quest64	Caterpillar	us-monster:2.9
+monster	2.10	quest64	Fish Man	us-monster:2.10
+monster	3.0	quest64	Sandman	us-monster:3.0
+monster	3.1	quest64	Were Cat	us-monster:3.1
+monster	3.2	quest64	Nightmare	us-monster:3.2
+monster	3.3	quest64	Blue Man	us-monster:3.3
+monster	3.4	quest64	Winged Sunfish	us-monster:3.4
+monster	3.5	quest64	Gloom Wing	us-monster:3.5
+monster	3.6	quest64	Ogre	us-monster:3.6
+monster	3.7	quest64	Rocky	us-monster:3.7
+monster	3.8	quest64	Red Wyvern	us-monster:3.8
+monster	3.9	quest64	Flamed Mane	us-monster:3.9
+monster	3.10	quest64	Magma Fish	us-monster:3.10
+monster	3.11	quest64	Red Rose Knight	us-monster:3.11
+monster	3.12	quest64	White Rose Knight	us-monster:3.12
+monster	4.0	quest64	Ork	us-monster:4.0
+monster	4.1	quest64	Ghost	us-monster:4.1
+monster	4.2	quest64	Will-O'-Wisp	us-monster:4.2
+monster	4.3	quest64	Sprite	us-monster:4.3
+monster	4.4	quest64	Jack-O'-Lantern	us-monster:4.4
+monster	4.5	quest64	Arachnoid	us-monster:4.5
+monster	4.6	quest64	Lamia	us-monster:4.6
+monster	4.7	quest64	Temptress	us-monster:4.7
+monster	4.8	quest64	Pixie	us-monster:4.8
+monster	4.9	quest64	Grangach	us-monster:4.9
+monster	4.10	quest64	Thunder Jell	us-monster:4.10
+monster	4.11	quest64	Termant	us-monster:4.11
+monster	5.0	quest64	Judgment	us-monster:5.0
+monster	5.1	quest64	Pale Rider	us-monster:5.1
+monster	5.2	quest64	Pin Head	us-monster:5.2
+monster	5.3	quest64	Spriggan	us-monster:5.3
+character	エドガー	quest64	Edgar	us-record:0.0
+character	カイン	quest64	Kain	us-record:0.1
+character	サンドラ	quest64	Sandra	us-record:0.2
+character	アマンダ	quest64	Amanda	us-record:0.3
+character	フランク	quest64	Frank	us-record:0.4
+character	ビリー	quest64	Billy	us-record:0.5
+character	トッド	quest64	Todd	us-record:0.6
+character	ピート	quest64	Pete	us-record:0.7
+character	ラルフ	quest64	Ralph	us-record:0.8
+character	ヒツジ	quest64	Sheep	us-record:0.9
+character	ウマ	quest64	Horse	us-record:0.11
+character	ルペス	quest64	Rufus	us-record:1.0
+character	ラピス	quest64	Katherin	us-record:1.1
+character	アレナ	quest64	Elena	us-record:1.2
+character	モラーグ	quest64	Morague	us-record:3.0
+character	レオーネ	quest64	Leonitis	us-record:4.0
+character	ラソーレ	quest64	Russel	us-record:4.1
+character	イリス	quest64	Ellis	us-record:4.2
+character	リョッキ	quest64	Rick	us-record:6.0
+character	ケビン	quest64	Kevin	us-record:6.1
+character	オクト	quest64	Oscar	us-record:6.2
+character	ニックス	quest64	Nick	us-record:8.0
+character	ジェイド	quest64	Jade	us-record:8.1
+character	シェルタ	quest64	Sheldon	us-record:8.2
+character	エル	quest64	Elgin	us-record:8.3
+character	ルビ	quest64	Roy	us-record:8.4
+character	シャノン	quest64	Shannon	us-record:11.0
+character	キリアク	quest64	Kiliac	us-record:12.0
+character	アウデン	quest64	Auden	us-record:13.0
+character	コンプタ	quest64	Gylmyne	us-record:13.1
+character	アラケル	quest64	Marmaduke	us-record:13.2
+character	プルーデ	quest64	Pat	us-record:13.3
+character	セリウス	quest64	Cerius	us-record:13.4
+character	精霊王	quest64	Grand Abbott	us-record:13.5
+character	アッシ	quest64	Gelis	us-record:13.6
+character	ヴェネル	quest64	Fergus	us-record:13.7
+character	マルモア	quest64	Cristole	us-record:14.0
+character	スコットフォルト	quest64	Scottfort	us-record:14.1
+character	グラント	quest64	Grant	us-record:14.2
+character	ギプスン	quest64	Gibson	us-record:14.3
+character	カークス	quest64	Hew	us-record:14.4
+character	パサルト	quest64	Pasart	us-record:14.5
+character	フェルゼン	quest64	Felzen	us-record:14.6
+character	ケイト	quest64	Kate	us-record:14.7
+character	フローラ	quest64	Flora	us-record:14.8
+character	ティム	quest64	Tim	us-record:15.1
+character	キティ	quest64	Katie	us-record:15.2
+character	エクセル	quest64	Elspet	us-record:15.3
+character	フォンダ	quest64	Agnes	us-record:15.4
+character	ギャラント	quest64	Ingram	us-record:15.5
+character	ホリー	quest64	Holly	us-record:15.6
+character	エポナ	quest64	Epona	us-record:15.7
+character	マルガ	quest64	Marion	us-record:16.2
+character	クルクス	quest64	Curtis	us-record:16.3
+character	マテリア	quest64	Davy	us-record:16.4
+character	ロックス	quest64	Rocks	us-record:16.5
+character	クレイ	quest64	Clay	us-record:16.6
+character	ペトラ	quest64	Annabell	us-record:16.7
+character	マーブル	quest64	Mable	us-record:16.8
+character	クラレ	quest64	Claire	us-record:16.9
+character	コール	quest64	Walter	us-record:16.10
+character	キスリング	quest64	Thom	us-record:16.11
+character	グラーバ	quest64	Gilbert	us-record:16.12
+character	スチーブ	quest64	Steve	us-record:16.13
+character	マギー	quest64	Maggie	us-record:16.14
+character	テルマ	quest64	Teruma	us-record:16.15
+character	アーカート	quest64	Arkart	us-record:16.16
+character	ナルチーゾ	quest64	Naltese	us-record:17.1
+character	レイラ	quest64	Leila	us-record:17.2
+character	バナバン	quest64	Donovan	us-record:17.4
+character	パブル	quest64	Alexandir	us-record:17.5
+character	ガリータ	quest64	Galita	us-record:17.6
+character	オルテン	quest64	Olden	us-record:18.0
+character	ローザ	quest64	Rosa	us-record:18.1
+character	カメリア	quest64	Camelia	us-record:18.2
+character	プリム	quest64	Margeret	us-record:18.3
+character	グリヨン	quest64	Glion	us-record:18.4
+character	ジーリョ	quest64	Jiryo	us-record:18.5
+character	ドロージェ	quest64	Dorothy	us-record:18.6
+character	ロイド	quest64	Lloyd	us-record:18.7
+character	ジェフ	quest64	Jeff	us-record:18.8
+character	エフネ	quest64	Efna	us-record:18.9
+character	マイス	quest64	Micah	us-record:20.1
+character	ゲルス	quest64	Gelus	us-record:20.2
+character	バイツェン	quest64	Byson	us-record:20.3
+character	ヘクト	quest64	Hector	us-record:20.4
+character	リオン	quest64	Leonardo	us-record:20.5
+character	ティティ	quest64	Tilly	us-record:20.6
+character	アネット	quest64	Anette	us-record:20.7
+character	ライシャ	quest64	Rysha	us-record:20.8
+character	ディアナ	quest64	Deanna	us-record:21.0
+character	ビリアム	quest64	William	us-record:21.1
+character	ジンク	quest64	Zing	us-record:21.2
+character	レンビル	quest64	Lenbil	us-record:21.3
+character	リントン	quest64	Linton	us-record:21.4
+character	ザファ	quest64	Zafa	us-record:21.5
+character	パルー	quest64	Balu	us-record:21.6
+character	ラルド	quest64	Jared	us-record:21.7
+character	ダモン	quest64	Damon	us-record:21.8
+character	イアン	quest64	Ian	us-record:21.9
+character	ドルゴ	quest64	Dolgo	us-record:22.1
+character	オパル	quest64	Opal	us-record:22.2
+character	コラル	quest64	Coral	us-record:22.3
+character	アンバー	quest64	Amber	us-record:22.4
+character	イボリー	quest64	Elle	us-record:22.5
+character	ディオ	quest64	Dio	us-record:22.6
+character	ローチ	quest64	Roach	us-record:22.7
+character	シンディ	quest64	Cindy	us-record:22.8
+character	レット	quest64	Rhett	us-record:22.9
+character	クラウン	quest64	Canny	us-record:22.10
+character	タルコ	quest64	Talco	us-record:22.11
+character	リング	quest64	Ring	us-record:22.12
+character	ティナ	quest64	Tina	us-record:22.13
+character	バスチオン	quest64	Sabastian	us-record:22.14
+character	トーム	quest64	Tom	us-record:23.2
+character	コルレス	quest64	Kolles	us-record:23.3
+character	ブフ	quest64	Stewart	us-record:23.4
+character	テンペラ	quest64	Tinvel	us-record:23.5
+character	ヒッツエ	quest64	Hersh	us-record:23.6
+character	ヴェルク	quest64	Vilgue	us-record:23.7
+character	バレンヌ	quest64	Valens	us-record:23.8
+character	アンチュ	quest64	Andrew	us-record:23.9
+character	ソロデイ	quest64	Roddy	us-record:23.10
+character	ファッケル	quest64	Morris	us-record:23.11
+character	ゾンネ	quest64	Zonne	us-record:23.12
+character	リューレ	quest64	Ryure	us-record:23.13
+character	ベンチー	quest64	Janat	us-record:23.14
+character	ブロンズ	quest64	Bronze	us-record:23.15
+character	ギャリソン	quest64	Gelson	us-record:23.16
+character	ウォルト	quest64	Walt	us-record:23.17
+character	ダーザ	quest64	Edward	us-record:23.18
+character	パシオン	quest64	Bation	us-record:23.19
+character	ラルヴァ	quest64	Lavaar	us-record:24.0
+character	ビヨルン	quest64	Boren	us-record:25.0
+character	マッカラン	quest64	Macren	us-record:25.1
+character	コロン	quest64	Colleen	us-record:25.2
+character	チャッピー	quest64	Chappy	us-record:26.1
+character	バート	quest64	Bart	us-record:30.1
+character	ベルダ	quest64	Kelly	us-record:32.0
+character	バート	translation	Bartholomy	the translation

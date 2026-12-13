@@ -568,7 +568,7 @@ sMapData gMapTable[] = {   /* flags, ROM block, load address, then pointers into
              gMap17Geometry, gMap17ModelSets, gMap17Submaps, gMap17Lights,
              gMap17PropGfx, gMap17Cameras, gMap17CameraNavmesh, gMap17ActorNavmesh,
              0x0, 0x0, gMap17NpcList, 2, { 0, 0, 0, 8 } },
-    /* 18 */ { MAP_INTERIOR, { 0, 0 }, map_18_ROM_START, map_18_ROM_END, map_18_VRAM,   /* West Carmagh buildings: typed sources */
+    /* 18 */ { MAP_INTERIOR, { 0, 0 }, map_18_ROM_START, map_18_ROM_END, map_18_VRAM,   /* Larapool's buildings (rooms 0-4), three houses on West Carmagh's open land (5-7; 6 and 7 are inns): typed sources */
              gMap18Geometry, gMap18ModelSets, gMap18Submaps, gMap18Lights,
              NULL, gMap18Cameras, gMap18CameraNavmesh, gMap18ActorNavmesh,
              0x0, 0x0, gMap18NpcList, 2, { 0, 0, 0, 8 } },

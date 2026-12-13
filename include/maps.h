@@ -1263,7 +1263,7 @@ extern Gfx gRegion4DL_06620[];
 extern Gfx gRegion4DL_06740[];
 extern Gfx gRegion4DL_06E00[];
 /* main's .bss buffers map 9's lists load (main defines them; declared here as the C defines them) */
-/* map_18: West Carmagh buildings, built from typed sources */
+/* map_18: Larapool's buildings (rooms 0-4), three houses on West Carmagh's open land (5-7; 6 and 7 are inns), built from typed sources */
 extern Vtx gMap18Geo04Vtx[];
 extern Gfx gMap18Geo04DL[];
 extern Vtx gMap18Geo05Vtx[];

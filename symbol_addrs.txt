@@ -11863,7 +11863,7 @@ gRegion4DL_06620 = 0x801FE620; // segment:map_09 defined:True
 gRegion4DL_06740 = 0x801FE740; // segment:map_09 defined:True
 gRegion4DL_06E00 = 0x801FEE00; // segment:map_09 defined:True
 gMapPalette = 0x800810B0; // segment:map_09 defined:True
-// map_18 (West Carmagh buildings) from typed sources: its records, display lists, vertices, textures and raw pieces, then the names
+// map_18 (Larapool's buildings (rooms 0-4), three houses on West Carmagh's open land (5-7; 6 and 7 are inns)) from typed sources: its records, display lists, vertices, textures and raw pieces, then the names
 // outside it that it refers to (the shared blocks' targets, fixed addresses in other binary files), scoped to map_18
 // and defined in undefined_syms.jp.txt
 gMap18Geo04Vtx = 0x801539F0; // segment:map_18 size:0x1C0 type:Vtx
@@ -14255,7 +14255,7 @@ gNpcArea6Name_5C19C = 0x8026A88C; // segment:map_23 defined:True
 gNpcArea6Name_5C1A8 = 0x8026A898; // segment:map_23 defined:True
 gShannonAnims = 0x802A2A24; // segment:map_23 defined:True
 gShannonName = 0x802A7BB0; // segment:map_23 defined:True
-// map_25 (ship and cabin rooms: the Pirate Ship at Skye (0-1, save point), rooms off Skye (2-4), the ferry cabins (5, 8, 9), two rooms off the World of Mammon (6-7)) from typed sources: its records, display lists, vertices, textures and raw pieces, then the names
+// map_25 (Colleen's house on the Isle of Skye (0-1), the pirate ship below deck (2-4; its innkeeper in 3 saves the game), the ferry cabins (5, 8, 9), two rooms of the World of Mammon (6-7)) from typed sources: its records, display lists, vertices, textures and raw pieces, then the names
 // outside it that it refers to (the shared blocks' targets, fixed addresses in other binary files), scoped to map_25
 // and defined in undefined_syms.jp.txt
 gMap25Geo03Vtx = 0x801539F0; // segment:map_25 size:0x820 type:Vtx

@@ -203,7 +203,13 @@ every symbol moves exactly as the section or region that holds it, and every cha
 ## For a port
 
 The layout is the N64's: KSEG0 addresses, 32-bit pointers in data and display lists, textures and palettes on 8-byte
-boundaries (the RDP loads 8 bytes at a time; the typed sources keep images in `u64` arrays), fixed framebuffers and a
-fixed depth buffer that the video interface and the RDP read, and one heap sized for libaudio. A native port replaces
-the fixed buffers and the DMA loads with its own allocation; the definition says what each region holds, when, and how
-large it can be ([PORTING.md](PORTING.md)).
+boundaries (the RDP loads 8 bytes at a time), fixed framebuffers and a fixed depth buffer that the video interface and
+the RDP read, and one heap sized for libaudio. A native port replaces the fixed buffers and the DMA loads with its own
+allocation; the definition says what each region holds, when, and how large it can be ([PORTING.md](PORTING.md)).
+
+An image's type in the source does not always say that it stands on such a boundary. Most images are units of their own:
+they are declared in the type they are drawn in (`u16` for most, or `u8`), and the linker script places them. An image
+stored in a records file or a C unit ([ASSETS.md](ASSETS.md), "PNG-backed arrays") is a `u64` array where the declaration
+has to hold the boundary; otherwise it is `u8`, `u16` or `u32`, and what comes before it decides where it starts. In the
+original, two groups start 4 bytes past a boundary: the flames' art ([EFFECTS.md](EFFECTS.md)), and three items of the
+Controller Pak manager, which the CPU draws.

@@ -199,7 +199,11 @@ defeat, the walk through a door and the pick-up call it too. The other states ru
    it marks `PLAYER_OUTSIDE_CIRCLE` (an escape) ([BATTLE.md](BATTLE.md)).
 2. **Push:** `PushBrianOutOfEnemies` puts the step on the edge of the first drawn enemy, drawn NPC or nearby prop it
    overlaps: each by its collision size, a prop by twice its scale, plus his radius. Only one push acts each frame.
-   It is Brian's only collision with NPCs and props.
+   It is Brian's only collision with NPCs and props. **Exactly on one of them he stops the game:** the push divides by
+   their distance, 0, and 0 × infinity is the invalid operation of the wall vertices above. Seen in ares on the original
+   ROM: set down exactly on Shannon in map 17, room 0, he stopped the main thread in `PushBrianOutOfEnemies`; set down 2
+   units off, he was pushed aside. None of the game's 552 arrivals (529 by doors, 6 by the Wings, 17 at the saves' return
+   places) sets him down exactly on a character or a prop [static]. A new character or entrance must not either.
 3. **The poll:** `PollWorldCollision(position + step, his y, mask)`, with his radius in the result.
 4. **The result:**
    - his speed becomes the step he actually made (after the walls' push);

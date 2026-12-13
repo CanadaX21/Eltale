@@ -314,6 +314,8 @@ FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads
 
 ## Items, end to end
 
+Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items-chests-and-spirits).
+
 - **The inventory**: `gInventory[151]`, item ids, 0xFF empty: 150 slots the item code walks and a 151st byte
   `Inventory_Init` clears and the save keeps with them. `Inventory_Init` also reads the icons' two palettes (colour
   for the cursor's item, grey for the others) into `gInventoryPalette` (a RAM buffer right after the cutscene bank)

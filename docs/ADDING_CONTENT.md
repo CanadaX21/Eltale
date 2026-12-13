@@ -10,6 +10,11 @@ The example was built from this source: a townswoman, Hanna (ハンナ), in the 
 Melrode Monastery, submap 17, the Grand Abbot's), who gives herb tea (ハーブティー), a new item 26 that restores 30 HP
 and 5 MP in the field or in battle.
 
+To choose a place: [WORLD_INDEX.md](WORLD_INDEX.md) lists what every room already holds. To see whether a change to a door, a boss
+or a key item's giver cuts the story off or changes its order, run `python3 tools/world.py json` on the changed build and compare its
+`progress` with the original's. It is a model of what the doors, the bosses and the walls connect. It shows where a change breaks the
+way, but not that the changed game can be finished ([WORLD.md](WORLD.md#the-data-for-tools) lists what it leaves out).
+
 ## The systems an addition crosses
 
 | System | What the example adds | Where it is written | What links it | Its limits |

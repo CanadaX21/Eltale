@@ -3,6 +3,67 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The original game's world as a reference: its places, people and items, and the order of its story
+
+The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot adds two pages, a
+tool and three probes for the observation kit. It also corrects comments in five files of the source. No code, data
+format or build step changes.
+
+- **The world reference.** Until now the pages explained how the game loads a map, takes Brian through a door or runs a
+  character, but not which places, people and items the game has. Two pages now say so, and their tables are written from
+  the game's own records:
+  - **[docs/WORLD.md](docs/WORLD.md)** describes the places and how they join, what opens the way from the first room to the
+    last, the people and what talking to them does, every item with its effect and all its sources, the chests, the
+    spirits and the signs.
+  - **[docs/WORLD_INDEX.md](docs/WORLD_INDEX.md)** lists all 258 rooms of the 36 maps with what is in each, and all 157
+    placed characters.
+  - **Names** are the game's own Japanese, with the official English of Quest 64's US release beside them. A name that comes
+    from neither is marked.
+- **What it shows about the original game:**
+  - **The order of the story follows from the data.** The doors that test an item, the bosses that stand in the way and the
+    walls inside the rooms leave exactly one thing to do at each step. Seven of the eight bosses have to be beaten on the
+    way to the last one, and five of the six key items are needed. The sixth, the Fire Ruby, opens a second way between two
+    places that are both open already.
+  - **A list of doors alone gives a wrong route.** Walls split nine rooms into parts that only other rooms join, and six
+    bosses stand across the only way to a door.
+  - **There is a point of no return.** From 30.4 in Brannoch Castle a door leads into Beigis's part of the castle. No door,
+    Wings or spell leads back from there. A defeat does, but only if Brian last rested before that door.
+  - **A state that stops the game.** Brian set down exactly on a character stops it, because the push that keeps them apart
+    divides by the distance between them (seen in ares). None of the places where the game sets him down is on one, and a new
+    entrance or character must not be either ([docs/MOVEMENT.md](docs/MOVEMENT.md)).
+  - **The way can be walked.** In the ares emulator Brian went from a new game to Mammon through the 95 doors of the shortest
+    route, with the stick alone. The bosses' defeats and the items they drop were supplied and random fights were held off, so
+    this was a walk and not a play-through.
+  - **Eltale's world is nearly Quest 64's.** The page lists the differences found between the two games' tables: for example,
+    the monastery's way out is two rooms shorter here, and five chests hold something else. Only the US release was
+    compared, and the page says what was left out.
+- **For tools and for anyone who changes the game: `tools/world.py`.**
+  - It gives everything on the two pages as JSON, with the same room and map numbers the source uses.
+  - Run on a changed build, it says whether the doors, the bosses and the walls still connect a new game to the last boss, and
+    where the way ends if they do not. That is a model of the connections. It does not show that a changed game can be
+    finished.
+  - It can compare the same tables with your own US Quest 64 ROM.
+  - The names the build does not hold as text are in `tools/world_names.tsv`, each with its source and its evidence.
+- **Three more probes for the observation kit** ([docs/OBSERVING.md](docs/OBSERVING.md)), which run your original ROM in ares:
+  `key_doors` tries the 19 doors that test an item, without it and with it; `hidden_spirit` takes the spirit that stands behind
+  a gap exactly as wide as Brian; `story_route` walks the 95 doors (it takes about an hour, so it runs only when named).
+- **Corrected:**
+  - **Place names in the source's comments.** Map 25's first two rooms are a house on the Isle of Skye, not the pirate ship
+    (`symbol_addrs.txt`). Map 32 is Glencoe Forest, not Windward Forest (`include/game/sound_ids.h`). Map 18 is not all West
+    Carmagh: its rooms 0 to 4 are in the town of Larapool (`symbol_addrs.txt`, `eltail.jp.yaml`, `include/maps.h`,
+    `src/game/sound.c`).
+  - **[docs/MEMORY.md](docs/MEMORY.md)** said that the typed sources keep images in `u64` arrays. Only some do. The page now says
+    what keeps an image on an 8-byte boundary, and which images do not start on one in the original.
+  - **[docs/AUDIO.md](docs/AUDIO.md)** and the next entry here said that cursor sounds 7 video frames apart all play. The
+    time between them is not what decides: a sound starts only if its last instance has stopped. After 7 frames it nearly
+    always has, but not always, and then the new sound is lost: one of twelve, in 12 of 86 runs. The observation kit's
+    `title_sounds` required all twelve, so it could report a failure where the game had none. It now reads the state the
+    game tests at every request, and checks that the sound plays exactly when the last one has stopped.
+- **Moved:** the table of the doors that test an item is now in WORLD.md, with the places' and items' names. It was in
+  [docs/GAME_FLOW.md](docs/GAME_FLOW.md), by number only.
+- **Where to find it:** the README, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the pages on maps, characters, items and
+  adding content lead to the new pages.
+
 ## An optional kit that runs the original game in an emulator and checks what the pages say; a new defect of the original; the ROM map's open questions brought up to date
 
 The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot adds the kit,

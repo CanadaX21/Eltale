@@ -3951,7 +3951,7 @@ segments:
       - [0x4E40D0, maprecords, records_16DF0]  # CameraNavmesh, RoomNCameraNavGroups, RoomNCameraNavIndices, RoomNCameraNavVertices
       - [0x4E42F0, maprecords, records_17010]  # MapObjects, RoomNMapObjects
       - [0x4E4360, maprecords, records_17080]  # NpcList, Npcs
-  - name: map_18  # 0x4E44A0-0x4F4E70: West Carmagh buildings, built from typed sources (definitions generated from a walk of the ROM's data)
+  - name: map_18  # 0x4E44A0-0x4F4E70: Larapool's buildings (rooms 0-4), three houses on West Carmagh's open land (5-7; 6 and 7 are inns), built from typed sources (definitions generated from a walk of the ROM's data)
     type: code
     start: 0x4E44A0
     vram: 0x801539F0

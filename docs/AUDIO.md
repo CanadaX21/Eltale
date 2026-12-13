@@ -214,13 +214,25 @@ instance's time (its start posted the decay, and the decay the stop).
 its next call within an `alAudioFrame` (its calls at most 16,000 microseconds of output apart) and marks the sound
 stopped only after its release, 100 or 500 microseconds over the pitch. Until then `StartSound` finds the sound
 not stopped and does not play it, and the stop then ends the sound: the request's whole script runs silent.
-- **Seen in ares** on the title's menu with real stick input: cursor sounds 6 retraces apart (the cursor script's
-  length, so each came in the retrace its predecessor's script ended), every other one silent; 7, 8 or 20 apart, all
-  played.
-- **By a reading of the code:** a request after a stop from the game thread (`StopLoopingSounds`,
-  `StopLoopingSoundSlot4`) is lost the same way, in slot 4 too, though the slot-4 scripts all loop and so never end
-  by themselves; and a request in the next retrace would be lost too if the release ended after that frame's last
-  call of the player (none of the 12 cursor sounds 7 apart was). How often play meets either was not measured.
+
+What decides is that state alone: **a sound starts only if its last instance has stopped.** The time between two
+requests is not the condition. It only makes it more or less likely that the sound has stopped by then.
+- **Seen in ares,** on the title's menu with real stick input, for the cursor sound, whose script is 6 retraces long.
+  The observation kit's `title_sounds` reads the state that `StartSound` tests. At all 2,208 requests of 46 runs the
+  sound played exactly when its last instance had stopped. What that came to, by the time since the last request:
+  - **6 retraces:** each request came in the retrace its predecessor's script ended. Right after a sound that had
+    played, the stop was only just posted, so that request was lost: every other one was silent.
+  - **7 retraces:** the sound had nearly always stopped, but in 12 of 86 runs one of the twelve requests came before
+    it had, and was lost; never more than one. Wherever the state was read at such a loss, the sound was still
+    stopping. Its release had run past the player's last call in the audio frame between, so the player would end it
+    only in the next frame, and a retrace's requests are taken before its frame is made.
+  - **8 or 20 retraces:** the sound had stopped every time, and all played.
+- **By a reading of the code:** a request 7 retraces after the last is lost as well when the audio frame between has
+  no call of the player, which can happen (below), so that the stop itself still waits. And a request after a stop
+  from the game thread (`StopLoopingSounds`, `StopLoopingSoundSlot4`) is lost the same way, in slot 4 too, though the
+  slot-4 scripts all loop and so never end by themselves.
+
+How often play meets any of these was not measured.
 
 ### The sound player's queue
 

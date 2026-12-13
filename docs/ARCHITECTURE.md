@@ -6,7 +6,9 @@ A map of the source for a developer who has not worked on it before. It covers:
 - where each system lives when it spans several files;
 - the words the source uses.
 
-[GAME_FLOW.md](GAME_FLOW.md) follows the game from mode to mode. The system pages go deeper:
+[GAME_FLOW.md](GAME_FLOW.md) follows the game from mode to mode. [WORLD.md](WORLD.md) says what is in it: the places and how
+they join, the people, the items, and what opens the way from the first room to the last; [WORLD_INDEX.md](WORLD_INDEX.md)
+lists every room and character. The system pages go deeper:
 - [BATTLE.md](BATTLE.md): battles;
 - [EFFECTS.md](EFFECTS.md): the effects: the particle pool, the flames, the sparkles and the battle's marks;
 - [INTERFACE.md](INTERFACE.md): the interface: menus, items, the HUD and message windows;
@@ -158,7 +160,8 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 - **map, submap.** A map is one of the 36 files in `gMapTable` (`gCurrentMap`). A submap is one of its parts, with its
   own models, doors, entrances, cameras, lights and flags (`gCurrentSubmap`, `gSubmapHeader`). The game's rooms and
   local areas are submaps. Identifiers say submap; some older ones say room for the same thing (`gExitRoom`,
-  `gReturnRoom`, `InitRoomCamera`, `LoadRoomSigns`, the maps' `RoomN` symbols).
+  `gReturnRoom`, `InitRoomCamera`, `LoadRoomSigns`, the maps' `RoomN` symbols). The world's pages write one as map.room:
+  13.17 is submap 17 of map 13 ([WORLD.md](WORLD.md)).
 - **area.** A submap's `area` picks the NPC file of a submap without random battles, and the monster set of one with
   them (`SUBMAP_ENCOUNTERS`). Both start at 0x8020E6F0 in the original: the NPC file at `gNpcFileBuffer` (after the
   held objects), the monster set at `gMonsterFileBuffer`; never both ([MEMORY.md](MEMORY.md)).

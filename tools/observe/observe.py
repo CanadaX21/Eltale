@@ -4,7 +4,8 @@ modification tests or the byte-identity check uses it.
 
     python3 tools/observe/observe.py --ares PATH [--rom ROM] [--interpreter] [--show] [--list] [PROBE ...]
 
-Runs each named probe (every probe when none is named) in its own run of the ROM in ares, from power-on, and writes
+Runs each named probe (when none is named, every one but those --list marks as long) in its own run of the ROM in ares, from
+power-on, and writes
 `build/observe/PROBE.json` and `PROBE.txt`: each check's verdict and detail, what was recorded, the class, the claims.
 The results hold addresses, sizes, counts and hashes only: never memory contents, a ROM's bytes or a saved state.
 Exit status 1 when a check fails.
@@ -28,7 +29,8 @@ from session import GuardFailed, Session  # noqa: E402
 
 PROBES = ['interface', 'startup_memory', 'boot_to_title', 'new_game', 'bosses', 'pak_manager', 'places', 'save_load',
           'battle_spells', 'sound_queue', 'carried_input', 'volley_gap', 'leftover_npcs', 'effect_slots',
-          'known_defects', 'title_sounds', 'pacing', 'movement']
+          'known_defects', 'title_sounds', 'pacing', 'movement', 'key_doors', 'hidden_spirit']
+BY_NAME = ['story_route']           # an hour on Linux, several on Windows: run only when it is named
 
 
 class Report:
@@ -69,9 +71,9 @@ def main():
     ap.add_argument('probes', nargs='*')
     a = ap.parse_args()
     if a.list:
-        for p in PROBES:
+        for p in PROBES + BY_NAME:
             m = importlib.import_module('probes.' + p)
-            print('%-16s %-8s %s' % (p, m.CLASS, m.__doc__.split('\n')[0]))
+            print('%-16s %-8s %s%s' % (p, m.CLASS, '(long: only when named) ' if p in BY_NAME else '', m.__doc__.split('\n')[0]))
         return 0
     if not a.ares:
         ap.error('--ares is required (docs/OBSERVING.md, Requirements)')
@@ -93,7 +95,7 @@ def main():
     out = a.out or os.path.join(a.root, 'build', 'observe')
     failed = []
     for name in a.probes or PROBES:
-        if name not in PROBES:
+        if name not in PROBES + BY_NAME:
             print('no probe %s (--list)' % name)
             return 2
         m = importlib.import_module('probes.' + name)

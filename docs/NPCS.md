@@ -43,6 +43,8 @@ pool), the animation it plays when talked to (`talkAnim`), its position, angle a
   records). The ending's data is typed whole ([PRESENTATION.md](PRESENTATION.md)), so these records name their models,
   names and strings and follow any change, and the file may change size within its room.
 
+Who stands in which room, under which name, is in [WORLD_INDEX.md](WORLD_INDEX.md).
+
 157 map records and the 12 ending records place 141 distinct models: 140 in the area files and Shannon's one. A record's
 model pointer is the split: a model is exactly what its animation table reaches.
 

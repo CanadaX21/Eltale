@@ -75,7 +75,8 @@
                                          Limelin) */
 #define SONG_MAP09              22    /* map 9 (Dindom Dries) */
 #define SONG_MAP26              23    /* map 26 (Blue Cave), but its rooms 2-4 */
-#define SONG_MAP32              24    /* maps 32 and 33 (Windward Forest), but their rooms 1-2; map 31's room 2 */
+#define SONG_MAP32              24    /* maps 32 and 33 (Glencoe Forest and Windward Forest), but their rooms 1-2;
+                                         map 31's room 2 */
 #define SONG_MAP01              25    /* map 1 (Dondoran) */
 #define SONG_MAP12              26    /* map 12 */
 #define SONG_OPENING            27    /* the splash and the opening (the intro overlay's Intro_Update requests it) */

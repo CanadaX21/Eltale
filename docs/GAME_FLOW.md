@@ -5,7 +5,8 @@ door, warps, rests at an inn, is defeated or beats the last boss. Every value be
 comment that says which code sets and reads it. This page says how they fit together; [ARCHITECTURE.md](ARCHITECTURE.md)
 says where the code is. Everything here is read from the code (`src/game/main.c` for the loops); none of it was traced
 running, apart from what [BATTLE.md](BATTLE.md) and [SAVE.md](SAVE.md) report for their own parts, the end sequence's
-frame counts (below, 5) and the Start menu's check during a spirit window (The Start menu), run in ares.
+frame counts (below, 5), the Start menu's check during a spirit window (The Start menu) and the 19 doors that test an item
+([WORLD.md](WORLD.md#what-was-seen-running)), run in ares.
 
 ## mainproc and the game modes
 
@@ -231,14 +232,8 @@ Two things record progress, and they gate different things.
   drops of bosses 0, 1, 2 and 4 (`gBossBaseData`'s `itemDrop`), and items 24 and 25 are gifts of two NPCs (talk
   type 2). No code removes them (`RemoveKeyItem` has no caller) and they have no use, so once held they stay.
 
-| Item | From | Its doors (map, room: to map, room) |
-|---|---|---|
-| 20 | boss 0's drop | needed: 14, 1: to 14, 12; 31, 0: to 3, 0 |
-| 21 | boss 1's drop | needed: 4, 1: to 17, 7; 5, 0: to 33, 0; 14, 9: to 14, 15; 14, 12: to 14, 7; 33, 0: to 5, 0 |
-| 22 | boss 2's drop | needed: 5, 1: to 25, 8; 25, 0: to 25, 1; 26, 0: to 32, 0; 26, 2: to 4, 0; 26, 4: to 25, 1; 32, 0: to 26, 0. Refused: 17, 0: to 17, 6; 26, 4: to 12, 2 |
-| 23 | boss 4's drop | needed: 9, 0: to 27, 0; 27, 0: to 9, 0 |
-| 24 | the gift of an NPC in map 11, room 4 | needed: 11, 7: to 0, 2 |
-| 25 | the gift of an NPC in map 34, room 3 | needed: 34, 3: to 34, 10, the last boss's room |
+[WORLD.md](WORLD.md#what-opens-the-way) names the six items, where each comes from and its doors, shows how the bosses bar the way
+as well, and works out the order of the story from both.
 
 So the way opens to whoever holds the item, whether or not its boss's story flag is set: a port or a mod that gates
 the way on the flags differs from the original. A boss's drop is refused, like a monster's, when Brian holds 3 of

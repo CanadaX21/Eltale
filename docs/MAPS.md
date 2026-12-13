@@ -4,6 +4,7 @@ The game's 36 maps (gMapTable's rows, `src/game/sound.c`) are built from typed C
 `include/map_format.h` and `include/quest_types.h`, every reference in and out of a map a name, so a change to a map's
 records moves its later data and everything that points at it follows. The original ROM is rebuilt byte for byte.
 This page says what the data is, how the game loads and reads it, how the build represents it, and how to change it.
+Which place each map and room is, and what is in it, is in [WORLD.md](WORLD.md) and [WORLD_INDEX.md](WORLD_INDEX.md).
 
 ## Where a map lives in RAM
 

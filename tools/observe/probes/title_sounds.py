@@ -1,19 +1,33 @@
 """title_sounds: cursor sounds asked for at a steady pace on the title's menu, to see which of them play; and four smaller
 facts about the audio that the same run shows. Class: input (Start through the intro, then the stick).
 
-**The defect** (docs/AUDIO.md, "How a sound plays"; marked `BUG` at `StartSound`). A sound is played only when the sound
-player has it stopped, and a script's end only posts the stop. The cursor's script is 6 retraces long. So a second cursor
-sound taken in the retrace the first one's script ends finds it not yet stopped. It is not played, and the stop then
-ends it: its whole script runs silent. AUDIO.md says what was seen: 6 retraces apart, every other one silent; 8 and 20
-apart, all played; "7 apart was not tried".
+**The defect** (docs/AUDIO.md, "How a sound plays"; marked `BUG` at `StartSound`). A sound starts only if its last
+instance has stopped: `StartSound` asks the sound player for its state and plays it only when that is `AL_STOPPED`. A
+script's end only posts the stop. The player handles it at its next call, in the audio frame made after the requests are
+taken, and has the sound stopped once its release is over. A request taken before then is not played, and the stop then
+ends the sound, so the request's whole script runs silent.
+
+**The time between two requests is not the condition.** It only makes it more or less likely that the sound has stopped.
+The cursor's script is 6 retraces long. When the next cursor sound is asked for
+- 6 retraces after the last, the script is only just ending and its stop only posted: every other one is lost;
+- 7 after it, the sound has nearly always stopped, and the request plays. It is lost when the sound has not: when its
+  release, about two samples of output, ran past the player's last call in the audio frame between, or that frame had no
+  call of the player;
+- 8 or 20 after it, the sound has stopped, and all play.
 
 **What it does.** At the title's menu each push of the stick to a side asks for one `SFX_CURSOR`, and the title reads the
 controller at every retrace. The probe pushes left and right in turn, one poll each, in series of 12 at 8, 20, 6 and 7
 retraces apart, with a second's rest before each series. `StartSound` is called once for each request the audio thread
-takes, and calls `alSndpPlay` only for one it plays: the probe counts both.
+takes, and calls `alSndpPlay` only for one it plays: the probe counts both. It also reads the state `StartSound` tests,
+where its call of `alSndpGetState` returns.
 
-**What it checks:** every sound of the 8 and 20 series played; at 6 apart, every other one lost; at 7, all played. And,
-on the way:
+**What it checks:**
+- the condition itself, at every request of the four series: the sound plays exactly when its last instance has stopped;
+- what that comes to at each spacing: 8 and 20 apart, every sound plays; 6 apart, every other one is lost; 7 apart, two
+  of the twelve are lost at most, and each of those came before the last one had stopped. Which one, and whether any,
+  follows the audio's timing and changes from run to run. A sound missing for any other reason fails the check.
+
+And, on the way:
 - the pace of the splash's and the title's frames: one read of the controller a retrace in each;
 - the output rate the library took for the 22,050 Hz asked for: 22,047;
 - no song plays at the title that Start skips to;
@@ -25,8 +39,8 @@ import scenario
 
 NAME = 'title_sounds'
 CLASS = 'input'
-CLAIMS = ['docs/AUDIO.md, "How a sound plays": cursor sounds 6 retraces apart, every other one silent; 8 or 20 apart, all '
-          'played, and 7 apart too',
+CLAIMS = ['docs/AUDIO.md, "How a sound plays": a sound starts only if its last instance has stopped; so of cursor '
+          'sounds 6 retraces apart every other one is silent, 7 apart now and then one, 8 or 20 apart none',
           'docs/AUDIO.md: osAiSetFrequency(22050) gives the library an output rate of 22,047',
           'docs/AUDIO.md: the title that Start skips to plays no song',
           'docs/AUDIO.md, "The samples": SFX_DECIDE\'s sample, 3,934 bytes in the bank, reads 3,933 from its second voice on',
@@ -38,18 +52,39 @@ REST = 60
 PUSH = 80
 CURSOR, DECIDE = 0, 1                   # SFX_CURSOR, SFX_DECIDE (include/game/sound_ids.h)
 RATE, SAMPLE = 22047, (3934, 3933)      # AUDIO.md
+LOST_AT_7 = 2                           # at most: it is rare there (12 of 86 runs had one, none had more)
+
+
+def result_of(b, func, callee):
+    """Where `func`'s one call of `callee` returns to in the build's code: the result is in v0 there."""
+    fn = b.elf.sym(func)
+    code = b.elf.bytes_at(fn['value'], fn['size'], section=fn['section'])
+    jal = (3 << 26) | ((b.addr(callee) >> 2) & 0x3FFFFFF)
+    hits = [i for i in range(0, len(code), 4) if struct.unpack_from('>I', code, i)[0] == jal]
+    if len(hits) != 1:
+        raise RuntimeError('%s calls %s %d times in the build, not once' % (func, callee, len(hits)))
+    return fn['value'] + hits[0] + 8
 
 
 def run(s, b, rep):
     sc = scenario.Scenario(s, b, rep)
     r = s.r
-    asked, played = [], []
+    asked, played, states = [], [], []
     start = b.elf.sym('StartSound')
-    st = dict(k=0, n=0, poll=0, log={}, t0=None)
+    STOPPED, PLAYING, STOPPING = (b.define(n, sdk=('PR/libaudio.h',))
+                                  for n in ('AL_STOPPED', 'AL_PLAYING', 'AL_STOPPING'))
+    FOUND = {STOPPED: 'stopped', PLAYING: 'playing, its stop not handled', STOPPING: 'stopping, its release not over'}
+    st = dict(k=0, n=0, poll=0, log={}, t0=None, cursor=False)
 
     def on_start(stop):
-        if r.regs()['a0'] == CURSOR:
+        st['cursor'] = r.regs()['a0'] == CURSOR
+        if st['cursor']:
             asked.append((st['k'], sc.now()))
+        return False
+
+    def on_state(stop):
+        if st['cursor']:
+            states.append(r.regs()['v0'])
         return False
 
     def on_play(stop):
@@ -59,6 +94,7 @@ def run(s, b, rep):
         return False
 
     sc.breaks[b.addr('StartSound')] = on_start
+    sc.breaks[result_of(b, 'StartSound', 'alSndpGetState')] = on_state
     sc.breaks[b.addr('alSndpPlay')] = on_play
 
     splash = [None, 0, None]
@@ -128,12 +164,16 @@ def run(s, b, rep):
         apart = sorted(set(b_ - a for a, b_ in zip(times, times[1:])))
         t0, t1 = st['log'][gap]
         pace = (REST + gap * PUSHES + 12) / float(t1 - t0) if t1 and t1 > t0 else 0
-        what = '%d asked for, %s retraces apart; played: %s' % (len(mine), '/'.join(map(str, apart)),
-                                                                ''.join('#' if h else '.' for h in heard))
+        lost = [states[i] if i < len(states) else None for i in mine if i not in played]
+        what = '%d asked for, %s retraces apart; played: %s%s' % (
+            len(mine), '/'.join(map(str, apart)), ''.join('#' if h else '.' for h in heard), ''.join(
+                '; %d lost: the last was %s' % (lost.count(v), FOUND.get(v, v)) for v in sorted(set(lost), key=str)))
         if gap in (8, 20):
             rep.check('cursor sounds %d retraces apart all play (AUDIO.md)' % gap, len(mine) == PUSHES and all(heard), what)
         elif gap == 7:
-            rep.check('cursor sounds 7 retraces apart all play (AUDIO.md)', len(mine) == PUSHES and all(heard), what)
+            rep.check('cursor sounds 7 retraces apart: %d lost at most, each before the last one had stopped (AUDIO.md)'
+                      % LOST_AT_7, len(mine) == PUSHES and len(lost) <= LOST_AT_7 and
+                      all(v in (PLAYING, STOPPING) for v in lost), what)
         elif gap == 6:
             alternate = [not (i % 2) for i in range(len(mine))]
             rep.check('cursor sounds 6 retraces apart: every other one is lost (AUDIO.md)', len(mine) == PUSHES and
@@ -142,6 +182,11 @@ def run(s, b, rep):
             sp = splash[1] / float(splash[2] - splash[0]) if splash[2] else 0
             rep.check('the splash and the title run a frame a retrace (VIEW.md)', abs(sp - 1) < 0.03 and abs(pace - 1) < 0.03,
                       '%.2f reads of the controller a retrace in the splash, %.2f at the title' % (sp, pace))
+    against = [i for i, v in enumerate(states) if (v == STOPPED) != (i in played)]
+    rep.check('a cursor sound plays exactly when its last instance has stopped (AUDIO.md)',
+              not against and len(states) == len(asked) == PUSHES * len(SERIES),
+              '%d asked for, the state read at %d: stopped at %d, not at %d; %d against the rule' % (
+                  len(asked), len(states), states.count(STOPPED), len(states) - states.count(STOPPED), len(against)))
     cfg = b.addr('gSynConfig') + b.layout('ALSynConfig', sdk=('PR/libaudio.h',)).member('outputRate').offset
     rate = r.u32(cfg)
     rep.check('the library\'s output rate is %d (AUDIO.md)' % RATE, rate == RATE, 'gSynConfig.outputRate %d' % rate)
