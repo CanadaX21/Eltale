@@ -105,7 +105,8 @@ refers to `gBattleState`: only a memory edit can set it, and a battle's start cl
    wraps to 0 [traced].
 6. `gBattleState = BATTLE_ACTIVE | BATTLE_TURN_START | BATTLE_INTRO`. The battle circle has radius 100 around the
    fight spot, the first turn waits 20 frames (`gTurnDelay`), `SetupBrianForBattle` runs, and music 13 starts. The
-   intro camera looks at an enemy chosen at random and, by another roll, from one side or the other.
+   intro camera looks at an enemy chosen at random and, by another roll, from one side or the other
+   ([VIEW.md](VIEW.md#the-camera), "The opening shot").
 
 **A boss battle**: walking within a boss's talk radius (`IsNearBoss`, `gBossTalkRadii`) starts its scene.
 `StartBossScene` shows the boss's name and text and sets its camera, and `UpdateBrian` sets `PLAYER_BOSS_SCENE`.
@@ -145,8 +146,11 @@ battle:
     that point. Brian's step is tested before it is made (`MoveBrian`), so his centre stays within it. An enemy's is
     tested one step ahead with the step it made the frame before (`MoveEnemy`, which sets `ENEMY_FLAG_AT_LEASH` at
     the edge), so an enemy can end a step past it ("What the enemies do", "The step").
-  - The ring drawn on the ground (`SpawnBattleRing`) is that radius plus the model's radius times its scale, and 4
-    percent more.
+  - The ring that is drawn (`SpawnBattleRing`) has its points at that radius plus the model's radius times its scale, and 4
+    percent more. The band that is seen stands 2 units inside the line between them and floats above the ground
+    ([EFFECTS.md](EFFECTS.md#the-battles-marks-and-the-effects-with-slots-of-their-own)). So with R the farthest the actor's
+    edge can reach, the middle of a band lies at about 1.02 R - 2 and its ends at 1.04 R - 2: a little inside R for a small
+    ring, on it for the battle circle of 100, outside it for a larger one.
   - Everyone stays inside the battle circle, except Brian outside a boss battle: he may walk out of it, and that is
     the escape.
   - Brian cannot move while an enemy acts, during the intro, or during the turn delay. An enemy's turn ends at its

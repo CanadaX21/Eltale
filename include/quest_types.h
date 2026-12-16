@@ -1003,7 +1003,7 @@ typedef struct unk_db38_s
                                            (DrawMapTranslucent' five: a 0x45 passes SortMapModels' test and
                                            reads past them) */
 #define MODEL_KIND_TRANSLUCENT   0x7F  /* drawn at its own angle in DrawMapTranslucent's translucent pass (the map's
-                                           prop alpha), in the list the floating kinds share; the list's models
+                                           gPropAlpha), in the list the floating kinds share; the list's models
                                            set their own render mode, translucent without depth write in all but
                                            three of the data's */
 #define MODEL_KIND_TRANSLUCENT_80 0x80 /* as 0x7F; no shipped model has it */

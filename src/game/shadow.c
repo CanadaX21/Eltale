@@ -34,7 +34,7 @@ void DrawShadows(mkst* dyn) {
     shadow = gShadows;
     if (count != 0) {
         gSPDisplayList(gDisplayListHead++, D_1000270);
-        gSPFogPosition(gDisplayListHead++, gFogFar, gFogNear);
+        gSPFogPosition(gDisplayListHead++, gFogFar, gFogNear);   /* turned round: the fog factor, the quad's alpha, falls to 0 where the fog is full */
     }
     while (count != 0) {
         MatrixFromDirection(&mtx, shadow->normalX, shadow->normalY, shadow->normalZ);

@@ -270,7 +270,7 @@ void BuildFrame(GfxFrame* frame) {
         }
         StepLightAnim(gMapLightAnim);
         DrawMapFrame(&dyn->mtx);
-        if (!(gGameState & GAME_STATE_HIDE_BRIAN)) {
+        if (!(gGameState & GAME_STATE_HIDE_BRIAN)) {   /* DrawBrian also loads the characters' lights: without it the people below have the place's */
             DrawBrian(dyn->mtx.list);
         }
         DrawNPCs(dyn->mtx.list);

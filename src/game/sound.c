@@ -880,7 +880,7 @@ SkyRecord gSkyRecords[8] = {   /* the skies: the ROM block LoadMap reads (0x800 
     { sky_6_ROM_START, gSegment1DL_03630 },
     { sky_7_ROM_START, gSegment1DL_03630 },
 };
-u8 gPropAlpha[] = {   /* per map: the props' alpha (DrawMapProps) */
+u8 gPropAlpha[] = {   /* per map: the opacity of the see-through and floating models and the scrolling textures (DrawMapTranslucent), not of the props; enemies drawn after them find it too */
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 200, 120, 120, 120, 120, 120, 150, 150, 150, 120, 120,

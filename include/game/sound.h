@@ -64,7 +64,7 @@ extern u32** gFlameFrameTables[2];   /* their 8 texture frames, [kind - 0x11] (D
 extern Gfx gMapDustGfx[16];   /* their display list */
 extern Gfx gDustGfx2[10];   /* its display list */
 extern SkyRecord gSkyRecords[8];
-extern u8 gPropAlpha[MAP_COUNT];   /* per map: the props' alpha */
+extern u8 gPropAlpha[MAP_COUNT];   /* per map: the opacity of the see-through and floating models and the scrolling textures, not of the props */
 
 /* What sound.c includes in its data that other units read, declared here once: the records writer reads this
    header too, so the records files define them with these types (include/included_data.h declares the records

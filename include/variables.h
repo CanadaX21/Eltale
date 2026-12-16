@@ -9,9 +9,9 @@
 
 /* Segmented addresses: display lists, vertices and matrices the code names by their RSP segment (1 and 2),
  * not by a RAM address. The segments' contents are assembly or binary. */
-extern Gfx D_1000010[];   /* segment address 0x1000010 */
+extern Gfx D_1000010[];   /* segment 1: the frame's setup (BuildFrame) */
 extern Gfx D_10000A0[];   /* Brian's render setup */
-extern Gfx D_10000E8[];   /* segment address 0x10000E8 */
+extern Gfx D_10000E8[];   /* segment 1: the map's render setup (DrawMapFrame) */
 extern Vtx D_1000230[];   /* segment 1: the shadow quad */
 extern Gfx D_1000270[];   /* segment 1: the shadows' render setup */
 extern Gfx D_1000388[];   /* segment address 0x1000388 */

@@ -48,18 +48,25 @@ stops the link with its name.
   `PlayerState.animCue` is only ever 0, `BRIAN_ANIM_DOOR` or `BRIAN_ANIM_DOOR_FLAG1`.
 - **Playing.** The same code plays every model: Brian's, the NPCs', the monsters' and the bosses' (and `SampleSpline` the
   staff credits' camera paths, [PRESENTATION.md](PRESENTATION.md)).
-  - `AdvanceAnimation(rate, transform, entry)`, called by the draws ([VIEW.md](VIEW.md); `DrawEnemies` after each enemy is drawn), adds the rate to
-    `animFrame`. Past the entry's `frames` it switches to `afterAnim` at frame 0 and sets `ANIM_CHANGED`, or, when that
-    is the same animation, wraps round (`animFrame -= frames`) and sets `ANIM_LOOPED`. A frame that does neither clears
-    both. `totalAnimFrames` counts the frames drawn since the animation changed (not reset on a loop).
-  - `DrawModel(flags, transform, entry, matrices)` draws each part of the entry at its sampled keys, with the part's display list
-    from the model's table. With flag 1 it leaves out the x and z of the root, which is any part with no parent. Root motion (below)
-    has already moved the actor's place by them, so drawing them too would show the movement twice.
+  - `AdvanceAnimation(rate, transform, entry)`, called by the draws ([VIEW.md](VIEW.md); `DrawEnemies` after each enemy
+    is drawn), adds the rate to `animFrame`. Past the entry's `frames` it switches to `afterAnim` at frame 0 and sets
+    `ANIM_CHANGED`, or, when that is the same animation, wraps round (`animFrame -= frames`) and sets `ANIM_LOOPED`. A
+    frame that does neither clears both. `totalAnimFrames` counts the frames drawn since the animation changed (not
+    reset on a loop). The rate is 1 in 44 of the game's 51 `SetAnimation` calls: everyone who stands, the people who
+    walk, the bosses, the monsters' moves, and nearly all that Brian does. It is 10 where an ordinary monster walks up
+    or is hit, and where Brian walks through a door; his own walk and run take it from the stick, `want * 14 + 3`, where
+    `want` is the speed asked for.
+  - `DrawModel(flags, transform, entry, matrices)` draws each part of the entry at its sampled keys, with the part's
+    display list from the model's table. How the keys, the pivots and the parents make a part's matrix is in
+    [NPCS.md](NPCS.md#how-the-parts-become-a-figure). With flag 1 it leaves out the x and z of the root, which is any
+    part with no parent. Root motion (below) has already moved the actor's place by them, so drawing them too would show
+    the movement twice.
     - **Drawn with flag 1:** every enemy and boss (`DrawEnemies`, `DrawBoss`), whose place the game moves itself; and Brian while he
       goes through a door's model or picks something up (`BRIAN_STATE_THROUGH_DOOR`, `BRIAN_STATE_PICK_UP`), as his root motion moves him.
     - **Drawn without it:** the NPCs and the map objects, which no root motion moves, and Brian in every other state. In one of those,
       his fall at a defeat (`BRIAN_STATE_DEFEATED`), root motion moves him as well, so there the picture does move twice as far as the
-      animation's root.
+      animation's root (seen in ares over 15 frames of the fall: his place moved by 2.8 and 4.0 units in x and z, and the drawn root
+      by 3.0 and 3.7 more).
     - Flag 2 would leave out the root's height. No call passes it.
 - **Sampling** (`SampleSpline`, `src/game/spline.c`). A part's keys each hold nine channels (the position; the rotations about y,
   x and z, in degrees; three scales), a frame, tension T, continuity C, bias B and a linear flag. They run from frame 0 to
@@ -83,8 +90,9 @@ stops the link with its name.
   Pp is the key before P and Nn the key after N. The two ratios of frames are the usual Kochanek-Bartels adjustment for
   keys unevenly spaced in time: with even spacing each is a half. No key of the boss files, the monster sets or the NPC
   blobs is linear.
-- **Root motion** (`ApplyRootMotion`, `src/game/model.c`). The root is the first part with no parent (`parent` 0). Root motion
-  is how far it has moved since the last call, in the model's own axes, times the actor's scale:
+- **Root motion** (`ApplyRootMotion`, `src/game/model.c`). The root is the first part with no parent (`parent` 0; another
+  part's is its parent's number plus 1). Root motion is how far it has moved since the last call, in the model's own
+  axes, times the actor's scale:
 
   ```
   k = the root's position (x, y, z), sampled at animFrame mod its frames

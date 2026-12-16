@@ -374,7 +374,9 @@ These 17 are in a table of their own (`gSpellDefs[4]`), which Brian's C buttons 
 | 4.16 | [Mammon: needles] | Mammon | damage | 50 (16) | 100% | flies, turning hard | 8 | 60 |
 <!-- end -->
 
-A boss's effect script runs beside each of them and draws most of what is seen (`StartBossEffectScript`); it can also push the boss about.
+An effect script runs beside 13 of the 17 and draws most of what is seen (`StartBossEffectScript`); it can also push the
+boss about ([EFFECTS.md](EFFECTS.md#what-a-bosss-move-draws)). The other four (4.4, 4.6, 4.9, 4.15), and the second
+boss's 3.6, are drawn by their own records, like any spell.
 
 ## Who else casts Brian's spells
 

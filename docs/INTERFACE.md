@@ -45,7 +45,10 @@ The names are declared in `include/interface_data.h` (the typed units') and the 
   Sprite 50's block stores 60 x 8 for a 60 x 7 view; ten kinds (2, 3, 8, 9, 31, 52, 53, 62, 64, 65) point at blocks
   of 8 stored bytes and are never drawn; two blocks no entry names.
 - **The menu background**: four CI8 strips 64 wide (`gMenuBgTextures`, heights `gStripTexHeights` 32, 32, 32, 24) on
-  `gBackgroundPalette` (`DrawMenuBackground`).
+  `gBackgroundPalette` (`DrawMenuBackground`), drawn at 0.86 of their width and 0.82 of their height. Each is repeated
+  sideways, every other copy mirrored, about five times over 274 pixels; the four fill the screen's upper half, from x
+  23 and y 22 down to its middle, and the same four, upside down, the lower half. Every page is drawn over it with an x
+  offset of its own, so a page turn is two pages sliding by.
 - **The Elements gauge**: per layer a palette and two halves (`gGaugePalettes`, `gGaugeTextures`), 25 x 50, layer 3's
   (the last drawn) 28 x 56 (`DrawElementGauge`).
 - **The message window**: `gQuillPalette` and five textures (`D_800616D0` their images, `D_800616E4` their sizes): the
@@ -64,7 +67,7 @@ The names are declared in `include/interface_data.h` (the typed units') and the 
   which only `gHudFontPalettes[3]` names (no caller of `DrawHUDText` passes colour 3), and two I8 textures of labels
   (the lighting's Time, Amb, D1, D2, Fog, FogD; the camera's X, Y, Z, Dist, Cofs, Tofs, Crx, Cry, Angle) that only
   two lists nothing calls draw: a debug display the original never shows. The item menu's lists are named by what
-  they draw: `gItemMenuSetupGfx`, `gItemCursorGfx` (the hand), `gItemLabelGfx` and `gItemNameLabelGfx` (the two
+  they draw: `gItemMenuSetupGfx`, `gItemCursorGfx` (the quill), `gItemLabelGfx` and `gItemNameLabelGfx` (the two
   boxes' labels), `gItemIconGreyGfx` (the icons' grey palette, `&gInventoryPalette[256]`).
 
 ## The Start menu
@@ -78,6 +81,43 @@ save pages (`MENU_SAVE`), a page turn (`MENU_TURNING_PAGE`, `TurnMenuPage`) or t
 | 1 | `DrawMapPage` | the map |
 | 2 | `DrawElementsPage` | the elements and their gauge |
 | 3 | `DrawEnvironmentPage` | the message speed and music volume sliders (`gMessageSpeedStops`, `gMusicVolumeStops`, knob sprites `gSliderKinds` 40, 39, 38) |
+
+**What stands on a page** (`DrawMenuSprite(kind, x, y, w, h)` for the sheet's pictures, `DrawMenuNumber` for the numbers;
+x, y of the top left, of 320 x 240). The Map page is described below.
+
+| Part | Status | Elements | Options (`DrawEnvironmentPage`) |
+|---|---|---|---|
+| the panel, from 40, 30 | 240 x 152 | 240 x 159 | 240 x 108 |
+| its title, over its upper edge | ステータス 119, 25 | エレメント 117, 25 | オプション 117, 24 |
+
+- **The panel** is one 16 x 16 tile repeated (sprite 0), with a black line round it, a dark brown edge inside at its top
+  and left, a light one, hardly visible, at its right and bottom, and a black shadow, three rows below it and two
+  columns to its right. Its upper edge carries the title between two arrows (54, 26 and 251, 26) that move up to three
+  pixels outward and back, each with a dot on its inner side (69, 28 and 243, 28).
+- **The strip behind the labels** (status, options): 21 wide, as high as the panel, from 58, 30: a dark grey at half opacity.
+- **Status:** four rows, 33 pixels apart: HP, MP, defence, agility. Their labels stand at 56, 52; 55, 84; 53, 120 and
+  53, 153. The rest of the first row: the value at 100, 53, a slash, the maximum at 128, 53 (defence and agility have
+  one number, at 128); a bar of 60 x 7 at 99, 64, whose filling starts at x 100 and is value / maximum of 50 pixels long
+  (defence and agility: value / 255); "exp" at 195, 60, and at 218, 59 how much of the experience for the next point is
+  gathered, with the percent sign at 246. A line of 167 pixels at 93, 75 closes each of the first three rows.
+- **Elements:** in the middle the gauge, two halves of 25 x 50 from 135, 82 under a glass of 56 x 56, which fills from below by
+  one row for every two percent of the experience for the next spirit; the percentage under it at 145, 146. Round it the
+  elements stand as they lie on the C buttons, each with its gem, its spirits of 50 and a bar of 53 x 6:
+
+  | | gem | number | bar |
+  |---|---|---|---|
+  | fire, above | 154, 61 | 120, 52 | 165, 53 |
+  | earth, left | 103, 111 | 57, 107 | 49, 120 |
+  | wind, right | 204, 111 | 226, 107 | 217, 120 |
+  | water, below | 154, 161 | 120, 173 | 165, 174 |
+- **Options:** two sliders of 84 x 7, メッセージ (the message speed, おそい to はやい) at 141, 62 and サウンド (the music's volume,
+  小さい to 大きい) at 141, 108, their labels at 49, 59 and 53, 104. The knob, 8 x 11, stands at one of five places, x 138, 159,
+  179, 199 and 219, in the rows 57 and 103; a second one always marks the middle place. The end words stand at x 108 and 233,
+  y 60 and 107. While the sliders are being set a hand at x 30 marks the row (y 58 or 101).
+- **A number** is set to the right in its field of three digits (two on the elements page), 7 pixels a digit: 99 of 500 begins
+  at x 107, not 100.
+- **A page turn** takes 32 frames. The new page comes in from the side, 0.3125 n² pixels from its place with n counting from 31
+  to 0, so it slows to its stop; the old one goes out 320 pixels ahead of it. The backdrop stays.
 
 The stick right or R turns to the next page, the stick left or Z to the previous one (on the environment page, until A
 starts setting a slider; on the map page, not while its free cursor is on). B or Start closes the menu
@@ -178,26 +218,27 @@ The window's character delay starts at `D_80061660[0] + gMessageSpeed` (`D_80061
 animates the "more text" quill (`gQuillLift`, `gQuillWidth`, `gQuillShift`). An inn's Yes / No (enemy.c,
 `NPC_TALK_INN`) points the two lines at `gSaveChoiceYes` and `gSaveChoiceNo` and sets `GAME_STATE_INN_CHOICE`.
 
-On screen a message is one window. It opens with a short animation at its place, with the "Name" label and the
-speaker's name at its top when the message has a name (`gSpeakerName`, copied into the window; the text then starts
-lower), and its text is typed in a character at a time, with a typing sound. The window shows its text a screenful
-at a time: `PageMessage` fills the window's `page` buffer with up to (height - 20) / 13 rows of up to
-(width - 20) / 10 + 1 characters, 3 rows of 24 at the dialogue's two places. A screenful ends at an 0xF0 that
-follows a character, or when its rows are full; a quill then moves at the window's lower right until A or Z is
-pressed, and the window clears and the text goes on in it. A or Z while a screenful is typing shows the rest of it
-at once (at message speed 0 each screenful shows whole). After the text's end, A or Z closes the window with a short
-animation. A text with the choice code (0xF2, `TEXT_CHOICE`, `\e` in the source text) asks: when the code is typed,
-a choice box (type -1) sized from the lines `gMessageLines` holds opens in front of the window; the stick moves its
-hand, and A or Z keeps the answer in `gMessageChoice`; the asking window, the front one again, then closes by itself
-at its end (the inns' Yes / No: `NPC_TALK_INN` points the two lines at `gSaveChoiceYes` and `gSaveChoiceNo`).
-The code also
-tests the stick held (`IsStickHeld`), but only while `gControllerConnected` is nonzero, and it never is: the boot
-entry's `.bss` clear zeroes it and the ROM's one store to it writes 0, so the stick never closes a window. The
-close happens in the frame's drawing: `DrawDialogueBox`, which `BuildFrame` calls while `GAME_STATE_MESSAGE` is set,
-frees the window and counts `gMessageWindowsOpen` down, and the field's logic waits for that count: a boss's battle
-starts, and control comes back after a message or a pickup, only once it is 0 ([VIEW.md](VIEW.md), Higher frame
-rates). The ending opens one window for each of its text records
-([PRESENTATION.md](PRESENTATION.md#the-endings-scenes)).
+On screen a message is one window of 252 x 68 pixels, from x 34 and from y 20 (the upper place) or y 148 (the lower).
+The box is opaque: one tile repeated over it, a dark line round it, and a shadow two pixels wide at its right and lower
+sides. (`DrawMessageBox` sets an environment alpha of 204 for it, which its opaque mode ignores.) It opens with a short
+animation at its place, with the "Name" label and the speaker's name at its top when the message has a name
+(`gSpeakerName`, copied into the window; the text then starts lower), and its text is typed in a character at a time,
+with a typing sound. The window shows its text a screenful at a time: `PageMessage` fills the window's `page` buffer
+with up to (height - 20) / 13 rows of up to (width - 20) / 10 + 1 characters, 3 rows of 24 at the dialogue's two places.
+A screenful ends at an 0xF0 that follows a character, or when its rows are full; a quill then moves at the window's
+lower right until A or Z is pressed, and the window clears and the text goes on in it (in the frame of the press the
+window is empty and the quill still there: seen). A or Z while a screenful is typing shows the rest of it at once (at
+message speed 0 each screenful shows whole). After the text's end, A or Z closes the window with a short animation. A
+text with the choice code (0xF2, `TEXT_CHOICE`, `\e` in the source text) asks: when the code is typed, a choice box
+(type -1) sized from the lines `gMessageLines` holds opens in front of the window; the stick moves its hand, and A or Z
+keeps the answer in `gMessageChoice`; the asking window, the front one again, then closes by itself at its end (the
+inns' Yes / No: `NPC_TALK_INN` points the two lines at `gSaveChoiceYes` and `gSaveChoiceNo`). The code also tests the
+stick held (`IsStickHeld`), but only while `gControllerConnected` is nonzero, and it never is: the boot entry's `.bss`
+clear zeroes it and the ROM's one store to it writes 0, so the stick never closes a window. The close happens in the
+frame's drawing: `DrawDialogueBox`, which `BuildFrame` calls while `GAME_STATE_MESSAGE` is set, frees the window and
+counts `gMessageWindowsOpen` down, and the field's logic waits for that count: a boss's battle starts, and control comes
+back after a message or a pickup, only once it is 0 ([VIEW.md](VIEW.md), Higher frame rates). The ending opens one
+window for each of its text records ([PRESENTATION.md](PRESENTATION.md#the-endings-scenes)).
 
 ### A window's state
 
@@ -300,17 +341,33 @@ What a save holds, the list, loads and deletes: [SAVE.md](SAVE.md).
 `DrawHUD` and its parts in `src/game/hud.c`: the HP and MP gauge (`DrawHPMPGauge`), the spirit counters
 (`DrawSpiritCounters`, `gSpiritGlowBits`), the compass (`DrawCompass`), the spell cross and banner (`DrawSpellCross`,
 `DrawSpellBanner`, `gSpellCrossFlashPos`, `gElementColours`), the spirit gain window (`SpiritGainWindow`,
-`gSpiritGainFlashPos`, `gSpiritMaxBits`; the window also adds the chosen spirit and ends itself, gameplay in the
-HUD's drawing: [VIEW.md](VIEW.md), Higher frame rates), the markers over the talk, spirit, object, sign and enemy
-targets, the
-escape label, the monsters' status icons and effects (`UpdateStatusVisuals`, `DrawMonsterStatusIcons`:
-`gStatusIconBits`, `gStatusFxBits`, the bank's `gStatusIcons`, `gStatusFxModels`, `gStatusFxDefs`), the monster card,
-the MISS icon, the spell labels (`DrawSpellLabel`: `gUnlearnedSpellName`, つかえません in the HUD font, for a spell not
-learned yet; `gSpellLabelColours` by availability), and the HUD font (`DrawHUDText`, its palette
-`gHudFontPalettes[colour]`). `ResetHUD` clears the freeze flags, the 2D offset and the clip rectangle
-(`gClipLeft`..`gClipBottom`, which `DrawClippedTexRect` and `DrawTexturePart` keep to). The frame draws the HUD unless
-`GAME_STATE_UNSET_4000` is set, which no code does, or once the last boss is beaten (`gFieldMode ==
-FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads to the ending).
+`gSpiritGainFlashPos`, `gSpiritMaxBits`; the window also adds the chosen spirit and ends itself, gameplay in the HUD's
+drawing: [VIEW.md](VIEW.md), Higher frame rates), the markers (the talk and the enemy marker over their targets; the
+spirit's, the object's and the sign's over Brian), the escape label, the monsters' status icons and effects
+(`UpdateStatusVisuals`, `DrawMonsterStatusIcons`: `gStatusIconBits`, `gStatusFxBits`, the bank's `gStatusIcons`,
+`gStatusFxModels`, `gStatusFxDefs`), the monster card, the MISS icon, the spell labels (`DrawSpellLabel`:
+`gUnlearnedSpellName`, つかえません in the HUD font, for a spell not learned yet; `gSpellLabelColours` by availability), and
+the HUD font (`DrawHUDText`, its palette `gHudFontPalettes[colour]`). `ResetHUD` clears the freeze flags, the 2D offset
+and the clip rectangle (`gClipLeft`..`gClipBottom`, which `DrawClippedTexRect` and `DrawTexturePart` keep to). The frame
+draws the HUD unless `GAME_STATE_UNSET_4000` is set, which no code does, or once the last boss is beaten
+(`gFieldMode == FIELD_MODE_LAST_BOSS`, set by `OnBossDefeated`; the field's countdown then leads to the ending).
+
+**Where its parts stand, when they show and how they move.** `DrawHUD` runs after the message windows, and would lie over
+them. It does not, because the gauges leave the screen while a message is open:
+
+| Part | Where (its top left, of 320 x 240) | Shown | Movement |
+|---|---|---|---|
+| the HP and MP frame | 28, 24 | always, but for the save pages and a respawn | slides off to the left as a message opens: t² x 150 / 144 pixels, with t from 0 to 12, one a frame (`gItemBarSlide`); slides back when it closes |
+| its two bars | in the frame | with it | 56 pixels when full; each frame a bar goes half of the way to its new length |
+| the four spirits and their counts | 28, 198, each 22 further on | with the frame | slides with it, t² x 200 / 144 |
+| the compass | 260, 24 | on towns', fields' and dungeons' maps; not in a battle, under a message, or in a room with `SUBMAP_NO_EXIT` | the dial turns by the camera's yaw, the arrow stands still. In the six fields that the region maps are drawn of (2.0, 3.0, 5.0, 7.0, 9.0, 11.2) a small gem on the rim points to the place marked by the Map page's cursor, when that is more than 10 units away |
+| the monster's card: its name, and once `STATUS_REVEALED` is set its full HP, attack, defence, agility and element | 181, 26 | for 60 frames from the start of a monster's turn | comes in from the right in its first 10: t² x 1.2 pixels, with t from 10 down to 0 |
+| the spell's name | 105, 50 | while Brian's spell is being chosen, with the elements chosen so far, and for 30 frames from the press that casts it | comes in with the cross |
+| the spell cross | 34, 140; its arms from there at 71, 0 (up), 0, 24 (left), 71, 49 (down) and 145, 24 (right) | while Brian's spell is being chosen | at the first press its arms slide in and fade in over 8 frames |
+| the item bar (`ItemMenu`) | two boxes: 70, 127, 178 x 22 for up to eight icons; 72, 68, 173 x 54 for the name and the description | while R has it open; the scene behind it is darkened in six steps, by black at 112 of 255 | its cursor, the quill, and the arrows bob |
+| the spirit window | 129, 72 | while a gained spirit is being given to one of the four elements | slides and fades in over 8 frames |
+| the status marks, the escape label, the talk and enemy markers | over whom they belong to (the talk marker up and to the right from a point 14 units above the person's feet) | | follow that actor on the screen ([VIEW.md](VIEW.md), `WorldToScreen`) |
+| the markers for a spirit, an object and a sign | **over Brian**, not over the thing | when he can take, open or read it | bob up and down |
 
 ## Items, end to end
 
@@ -412,7 +469,7 @@ supply, and the findings a port must handle.
 
 ## Not covered, and known limits
 
-- The Start menu's pages are named here by their functions; their layouts are in the code.
+- The save pages' and the title menu's windows are named here by their functions; their layouts are in the code.
 - Numbers kept, with the reason: item ids (no code names one: the records, the texts and the game's data give them;
   Items above).
 - Whether the item code is a unit of its own (a cut at ROM 0x25B20, between the HUD and `Inventory_Init`) is not

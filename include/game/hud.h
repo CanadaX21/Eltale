@@ -187,7 +187,7 @@ extern StatusFxDef gStatusFxDefs[];   /* the status effects, by kind */
 extern Vtx gCompassDialVtx[];   /* gCompassDialGfx's vertices */
 extern Gfx gCompassDialGfx[];   /* the compass dial */
 extern Gfx gItemMenuSetupGfx[];   /* the item menu's render setup (ItemMenu) */
-extern Gfx gItemCursorGfx[];   /* loads the item cursor, the hand (12 x 12 in the HUD sheet), before ItemMenu draws it */
+extern Gfx gItemCursorGfx[];   /* loads the item cursor, the quill (12 x 12 in the HUD sheet), before ItemMenu draws it */
 extern Gfx gItemBoxGfx[];   /* the item box (DrawItemBox) */
 extern Gfx gItemLabelGfx[];   /* draws the item box's label, "Item" (ItemMenu) */
 extern Gfx gItemNameLabelGfx[];   /* draws the name box's label, "Name" (ItemMenu) */

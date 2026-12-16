@@ -3,6 +3,38 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## How the original game draws its picture
+
+The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot changes ten pages, the
+comments of ten source files and one symbol's note. No code, data format or build step changes.
+
+Until now the pages gave the order of a frame, the camera and the graphics commands. They did not say why a figure or an effect
+looks as it does on the screen. Now they do, so that someone who changes the drawing, or writes it again, can work from them:
+
+- **What a draw finds** ([docs/VIEW.md](docs/VIEW.md)). Many things take a setting that an earlier draw left: the lights, the fog, the way they
+  cover the picture, an opacity. The page has them by kind of thing, with how each kind meets what is already drawn. Nothing is
+  sorted from back to front: the order of drawing alone decides what a see-through thing lies over.
+- **The light** ([docs/VIEW.md](docs/VIEW.md)). The game loads a second, brighter set of lights as it starts drawing Brian, and everything drawn after him
+  keeps it: the people, the monsters, and the see-through scenery too. A spell darkens the place and the sky to a quarter for as long
+  as it flies, and not the people. Also there: the sky, the fog as distances, the following camera and the fight's shots, and what
+  the game decides and what the N64 does.
+- **How a figure is put together** ([docs/NPCS.md](docs/NPCS.md)): how the parts of a model become its matrices, for Brian, the people, the monsters
+  and the bosses.
+- **The shadows and the effects** ([docs/EFFECTS.md](docs/EFFECTS.md)): how an effect gets its colour, whose ring is which, and what a boss's move draws.
+- **The HUD and the menus** ([docs/INTERFACE.md](docs/INTERFACE.md)): where the parts stand, when they show and how they move.
+- **The placed models of the maps, by kind,** and what moves them ([docs/MAPS.md](docs/MAPS.md)).
+- **Corrected:**
+  - a battle's rings float 5 units above the ground; the pages had them lie on it;
+  - the HUD's gauges leave the screen while a message is open; the page had the HUD always there;
+  - the markers for a spirit, an object and a sign stand over Brian, not over the thing;
+  - the colour that monsters take from the draws before them is always black: what they take, and what shows, is an opacity;
+  - an effect script runs beside 13 of the bosses' 17 spells, not beside each;
+  - the item bar's cursor is a quill, not a hand; four of the maps' see-through models are opaque, not three.
+
+How it was checked: the settings of every draw in 84 captured frames of the original game agree with the page; from the page's text
+alone, the matrices of 160 of 168 figures come out as the game's own, and the other eight had just changed their animation. What is read from the
+code and was not seen running says so.
+
 ## The original game's monsters, bosses and spells as a reference, and the battle's algorithms written out
 
 The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot adds two pages, a

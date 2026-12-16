@@ -125,6 +125,8 @@ A model is the monster sets' and the bosses' format (`AnimEntry`, `ModelPart`, `
   continuity, bias, a linear flag, the frame);
 - the display-list table (`Gfx*`), its display lists, their vertex runs and textures.
 
+How these make a standing, moving figure is under "How the parts become a figure", below.
+
 **The animations the code plays.** Every call that sets an NPC's animation is in main's C (`SpawnNPCs`, `UpdateNPCs`,
 `StartNPCTalk`, `ResumeNpcAfterTalk`; no overlay, event file or library routine calls `SetAnimation` or writes an NPC):
 animation 0 (standing; every NPC), animation 1 where the NPC walks (record `kind` 2) or turns to face Brian when talked
@@ -161,6 +163,66 @@ code needs neither). The copy takes 0x20 bytes whatever the name's length: for a
 bytes past the file's end, into whatever RAM follows (Shannon's: 0x10 bytes of the boss file buffer, `gBossVAddr`). The
 game shows a name only up to its 0xFF, so this is harmless here; a port that gives each file exactly its size must
 allow the read, or copy by length.
+
+### How the parts become a figure
+
+This holds for every model the game animates: Brian, the people, the monsters, the bosses, the map objects and the
+spells' models.
+
+**Rigid pieces.** Every vertex belongs to one part and follows that part alone. Nothing is blended at a joint: the
+pieces simply overlap there.
+
+**One space for the whole figure.** The vertices of all the parts lie in one model space, the figure standing as it was
+modelled, y up. A part's `pivot` is the point of that space it turns about: for an upper arm, the shoulder. The position
+in a key says where that point is now, in the parent's model space. So a part whose key has its own pivot for a position,
+no rotation and a scale of 1 is drawn where it was modelled. In the first frame of Brian's standing animation that holds
+for the position of 14 of his 23 parts: most movement is rotation.
+
+**`parent`** is the number of the parent part plus 1, and 0 for a root. A part may come before its parent in the table,
+and a model may have more than one root.
+
+**A vertex's way into the world** (`DrawModel`, `DrawModelPart` and `ApplyPivotOffset`, `src/game/model.c`; `BuildSRTMatrix`
+and `BuildActorMatrix`, `src/game/math.c`), as matrices on column vectors, so the rightmost acts first:
+
+```
+part  = Move(position) * TurnY * TurnX * TurnZ * Scale * Move(-pivot)        from the part's key, sampled at the frame
+actor = Move(pos)      * TurnY * TurnX * TurnZ * Scale                       from the actor's transform
+world = actor * part(root) * ... * part(parent) * part(itself) * vertex
+```
+
+- The turns are right-handed. The keys' angles are in degrees and the actor's in radians. With `yrot` 0 an actor faces
+  +z; a growing angle turns it toward +x.
+- A parent's scale reaches its children, along the parent's axes.
+- Each part's keys are sampled at `animFrame` modulo the part's own length ([PLAYER.md](PLAYER.md), "Sampling").
+- **A spell's model has no actor.** Its first matrix comes from its slot (`DrawProjectileModel`, `src/game/effects.c`):
+  `Move(place) * TurnY(the slot's angle) * Scale(its size / 100)`, the size with a number for each axis. With the slot's
+  flag 4 the turn lays the model's y axis along the direction it flies in. The parts below it are as above.
+- For an enemy or a boss the root's x and z are set to 0 first, and so for Brian in two states: their root motion has
+  moved the actor's place already ([PLAYER.md](PLAYER.md#how-the-game-loads-selects-and-plays-an-animation)).
+- The CPU works the product out, one matrix a part, and loads each in place of the last. A port can do the same, or keep
+  the parts as a tree.
+
+**The order of drawing:** a root, then at once every part that names it as its parent, and so on down, before the next
+root. With the depth buffer that matters only for see-through parts.
+
+**What a part draws:** the display list at its `dlist` in the model's table (-1, or an empty entry: nothing). A part with
+`dlistFrames` takes the number of its list from there instead, at `totalAnimFrames` modulo that table's length: Brian's
+blink ([PLAYER.md](PLAYER.md)).
+
+**Two flags** (`ModelPart.flags`):
+- **Bit 0, a billboard.** The part's place is worked out as above. Then its turn is thrown away and it faces the camera's
+  eye, with its own and its parents' scales kept. Only models of the spell bank have such parts (67 of their 292,
+  counted).
+- **Bit 1:** a point of the part is recorded (`gPartPositions`): where its matrix puts the model's origin, which for
+  Brian is the floor between his feet as he was modelled. His shadow and the level-up glows stand there.
+
+**Checked.** The matrices were worked out from this text and PLAYER.md's alone, and compared with the ones the original
+game had left in the RAM of 60 captured frames: Brian, people and four kinds of monster, standing, walking, casting and
+attacking, 168 figures in all. In 160 every number agrees to within 0.0005 (the matrices hold 16 bits of fraction). In the
+other eight the animation had just changed or begun again, or the actor had turned, between the frame drawn and the state
+read.
+
+**How it is lit** depends on when it is drawn, not on the model: [VIEW.md](VIEW.md#two-sets-of-lights-the-places-and-the-characters).
 
 ## How the build represents the files
 

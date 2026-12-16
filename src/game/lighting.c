@@ -24,9 +24,9 @@ u16* gPaletteFadeWork;                        /* the palette being worked on */
 s32 D_8008434C;                         /* unreferenced */
 u16 gPaletteFadeSource[256];                    /* its original colours */
 MtxF gLightMtx;
-Lights3 gFrameLights;                     /* the two frames' lights */
+Lights3 gFrameLights;                     /* filled by UpdateFrameLights, one for each of the two frames; no display list loads them */
 Lights3 gFrameLights1;
-Lights3 gLightAnimLights0[8];
+Lights3 gLightAnimLights0[8];             /* the lights StepLightAnim loads, by animator; one set for each of the two frames */
 Lights3 gLightAnimLights1[8];
 s32 gTimeOfDay;                         /* time of day */
 s32 gDayLength;
@@ -459,7 +459,7 @@ void StepLightAnim(s32 index) {
     if (dirs == NULL) {
         dirs = gLightDirections;
     }
-    if (anim->mode == 2) {
+    if (anim->mode == 2) {   /* the characters' animator (gActorLightAnim): three quarters of each channel and a quarter of white */
         p = colours;
         colours = buf;
         for (i = 3; i != 0; i--) {

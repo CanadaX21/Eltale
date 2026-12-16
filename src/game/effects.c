@@ -808,7 +808,7 @@ void DrawGroundRings(mkst* dyn) {
             i = 16;
             do {
                 ax = p->x;
-                ay = p->y + 5.0f;
+                ay = p->y + 5.0f;   /* the ring floats 5 above its floor */
                 az = p->z;
                 p++;
                 i--;

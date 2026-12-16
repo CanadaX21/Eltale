@@ -83,12 +83,13 @@ the first of a 256-colour table whose rest, zeros, is a binary piece.
 
 ## The title
 
-The push-start screen draws the background (`gTitleBackground`, 320 x 224 CI8), the logo (`gTitleLogo`, 194 x 76
-CI8), PUSH START (`gTitlePushStart`, 100 x 15 CI8, its first 91 columns drawn) and the copyright line
-(`gTitleCopyright`, CI4 stored 160 x 16, 147 drawn); the menu adds its three words (`gTitleMenuWords`, 176 x 12 CI4)
-and the cursor (`gTitleCursor`, 16 x 11 CI4).
-Each image has its palette beside it; the copyright line, the cursor and the menu words load 16 colours, the others 256.
-The rest of each 256-colour table the title loads 16 of (the copyright line's, the cursor's) is a labelled binary piece.
+The push-start screen draws the background (`gTitleBackground`, 320 x 224 CI8, from the screen's top left), the logo
+(`gTitleLogo`, 194 x 76 CI8, at 63, 69), PUSH START (`gTitlePushStart`, 100 x 15 CI8, its first 91 columns drawn) and
+the copyright line (`gTitleCopyright`, CI4 stored 160 x 16, 147 drawn, at 85, 178); the menu adds its three words
+(`gTitleMenuWords`, 176 x 12 CI4, at x 53, 129 and 203 in row 160) and the cursor (`gTitleCursor`, 16 x 11 CI4) left of
+the chosen one. PUSH START stands at 114, 160. Each image has its palette beside it; the copyright line, the cursor and
+the menu words load 16 colours, the others 256. The rest of each 256-colour table the title loads 16 of (the copyright
+line's, the cursor's) is a labelled binary piece.
 
 - PUSH START and the menu words are drawn by display lists in `src/title_overlay/title_menu.c` (`gTitlePushStartDL`,
   `gTitleMenuWord0DL` to `gTitleMenuWord2DL`): their sizes live there, so they can change size with their list. The
@@ -107,18 +108,23 @@ The rest of each 256-colour table the title loads 16 of (the copyright line's, t
 **The letterbox.** The ending's, the epilogue's and the staff credits' loops set `FADE_SETUP` after `BuildColourRamp`,
 which clears it (the field's loop runs it at every load), so on each of their frames `DrawScreenFade` first fills two
 opaque black bars, the fill rectangles (0, 0)-(319, 40) and (0, 200)-(319, 239) of the 320 x 240 screen
-(`gScreenFadeSetupGfx`, [VIEW.md](VIEW.md); in the list's 1-cycle mode the RDP's own rule decides whether their
-far edges are drawn). `BuildFrame` draws them after the world (the epilogue's scene, in its mode) and before the
+(`gScreenFadeSetupGfx`, [VIEW.md](VIEW.md)). The scene shows in rows 40 to 199 (seen: in this list's 1-cycle mode a
+rectangle's last row is not drawn). `BuildFrame` draws them after the world (the epilogue's scene, in its mode) and before the
 message windows and the credit images, which show over them.
 
 `EndingLoop` loads `event_blob_a` to `gEventBlob` and plays `gEndingScenes`, `ENDING_SCENE_COUNT` (7) `EndingScene`
 records:
 `LoadEndingScene` loads the scene's map and submap, puts Brian down (`flags` bit 0 shows him), spawns its NPC records,
-places the camera (position, pitch and yaw in degrees, field of view) and asks for its music. `StepEndingText` then
-takes the scene's text records (`TimedTextPage`) in turn: each copies its text and its speaker's name to the message
-buffers and opens a message window. The first opens 60 frames after the scene loads; each next one, and after the last
-the scene's fade to black, 15 frames after the window before it closes (the frames count only while no window is
-open). `FadeSceneMusic` fades the music out when the next scene's differs, and after the last scene.
+places the camera (position, pitch and yaw in degrees, field of view) and asks for its music. All of them play at one
+hour: `EndingLoop` sets the clock to 16,875, the middle of the afternoon
+([VIEW.md](VIEW.md#lights-fog-the-sky-and-the-time-of-day)); the staff credits start at 13,500, noon, and run on through
+their thirteen outdoor scenes of 600 frames each, so the sky turns to evening in the tenth and the maps' textures in the
+twelfth (worked out). Brian has a place in a scene that hides him too, and it matters: people are drawn only within 300
+units of it. `StepEndingText` then takes the scene's text records (`TimedTextPage`) in turn: each copies its text and
+its speaker's name to the message buffers and opens a message window. The first opens 60 frames after the scene loads;
+each next one, and after the last the scene's fade to black, 15 frames after the window before it closes (the frames
+count only while no window is open). `FadeSceneMusic` fades the music out when the next scene's differs, and after the
+last scene.
 
 **The records and what the player sees.** The data's units and the screen's do not match one to one. The source's
 names say "page" for a text record (`TimedTextPage`, a scene's `textPages`, `gEndingScene0Page1Text`), and on screen a

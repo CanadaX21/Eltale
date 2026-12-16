@@ -4,7 +4,9 @@ How the game makes and draws its effects:
 - the particle pool every puff, dust and sparkle comes from, and the templates that fill it;
 - the effects that keep their own slots: damage numbers, the staff's hits, the ground rings, the projectiles, the
   level-up glows;
-- the map's effect props: the flames, the spinning props, the smoke the environment objects give off;
+- the map's effect props: the flames, the spinning props, the smoke the environment objects give off (on this page a map
+  prop is any placed model of a special kind; where [MAPS.md](MAPS.md) and [VIEW.md](VIEW.md) say just "props" they mean
+  those of kind 0x10, the trees and the like);
 - how each one is created, how long it lives, what happens when its slots are full, how it is drawn and how it picks
   its frames;
 - where its art is, and what an edit of it can change.
@@ -43,11 +45,11 @@ order:
 1. the map (`DrawMapFrame`): its geometry and the spinning props; it also sorts the placed models of the tiles it draws
    (`SortMapModels`), which collects the flames and the translucent models and runs the smoke's timers and the dust emitters;
 2. Brian, the NPCs, the map's objects;
-3. the translucent models, the scrolling props (kinds 0x40 to 0x45) and then the flames (`DrawMapTranslucent`, which calls
+3. the translucent models, the scrolling textures (kinds 0x40 to 0x44) and then the flames (`DrawMapTranslucent`, which calls
    `DrawFlames`);
 4. the enemies and the boss;
 5. `UpdateSpiritSparkles`, which spawns the spirits' sparkles into the pool;
-6. the shadows;
+6. the shadows (below);
 7. `DrawDust`, the particle pool;
 8. `UpdateEffects`: it spawns the running dust and the smoke puffs and the queued sparkle bursts into the pool (drawn
    next frame), then draws the staff's hits, the glows, the rings, the projectiles and the damage numbers;
@@ -136,7 +138,7 @@ Their art is in the catalogue with `not_known_drawn` and its reason ([CATALOGUE.
 Map props of kind 0x11 and 0x12 (counted: kind 0x11 42 in maps 10, 13, 16, 21 and 24; kind 0x12 28 in maps 14 and
 24). `LoadMap` gives a model whose whole flags word is 0x11 to 0x14 a random `index` from 0 to 15 (counted: every
 flame the maps place has flags exactly 0x11 or 0x12); `SortMapModels` collects them (`gFlameProps`, `gFlameCount`);
-`DrawMapTranslucent` calls `DrawFlames` once for each kind, after the translucent models and the scrolling props.
+`DrawMapTranslucent` calls `DrawFlames` once for each kind, after the translucent models and the scrolling textures.
 - **Drawn:** the kind's setup list once (`gFlameModelLists[kind - 0x11].setup`: the 256-colour palette, the
   combiner), then for each flame of the kind: its frame loaded (`gDPLoadTextureBlock`, CI8, width
   `gFlameTexWidths[kind - 0x11]`, height 32), a matrix facing the camera's yaw at its place and scale, its alpha
@@ -160,6 +162,34 @@ Map props of kind 0x82 (counted: 10 in maps 6, 11 and 19). `SortMapModels` calls
 random eighth of a turn. `DrawSpinningProps` (from `DrawMapFrame`) turns each about the vertical by the model's
 angle and spins it about its own z axis, 0.9 degrees a frame, then draws the model's geometry.
 
+## The shadows
+
+Every shadow is the same soft black disc, laid on the floor. While the actors are drawn, `AddShadow` (`src/game/shadow.c`) only
+notes where each needs one. `DrawShadows` then draws them all, after the last actor and before the dust.
+
+| Whose | The disc's radius | Where |
+|---|---|---|
+| Brian | his collision radius (`collisionScale` times `scale`: 3.5) | under the point his root part records ([NPCS.md](NPCS.md#how-the-parts-become-a-figure), bit 1), at the height of the floor polled there: so it follows him, within a few units, when an animation carries his body from his place |
+| an enemy, a boss | its collision radius | on the floor at its place, under a flying monster too; none for Mammon, nor for an enemy with no floor below |
+| a person | 5 | at its place |
+| a map object | 6 | at its place |
+| a prop (trees and the like) | 8 | at its place |
+
+A frame holds 64 at most, and a further one is left out without a sign.
+
+- **The shape** is one flat square, 2 units on a side times the radius, turned so that its upward axis is the floor's
+  normal (`MatrixFromDirection`). On uneven ground it lies on the plane under the actor's middle.
+- **How it is mixed in.** The square is black. Its opacity is a 16 x 16 picture (I8: a quarter of a soft disc, mirrored
+  both ways) times a second factor, which the game takes from the fog. `DrawShadows` sets the fog's range the other way
+  round (`gSPFogPosition(far, near)`), and with the fog on the RSP writes each vertex's fog factor into its alpha. So that
+  alpha is full where there is no fog and falls to nothing where the fog is full. **A shadow fades out just as the fog
+  covers the floor it lies on.** Without this, black discs would show through the fog.
+- **Where it shows.** It is a decal: drawn only where the depth already there is the square's own, within the RDP's
+  tolerance. So it marks the floor, and not a foot or a wall in front of it. A renderer without decals needs a small depth
+  offset, or has to lay the disc on the floor's own triangles.
+- **What it leaves behind.** The fog stays turned round, and its colour black, for the rest of the frame. Nothing drawn
+  later uses the fog, so the original never shows it; a change that draws something fogged after the shadows would.
+
 ## The battle's marks and the effects with slots of their own
 
 | Effect | Slots | Started by | Lives | When the slots are full |
@@ -178,15 +208,23 @@ angle and spins it about its own z axis, 0.9 degrees a frame, then draws the mod
 - **Staff's hits:** 16 streaks from the hit in random directions (3 to 6 units a frame, slowing 0.6 a frame), each
   drawn along its velocity and stretched by the distance it has gone; alpha 250 and 150 on alternate frames, fading
   over the last 8.
-- **Ground rings:** 16 points on a circle, each put on the floor under it (a floor more than 40 units off keeps the
-  ring's height); phase 1 grows the ring (a quarter sine) over its type's duration, phase 3 fades it over 10 frames;
-  it then holds (phase 2) until `StartGroundRing` fades it; each segment an 8 x 8 I8 strip (`gRingTexture`) between
-  two points; colours by type (yellow, red, blue).
-- **Projectiles:** a slot holds an animation (`gProjAnims`), a model (`gProjGfx`) and a material (`gProjModelDefs`:
-  16 or 32 square, I8 or CI8 on one of four palettes, scrolling, frames picked by age), a colour from
-  `gParticleColours` and flags (1 loops, 2 flickers, 4 faces its velocity, 8 culls backfaces, 0x20 lit, 0x80 fades
-  in). `DrawProjectiles` draws each through `DrawProjectileModel`; a CI8 material's palette is loaded only when it
-  differs from the last.
+- **Ground rings:** 16 points on a circle, each at the height of the floor under it (a floor more than 40 units off keeps
+  the ring's height); phase 1 grows the ring (a quarter sine) over its type's duration, phase 3 fades it over 10 frames;
+  it then holds (phase 2) until `StartGroundRing` fades it.
+  - **They float.** `DrawGroundRings` takes each point 5 units above its floor. From point to point runs an upright
+    band, 3 units high with its middle at those 5, about half Brian's height, and 2 units inside the line between the
+    two points, so neighbouring bands cross at the joints. (Measured: the battle circle's points are 104 from its
+    middle, the middles of its bands 100 and their ends 102.) So a ring passes in front of the legs of whoever stands
+    behind it, and comes out of a wall half-way up and not at its foot (seen).
+  - **The look.** The band's picture is an 8 x 8 I8 strip (`gRingTexture`): white at its heart, with the type's colour at
+    its edges ("How an effect gets its colour", below): yellow for the battle's circle, red for an enemy's turn, blue for
+    Brian's. The circle grows in 20 frames, a turn's ring in 12. Its opacity changes between 255 and 150 from
+    one frame to the next, so the ring shimmers.
+- **Projectiles:** a slot holds an animation (`gProjAnims`), a model (`gProjGfx`) and a material (`gProjModelDefs`: 16
+  or 32 square, I8 or CI8 on one of four palettes, scrolling, frames picked by age), a colour from `gParticleColours`
+  and flags (1 loops, 2 flickers, 4 faces its velocity, 8 culls backfaces, 0x20 lit, 0x80 fades in over its first 8
+  frames; every one that does not loop fades out over its last 7). `DrawProjectiles` draws each through
+  `DrawProjectileModel`; a CI8 material's palette is loaded only when it differs from the last.
   - **Holders keep pointers into the pool.** A spell writes its model's place every frame (`UpdateSpells`) and a
     status visual keeps its row (`statusFx`), with no check that the slot is still theirs. A slot changes hands under
     its holder in two ways: the holder's own model has ended, which frees it (below), or the pool is full and the
@@ -208,6 +246,39 @@ angle and spins it about its own z axis, 0.9 degrees a frame, then draws the mod
 - **Level-up glows:** at Brian's place, 70 x his scale up, facing the camera; alpha 200 less a random 0 to 31, fading
   in over the first 4 frames and out over the last 8; the stat's colour (`gGlowColours`: red, yellow, blue, green).
 
+### How an effect gets its colour
+
+The particles, the rings, the glows, the staff's streaks and the spells' models are drawn without fog, and without the
+lights. (A spell's model with flag 0x20 is lit, by the characters' lights:
+[VIEW.md](VIEW.md#two-sets-of-lights-the-places-and-the-characters).) They are tested against the depth and do not write
+it, so bodies in front hide them and they hide nothing behind them for good. The particles of a sparkle burst are not
+even tested: they show through everything.
+
+Each gets one colour and one opacity, through the environment: E and A below. E comes from `gParticleColours` for the
+bursts and the spells' models and from the tables named above for the rest; the running dust and the streaks are white.
+How much of it shows is the doing of the effect's picture, its texture:
+
+| What | Colour | Opacity |
+|---|---|---|
+| puffs, smoke | E | T x A |
+| the bursts' and the spirits' sparkles, the rings | T + (1 - T) x E | T x A |
+| a spell's model with a grey picture (I8) | T + (1 - T) x E | T x A with the material's flag 0x40, A alone without it; times the vertex's alpha |
+| a spell's model with a palette (CI8) | the picture's colour x E | A x the picture's and the vertex's alpha |
+| a spell's model without a picture (the healing spells, an enemy's death burst and others), the level-up glows | V + (1 - V) x E | the vertex's alpha x A |
+| the staff's streaks (no picture) | V x E | the vertex's alpha x A |
+
+T is the grey picture's value and V the vertex's own colour, from 0 to 1. A lit model's colour is multiplied by its
+shade as well (the Rock spells, Magma Ball). With `T + (1 - T) x E` the bright heart of the picture is white and its dim
+rim takes the colour. That is why Fire Ball is a white cloud that fades through pink at its edge, though only one
+colour, red, is named for it, and why the rings are white lines with a tinted rim.
+
+Many effects change A between two values on alternate frames (a spell's model with flag 2: 240 and 150), so they
+shimmer. The later effect is laid over the earlier one, in the frame's order, whichever is nearer.
+
+**Others go their own way:** the shadows (above); the flames, which keep their picture's colours and take only A; the
+spinning props, which are lit and fogged as the rest of the map is; and the damage numbers, hard-edged and opaque, which
+lie on top of the whole scene, as the 2D layer does.
+
 ### What a spell spawns
 
 A spell's look and sounds are two records of the spell bank, by element and index, beside its rules
@@ -218,7 +289,8 @@ radius (mode 3), by the radius or the height, times its scale, of the actor the 
 the caster, but for the hit the actor hit, or the caster with flag 0x40), or not at all. The second record gives
 three of the stages a sparkle burst at the top of an actor: kind 1 a sparkle every other frame for 30 frames
 (`QueueSparkleBurst`), kind 2 all at once (`SpawnSparkleBurst`), both the particle pool's sparkles (above). Every
-stage's model is a projectile slot (`SpawnEffectObject`, the table above). In `src/game/spells.c`:
+stage's model is a projectile slot (`SpawnEffectObject`, the table above). The spell's start also darkens the place
+around the fight ([VIEW.md](VIEW.md#a-spells-darkening)). In `src/game/spells.c`:
 - **The main stage** (`StartSpellVisual`, from `SpawnSpell`): the model that travels with the spell (`fx`), turned
   along its course, or as the caster faces for a spell that starts still. `UpdateSpells` moves it with the spell
   every frame; at the spell's end a looping one gets 7 more frames. The burst at the caster; the spell's sound.
@@ -232,6 +304,27 @@ stage's model is a projectile slot (`SpawnEffectObject`, the table above). In `s
   model 15, and the camera shakes. Then `StartSpellLandVisual` (in `SpellMovement0` only when the record has a
   landing model, always in `SpellMovement1`) puts a model at the spell's place and the burst at the target, with
   the landing sound.
+
+### What a boss's move draws
+
+13 of the bosses' 17 spells show little or only a part by themselves. The rest of what is seen comes from an effect script
+that runs beside them (`src/game/sound.c`, `gBossEffectScripts`, by the low byte of the move's tag; `StartBossEffectScript`
+starts it as the move begins). Four have none (4.4, 4.6, 4.9 and 4.15; nor has the second boss's 3.6) and are drawn by their
+records like any spell.
+
+A script is a list of steps (`BossFxEntry`), and `UpdateBossEffectScript` takes the next one once the script's count of
+frames has passed its `frame`. Most steps put one model into the scene:
+- **Which model:** `stage` picks a row of `gEnemySpellEffects`: the model (in `gEffectModels`), its colour, flags and
+  size, the size read as a spell's is (above).
+- **Where:** at the boss, or at Brian with flag 2, plus an offset (x, y, z) times the boss's scale. The offset's x and z
+  and the model itself are turned by the boss's facing plus the step's `angle`.
+- **The other flags:** 4 also shakes the camera; 8 draws nothing and pushes the boss ([BATTLE.md](BATTLE.md)); 1 marks the
+  last step.
+
+The model then lives by itself, as a spell's does. **An example** (seen): the first boss's first script. At frame 25 it
+puts a fan of flames before him, at (0, 190, 200) times his scale, which lasts 25 frames, and one frame later it pushes him
+back. At frames 29, 33, 37 and 41 it puts a ring at the same offset from wherever he has slid to by then. Each lasts 12
+frames, so two or three rings stand one behind the other while he slides away from the fan.
 
 ## The art
 

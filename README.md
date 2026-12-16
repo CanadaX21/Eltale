@@ -374,18 +374,18 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/SPELLS.md](docs/SPELLS.md) | the 77 spells: how a spell travels and touches, what each takes and does, how far it reaches, who or what casts it |
 | [docs/BATTLE.md](docs/BATTLE.md) | the battle system as the source states it, each rule with its evidence, and the enemies' turn as an algorithm |
 | [docs/MAPS.md](docs/MAPS.md) | the 36 maps as the game reads them and as the source builds them |
-| [docs/NPCS.md](docs/NPCS.md) | the NPC files, what places an NPC and what it does when talked to |
+| [docs/NPCS.md](docs/NPCS.md) | the NPC files, what places an NPC and what it does when talked to, and how the parts of any figure are put together |
 | [docs/PLAYER.md](docs/PLAYER.md) | Brian's model and animations |
 | [docs/SAVE.md](docs/SAVE.md) | saves and the Controller Pak |
 | [docs/INTERFACE.md](docs/INTERFACE.md) | the Start menu, the save pages, the message windows, the HUD, the items and how the 2D layer draws |
 | [docs/AUDIO.md](docs/AUDIO.md) | the sound driver, the sounds and songs, the sound scripts and banks, the samples, and how to change a song, a sound or a sample |
-| [docs/VIEW.md](docs/VIEW.md) | the camera, the projection, the lights and the time of day, how a frame is built, the graphics census, notes for a port |
+| [docs/VIEW.md](docs/VIEW.md) | how a frame is built and what each draw takes from the ones before it, the camera, the projection, the lights, the fog, the sky and the time of day, the graphics census, notes for a port |
 | [docs/MOVEMENT.md](docs/MOVEMENT.md) | the collision service and its callers, the maps' collision data, Brian's step frame by frame, the doors, how to change them, notes for a port |
 | [docs/PRESENTATION.md](docs/PRESENTATION.md) | the splash and intro, the title, the ending's scenes, the epilogue and the staff credits: their data, the 2D scene engine, how far they may change, notes for a port |
 | [docs/TEXT.md](docs/TEXT.md) | the game's two text encodings, how their glyph tables were established, and the monsters', bosses' and spells' names as the game spells them |
 | [docs/ASSETS.md](docs/ASSETS.md) | the typed data: what `./configure` writes, how to change it and keep the change, the boot checksum, the limits |
 | [docs/CATALOGUE.md](docs/CATALOGUE.md) | the asset catalogue: every image and palette the build holds, with stable identities, their uses, the checks, what a changed build reports, and the records a tool reads a build's game data with |
-| [docs/EFFECTS.md](docs/EFFECTS.md) | the effects: the particle pool, the effects with slots of their own, the map's effect props, their art, and what an edit can change |
+| [docs/EFFECTS.md](docs/EFFECTS.md) | the effects: the shadows, how an effect gets its colour, the particle pool, the effects with slots of their own, the map's effect props, their art, and what an edit can change |
 | [docs/MEMORY.md](docs/MEMORY.md) | the RAM layout: every region's bounds, owner, lifetime and loader, the shared and overlapping regions, the unused RAM, and what can grow |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | where every declaration lives, and how IDO 5.3's `.bss` order is kept |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | what counts as a match, the documented exceptions, what the figures cover, and what a byte match does not prove |

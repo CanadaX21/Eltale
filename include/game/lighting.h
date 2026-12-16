@@ -25,9 +25,9 @@ void StepPaletteFade(s32 left);
 void ResetLightAnims(void);
 s32 AllocLightAnim(void);
 void FreeLightAnim(s32 n);
-void SetLightAnimColours(s32 n, s32 mode, s32 count, s32* keys);
+void SetLightAnimColours(s32 n, s32 mode, s32 count, s32* keys);   /* nothing calls it: the colour an animator could add stays black */
 void SetLightAnimLights(s32 n, s32 mode, s32 count, s32* keys);
-void SetLightAnimDirections(s32 n, s32* dirs);
+void SetLightAnimDirections(s32 n, s32* dirs);   /* nothing calls it */
 void StepLightAnim(s32 index);
 void SetupLights(Lights3* lights, s32* colors, s32* dirs);
 
@@ -43,9 +43,9 @@ extern u16* gPaletteFadeWork;   /* the palette being worked on */
 extern s32 D_8008434C;   /* unreferenced */
 extern u16 gPaletteFadeSource[256];   /* its original colours */
 extern MtxF gLightMtx;
-extern Lights3 gFrameLights;   /* the two frames' lights */
+extern Lights3 gFrameLights;   /* filled by UpdateFrameLights, one for each of the two frames; no display list loads them */
 extern Lights3 gFrameLights1;
-extern Lights3 gLightAnimLights0[8];
+extern Lights3 gLightAnimLights0[8];   /* the lights StepLightAnim loads, by animator; one set for each of the two frames */
 extern Lights3 gLightAnimLights1[8];
 extern s32 gTimeOfDay;   /* time of day */
 extern s32 gDayLength;

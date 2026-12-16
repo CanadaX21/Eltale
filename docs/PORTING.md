@@ -390,6 +390,10 @@ Behaviour, with no memory effect, which a faithful port keeps:
   ends by calling `osPfsChecker`, so every initialisation that gets past the reads before it (each returns early on
   an error) runs the library's check (and repair) of the Pak's file system, and returns its result. A runtime that
   reimplements `osPfsInitPak` reproduces that or drops it knowingly.
+- **Settings that stay from one draw to the next:** the lights, the fog, the environment colour and alpha, the texture
+  filter. The game sets them between the draws, and what a thing looks like depends on what was drawn before it: the
+  characters' own light, and the opacity of some monsters' see-through parts ([VIEW.md](VIEW.md#what-a-draw-finds)). A
+  renderer that batches, sorts or draws each kind by itself must give every draw its settings.
 - **The hardware:**
   - F3DEX 1.23 and `aspMain`;
   - the RDP's modes ([VIEW.md](VIEW.md));
