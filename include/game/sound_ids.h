@@ -55,9 +55,9 @@
 #define SONG_MAP00              2     /* map 0 (Melrode), but its rooms 2-4 */
 #define SONG_MAP14              3     /* map 14 (Dondoran Castle), but its room 13 */
 #define SONG_MAP10              5     /* maps 10 and 24 (Shamwood) */
-#define SONG_MAP25              6     /* map 25 (the ship and cabin rooms), but its rooms 6-7 */
-#define SONG_MAP15              7     /* maps 15-20 and 22 (the buildings of Melrode, Dondoran, West Carmagh, Normoon
-                                         and Limelin, the rooms off Normoon, Larapool's inn), but room 13 of map 15
+#define SONG_MAP25              6     /* map 25 (Colleen's Cottage, the ship's rooms and the cabins), but its rooms 6-7 */
+#define SONG_MAP15              7     /* maps 15-20 and 22 (the buildings of Melrode, Dondoran, Larapool, West Carmagh,
+                                         Normoon and Limelin, Larapool's inn, the rooms off Normoon), but room 13 of map 15
                                          and rooms 0-1 and 24-25 of map 22; also map 23's rooms 0-5 and 19-21 */
 #define SONG_MAP21              8     /* map 21 (Limelin Castle) */
 #define SONG_MAP26_ROOM2        9     /* map 26's room 2 (Blue Cave: Crystal Valley) */

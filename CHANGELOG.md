@@ -3,6 +3,60 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## The original game's monsters, bosses and spells as a reference, and the battle's algorithms written out
+
+The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot adds two pages, a
+tool and eight probes for the observation kit. It gives names to settings in two headers and corrects comments and pages.
+No data format or build step changes, and the C compiles to the same code.
+
+- **The combat reference.** Until now the pages explained the rules of a battle, but not what is in one. Two pages now say so,
+  and their tables are written from the game's own records:
+  - **[docs/MONSTERS.md](docs/MONSTERS.md)** has the 67 monsters and the 8 bosses: their strength, size and rewards, where each
+    is met and in what company, every move, how an enemy picks between them, and from where each move can touch Brian.
+  - **[docs/SPELLS.md](docs/SPELLS.md)** has the 77 spells: what each takes and does, how it travels, how far it reaches and in
+    how many frames, who casts it, and the six items that cast one.
+- **The battle's algorithms, as short pseudocode,** for anyone who changes them or writes them again. Each is in one place, and the
+  other pages lead to it:
+  - how a spell is created, steered, pulled down, stopped by the ground and tested for a touch
+    ([docs/SPELLS.md](docs/SPELLS.md#how-a-spell-travels));
+  - one frame of a battle; how an enemy picks a move, walks, is pushed out of others and turns; the phases of a move; the hit
+    reaction; a boss's push ([docs/BATTLE.md](docs/BATTLE.md));
+  - how every model's animation is sampled, and how its root's movement moves the actor
+    ([docs/PLAYER.md](docs/PLAYER.md#how-the-game-loads-selects-and-plays-an-animation)).
+- **What it shows about the original game:**
+  - **An enemy's choice of a move is not tied to that move's reach.** 25 of the 128 moves are picked at some distances from which
+    they cannot touch a Brian who stands still, four of them by about half a unit or less. Each was also seen to miss in the
+    original game from such a distance. Nothing shows that this was not meant, and Quest 64 has the same ranges.
+  - **Many fights begin with turns that cannot hurt him.** 40 of the 67 monsters can be placed where nothing in their first turn
+    can touch him.
+  - **An enemy's animation carries it,** as it walks, as it strikes and as it only stands. A move counts from wherever the enemy's swaying
+    had it, so the same move can reach from one moment and not from the next.
+  - **Mammon needs a floor.** Without one he sinks, and after some 1,100 frames drawing him stops the game. Nothing in the original
+    is known to take him there, but a changed game could.
+  - **Some settings do nothing.** Two bits of the moves' flags, one of the monsters', two of the spells' and several fields are set
+    in the data and read by no code. The pages say what was searched.
+- **For tools and for anyone who changes the game: `tools/combat.py`.** It reads the records from a build, changed or not, and works out
+  every flight and every walk by the original's rules: which of your changed moves can still reach, for example, before you play them.
+  It gives everything as JSON. It reads changed data but not changed code, and the page says what it simplifies.
+- **Names for settings the code tests** (`include/structs.h`, `include/quest_types.h`): how a spell moves, what the ground does to it,
+  how it touches and falls, and when an enemy moves with its animation. The settings no code reads say so at their fields.
+- **Eight more probes for the observation kit** ([docs/OBSERVING.md](docs/OBSERVING.md)), which run your original ROM in ares: every move
+  of the monsters and of the bosses from chosen distances, the first turns of ordinary fights, a new game's first fights with nothing
+  written, Brian's 58 battle spells, the items' spells, the staff's two swings, and the settings no code reads.
+- **Corrected:**
+  - **[docs/BATTLE.md](docs/BATTLE.md)** gave the drawn ring of a turn as the limit an actor is held to. The limit is on the actor's
+    centre, and the drawn ring is larger. Brian is held to it strictly, an enemy one step late.
+  - **[docs/PLAYER.md](docs/PLAYER.md)** said that a model's parts are drawn from the animation's keys, and left out the exception: an
+    enemy or a boss is drawn without its root's movement over the ground, because the game moves its place itself. Brian is drawn
+    so only while he goes through a door's model or picks something up.
+  - **The places of two songs** in `include/game/sound_ids.h`: map 18's rooms 0 to 4 are in Larapool, and map 25's first two are a
+    house on the Isle of Skye.
+  - **`tools/world.py quest64`** ended with an error when its file was not the US release of Quest 64. It now says so.
+  - **The observation kit** read a room's list of random fights in rooms that have none, a boss's room for one. That could freeze the
+    emulator. None of the published probes went there.
+  - **The probe `carried_input`** took the first battle that began for the one it waits for, and could fail by chance. It now sets an
+    unsuitable one aside, notes it, and starts over, each time a little later, so that a try does not simply repeat the one before.
+
 ## The original game's world as a reference: its places, people and items, and the order of its story
 
 The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot adds two pages, a

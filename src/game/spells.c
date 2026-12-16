@@ -210,13 +210,13 @@ void SpawnSpell(MonsterBattleData* caster, u32 spell, s32 shot, u16 flags) {
     slot->flags = flags;
     ClearHitMaskBit(15 - i, index, def, element);
     switch (def->projectile_type) {
-        case 0:
+        case SPELL_MOVE_FLIES:
             gSpellOffset.x = gSpellSpawnOffsets[(def->spawn_pattern + shot) & 7].x * radius.v[def->spawn_radius];
             gSpellOffset.y = gSpellSpawnOffsets[(def->spawn_pattern + shot) & 7].z * radius.v[def->spawn_radius];
             rotateCoordinatesByAngle(caster->transform.yrot, (Coordinates2D*)&gSpellOffset);
             slot->vx = gSpellOffset.x;
             slot->vz = gSpellOffset.y;
-            if (def->gravity & 2) {
+            if (def->gravity & SPELL_STARTS_LEVEL) {
                 slot->vy = 0.0f;
             } else {
                 slot->vy = gSpellSpawnOffsets[(def->spawn_pattern + shot) & 7].y * radius.v[def->spawn_radius];
@@ -225,8 +225,8 @@ void SpawnSpell(MonsterBattleData* caster, u32 spell, s32 shot, u16 flags) {
                 slot->lifetime += slot->lifetime >> 1;
             }
             break;
-        case 1:
-        case 2:
+        case SPELL_MOVE_STAYS:
+        case SPELL_MOVE_CLINGS:
             slot->vz = 0.0f;
             slot->vy = 0.0f;
             slot->vx = 0.0f;
@@ -235,7 +235,7 @@ void SpawnSpell(MonsterBattleData* caster, u32 spell, s32 shot, u16 flags) {
     gSpellTargetHandlers[def->target_type](slot);
     if (slot->target != NULL) {
         gSpellOriginHandlers[def->originType](slot, caster);
-        if (def->groundMode == 2) {
+        if (def->groundMode == SPELL_GROUND_FOLLOWS) {
             PollWorldCollision(slot->x, slot->y, slot->z, POLL_MASK_OBJECTS, &gGroundSample);
             slot->y = gGroundSample.y;
         }
@@ -574,16 +574,16 @@ void SpellMovement0(SpellSlot* spell) {
             spell->vy = (spell->vy * 0.9) + dy;
             spell->vz = (spell->vz * 0.9) + dz;
         }
-        if (spell->def->gravity & 1) {
+        if (spell->def->gravity & SPELL_FALLS) {
             spell->vy = spell->vy - 0.3;
         }
         spell->x += spell->vx;
         spell->y += spell->vy;
         spell->z += spell->vz;
-        if (spell->def->groundMode != 0) {
+        if (spell->def->groundMode != SPELL_GROUND_NONE) {
             PollWorldCollision(spell->x, spell->y, spell->z, POLL_MASK_OBJECTS, &gGroundSample);
             switch (spell->def->groundMode) {
-                case 1:
+                case SPELL_GROUND_LANDS:
                     if (spell->y < gGroundSample.y) {
                         spell->flags |= SPELLSLOT_LANDED;
                         spell->lifetime = 8;
@@ -600,7 +600,7 @@ void SpellMovement0(SpellSlot* spell) {
                         }
                     }
                     break;
-                case 2:
+                case SPELL_GROUND_FOLLOWS:
                     spell->y = gGroundSample.y;
                     break;
             }
@@ -612,13 +612,13 @@ void SpellMovement1(SpellSlot* spell) {
     SpellFx* fx;
 
     if (!(spell->flags & SPELLSLOT_LANDED)) {
-        if (spell->def->gravity & 1) {
+        if (spell->def->gravity & SPELL_FALLS) {
             spell->vy = spell->vy - 0.3;
         }
 
         spell->y = spell->y + spell->vy;
 
-        if (spell->def->groundMode == 1) {
+        if (spell->def->groundMode == SPELL_GROUND_LANDS) {
             PollWorldCollision(spell->x, spell->y, spell->z, POLL_MASK_OBJECTS, &gGroundSample);
 
             if (spell->y < gGroundSample.y) {

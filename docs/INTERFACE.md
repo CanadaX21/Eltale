@@ -320,7 +320,7 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
   `Inventory_Init` clears and the save keeps with them. `Inventory_Init` also reads the icons' two palettes (colour
   for the cursor's item, grey for the others) into `gInventoryPalette` (a RAM buffer right after the cutscene bank)
   and empties the eight-slot icon cache (`gVisibleInvItemIDs`, `D_8008C1B8`).
-- **Getting one**: `AddItemToInventory`, from a pickup (a map object's `item`), a monster's drop (`itemDrop`; the
+- **Getting one**: `AddItemToInventory`, from a pickup (a map object's `item`), a monster's drop (`itemDrop`, listed in [MONSTERS.md](MONSTERS.md); the
   roll is [BATTLE.md](BATTLE.md)'s) or an NPC of talk type 2 (`NPC_TALK_ITEM`: its `talkParam`, given while Brian holds
   none, `CountItem`). The game's data gives all 26: items 20 to 23 are
   bosses' drops (`gBossBaseData`'s `itemDrop`: bosses 0, 1, 2 and 4; a boss battle always rolls), 24 and 25 NPCs' gifts.
@@ -336,7 +336,7 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
   (`gInventory[gItemScroll + 8]`), so an arrow would point at nothing; a save keeps the byte.
 - **The records**: `gItemData`, 25 of them (item ids 0 to 24; `ITEM_RECORD_COUNT`), `ItemData` {`canBeUsed`: `ITEM_USE_FIELD` 1,
   `ITEM_USE_BATTLE` 2, `ITEM_NOT_BOSS` 8; items 20 to 24 also carry 4, which no code reads; `type`: `ITEM_TYPE_NONE` 0, `ITEM_TYPE_HEAL` 1 (`itemArg1` HP, `itemArg2`
-  MP), `ITEM_TYPE_WINGS` 2 (`itemArg1` the destination), `ITEM_TYPE_SPELL` 3 (`itemArg1` the spell); two fields no
+  MP), `ITEM_TYPE_WINGS` 2 (`itemArg1` the destination), `ITEM_TYPE_SPELL` 3 (`itemArg1` the spell: [SPELLS.md](SPELLS.md)); two fields no
   code reads}. The names and descriptions (`gItemNamePtrs`, `gItemDescriptionPtrs`, 26 each: `ITEM_COUNT`, the dialogue's encoding)
   and the icons (`item_icon_00` to `item_icon_31`, 16 x 16 CI8, 26 used) are by item id too. Slots 26 to 31 hold
   zeros, and no item id the game's data gives reaches them (every pickup, drop and gift is 0 to 25): room for six

@@ -33,7 +33,11 @@ presses, read from `SpellDef.path` in RAM, and walks into another battle when on
 encounter roll. `RollRandomEncounter` adds his last step and rolls at each 50 units, at the top of a frame, before
 `UpdateBrian` reads the buttons; after a C press he coasts (Walk's 0.82 a frame). The step reads `gEncounterWalkDistance`
 and `gBrianStepDistance` at each poll and presses C on the last poll from which the coasting still reaches the roll. A
-roll that starts no battle leaves the input open: B closes it, and he walks on.
+roll that starts no battle leaves the input open: B closes it, and he walks on. A roll can also come with no press
+before it, and start a battle with the input closed. That is not the battle the step waits for, and nothing after it
+would be what the probe asks about, so the step raises `InputClosed`: the probe starts over from power-on. `late` has
+Brian stand that many frames before he walks. From power-on the same presses can bring the same random numbers, so a
+run started over has to begin differently, or it can end the same way.
 
 **The turns.** `log_turns()` notes each cast, spawn, hit on Brian (`DamageBrian`) and end of a turn (`EndBattleTurn`, with
 whose it was), each with `gBattleState` and Brian's state at that moment, in the order the game runs them.
@@ -49,6 +53,10 @@ AIM = 70.0                # the point chosen: a spot this far off, the middle of
 ORBIT = 10.0              # the circle walked about the point, well inside SPOT's margin
 GRID = 8.0                # the step of the search for the point inside a zone
 EDGE = 16.0               # the point stays this far inside the zone's edges
+
+
+class InputClosed(Exception):
+    """`carry_input`: the battle that began is not the one it waits for, because the spell input was closed."""
 
 
 class Battle:
@@ -71,6 +79,7 @@ class Battle:
         self.center = (b.addr('gBattleCenterX'), b.addr('gBattleCenterZ'))
         self.chance = b.addr('gEncounterChance')
         self.zones_p, self.set_p = b.addr('gSubmapEncounterZones'), b.addr('gSubmapEncounterSet')
+        self.room_flags, self.ROLLS = b.addr('gSubmapFlags'), D('SUBMAP_ENCOUNTERS')
         self.zl, self.zone_l = b.layout('EncounterZoneList'), b.layout('EncounterZone')
         self.es, self.circle_l = b.layout('EncounterSet'), b.layout('EncounterCircle')
         self.ACTIVE, self.ENEMY, self.INTRO = D('BATTLE_ACTIVE'), D('BATTLE_ENEMY_TURN'), D('BATTLE_INTRO')
@@ -104,9 +113,14 @@ class Battle:
     def u16(self, a):
         return struct.unpack('>H', self.sc.r.read(a, 2))[0]
 
+    def rolls(self):
+        """Has the room random battles? Only in such a room does InitEncounters set gSubmapEncounterZones and gSubmapEncounterSet. In any
+        other they still point where the last room's lists were, and that memory has been used again: no list is there."""
+        return bool(self.u16(self.room_flags) & self.ROLLS)
+
     def zones(self):
         r = self.sc.r
-        p = r.u32(self.zones_p)
+        p = r.u32(self.zones_p) if self.rolls() else 0
         if not p:
             return []
         zp, n = struct.unpack('>Ii', r.read(p, 8))
@@ -115,7 +129,7 @@ class Battle:
 
     def circles(self):
         r = self.sc.r
-        p = r.u32(self.set_p)
+        p = r.u32(self.set_p) if self.rolls() else 0
         if not p:
             return []
         es = r.read(p, self.es.size)
@@ -443,10 +457,11 @@ class Battle:
         step.why = 'the spells %s cast on Brian\'s turns' % ', '.join('0x%03X' % x for x in spells)
         return step
 
-    def carry_input(self):
+    def carry_input(self, late=0):
         """A battle started with the spell input open: one C press (fire) while Brian coasts into an encounter roll.
-        Ends once a battle starts that way; `self.tries` counts the presses."""
-        s = dict(phase='walk', t0=0)
+        Ends once a battle starts that way, and raises `InputClosed` when one starts with the input closed;
+        `self.tries` counts the presses. Brian stands `late` frames first."""
+        s = dict(phase='walk', t0=0, stood=None)
         self.tries, button, close = 0, self.buttons[0][0], self.sc.pad.button('B_BUTTON')
 
         def steer():
@@ -464,10 +479,16 @@ class Battle:
         def step(sc, t):
             if len(self.starts):
                 sc.release()
+                if not self.starts[0]['input']:
+                    raise InputClosed('the battle at retrace %d began with the spell input closed, after %d C presses' % (
+                        self.starts[0]['t'], self.tries))
                 return True
             if self.point is None:
                 if not sc.settled():
                     sc.read_windows(t)
+                    return False
+                s['stood'] = t if s['stood'] is None else s['stood']
+                if t < s['stood'] + 2 * late:                  # two retraces a frame
                     return False
                 self.point = self.pick_point()
                 if self.point is None:

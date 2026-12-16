@@ -107,17 +107,24 @@ typedef struct FontStrip {
 typedef struct {            /* one move an enemy's AI can pick (names from vbhayden's Quest 64 scratches) */
     u16 action_tag;         /* 0x00: AI_ACTION_SPELL, and below it the spell (element << 8 | index: gSpellDefs[element][index]);
                                in a boss battle the low byte also names the boss effect script (StartBossEffectScript) */
-    u16 move_flags;         /* 0x02: 2 = keeps moving while winding up, 0xA = while casting (EnemyCastAttack) */
+    u16 move_flags;         /* 0x02: MOVE_WITH_ANIM_ (below the struct) */
     u16 cast_delay;         /* 0x04: frames before it acts */
-    u16 hold;               /* 0x06: frames held after the cast when next_anim is set (EnemyCastAttack) */
+    u16 hold;               /* 0x06: a melee hit's: the frames in which it can hit (EnemyMeleeAttack). A spell's: frames held after the cast,
+                               read only when next_anim is set (EnemyCastAttack) */
     s16 anim;               /* 0x08 */
     s16 next_anim;          /* 0x0A: -1 = back to animation 0 */
     s16 recover_anim;       /* 0x0C: played after the hold (EnemyCastAttack) */
     char unkE[2];           /* 0 in every option; never read */
-    f32 max_range;          /* 0x10 */
-    f32 hit_range;          /* 0x14: a melee hit's reach, times the attacker's scale (EnemyMeleeAttack) */
+    f32 max_range;          /* 0x10: times the enemy's scale, the distance to Brian's edge within which it is picked (PickEnemyAIOption).
+                               How far its spell then reaches is another matter: docs/MONSTERS.md */
+    f32 hit_range;          /* 0x14: a melee hit's reach, times the attacker's scale (EnemyMeleeAttack); set on 8 spell moves too, where
+                               nothing reads it */
 } EnemyAIOption;            /* 0x18: MonsterBaseData.aiOptions points at aiScriptNumber of these (PickEnemyAIOption) */
 #define AI_ACTION_SPELL 0x8000  /* action_tag: the option casts the spell in the bits below */
+/* EnemyAIOption.move_flags: when the enemy moves with its animation's root (GetRootMotionOffset) */
+#define MOVE_WITH_ANIM_WINDUP  0x2   /* in the wind-up, and after it */
+#define MOVE_WITH_ANIM_AFTER   0x8   /* after the wind-up, with or without the bit above */
+/* (0x1 is set on 90 of the 128 options and 0x4 on 3; no code tests them: docs/MONSTERS.md) */
 typedef struct {
      u16 monsterType; 
      s16 monsterID;  /* the record's own index in its table: the model (gMonsterAnims[]) and name (gEnemyNames[])
@@ -135,7 +142,7 @@ typedef struct {
      f32 height;     /* 0x1C: hit height: 0.5x mid-body, 1x the over-enemy icon, 2x where effects start above
                         (Quest decomp: hitboxWidth) */
      f32 modelScale;
-     u16 aiFlags;           /* MONSTER_AI_RANDOM (below the struct) */
+     u16 aiFlags;           /* MONSTER_AI_RANDOM (below the struct); 0x1 is set on 38 of the 67 monsters and tested by no code */
      u16 element; 
      s16 hitAnim;           /* the animation it plays when hit (DamageEnemy) */
      u16 atk; 

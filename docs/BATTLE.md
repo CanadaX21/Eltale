@@ -4,7 +4,8 @@ A battle in this game is a ring on the field: Brian and up to six enemies (or on
 and on each turn one side moves within a smaller ring of its own and acts. This page describes the rules as the
 matched C states them: the state a battle keeps, how it starts, how turns pass, what each side can do, how hits,
 damage, statuses and growth are calculated, how a battle ends, what differs for a boss, which data it reads, and
-where to change it. The names are the source's. The constants are in `include/game/encounter.h` (`BATTLE_`),
+where to change it. The spells themselves are in [SPELLS.md](SPELLS.md), the monsters and bosses and
+their moves in [MONSTERS.md](MONSTERS.md). The names are the source's. The constants are in `include/game/encounter.h` (`BATTLE_`),
 `include/quest_types.h` (`STATUS_`, `HIT_`, `ENEMY_ACTION_`, `ENEMY_FLAG_`, `PLAYER_`, `ITEM_`, `ELEMENT_`,
 `MONSTER_AI_RANDOM`), `include/structs.h` (`SPELL_` on `SpellDef`), `include/game/spells.h` (`SPELLSLOT_`,
 `SPELL_DIR_`, GetSpellAvailability's results), `include/game/player.h` (`BRIAN_STATE_`, `BRIAN_ANIM_`) and
@@ -36,10 +37,18 @@ data in `docs/MAPS.md`, the save in `docs/SAVE.md`.
 These are the original compilation units. The battle is spread across them, and moving a function to another unit
 would change the byte-identical build, so this table is the map.
 
-Each frame, `FieldLoop` (`src/game/main.c`) calls `RollRandomEncounter` in a submap whose flags have bit 0
-(`gSubmapFlags & 1`). In a battle it calls `BattleStartCamera` while `BATTLE_INTRO` is set, otherwise
-`StepBattleRound` and then `UpdateEnemies`. Every frame also runs `UpdateBrian` (Brian's state handler; the handler
-of states 0 to 2, `BrianFieldMovement`, runs his growth) and `UpdateSpells`.
+**One frame** [static]. `FieldLoop` (`src/game/main.c`) runs, in this order:
+1. `RollRandomEncounter`, in a submap whose flags have bit 0 (`gSubmapFlags & 1`);
+2. in a battle, `BattleStartCamera` while `BATTLE_INTRO` is set; otherwise `StepBattleRound` (a turn's start, the battle's end) and
+   `UpdateEnemies`, which runs each present enemy's action handler and then, in a boss battle, the boss's effect script;
+3. `UpdateBrian` (Brian's state handler; the handler of states 0 to 2, `BrianFieldMovement`, runs his growth): his step and his casts;
+4. `UpdateSpells`: the queued shots, then every spell's move and touch ([SPELLS.md](SPELLS.md), "How a spell travels");
+5. `BuildFrame`, the drawing. `DrawEnemies` puts a flying enemy at its height (its own floor's or Brian's, whichever is higher, plus its
+   height times its scale, kept as `flyY`), draws each enemy, and only then advances its animation (`AdvanceAnimation`).
+
+So an enemy's logic in one frame reads the animation frame the last frame's drawing reached; a spell cast by an enemy or by Brian is first
+updated in the frame it is cast, and moves then unless its `delay` makes it wait; and the enemies that `PushEnemyOut` keeps an enemy off are the ones drawn in the last frame. A port
+that steps the logic at another rate changes every per-frame sum below: the steps, the turns, the damping ([SPELLS.md](SPELLS.md), "For a port").
 
 ## The battle's state
 
@@ -78,11 +87,15 @@ refers to `gBattleState`: only a memory edit can set it, and a battle's start cl
 2. The battle needs a fight spot 50 to 90 units away (the distance squared in [2500, 8100]). The first six such spots
    in the submap's table are kept and one is chosen at random. It also needs a zone of the submap's
    `EncounterZoneList` that holds Brian (`x <= Brian.x <= x + width`, the same for z). `docs/MAPS.md` describes
-   the map data.
+   the map data. `InitEncounters` points `gSubmapEncounterZones` and `gSubmapEncounterSet` at the room's lists only in a room
+   flagged `SUBMAP_ENCOUNTERS`. In any other room both keep the last room's addresses, though that memory has been used
+   again. The game does not read them there, because `FieldLoop` rolls for a battle only in a flagged room. Code that
+   turns battles on in such a room, or reads the lists, has to set or test them first.
 3. `CreateEncounter`: the zone's table is a count followed by that many pack indices, and one pack is chosen at
    random. Each of the pack's spawn entries adds `base_count` enemies, plus `getRandomNumber(count_variance + 1)`
    when the variance is not 0 [traced]. They stand at the pack's positions around the fight spot, rotated by the
-   angle Brian approached from.
+   angle Brian approached from, and all face that way. An enemy that waits does not turn (`EnemyIdle`), so on its first
+   turn one at the pack's side faces past him, by up to 34 degrees [static; observed in ordinary fights].
 4. `SpawnEnemy` copies the monster record's attack into the enemy's battle stats (`atkScale` 0x10, sixteenths: 1.0),
    with its agility and defence, and starts its HP at the record's `maxHP`. Its MP starts from the record's `maxHP`
    too, because every record's `maxMP` is 0. Its movement bound is `(f32)agi * 0.2857 + 17.0` [traced].
@@ -127,10 +140,13 @@ battle:
 - **Won**: no enemy is left (`gEnemyCount` 0), or `BATTLE_ENEMIES_DOWN` is set.
 - **Escaped**: `BATTLE_ESCAPED` is set, or, outside a boss battle, Brian stands outside the battle circle
   (`PLAYER_OUTSIDE_CIRCLE`).
-- **Otherwise**: the actor's movement ring, centred where it stands. Its radius is the enemy's movement bound (or
-  Brian's movement radius) times its `moveScale`, plus its model radius times its scale.
-  - During his turn Brian moves only inside that ring (`MoveBrian`). An enemy is held to it by `MoveEnemy`,
-    which sets `ENEMY_FLAG_AT_LEASH` at the edge.
+- **Otherwise**: the actor's movement ring, centred where it stands (`gTurnCenterX`, `gTurnCenterZ`).
+  - The limit is on the actor's centre: its movement bound (or Brian's movement radius) times its `moveScale`, from
+    that point. Brian's step is tested before it is made (`MoveBrian`), so his centre stays within it. An enemy's is
+    tested one step ahead with the step it made the frame before (`MoveEnemy`, which sets `ENEMY_FLAG_AT_LEASH` at
+    the edge), so an enemy can end a step past it ("What the enemies do", "The step").
+  - The ring drawn on the ground (`SpawnBattleRing`) is that radius plus the model's radius times its scale, and 4
+    percent more.
   - Everyone stays inside the battle circle, except Brian outside a boss battle: he may walk out of it, and that is
     the escape.
   - Brian cannot move while an enemy acts, during the intro, or during the turn delay. An enemy's turn ends at its
@@ -229,7 +245,7 @@ A or Z with a target starts `BRIAN_STATE_STAFF`. When the swing's timer runs out
     `((returned + 3) >> 2) + 1`. `DamageEnemy` returns the incoming damage for a target already at 0 HP (one in its
     last hit reaction), so a hit on such a target counts too, with nothing dealt.
   - `HPXP` grows by 1 on every successful hit roll.
-- **The combo** [static]: A or Z pressed in the swing's last `comboWindow` frames sets `PLAYER_COMBO_INPUT`. If the
+- **The combo** [traced, forced]: A or Z pressed in the swing's last `comboWindow` frames sets `PLAYER_COMBO_INPUT`. If the
   target is still above 0 HP, a second swing follows (`BRIAN_STATE_STAFF_COMBO`, 18 frames) at half damage (`* 0.5`).
   The source keeps the original's dead branch here: it sets `BRIAN_STATE_WAIT` and then tests for
   `BRIAN_STATE_STAFF`, so the wait after a swing always takes the combo animation's length (the comment there says
@@ -258,7 +274,7 @@ right wind (Wind Cutter), as the game's spell banner names them.
 (on items 20 to 24) has no reader. `type`:
 - `ITEM_TYPE_HEAL`: `itemArg1` HP and `itemArg2` MP, each up to the maximum; usable only when not already full.
 - `ITEM_TYPE_WINGS`: the field only.
-- `ITEM_TYPE_SPELL`: casts spell `itemArg1` with `SPELLSLOT_SURE`, so it hits and its statuses take with no rolls.
+- `ITEM_TYPE_SPELL`: casts spell `itemArg1` with `SPELLSLOT_SURE`, so it hits and its statuses take with no rolls [traced, forced].
 - `ITEM_TYPE_NONE`: never usable.
 
 The 25 item records:
@@ -267,7 +283,7 @@ The 25 item records:
 |---|---|
 | 0 to 3 | heal HP 9999, 50, 100, 150 |
 | 4 to 7 | restore MP 9999, 10, 20, 40 |
-| 8 to 13 | spell items (8 to 10 not in a boss battle) |
+| 8 to 13 | spell items (8 to 10 not in a boss battle): which spell each casts is in [SPELLS.md](SPELLS.md) |
 | 14 to 19 | the Wings to six destinations |
 | 20 to 24 | no effect; the four boss drops are among them |
 
@@ -280,34 +296,131 @@ The 25 item records:
 |---|---|---|
 | `ENEMY_ACTION_IDLE` 0 | `EnemyIdle` | idles. At its turn (`ENEMY_FLAG_TURN`, set by `FlagTurnEnemy` at the turn's start) it shows the monster card (`gCardEnemy`, 60 frames). Under `STATUS_IMMOBILE` it ends the turn at once [traced]; otherwise it chooses a move |
 | `ENEMY_ACTION_APPROACH` 1 | `SelectEnemyAction` | walks toward Brian, then makes its move or ends its turn |
-| `ENEMY_ACTION_HIT` 2 | `EnemyKnockback` | the hit reaction `DamageEnemy` starts. At its end an enemy at 0 HP dies: `gBattleExp += exp`, `gBattleStone += stone` [traced] |
+| `ENEMY_ACTION_HIT` 2 | `EnemyKnockback` | the hit reaction `DamageEnemy` starts: the record's `hitAnim`, whose root carries the enemy as it plays ([SPELLS.md](SPELLS.md), "How a spell travels"). At its end an enemy at 0 HP dies: `gBattleExp += exp`, `gBattleStone += stone` [traced] |
 | `ENEMY_ACTION_FACE` 3 | `EnemyFaceBrian` | **no code sets this action** |
 | `ENEMY_ACTION_MELEE` 4 | `EnemyMeleeAttack` | wind-up, the hit window, recovery |
 | `ENEMY_ACTION_CAST` 5 | `EnemyCastAttack` | casts the move's spell; its turn ends at the cast |
 
-**The choice of a move** (`PickEnemyAIOption`) [traced]. It measures the distance to Brian less his radius times his
-scale. The monster's AI options are sorted by `max_range`, shortest first:
-- the first option whose range times the enemy's scale reaches Brian is chosen;
-- if Brian is out of an option's range but within reach after a walk (the movement bound times `moveScale`, added
-  to the range), and the next option reaches him, one of the two is taken at random (`getRandomNumber(2)`). Taking
-  the nearer one marks `ENEMY_FLAG_OUT_OF_RANGE`, so the enemy approaches first;
-- the last option is taken (with `ENEMY_FLAG_OUT_OF_RANGE`) when Brian is within its range plus the movement bound.
+The rules below are the code's, as pseudocode. Distances are in x and z; `d` is the distance from the enemy's centre
+to Brian's edge (from centre to centre, less his radius times his scale), and a move's range is its `max_range` times
+the enemy's scale. `rotate(θ, (across, ahead))` turns an offset in the enemy's own frame into the world, as in
+[SPELLS.md](SPELLS.md), "How a spell travels". [MONSTERS.md](MONSTERS.md) says what the rules come to for each monster.
 
-`MONSTER_AI_RANDOM` (Mammon's record) then replaces the choice with any of the monster's options at random, keeping
-the approach decision.
+**The choice of a move** (`PickEnemyAIOption`) [traced]:
 
-**The approach** (`SelectEnemyAction`) [static; its outcomes traced]: the enemy turns toward Brian and walks. A boss
-moves 0.4 units a frame; a field enemy moves by its walk animation's root motion, played at ten times its rate. It
-has four walk cycles:
-- with a chosen move out of reach, it makes the move as soon as Brian is within the move's `max_range`, and also when
-  the tries run out or it reaches the edge of its ring, even out of reach;
-- with no move chosen, it chooses again after each cycle, and ends its turn when none comes in reach within the four.
+```
+walk = movementBoundSize * moveScale             # how far the turn's ring lets it go ("Turns")
+opts = its record's first aiScriptNumber AI options, sorted by max_range, shortest first
+clear ENEMY_FLAG_OUT_OF_RANGE
+for each o in opts but the last, with n the one after it:
+    if d < range(o): choose o; stop
+    if d < range(o) + walk and d < range(n):
+        choose n or o, with even chances (getRandomNumber(2)); if o, mark it ENEMY_FLAG_OUT_OF_RANGE; stop
+if nothing is chosen, for the last o in opts:
+    if d < range(o) + walk: choose o, marked ENEMY_FLAG_OUT_OF_RANGE when d > range(o)
+MONSTER_AI_RANDOM (Mammon's record): replace the choice with any of its options at random, the mark as it was
+```
 
-An enemy that finds no move at its turn approaches the same way.
+**The turn's start** (`EnemyIdle`) [static; its outcomes traced, forced]: in every frame the standing animation's root motion moves the enemy (the step
+below, without the ring). At its turn (`ENEMY_FLAG_TURN`) an enemy under `STATUS_IMMOBILE` ends the turn; any other
+chooses, and a move that is not marked begins at once (`CommitEnemyAIOption`, below). A marked move, or none, starts
+the approach: four tries, the walking animation (1), played at rate 10 by a monster, so that a cycle lasts its frames
+/ 10, rounded down, and at rate 1 by a boss.
 
-**`CommitEnemyAIOption`** [traced]: a spell move under `STATUS_SILENCE` ends the turn. Otherwise the action becomes
-`ENEMY_ACTION_CAST` or `ENEMY_ACTION_MELEE`, with the move's animation and delay. In a boss battle it also starts the
-boss effect script named by the move's low byte.
+**The approach** (`SelectEnemyAction`) [static; its outcomes traced], every frame:
+
+```
+TurnActorToward(Brian)                           # yaw += wrap(bearing - yaw) * 0.05: a twentieth of the angle left
+step = a boss: rotate(yaw, (0, 0.4)); a monster: the walking animation's root motion (below)
+MoveEnemy(step, with the ring)
+at the end of each walking cycle: tries -= 1
+    with a move chosen: begin it if d < its range, or tries == 0, or ENEMY_FLAG_AT_LEASH
+    with none: choose again, and begin what comes, marked or not; with nothing, if tries == 0 or
+               ENEMY_FLAG_AT_LEASH, stand (animation 0) and end the turn
+    otherwise: another cycle
+```
+
+So a move can begin up to a turn's walk beyond its range [traced, forced]. Where this leaves each enemy as it begins each
+of its moves is worked out in [MONSTERS.md](MONSTERS.md).
+
+**The step** (`MoveEnemy`) [static; traced: where each walk ends, forced; every frame of the walks in the ordinary fights,
+forced, and in a new game's, not forced]: every movement of an enemy, standing, walking, in a move or in a hit's recoil, is made by it:
+
+```
+step += push; push *= 0.9                        # a boss effect script's push (below); otherwise 0
+next = position + the step it made last frame    # the edges are tested one step ahead, with the old step
+if walking (the ring) and length(next - turn centre) > walk:
+    step = turn centre + walk * normalize(next - turn centre) - position; set ENEMY_FLAG_AT_LEASH
+if length(next - battle centre) > battle radius:
+    step = battle centre + (battle radius - 0.5) * normalize(next - battle centre) - position
+PushEnemyOut(step)                               # below
+position += step; remember the step
+position = PollWorldCollision(position)          # the floor's height; walls only for a ground enemy that acts
+if ENEMY_FLAG_SUNK: y -= 30
+```
+
+Because the edges are tested with the step before, an enemy can stand one step over an edge for a frame, and one that
+comes to its ring at a slant keeps sliding along it ([MONSTERS.md](MONSTERS.md), "A walk does not always end in one place").
+The polls and their masks are in [MOVEMENT.md](MOVEMENT.md).
+
+**Collision with other actors** (`PushEnemyOut`) [static; traced, forced: walks that another enemy stopped or turned aside, in
+the ordinary fights]. The place the step would reach, p, is tested against Brian, then each
+enemy drawn in the last frame, then each prop near (`gPropsNear`). Each is a circle in x and z: Brian's and an enemy's
+of its `collisionScale` (the record's radius) times its scale, a prop's of twice its scale; p collides when it is
+nearer to the centre than the two radii together. The first collision pushes p out along the line from that centre to
+the two radii's distance, and the step is changed to reach it. Only one push acts in a frame. A spell's touch is a
+test of its own ([SPELLS.md](SPELLS.md), "How a spell travels"); Brian's push is `PushBrianOutOfEnemies` ([MOVEMENT.md](MOVEMENT.md)).
+
+**Root motion and turning** [static; traced, forced: the enemy's place in every frame of each move, and of the walks in the
+ordinary fights]. `GetRootMotionOffset` asks `ApplyRootMotion` how far the animation's root has moved since
+it last asked, in the model's own axes and times the enemy's scale ([PLAYER.md](PLAYER.md), "Root motion"), and turns that
+movement m into a step on the ground by the enemy's yaw θ:
+
+```
+step = (m.x * cos θ + m.z * sin θ,  m.z * cos θ - m.x * sin θ)       # forward is (sin θ, cos θ)
+```
+
+The code reaches this through two changes of sign (`GetRootMotionOffset` negates x, `rotateCoordinatesByAngle` negates
+it back). `TurnActorToward` turns the yaw by a twentieth of the angle left in each frame of the approach;
+`CommitEnemyAIOption` turns it to face Brian at once.
+
+**A move** (`CommitEnemyAIOption`, then `EnemyCastAttack` or `EnemyMeleeAttack`) [traced]. `CommitEnemyAIOption` ends
+the turn for a spell move under `STATUS_SILENCE`. Otherwise it faces the enemy to Brian; sets the action
+(`ENEMY_ACTION_CAST` or `ENEMY_ACTION_MELEE`), phase 0 and a timer of `cast_delay` frames (at least 1); and starts the
+move's animation at rate 1, with `next_anim` (or the standing animation) to follow it. In a boss battle it also starts
+the boss effect script named by the move's low byte. Then, frame by frame, where "moves" is a step of root motion
+(`GetRootMotionOffset`, then `MoveEnemy` without the ring):
+
+```
+wind-up (the startup frames), cast_delay frames: moves if MOVE_WITH_ANIM_WINDUP
+a spell: in the wind-up's last frame SpawnSpell(the move's spell, shot 0), and EndBattleTurn: Brian's turn can start
+         in the next frame, with the spell still in flight. Then, moving if MOVE_WITH_ANIM_WINDUP or _AFTER:
+           no next_anim: the rest of the animation, its frames - cast_delay (15 if that is not positive); then stand
+           a next_anim:  hold frames of it (15 if not positive), then recover_anim's frames; then stand
+a blow:  hold frames (the active frames), moving if either flag. In each, until the swing is resolved:
+           if Brian is not ACTOR_NO_MELEE_HIT and his distance in x and z - his radius * scale < hit_range * scale:
+               EnemyAgilityCheck: a hit (below) or his dodge; set ENEMY_FLAG_HIT_RESOLVED
+         at the hold's end EndBattleTurn; then the recovery, always moving: the rest of the animation, or
+         recover_anim (at least a frame); then stand
+```
+
+A spell's later shots come from the queue `SpawnSpell` opened, each from the place the enemy has in its frame. The
+animation can end before its phase does: `AdvanceAnimation` then plays `next_anim` or the standing animation, and the
+root of that one carries the enemy on for the rest of the phase, where the flags let it move. And because
+`CommitEnemyAIOption` sets the move's animation during the update, while the same frame's `AdvanceAnimation` clears
+`ANIM_CHANGED` before the next one, the move's first step of root motion is measured from where the standing animation
+had left the root: an enemy that sways begins the same move from a little nearer or farther ([MONSTERS.md](MONSTERS.md),
+"What a move does with the enemy").
+
+**The hit reaction** (`DamageEnemy`, then `EnemyKnockback`): the record's `hitAnim`, at rate 10 for a monster, so that
+the reaction lasts its frames / 10 rounded down, and at rate 1 for a boss [static; traced, forced: a Goblin's recoil, frame
+by frame]. The enemy is `ACTOR_BUSY` (and `ACTOR_NO_MELEE_HIT` after
+a hit flagged `HIT_NO_MELEE`), and the animation's root moves it in every frame. At the end an enemy at 0 HP is removed
+(its experience and stone are added, as the table above says); any other stands.
+
+**A boss's push** (`UpdateBossEffectScript`) [static; traced, forced: the bosses' places in every frame of their moves]: a stage of a boss effect script with flag 8 sets the boss's push to the
+stage's x and z, turned by the boss's yaw. `MoveEnemy` adds the push to each step and keeps nine tenths of it for the
+next.
 
 **The animations an enemy plays** [static: every writer and every value enumerated]. An enemy's or a boss's animation
 changes only through `SetAnimation`, which sets it and the one to play after it, and `AdvanceAnimation`, which moves to
@@ -341,9 +454,8 @@ not mean removable: a move and a `hitAnim` name an animation by its index in the
 renumbers every entry after it (entries 2 and 4 lie between played ones). A build or a port that leaves one out keeps
 its slot. Quest 64's enemy code passes the same kinds of values (no constant 2 or 4).
 
-**A melee hit** (`EnemyMeleeAttack`) [traced]. In the hit window, once per swing (`ENEMY_FLAG_HIT_RESOLVED`), if
-Brian is within the move's `hit_range` times the enemy's scale and is not `ACTOR_NO_MELEE_HIT`, it rolls
-`EnemyAgilityCheck`: the staff's formula with the enemy as the attacker.
+**A melee hit** (`EnemyMeleeAttack`) [traced]. The test in the hold ("A move", above) rolls `EnemyAgilityCheck`, the
+staff's formula with the enemy as the attacker.
 - **A miss** is Brian's dodge (`StartBrianDodge`) and adds 1 to his `agiXP`.
 - **A hit**:
   1. `CalcEnemyMeleeDamage` computes `atk * atkScale >> 4`.
@@ -375,23 +487,19 @@ once. Then:
    status-only spell all of whose rolls fail shows MISS.
 5. **The spell's end**: unless it pierces (`SPELL_PIERCES`), the spell ends at its first hit, the barrier's included.
 
-**Where a spell starts and how it moves** [static]: `SpawnSpell` places it by its `originType`
-(`gSpellOriginHandlers`: `SpellOrigin_Feet`, `_Middle`, `_Above`, `_FrontMiddle`, `_FrontAbove`, `_BehindAbove`,
-`_TargetFeet`, `_RandomAbove`, `_Ahead`, `_HighAhead`). Each frame its `projectile_type` moves it
-(`gSpellMovementHandlers`): kind 0 flies along its velocity, and kinds 1 and 2 only rise or fall, a facing-target spell
-of those kinds following its target sideways while the target is not busy. Fire Ball starts in front of Brian and flies (kind 0). Water Pillar
-(water 0, target "the first enemy") starts in front of him too, his radius × his scale plus the spell's radius away,
-and stays there (kind 1, set on the ground). So it reaches only an enemy right in front of him. In three traced runs
-Water Pillar cast at enemies 50 or more units away never hit.
+**Where a spell starts and how it moves**: [SPELLS.md](SPELLS.md), "How a spell travels", has the algorithm: the slot and
+the shot queue, the starting place (`originType`) and velocity, the steering, gravity and the ground, the three tests
+of touch and the hit mask [static; checked frame by frame in arranged fights]. One example of what it means: Water
+Pillar (water 0, target "the first enemy") starts in front of Brian, his radius × his scale plus the spell's radius
+away, and stays there (kind 1, set on the ground), so it reaches only an enemy right in front of him. In three traced
+runs Water Pillar cast at enemies 50 or more units away never hit.
 
 A spell meets the room only through the floor: its polls (`POLL_MASK_OBJECTS`) are read for their height alone, so a
-spell passes through walls [static]. **A spell's reach is not the AI's range:** Fire Ball Lv1 (fire 0) lives 9
-updates (13 when boosted) and, unboosted, ends about 55 units ahead of its caster's centre (measured in ares:
-Brian's cast missed an enemy 75 units away and hit one at 35). `PickEnemyAIOption`'s range test lets set 0's
-monster 4 choose it from up to 80.5 units, centre to centre, and an enemy that approached without coming in range
-casts it when its tries run out or at its ring's edge, farther still ("The approach", above). Its shot starts 12.9
-units ahead, so its casts from about 68 units on fall short [static: no enemy's cast was run]. Two values the data
-does not tie together: not shown to be a defect.
+spell passes through walls [static]. **A spell's reach is not the AI's range.** Nothing ties a move's `max_range` to the
+distance its spell covers. Set 0's monster 4, the Bumbershoot, picks Fire Ball Lv1 from up to 80.5 units, centre to centre,
+and its shot, which lives 9 updates, reaches a standing Brian from 68.1 at the most [static; traced 0.4 units to each side of
+that, forced]. [SPELLS.md](SPELLS.md) has how far each spell reaches, and [MONSTERS.md](MONSTERS.md) the 25 of the enemies' 128 moves
+that are picked at some distances from which they cannot touch a Brian who stands still. Not shown to be a defect.
 
 **Spell power** (`CalcSpellPower`) [traced]:
 1. The level is the enemy's record `atk`, or, for Brian, his spirits in the spell's element plus a sixteenth of the
@@ -581,8 +689,18 @@ element (`SpiritGainWindow`). An element reaching 50 sets `PLAYER_AT_50(element)
 - The boss walks 0.4 units a frame toward Brian instead of by root motion, and its moves run the boss effect scripts
   (`StartBossEffectScript`: effects, pushes, camera shakes).
 - Its movement bound comes from the square root of its agility.
+- A push from an effect script carries the boss up to ten times its own length, because `MoveEnemy` adds it to each step and
+  keeps nine tenths of it. So Solvaring's punch and Beigis's beam drive them back by up to 20 units, and Shilf's laser by up to
+  10 [observed, in arranged fights: 18 to 19, 16 to 19 and 9 by the time the turn had passed].
 - Mammon (`gBossBaseData[7]`) stands 30 units lower (`ENEMY_FLAG_SUNK`), carries `actorFlags` 4 and chooses its moves
   at random (`MONSTER_AI_RANDOM`).
+- **Mammon has to have a floor under him.** `MoveEnemy` sets his height to what the floor poll gives, less 30, in every frame.
+  Where there is no floor the poll gives back his own height, so he sinks 30 units a frame. After some 1,100 frames he is
+  below -32,768, which a matrix of the console cannot hold, and drawing him stops the game with a floating-point exception in
+  `guMtxF2L` [observed, by force: he was set down 80 units behind his place]. His room's floor ends 50 units straight behind
+  him, and 42 units from his place where it is nearest (map 34, room 10). Nothing in the original game is known to take him there [static]: his hit reaction leaves him where
+  he was, none of his moves or effect scripts carries him, and he never walks, because every one of his ranges covers the
+  whole circle. A change that makes him walk, pushes him or moves his place has to keep him on the floor.
 
 ## The data a battle reads
 
@@ -814,5 +932,6 @@ and the result was compared with the call's.
 **The changed build**: two runs and 254 calls checked under the changed rule, with no mismatch. Under the original
 rule exactly the 10 changed hits (6 same-element, 4 opposed) fail, and every unrelated hit passes.
 
-**Not run**: what is marked [static] above, including `SPELLSLOT_SURE` (an item spell's sure hit), the combo
-swing, the defeat sequence after the killing hit, the item effects and Water Pillar's close hit.
+**Not run in these traces**: what is marked [static] above, including the defeat sequence after the killing hit and the items
+that heal. The observation kit has since run an item spell's sure hit, the combo swing, Water Pillar's close hit and every one of the
+monsters' moves ([OBSERVING.md](OBSERVING.md): `item_spells`, `staff_swings`, `brian_spells`, `enemy_reach`).

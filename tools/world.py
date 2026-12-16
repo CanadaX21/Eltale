@@ -55,7 +55,7 @@ NAMES = os.path.join('tools', 'world_names.tsv')
 JSON_OUT = os.path.join('build', 'eltail.jp.world.json')
 START = (13, 17)                # a new game's first room: GameLoop sets gNextMap 13 and gNextSubmap 17 (src/game/main.c)
 SOURCES = ('game', 'quest64', 'translation', 'editorial')
-KINDS = ('region', 'marker', 'map', 'room', 'save', 'item', 'boss', 'character', 'monster')
+KINDS = ('region', 'marker', 'map', 'room', 'save', 'item', 'boss', 'character', 'monster', 'spell')
 ELEMENTS = ('fire', 'earth', 'water', 'wind')
 # Two movers for two questions about a room's walls, as parts of Brian's radius (3.5), on a grid of 1 unit. Both are narrower than he is,
 # each by as much as its question needs, so that no way he can take is missed; a gap a little too narrow for him can be called open.
@@ -93,7 +93,7 @@ class World:
                                            'WingDest', 'RespawnLocation', 'EncounterZoneList', 'EncounterSet',
                                            'EncounterZone', 'EncounterCircle', 'EncounterPack', 'EnemySpawnData',
                                            'NavMeshData', 'VertexGroup', 'BrianData1', 'MapCameras', 'CameraSetup',
-                                           'EnemyAIOption', 'BgmEntry', 'MapLight', 'LightKey')}
+                                           'EnemyAIOption', 'BgmEntry', 'MapLight', 'LightKey', 'SpellDef')}
         self.flag = {n: D(n) for n in ('SUBMAP_ENCOUNTERS', 'SUBMAP_NO_RETURN', 'SUBMAP_NO_EXIT', 'DOOR_NEEDS_KEY',
                                        'DOOR_REFUSES_KEY', 'MAP_TOWN', 'MAP_INTERIOR', 'MAP_FIELD', 'MAP_DUNGEON',
                                        'NPC_TALK_ITEM', 'NPC_TALK_BOSS_FLAG', 'NPC_TALK_INN', 'ITEM_TYPE_HEAL',
@@ -128,8 +128,22 @@ class World:
         t = t[0] if isinstance(t, tuple) else t
         return re.sub(r'\{(?:pal|font) \d+\}', '', t)
 
+    def hud_string(self, addr, sec=None):
+        """the text of a name at addr in the HUD's font (the monsters', the bosses' and the spells')"""
+        if not hasattr(self, 'hud'):
+            self.hud = text_codec.HudEncoding(os.path.join(self.root, 'text', 'hud_font.json'))
+        raw = b''
+        while not raw.endswith(b'\xff'):
+            raw += self.b.elf.bytes_at(addr + len(raw), 1, section=sec)
+        t = self.hud.decode(raw)
+        return t[0] if isinstance(t, tuple) else t
+
     def ptrs(self, name, n):
         return struct.unpack('>%dI' % n, self.b.elf.bytes_at(self.b.addr(name), 4 * n))
+
+    def spell_count(self, school):
+        """how many spells a school's table holds: the four elements', then the bosses' (tools/combat.py)"""
+        return self.b.elf.sym('gSpellDefGroup%d' % school)['size'] // self.L['SpellDef'].size
 
     def count(self, name):
         """how many elements a table of main holds (the catalogue's count, from its declaration or its size)"""
@@ -247,17 +261,9 @@ class World:
         names = self.ptrs('gBossNames', 8)
         y = b.elf.sym('gBossTalkRadii')
         radii = struct.unpack('>8f', b.elf.bytes_at(y['value'], 32, section=y['section']))
-        hud = text_codec.HudEncoding(os.path.join(self.root, 'text', 'hud_font.json'))
-
-        def hud_string(a, sec=None):
-            raw = b''
-            while not raw.endswith(b'\xff'):
-                raw += b.elf.bytes_at(a + len(raw), 1, section=sec)
-            t = hud.decode(raw)
-            return t[0] if isinstance(t, tuple) else t
         self.bosses = []
         for i, p in enumerate(place):
-            x = dict(id=i, name=hud_string(names[i]), map=p['bossMap'], room=p['bossSubmap'], drop=base[i]['itemDrop'],
+            x = dict(id=i, name=self.hud_string(names[i]), map=p['bossMap'], room=p['bossSubmap'], drop=base[i]['itemDrop'],
                      x=p['x'], z=p['z'], talk_radius=radii[i])
             self.bosses.append(x)
             self.rooms[(x['map'], x['room'])]['boss'] = i
@@ -290,7 +296,7 @@ class World:
                 if key not in self.monsters:
                     md = self.recs('MonsterBaseData', st['baseStats'] + e * self.L['MonsterBaseData'].size, 1, msec)[0]
                     np = struct.unpack('>I', b.elf.bytes_at(st['namePtr'] + 4 * md['monsterID'], 4, section=msec))[0]
-                    self.monsters[key] = dict(set=r['area'], id=e, name=hud_string(np, msec), drop=md['itemDrop'], rooms=[])
+                    self.monsters[key] = dict(set=r['area'], id=e, name=self.hud_string(np, msec), drop=md['itemDrop'], rooms=[])
                 self.monsters[key]['rooms'].append([m, s])
                 r['monsters'].append(list(key))
 
@@ -985,13 +991,14 @@ def read_names(path):
 
 # -- the pages ---------------------------------------------------------------------------------------------------------------
 PAGES = ('docs/WORLD.md', 'docs/WORLD_INDEX.md')
-MARK = re.compile(r'(<!-- world\.py: ([\w ]+) -->\n)(.*?)(<!-- end -->)', re.S)
 
 
-def fill_pages(W, write):
-    """Put each table between its marks in the pages; the pages that differ from what this build gives."""
+def fill_pages(W, write, pages, tool):
+    """Put each of W's tables between its marks in the pages (`<!-- TOOL: name -->` to `<!-- end -->`); the pages that differ from what this
+    build gives, and the tables no page shows."""
     T, stale, used = W.tables(), [], set()
-    for page in PAGES:
+    mark = re.compile(r'(<!-- %s: ([\w ]+) -->\n)(.*?)(<!-- end -->)' % re.escape(tool), re.S)
+    for page in pages:
         path = os.path.join(W.root, page)
         text = open(path, encoding='utf-8').read()
 
@@ -1000,13 +1007,27 @@ def fill_pages(W, write):
                 raise SystemExit('%s: no table called "%s"' % (page, m.group(2)))
             used.add(m.group(2))
             return m.group(1) + '\n'.join(T[m.group(2)]) + '\n' + m.group(4)
-        new = MARK.sub(table, text)
+        new = mark.sub(table, text)
         if new != text:
             stale.append(page)
             if write:
                 with open(path, 'w', encoding='utf-8', newline='\n') as fh:
                     fh.write(new)
     return stale, sorted(set(T) - used)
+
+
+def report_pages(W, write, pages, tool):
+    """fill_pages, said: the exit status. A table no page shows and a page out of date are both failures."""
+    stale, unused = fill_pages(W, write, pages, tool)
+    for x in unused:
+        print('no page shows the table "%s"' % x)
+    if write:
+        print('written: %s' % (', '.join(stale) or 'nothing changed'))
+        stale = []
+    for x in stale:
+        print('%s: its tables are not what this build gives (python3 tools/%s docs)' % (x, tool))
+    print('RESULT: %s' % ('FAILED' if stale or unused else 'OK'))
+    return 1 if stale or unused else 0
 
 
 def check_names(W):
@@ -1016,7 +1037,7 @@ def check_names(W):
     ids = dict(region={str(i) for i in range(10)}, map={str(m['id']) for m in W.maps}, room={rid(*k) for k in W.rooms},
                marker={'%d.%d' % g for g in W.groups if g[1] >= 0}, item={str(i['id']) for i in W.items},
                save={str(i) for i in range(len(W.save_names))}, boss={str(x['id']) for x in W.bosses}, character=set(W.characters),
-               monster={'%d.%d' % k for k in W.monsters})
+               monster={'%d.%d' % k for k in W.monsters}, spell={'%d.%d' % (g, i) for g in range(5) for i in range(W.spell_count(g))})
     for n, kind, i, source, text, ev in W.name_rows:
         if i not in ids[kind]:
             bad.append('line %d: no %s %s in this build' % (n, kind, i))
@@ -1027,7 +1048,7 @@ def check_names(W):
                 bad.append('line %d: %s does not hold %s' % (n, tok, text))
             if tok.startswith('picture:') and not os.path.isdir(os.path.join(W.root, 'assets', tok[8:])):
                 bad.append('line %d: no picture %s' % (n, tok))
-    for kind in ('character', 'item', 'save', 'boss', 'region', 'monster'):
+    for kind in ('character', 'item', 'save', 'boss', 'region', 'monster', 'spell'):
         for i in sorted(ids[kind]):
             if not W.name(kind, i, 'quest64') and not W.name(kind, i, 'translation') and not W.name(kind, i, 'editorial'):
                 bad.append('%s %s has no English name or label' % (kind, i))
@@ -1052,7 +1073,9 @@ def text_strings(root):
 # -- your own US Quest 64 ROM ---------------------------------------------------------------------------------------------------
 US_SHA1 = '91b96e938c6d91699057fad91d726ee5a23ce33a'
 US = dict(gMapBgmTable=0x54700, gMapTable=0x55B10, gMapObjectTable=0x4D070, gSubmapSpiritTable=0x4D110, gMonsterSets=0x54D60, gNpcBlobs=0x553F0, gItemData=0xD86AC0,
-          gWingData=0xD86A60, gRespawnLocationTbl=0x54C48, gBossPlacements=0xD873A0, gBossBaseData=0xD877F0, gMapLocationTable=0x5FE78)
+          gWingData=0xD86A60, gRespawnLocationTbl=0x54C48, gBossPlacements=0xD873A0, gBossBaseData=0xD877F0, gMapLocationTable=0x5FE78,
+          gSpellNamePtrs0=0xD4B81C, gSpellDefGroup0=0xD4BA60)
+US_SPELL_BANK = 0x7F374C40                      # the US spell bank's RAM address less its ROM offset: its names' pointers are RAM addresses
 
 
 class Us:
@@ -1061,8 +1084,15 @@ class Us:
 
     def __init__(self, W, path):
         import hashlib
-        self.W, self.d = W, open(path, 'rb').read()
-        self.sha1 = hashlib.sha1(self.d).hexdigest()
+        try:
+            with open(path, 'rb') as fh:
+                self.d = fh.read()
+        except OSError as e:
+            raise SystemExit('cannot read %s: %s' % (path, e.strerror))
+        self.W, self.sha1 = W, hashlib.sha1(self.d).hexdigest()
+        if self.sha1 != US_SHA1:
+            raise SystemExit('%s is not the ROM this is written for: the US release of Quest 64 as a big-endian .z64 (SHA-1 %s). Its SHA-1 is %s.'
+                             % (path, US_SHA1, self.sha1))
         L = W.R.L['sMapData']
         self.maps = [W.b.decode(L, self.d, US['gMapTable'] + m * L.size) for m in range(len(W.maps))]
         self.counts = [self.d[US['gMapTable'] + m * L.size + L.member('unk40').offset + 3] for m in range(len(W.maps))]
@@ -1081,6 +1111,12 @@ class Us:
         off = lambda a: st['fileStart'] + a - self.W.b.elf.by_name['.monsters_%d' % s]['addr']
         r = self.recs('MonsterBaseData', off(st['baseStats'] + k * self.W.L['MonsterBaseData'].size), 1)[0]
         o = off(struct.unpack_from('>I', self.d, off(st['namePtr'] + 4 * r['monsterID']))[0])
+        return self.d[o:self.d.index(b'\0', o)].decode('ascii')
+
+    def spell(self, school, i):
+        """a spell's name, plain text in the spell bank: 15 pointers for each element, then 17 for the bosses' spells, whose names the game
+        never shows (its table of these tables, gSpellNames, has only the four elements')"""
+        o = struct.unpack_from('>I', self.d, US['gSpellNamePtrs0'] + 4 * (15 * school + i))[0] - US_SPELL_BANK
         return self.d[o:self.d.index(b'\0', o)].decode('ascii')
 
     def music(self):
@@ -1110,7 +1146,7 @@ class Us:
 def quest64(W, path):
     """The official names checked against the US ROM, and this module's data compared with the US ROM's, record by record."""
     U = Us(W, path)
-    print('US ROM SHA-1 %s%s' % (U.sha1, '' if U.sha1 == US_SHA1 else ': not the release this was written for; the offsets may not hold'))
+    print('US ROM SHA-1 %s' % U.sha1)
     bad = 0
     skip = {'NpcRecord': ('message', 'altMessage', 'name', 'anims'), 'Submap': ('doors', 'entrances'), 'MonsterBaseData': ('aiOptions',)}
     packs = {}                                               # the enemy packs, each once: rooms can share a table
@@ -1128,7 +1164,7 @@ def quest64(W, path):
     short = lambda v: '%g' % v if isinstance(v, float) else str(v)
     tally, diffs = collections.OrderedDict((k, [0, 0]) for k in (
         'rooms', 'walls', 'placed models', 'lights', 'cameras', 'doors', 'entrances', 'characters', 'chests', 'spirits', 'fight zones', 'fight spots', 'enemy packs',
-        'items', 'Wings', 'respawn places', 'boss placements', 'boss records', 'monster records', 'monster options', 'music', 'region table')), []
+        'items', 'Wings', 'respawn places', 'boss placements', 'boss records', 'boss options', 'monster records', 'monster options', 'spells', 'music', 'region table')), []
     for m, (h, sec, npcs) in enumerate(R.maps):
         n, q = h['submapCount'], U.maps[m]
         if U.counts[m] != n:
@@ -1216,6 +1252,19 @@ def quest64(W, path):
                                ('boss placements', 'gBossPlacements', 'BossPlacement', 8), ('boss records', 'gBossBaseData', 'MonsterBaseData', 8)):
         a, q = main(name, typ, n)
         compare(what, typ, a, q, lambda i: '%d' % i)
+    away = q[0]['aiOptions'] - US['gBossBaseData'] - (a[0]['aiOptions'] - W.b.addr('gBossBaseData'))      # their bank's address in RAM less its ROM offset
+    compare('boss options', 'EnemyAIOption', *([o for r in v for o in options(W, read, r)] for v, read in (
+        (a, lambda ad, k: W.b.elf.bytes_at(ad, k)), (q, lambda ad, k: U.d[ad - away:][:k]))), lambda i: 'number %d' % i)
+    spells = [(g, i) for g in range(5) for i in range(W.spell_count(g))]
+    L = W.L['SpellDef']
+    ends = [m.offset for m in L.members[1:]] + [L.size]
+
+    def whole(raw):
+        """a spell's record by field, its small arrays (the directions, the statuses' levels) as bytes"""
+        d = W.b.decode(L, raw)
+        return dict(d, **{m.name: raw[m.offset:e].hex() for m, e in zip(L.members, ends) if m.name not in d})
+    compare('spells', 'SpellDef', [whole(W.b.elf.bytes_at(W.b.addr('gSpellDefGroup%d' % g) + i * L.size, L.size)) for g, i in spells],
+            [whole(U.d[US['gSpellDefGroup0'] + i * L.size:][:L.size]) for i in range(len(spells))], lambda i: '%d.%d' % spells[i])
     for i, st in enumerate(W.recs('MonsterSet', W.b.addr('gMonsterSets'), 6)):
         us = U.recs('MonsterSet', US['gMonsterSets'] + i * W.L['MonsterSet'].size, 1)[0]
         n = max(e for s, e in W.monsters if s == i) + 1
@@ -1248,13 +1297,16 @@ def quest64(W, path):
     area = U.recs_raw = [struct.unpack_from('>II', U.d, US['gNpcBlobs'] + 8 * i) for i in range(7)]
     checked = collections.Counter()
     for n, kind, i, source, text, ev in W.name_rows:
-        for tok in ev.split() if source == 'quest64' else ():
-            got = None
+        for tok in ev.split() if source in ('quest64', 'editorial') else ():
+            got, want = None, text
             if tok.startswith('us:'):
                 got = U.string(int(tok[3:], 16))
             elif tok.startswith('us-monster:'):
                 s, k = (int(x) for x in tok[11:].split('.'))
                 got = U.monster(s, k) if '%d.%d' % (s, k) == i else ''
+            elif tok.startswith('us-spell:'):
+                k, _, held = tok[9:].partition('=')
+                got, want = U.spell(*(int(x) for x in k.split('.'))) if k == i else '', held or text
             elif tok.startswith('us-record:'):
                 m, k = (int(x) for x in tok[10:].split('.'))
                 h = U.maps[m]
@@ -1268,9 +1320,9 @@ def quest64(W, path):
                     got = ''
             if got is not None:
                 checked[tok.split(':')[0]] += 1
-                if bare(text) not in bare(got):
+                if bare(want) not in bare(got):
                     bad += 1
-                    print('  names line %d: "%s" is not in the US ROM at %s ("%s")' % (n, text, tok, got[:50]))
+                    print('  names line %d: "%s" is not in the US ROM at %s ("%s")' % (n, want, tok, got[:50]))
     print('official names: %s checked, %d not found' % (', '.join('%d by %s' % (v, k) for k, v in checked.items()), bad))
     return 1 if bad else 0
 
@@ -1366,18 +1418,10 @@ def main():
     if bad:
         print('RESULT: FAILED (the pages are compared once the names are right)')
         return 1
-    stale, unused = fill_pages(W, cmd == 'docs') if original else ([], [])
-    for x in unused:
-        print('no page shows the table "%s"' % x)
-    if cmd == 'docs':
-        print('written: %s' % (', '.join(stale) or 'nothing changed'))
-        stale = []
-    for x in stale:
-        print('%s: its tables are not what this build gives (python3 tools/world.py docs)' % x)
     if not original:
-        print('not the original ROM: the pages were not compared')
-    print('RESULT: %s' % ('FAILED' if stale or unused else 'OK'))
-    return 1 if stale or unused else 0
+        print('not the original ROM: the pages were not compared\nRESULT: OK')
+        return 0
+    return report_pages(W, cmd == 'docs', PAGES, 'world.py')
 
 
 if __name__ == '__main__':

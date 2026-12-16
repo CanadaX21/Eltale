@@ -441,7 +441,7 @@ open, the six battle items in a battle.
 | 25 | 闇の牢獄のカギ | Dark Gaol Key | never | none: a key item |  | 34.3 |  |
 <!-- end -->
 
-The six battle items cast a spell. The game's own descriptions (`gItemDescription08` to `13`) say what each does:
+The six battle items cast a spell ([SPELLS.md](SPELLS.md)). The game's own descriptions (`gItemDescription08` to `13`) say what each does:
 - **Silent Flute:** no enemy can cast a spell;
 - **Celine's Bell:** no enemy can move;
 - **Replica:** Brian leaves the battle;
@@ -459,7 +459,7 @@ chooses. No room has more than six; the game has space for eight ([MAPS.md](MAPS
 Nine of them are 0.3's shut doors, each "a door that does not exist" (そんざいしない扉).
 
 **Monsters.** 31 rooms are marked for random fights, and in 27 of them one can start. All 67 kinds of monster in the game's
-six sets are met somewhere. A beaten monster may leave the item named in its record ([BATTLE.md](BATTLE.md)), the table's
+six sets are met somewhere; [MONSTERS.md](MONSTERS.md) has each one, and what each room's fights can bring. A beaten monster may leave the item named in its record ([BATTLE.md](BATTLE.md)), the table's
 last column.
 
 ## What differs from Quest 64
@@ -482,6 +482,8 @@ by record. The two worlds are nearly the same:
 | items: their use and effect | 25 | 0 |
 | the Wings' destinations, the places a save returns to, the bosses' places and the bosses' own records | 6, 17, 8, 8 | 0 |
 | monsters: their own records, and the moves they choose from | 67, 67 | 2, 1 |
+| the bosses' moves | 18 | 0 |
+| spells, the bosses' among them | 77 | 3 |
 | random fights: the zones they start in, and the packs of enemies | 74, 134 | 0 |
 | random fights: the spots they start near | 2,222 here, 2,263 in Quest 64 | in 7 rooms |
 | the rooms' music | 72 rows here, 70 in Quest 64 | 2 |
@@ -500,6 +502,8 @@ What differs:
 - **Three monsters.** Gloom Wing (グルームウイング, in 11.1) and Will-O'-Wisp (ウィル・オー・ウィプス, in 28.0) are larger: their height, and
   the radius that collisions use. Mimic (ミミック, in 26.0) stands still while it casts, where Quest 64's keeps moving
   (`EnemyAIOption.move_flags`).
+- **Three spells.** Healing Lv2 restores 16% of the maximum HP, where Quest 64's restores 8%, and Solvaring's two attacks are weaker: a power of
+  450 for 550, and of 600 for 850 ([SPELLS.md](SPELLS.md)).
 - **Two rooms of Limelin,** 22.0 and 22.1, play Connor Forest's music, where Quest 64 plays the other houses' song.
 - **The cameras of the monastery** (map 13) and of 0.2 draw less far: 1,000 and 1,400 units where Quest 64's draw 2,400. 13.14's
   also stands a little elsewhere.
@@ -590,5 +594,5 @@ units between two walls, or of 1.75 to 3.5 units between a wall and the circle.
 ## Not covered
 
 - The floor off the story's route: its slopes and gaps, and people and props in the way. The tables count the walls only.
-- What the people say, beyond the lines named here, and the monsters' and the spells' own tables.
+- What the people say, beyond the lines named here.
 - The European release, Holy Magic Century, which was not compared.

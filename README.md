@@ -217,7 +217,8 @@ about what the game does: [docs/OBSERVING.md](docs/OBSERVING.md). Nothing in the
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a map of the source: how the game runs, what each file holds, where
 each system lives, and the words the source uses. [docs/GAME_FLOW.md](docs/GAME_FLOW.md) follows the game from mode to
 mode. [docs/WORLD.md](docs/WORLD.md) says what is in the game: its places and how they join, its people and items, and what
-opens the way from the first room to the last. The system pages go deeper: [battles](docs/BATTLE.md), [maps](docs/MAPS.md), [NPCs](docs/NPCS.md),
+opens the way from the first room to the last. [docs/MONSTERS.md](docs/MONSTERS.md) and [docs/SPELLS.md](docs/SPELLS.md) have its
+monsters, bosses and spells, and what each of them does. The system pages go deeper: [battles](docs/BATTLE.md), [maps](docs/MAPS.md), [NPCs](docs/NPCS.md),
 [Brian](docs/PLAYER.md), [saving](docs/SAVE.md), [text](docs/TEXT.md), [the interface](docs/INTERFACE.md),
 [sound and music](docs/AUDIO.md), [the camera and the frame](docs/VIEW.md), [movement and the world
 collision](docs/MOVEMENT.md), [the splash, the title, the ending, the epilogue and the staff
@@ -234,7 +235,9 @@ follows one addition across the systems, built and played: an NPC in an existing
 a new item with its own record, name, description and icon; it states what links each system to the next, the
 limit each sets, and a recipe that rebuilds the changed ROM from a clean clone. A change to a door, a boss or a key
 item's giver can cut the story off; `python3 tools/world.py json` says what a changed build still connects
-([docs/WORLD.md](docs/WORLD.md#the-data-for-tools)).
+([docs/WORLD.md](docs/WORLD.md#the-data-for-tools)). After a change to a monster's, a spell's or a pack's data,
+`python3 tools/combat.py json` says from where each move can still reach
+([docs/MONSTERS.md](docs/MONSTERS.md#to-change-a-monster)).
 `tools/eltale_save.py` reads and edits saves in a
 Controller Pak image ([docs/SAVE.md](docs/SAVE.md)). `tools/cmf.py` turns a song into a standard MIDI file and back
 ([docs/AUDIO.md](docs/AUDIO.md)), and a music or sound sample is a WAV file you can replace or add, with its codebook designed by `tools/vadpcm.py` (the same page). [docs/MOVEMENT.md](docs/MOVEMENT.md) says where Brian's speeds are set and how to change a collision face's
@@ -262,6 +265,8 @@ them names. The Eltale Texture Tool reads both.
 | What is where in the ROM, and which function loads it | [docs/ROM_MAP.md](docs/ROM_MAP.md), with `eltail.jp.yaml` for every segment |
 | The maps, the NPCs, the monsters and bosses, the spells, Brian's model, the dialogue | the files `./configure` writes in `assets/`, declared in `include/maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h`, `brian.h`, `dialogue.h` ([docs/ASSETS.md](docs/ASSETS.md)) |
 | Which places, people, items, chests and spirits the game has, where each is, and what opens the way | [docs/WORLD.md](docs/WORLD.md), [docs/WORLD_INDEX.md](docs/WORLD_INDEX.md); `tools/world.py` gives the same as JSON |
+| Which monsters, bosses and spells the game has, what each does, and from where it can reach | [docs/MONSTERS.md](docs/MONSTERS.md), [docs/SPELLS.md](docs/SPELLS.md); `tools/combat.py` gives the same as JSON |
+| How a spell flies, how an enemy moves and attacks, how an animation is played: the algorithms | [docs/SPELLS.md](docs/SPELLS.md#how-a-spell-travels), [docs/BATTLE.md](docs/BATTLE.md#what-the-enemies-do), [docs/PLAYER.md](docs/PLAYER.md#how-the-game-loads-selects-and-plays-an-animation) |
 | What a Japanese name in the source refers to | [docs/WORLD.md](docs/WORLD.md), `tools/world_names.tsv` |
 | The game's text and its two fonts | [docs/TEXT.md](docs/TEXT.md), `text/`, `tools/text_codec.py` |
 | The menus, the HUD, the message windows and the items | [docs/INTERFACE.md](docs/INTERFACE.md), `include/interface_data.h` |
@@ -310,6 +315,7 @@ them names. The Eltale Texture Tool reads both.
 | `tools/check_signs.py` | the signs checked against their strings and the room table, after the link and before the ROM is written |
 | `tools/n64crc.py` | a changed ROM's boot checksum |
 | `tools/world.py`, `tools/world_names.tsv` | the game's world read from a build: the tables of [docs/WORLD.md](docs/WORLD.md) and [docs/WORLD_INDEX.md](docs/WORLD_INDEX.md) and their check, the whole as JSON, the comparison with your own US Quest 64 ROM; and the names the build does not hold as text, each with its source |
+| `tools/combat.py` | the monsters, the bosses and the spells read from a build: the tables of [docs/MONSTERS.md](docs/MONSTERS.md) and [docs/SPELLS.md](docs/SPELLS.md) and their check, every flight and walk worked out by the original's rules, the whole as JSON |
 | `tools/observe/` | the observation kit: runs your original ROM in ares and checks what the pages say it does (optional; [docs/OBSERVING.md](docs/OBSERVING.md)) |
 | `tools/n64recomp.toml` | [N64Recomp](https://github.com/N64Recomp/N64Recomp)'s configuration for this build's ELF ([docs/PORTING.md](docs/PORTING.md)) |
 | `first_diff.py`, `tools/make_expected.py`, `tools/objdiff_gen.py`, `tools/trim_padding.py`, `tools/c_deps.py`, `tools/image_converter.py` | the build's helpers: the first difference from the last matching build, [objdiff](https://github.com/encounter/objdiff) support, the header dependencies, images |
@@ -364,7 +370,9 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/GAME_FLOW.md](docs/GAME_FLOW.md) | the game's modes and changes of place, from the start to the staff credits |
 | [docs/WORLD.md](docs/WORLD.md) | the game's world: its places and how they join, what opens the way and the order of the story, the people, the items and every source of each, what differs from Quest 64, the names and where each comes from |
 | [docs/WORLD_INDEX.md](docs/WORLD_INDEX.md) | every room of the 36 maps with what is in it, and every character |
-| [docs/BATTLE.md](docs/BATTLE.md) | the battle system as the source states it, each rule with its evidence |
+| [docs/MONSTERS.md](docs/MONSTERS.md) | the 67 monsters and the 8 bosses: strength, rewards, where each is met, its moves, how it picks one and from where it can reach Brian |
+| [docs/SPELLS.md](docs/SPELLS.md) | the 77 spells: how a spell travels and touches, what each takes and does, how far it reaches, who or what casts it |
+| [docs/BATTLE.md](docs/BATTLE.md) | the battle system as the source states it, each rule with its evidence, and the enemies' turn as an algorithm |
 | [docs/MAPS.md](docs/MAPS.md) | the 36 maps as the game reads them and as the source builds them |
 | [docs/NPCS.md](docs/NPCS.md) | the NPC files, what places an NPC and what it does when talked to |
 | [docs/PLAYER.md](docs/PLAYER.md) | Brian's model and animations |
@@ -381,7 +389,7 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/MEMORY.md](docs/MEMORY.md) | the RAM layout: every region's bounds, owner, lifetime and loader, the shared and overlapping regions, the unused RAM, and what can grow |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | where every declaration lives, and how IDO 5.3's `.bss` order is kept |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | what counts as a match, the documented exceptions, what the figures cover, and what a byte match does not prove |
-| [docs/OBSERVING.md](docs/OBSERVING.md) | the observation kit: what it needs, how to run it, what each of its 21 probes shows and does not show |
+| [docs/OBSERVING.md](docs/OBSERVING.md) | the observation kit: what it needs, how to run it, what each of its 29 probes shows and does not show |
 | [docs/ROM_MAP.md](docs/ROM_MAP.md) | the ROM block by block: what each block holds, the function that loads it and the RAM it goes to, the pointer tables, the open questions |
 | [docs/PLATFORM.md](docs/PLATFORM.md) | where the game's code meets the N64's system software: the services it uses, what it assumes about the hardware, notes for a port |
 | [docs/PORTING.md](docs/PORTING.md) | for a port: the two routes and what each must supply, what a host compiler reports, the code and data not in C, the game's defects, the platform's assumptions, the matching build's forms and the host-only hazards kept apart, the other decompilation of this game |

@@ -140,7 +140,8 @@ tables and that palette, and otherwise text bytes, the shared blocks' own pointe
   grows by 50; a fight starts when rand(2000) < chance, if
   Brian is 50-90 units from a fight spot (at most 6 considered) and inside a zone. CreateEncounter: the zone's
   `encounters` is a count and that many pack indices; it draws one; each of the pack's spawn entries places
-  base_count + rand(count_variance + 1) enemies on the set's position list from position_index.
+  base_count + rand(count_variance + 1) enemies on the set's position list from position_index. What each room's zones can bring is
+  listed in [MONSTERS.md](MONSTERS.md).
 - A pack table has no count: its length is the highest pack any zone names + 1. Submaps can share one (map 11:
   submaps 1 and 2, whose zones reach different highest packs: typed to the farther). Packs after that, which pass the
   structural test (maps 2, 27, 28, 29), are typed with the table and marked; packs inside it that no zone names (map

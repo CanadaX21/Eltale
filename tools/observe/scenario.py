@@ -74,6 +74,8 @@ class Scenario:
         self.canaries = False         # written (write_canaries, at the entry)
         self.breaks = {}              # a probe's own breakpoints: address -> handler(stop), True to end the run
         self.asleep = {}              # handlers of breakpoints a probe sets and lifts itself during the run
+        self.on_read = None           # a probe's handler for the stops of read watchpoints it sets itself
+        self.guard = None             # a probe's own check, made at every decision: it raises when the run has stood still too long
         D = b.define
         self.D = D
         self.MODE = dict((n, D('MODE_' + n.upper())) for n in (
@@ -246,6 +248,8 @@ class Scenario:
     # ---- the run
     def decide(self, t):
         self.decided = t
+        if self.guard is not None:
+            self.guard(t)
         if t >= self.limit * 60:
             self.stop_reason = 'the limit (%d s) reached in step %r' % (self.limit, getattr(self.plan[0], 'why', '?'))
             return True
@@ -281,6 +285,9 @@ class Scenario:
             return t >= self.limit * 60
 
         def on_mode(stop):
+            if self.on_read is not None and stop.watch == 'rwatch':
+                self.on_read(stop)
+                return False
             mode = struct.unpack('>H', r.read(self.mode_addr, 2))[0]
             t = self.now() if self.started else None      # the boot's .bss clear writes gGameMode first
             self.started = True

@@ -232,7 +232,7 @@ fourteen hide him, though the last holds a place for him) and starts its camera 
 every frame and holds its last key.
 
 - **A camera path** (`CameraPath`) is the keys, their count and the frames: the head of a `ModelPart`, all
-  `SampleSpline` reads; the data holds no more. Its keys are Kochanek-Bartels spline keys (position, rotation, tension,
+  `SampleSpline` reads; the data holds no more. Its keys are Kochanek-Bartels spline keys ([PLAYER.md](PLAYER.md), "Sampling": position, rotation, tension,
   continuity, bias) at frames from 0 to the path's `frames`. `SampleSpline` finds a frame's two keys by their frames,
   not by the count (which it reads only as one key or more), and reads the key before the first unless the first is at
   frame 0, and the key after the last unless the last is at `frames`: a path's first key must be at frame 0 and its last

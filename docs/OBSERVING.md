@@ -200,6 +200,8 @@ not of the transition, and are left out. `save_load` uses it to stand Brian in f
   result, so the stick that heads him for a point follows from the camera's yaw, read at each poll.
 - **Its start.** At `SetupBrianForBattle`, which the roll calls once it has chosen the fight spot, the step reads
   Brian's place, the spot (`gBattleCenterX`, `gBattleCenterZ`) and the zones, so a probe can check the two conditions.
+  In a room without random battles (five of the eight bosses' rooms) there are no zones to read: the pointer is the last room's
+  ([BATTLE.md](BATTLE.md), "Starting a battle").
   From there the audio and frame instruments keep the battle's peaks apart from the run's.
 - **Spells.** On Brian's turn (an active battle, neither an enemy's turn nor the intro, `gTurnDelay` 0, Brian not
   busy) a C button starts a spell with its element, and A casts it. The game reads that input only while Brian can
@@ -214,7 +216,37 @@ not of the transition, and are left out. `save_load` uses it to stand Brian in f
   game runs them, each with `gBattleState` and Brian's state at that moment.
 - **Spell input carried in** (`carried_input`). The step presses C on the last poll from which Brian's coasting still
   reaches an encounter roll, which it works out from `gEncounterWalkDistance` and `gBrianStepDistance` at each poll. When
-  the roll starts no battle, B closes the input and he walks on.
+  the roll starts no battle, B closes the input and he walks on. When a roll comes with no press before it and starts a
+  battle with the input closed, the run answers nothing: the probe notes it, sets it aside and starts over from power-on.
+  A run started over has Brian stand a little longer first, because from power-on the same presses can bring the same
+  random numbers, and so the same battle.
+
+**An arranged fight** (`tools/observe/fight.py`). A probe that asks what a spell or an enemy does from a given distance needs the same fight
+many times over with one thing changed. Walking into such fights would take hours, so it arranges them:
+- **The room** is one with level ground (map 34, submap 2). At `LoadMonsterSet`'s entry the number of the wanted monster set is written
+  into the room's header, so the one room can hold any set's monsters.
+- **The battle** is walked into as above, after the room's enemy packs in RAM have been made to bring one enemy and `gEncounterChance` has
+  been raised. So the game itself places the enemy and starts the battle. Its circle is then moved to the open middle of the room.
+- **The enemy's kind** is changed on Brian's turn, by writing the fields `SpawnEnemy` writes with the values it would give them for another record of
+  the loaded set.
+- **The distance** is set by placing the two on a line through the circle's middle, facing each other: for an enemy's move as its turn begins
+  (`FlagTurnEnemy`), for Brian's spell on his own turn. There the turn's circle is moved with him (`gTurnCenterX`, `gTurnCenterZ`), because `MoveBrian`
+  pulls him back inside it in every frame: without that he casts from somewhere else than where he was put. For an enemy's move its standing animation is also put
+  at a frame chosen for the case (`Fight.stand_at`): a move counts from where that animation has the enemy, and one just given its record would begin every turn in
+  the same frame. From there everything is the game's.
+- **A boss** is met by the Wings' transition to a point inside the circle that starts his scene; the scene is read with A, and the battle begins by
+  itself. The Escape spell's bit ends a battle that is to be left, and an enemy that is to fall is given 1 HP and struck with the staff.
+- **What is read,** at the functions' own entries: the move begun, with where the enemy's animation has its root at that moment; the enemy's place in every
+  frame of the move; where both stand as each shot starts, the place of every live spell and of both actors in every frame (a hit moves an enemy), each touch
+  before its accuracy is rolled, the damage or the dodge, and each status given. The frames are calls of `UpdateSpells`, counted from the first shot's start.
+
+A battle in which nothing new happens for 60 seconds of the game's time ends the probe with what it was doing, and so do 300 seconds without
+anything new outside a battle. These probes take from two minutes to forty; with `OBSERVE_PROGRESS=1` in the environment each prints a line for
+every case as it ends.
+
+`tools/observe/reach.py` compares that with what `tools/combat.py` works out, in two parts, so that a fault in one does not hide in the other: where the enemy is in
+each frame of its move, from the place it began it in, and each shot's flight, from where the enemy really was as the shot left. The arrangement says nothing of how often
+play brings such a distance about.
 
 **The audio DMA buffers** (`tools/observe/audio_dma.py`). The synthesizer reads its samples from the ROM through
 `__amDma`, in chunks of 0x500 bytes, each held in one of 32 buffers ([AUDIO.md](AUDIO.md)). Two limits follow:
@@ -348,6 +380,14 @@ probe tries each property on your machine.
 | `key_doors` | forced | [WORLD.md](WORLD.md), What opens the way: the 19 doors that test an item, each shut or open as the item is absent or held; [GAME_FLOW.md](GAME_FLOW.md), Through a door: a door whose test fails is passed over, and the next one he stands in is used | the doors read from the build's data; Brian set down in each doorway by the Wings' transition, without the door's item and then with it. At the game's own door test: where he stands and what he holds, the door it takes him through and the room he comes to; or three seconds without one, and then the test seen running again |
 | `hidden_spirit` | forced | [WORLD.md](WORLD.md), Places worth knowing: the spirit behind a gap exactly as wide as Brian; [MOVEMENT.md](MOVEMENT.md), The service: a wall pushes a mover only where his circle overlaps it | Brian set down in the corridor of map 10, submap 0, then moved by the stick alone: through the crack, round the building, and A at the spirit; his place in the crack, and the spirit's bit in `gSpiritsFound` |
 | `story_route` | forced | [WORLD.md](WORLD.md), The order this makes: the shortest chain of doors from a new game to Mammon, 95 of them, can be walked; Shannon gives the Book and the Key | a walk, not a play-through: Brian goes through the 95 doors by the stick, along paths found on each room's walls, until Mammon's scene begins; each door the game takes him through (`SetDoorWarp`); the two gifts, by talking. The seven bosses on the way count as beaten (`gStoryFlags[0]`, written before he enters the room), the items they drop are handed over, and random fights are held off (`gEncounterWalkDistance`, 0 at every read of the controller) |
+| `enemy_reach` | forced | [MONSTERS.md](MONSTERS.md), How an enemy picks its move and Where a move reaches: from which distances each of the monsters' moves is begun, and from which of them it touches a Brian who stands still; [SPELLS.md](SPELLS.md), How a spell travels | arranged fights (above) against each of the 67 monsters in turn, set 0.4 units to each side of every limit that `tools/combat.py` gives between where a move reaches and where it does not, near both ends of the distances it is picked from, and so that it walks first. The move begun and from where, the enemy's place in every frame of it, each shot's start, its path frame by frame, each touch, and what it did |
+| `boss_reach` | forced | the same for the eight bosses' moves; [SPELLS.md](SPELLS.md), The bosses' spells | Brian set down before each boss by the Wings' transition, the scene read, and the boss's turns begun from chosen distances, Brian standing still and kept whole; the boss's place in every frame of his move; the battle then left by the Escape spell's bit |
+| `first_field` | input | [MONSTERS.md](MONSTERS.md), What an enemy's first turn can do: in the first field of a new game, monsters begin turns from distances at which they cannot touch a Brian who stands still, and do not touch him | new games, walked by the stick alone through the eight doors to the Holy Plain (map 2), and random battles walked into there: three games, and more, up to eight, until five turns have started at such distances. From the second on he waits in the monastery's yard, five seconds longer each time, where the people's walks draw the game's random numbers: these start from the same seed at every power-on, and without a wait the games go almost alike. A turn that contradicts the page ends the run as a failure; too few such turns in eight games is reported as insufficient coverage. Brian stands still until every enemy has had a turn, then walks out of the battle's circle. Nothing is written. Each turn: where it starts, what it begins and from where, what its shots touch |
+| `first_turns` | forced | [MONSTERS.md](MONSTERS.md), What an enemy's first turn can do: in ordinary fights, no monster touches a standing Brian from where the page says it cannot; each walk ends where `tools/combat.py` has it end for the way the enemy faced and what stood about it, the enemy is where it has it in every frame of its move, and each blow and spell touches him or not as it has it for the heights of the two | three open points in the fight areas of each of ten rooms, Brian set down there by the Wings' transition and a random battle walked into from each (`gEncounterChance` raised, Brian's HP kept up), and Brian standing still. Each enemy's first turn: where it starts and which way it faces, what stands about it, what it begins and from where, where and how high the two stand as each shot leaves, what it touches. No two runs bring the same fights |
+| `brian_spells` | forced | [SPELLS.md](SPELLS.md), Brian's spells and How far each reaches: what each of his 58 battle spells does, its cost and power, where it touches and in which frame | arranged fights against one enemy that loses its turns; each spell cast with its own buttons from 0.4 units to each side of every limit the page gives and, with the spirits at 50, from farther; the five spells that some enemies cannot be touched by, cast at those |
+| `item_spells` | forced | [SPELLS.md](SPELLS.md), Items that cast a spell; [BATTLE.md](BATTLE.md), Items: the six items' spells, sure to hit and to take, and where the menu refuses them | the inventory written to hold one item at a time, the menu opened and the item used in an arranged fight, several times each; then each asked for with `BATTLE_BOSS` set |
+| `staff_swings` | forced | [BATTLE.md](BATTLE.md), The staff: A in a swing's last `comboWindow` frames earns a second swing of 18 frames at half power | an arranged fight at arm's length; A pressed again in the first frame of the window, the frame before it, the swing's last frame, or not at all, with a window of 3 frames and one of 16 |
+| `unread_settings` | forced | [MONSTERS.md](MONSTERS.md) and [SPELLS.md](SPELLS.md), Settings with no known use: no load touches those fields in a battle | read watchpoints on the records in use, from the enemy's appearance to its defeat, in two arranged fights and Solvaring's battle, with the enemies' moves begun and three of Brian's spells cast; each load with the function that made it. It runs in ares's interpreter by itself. Fields the source does read, at the battle's start, in its turns and at the defeat, are the positive control |
 | `places` | forced | [MEMORY.md](MEMORY.md), Unused RAM, as every submap of every map loads (one of that page's later runs; its first ones covered a few places); the table's `monster_file` and `npc_file` rows: the six monster sets and the seven NPC area files share 0x8020E6F0, the largest ending at 0x80295AB0 and 0x8026E340 | `new_game`'s steps, then the Return spell's transition into each of the 258 submaps of the 36 maps (from `gMapTable` and the maps' own data) at entrance 0, a second in each; the canaries read back after every map; every DMA with its ROM file; the files loaded at 0x8020E6F0. About an hour on Windows |
 
 `startup_memory` stops at the intro overlay's first DMA, so it shows nothing about the title or play.
@@ -365,6 +405,8 @@ probe tries each property on your machine.
 `pacing` counts a small room's frames: a busier one can take longer than two retraces a frame.
 `movement` measures open ground: no walls, slopes, NPCs or camera zones.
 `key_doors` sets Brian down in each doorway: it shows the item test and where the door leads, not the walk to it or how the item is come by.
+`enemy_reach`, `boss_reach` and `brian_spells` test a target that stands still on level ground, straight ahead. They do not show how often play brings a
+distance about, or a Brian who walks while the shots fly. Only `first_turns` and `first_field` have the fields' own, uneven ground.
 `hidden_spirit` is told the way: it shows that he fits through, not how a player would find it. It takes this one spirit. That the other 97 can be reached is worked out from the data ([WORLD.md](WORLD.md#places-worth-knowing)), not seen.
 `story_route` walks one way to Mammon, with the bosses' defeats supplied and random fights held off: it does not show the battles, the ending, the rooms off the route, that the way is easy to find, or that the game can be finished.
 `effect_slots` sees Brian's spells and what these battles bring; the status visuals and the boss scripts keep pointers into the pool too.

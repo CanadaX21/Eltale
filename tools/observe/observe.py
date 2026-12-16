@@ -18,6 +18,7 @@ import argparse
 import importlib
 import json
 import os
+import signal
 import sys
 import time
 import traceback
@@ -29,7 +30,8 @@ from session import GuardFailed, Session  # noqa: E402
 
 PROBES = ['interface', 'startup_memory', 'boot_to_title', 'new_game', 'bosses', 'pak_manager', 'places', 'save_load',
           'battle_spells', 'sound_queue', 'carried_input', 'volley_gap', 'leftover_npcs', 'effect_slots',
-          'known_defects', 'title_sounds', 'pacing', 'movement', 'key_doors', 'hidden_spirit']
+          'known_defects', 'title_sounds', 'pacing', 'movement', 'key_doors', 'hidden_spirit', 'enemy_reach',
+          'boss_reach', 'first_field', 'first_turns', 'brian_spells', 'item_spells', 'staff_swings', 'unread_settings']
 BY_NAME = ['story_route']           # an hour on Linux, several on Windows: run only when it is named
 
 
@@ -93,15 +95,22 @@ def main():
               'from this ROM')
         return 2
     out = a.out or os.path.join(a.root, 'build', 'observe')
-    failed = []
+    failed, ended = [], []
+
+    def end(*_):                    # told to stop: the probe under way fails with that, its emulator is closed, and no other starts
+        if not ended:               # once: `timeout` sends the signal twice, and the second would break off the report
+            ended.append(True)
+            raise RuntimeError('ended from outside (SIGTERM)')
+    signal.signal(signal.SIGTERM, end)
     for name in a.probes or PROBES:
         if name not in PROBES + BY_NAME:
             print('no probe %s (--list)' % name)
             return 2
         m = importlib.import_module('probes.' + name)
         rep = Report(name, m.CLASS, m.CLAIMS)
-        print('== %s (%s)%s' % (name, m.CLASS, ', the interpreter' if a.interpreter else ''), flush=True)
-        s = Session(b, a.ares, rom, os.path.join(out, name), a.port, a.interpreter, a.show)
+        interpreter = a.interpreter or getattr(m, 'INTERPRETER', False)     # a probe that watches reads asks for it itself
+        print('== %s (%s)%s' % (name, m.CLASS, ', the interpreter' if interpreter else ''), flush=True)
+        s = Session(b, a.ares, rom, os.path.join(out, name), a.port, interpreter, a.show)
         t0 = time.time()
         try:
             s.start()
@@ -115,7 +124,7 @@ def main():
         finally:
             s.close()
         res = dict(probe=name, cls=m.CLASS, claims=m.CLAIMS, rom_sha1=sha, original=original,
-                   core='interpreter' if a.interpreter else 'recompiler', settings=s.settings(),
+                   core='interpreter' if interpreter else 'recompiler', settings=s.settings(),
                    checks=rep.checks, records=rep.records, notes=rep.notes, details=rep.details,
                    exceptions=s.exceptions, seconds=round(time.time() - t0, 1),
                    saves_written=sorted('%s (%d bytes)' % (os.path.relpath(os.path.join(d, f), s.saves()).replace(os.sep, '/'),
@@ -134,6 +143,8 @@ def main():
             fh.write('\n'.join(rep.details) + '\n')
         print('%s: %s (%.1f s)' % (name, 'PASS' if not rep.failed() else 'FAIL', time.time() - t0), flush=True)
         failed += ['%s: %s' % (name, w) for w in rep.failed()]
+        if ended:
+            break
     print('RESULT: %s' % ('every check passed' if not failed else 'FAILED: ' + '; '.join(failed)))
     return 1 if failed else 0
 

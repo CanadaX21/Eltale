@@ -16,6 +16,12 @@ pressed on the last poll from which his coasting still reaches an encounter roll
 A. After that it plays on as usual: on Brian's turn a fire spell. Every cast, spawn, hit and end of a turn is logged in
 the order the game runs them (`battle.py`, `log_turns`).
 
+**When the battle is not the one it needs.** A roll can come with no press before it, and the battle then begins with the
+input closed. Such a run says nothing about the question. It is set aside and noted in the report, and another starts from
+power-on, up to four for each of the three runs below. If none brings the battle it needs, the probe fails and says so.
+Each run started over has Brian stand 20 frames longer before he walks: from power-on the same presses can bring the
+same random numbers, and so the same battle again.
+
 **What it checks:**
 - a battle starts with `GAME_STATE_SPELL_INPUT` set;
 - A casts the spell with `BATTLE_ENEMY_TURN` set: `BrianStartCast`, then `SpawnSpell` for Brian;
@@ -33,7 +39,8 @@ until a hit has brought him to 0 HP, and presses A in the next frame. A hit puts
 and the end of that state is where the game looks for 0 HP and starts the defeat. The cast replaces the state. The check:
 he casts, then stands, at 0 HP, and no defeat starts (`BRIAN_STATE_DEFEATED`). Then he passes his turns until he is hit
 again with no press, and that hit does start the defeat: the control that the probe would have seen one. (An attack
-can miss; the turn then comes to him with no blow, and the probe starts over, up to four times.)
+can miss, or its spell fall short; the turn then comes to him with no blow, and the probe starts over, up to twelve
+times, each a little later.)
 
 **What is forced:** the warp's writes, Brian's agility 1 (a new game's is 5), and in the third run his HP.
 `RollRandomEncounter` gives the first turn to the fastest enemy when Brian is slower: four of this field's six monsters are
@@ -42,6 +49,7 @@ faster than 5 anyway.
 **What it does not show:** how often a player meets this. At a full run he coasts about 7 units, of the 50 between two
 rolls, so about one C press in seven made while running leaves the input open at a roll; a roll then has to start a
 battle, and an enemy has to have its first turn."""
+import itertools
 import os
 import struct
 
@@ -63,7 +71,9 @@ CLAIMS = ['docs/BATTLE.md, "Spell input carried into a battle": the input opened
 FIELD = (2, 0)          # as battle_spells: a field with random encounters
 CASTS = 4               # in all: the early one, the one it buys, and two more, to see the turns that follow
 LIMIT = 900             # seconds of emulated time
-ATTEMPTS = 4            # runs at most for the killing blow: an attack can miss
+ATTEMPTS = 12           # runs at most for the killing blow: an attack can miss, or its spell not reach
+STARTS = 4              # runs at most for a battle that begins with the input open
+LATER = 20              # frames more that each run started over has Brian stand before he walks
 IDLE = 60               # frames of his own turn with no blow after which the attack is taken to have missed
 AGAIN = 120             # seconds for the next hit after it
 
@@ -86,7 +96,7 @@ def stats(bt, values, why):
     return step
 
 
-def at_once(s, b, rep):
+def at_once(s, b, rep, late):
     """The second run: A during the battle's opening camera."""
     sc = scenario.Scenario(s, b, rep, audio=False)
     bt = battle.Battle(sc)
@@ -98,7 +108,7 @@ def at_once(s, b, rep):
         return bool(bt.casts)
     early.why = 'A pressed as the battle starts'
 
-    sc.run([scenario.new_game, bt.field(FIELD), stats(bt, {'agi': 1}, 'Brian slower than any enemy'), bt.carry_input(), early,
+    sc.run([scenario.new_game, bt.field(FIELD), stats(bt, {'agi': 1}, 'Brian slower than any enemy'), bt.carry_input(late), early,
             bt.cast(3), sc.wait(6, 'after the last cast')], LIMIT)
     order = bt.start['order'] if bt.start else []
     rep.record('the turns, in the order the game ran them', '; '.join(
@@ -115,7 +125,7 @@ def at_once(s, b, rep):
                                              'none'))
 
 
-def killing_blow(s, b, rep):
+def killing_blow(s, b, rep, late):
     """The third run: HP 1, the input carried in, A in the frame after the hit that brings him to 0. False if the enemy's
     attack missed him, so that the turn came to him with no blow: nothing was tried."""
     sc = scenario.Scenario(s, b, rep, audio=False)
@@ -147,7 +157,7 @@ def killing_blow(s, b, rep):
             st['pressed'] is not None and t > st['pressed'][0] + AGAIN * 60)
     blow.why = 'hit at 1 HP, A, and the battle after it'
 
-    sc.run([scenario.new_game, bt.field(FIELD), stats(bt, {'agi': 1, 'currHP': 1}, 'agility 1 and HP 1'), bt.carry_input(),
+    sc.run([scenario.new_game, bt.field(FIELD), stats(bt, {'agi': 1, 'currHP': 1}, 'agility 1 and HP 1'), bt.carry_input(late),
             blow], LIMIT)
     if st['missed']:
         rep.record('an attempt', 'the enemy\'s attack missed him: no blow, nothing tried')
@@ -174,7 +184,8 @@ def killing_blow(s, b, rep):
     return True
 
 
-def run(s, b, rep):
+def in_the_enemys_turn(s, b, rep, late):
+    """The first run: A in the enemy's turn."""
     sc = scenario.Scenario(s, b, rep)
     bt = battle.Battle(sc)
     bt.log_turns()
@@ -190,7 +201,7 @@ def run(s, b, rep):
         return False
     cast_early.why = 'A pressed in the enemy\'s turn'
 
-    sc.run([scenario.new_game, bt.field(FIELD), stats(bt, {'agi': 1}, 'Brian slower than any enemy'), bt.carry_input(),
+    sc.run([scenario.new_game, bt.field(FIELD), stats(bt, {'agi': 1}, 'Brian slower than any enemy'), bt.carry_input(late),
             cast_early, bt.cast(CASTS), sc.wait(8, 'after the last cast')], LIMIT)
     out = bt.outcome()
     sc.finish()
@@ -230,19 +241,40 @@ def run(s, b, rep):
                                                               len(acted)))
     rep.record('the battle at the end', 'gBattleState 0x%04X; Brian HP %d of %d, MP %d' % (
         out['state'], out['vitals']['hp'], out['vitals']['max_hp'], out['vitals']['mp']))
-    s.close()
 
-    def again(name, part, *args):
+
+def run(s, b, rep):
+    def again(name, part, rep, late):
         """A part of the probe in a run of its own, from power-on."""
         s2 = Session(s.build, s.ares, s.rom, os.path.join(s.out, name), s.port, s.interpreter, s.show, s.extra)
         try:
             s2.start()
-            return part(s2, b, *args)
+            return part(s2, b, rep, late)
         finally:
             s2.close()
 
-    again('at_once', at_once, scenario.Named(rep, 'A at once: '))
+    def carried(name, part, rep, runs, first=None):
+        """`part` in a run whose battle began with the input open: one that began with it closed is set aside, and another starts.
+        `runs` counts the part's runs, each a little later than the one before; `first` is the session already under way, for the
+        first of them. What `part` returns; None when no run served."""
+        for k in range(STARTS):
+            late = LATER * next(runs)
+            try:
+                if first is None or k:
+                    return again(name, part, rep, late)
+                try:
+                    return part(first, b, rep, late)
+                finally:
+                    first.close()
+            except battle.InputClosed as e:
+                rep.record('a run set aside, the next from power-on', str(e))
+        rep.check('a battle that began with the spell input open', False, 'in none of %d runs' % STARTS)
+        return None
+
+    carried('over', in_the_enemys_turn, rep, itertools.count(), first=s)
+    carried('at_once', at_once, scenario.Named(rep, 'A at once: '), itertools.count())
+    runs = itertools.count()
     for k in range(ATTEMPTS):
-        if again('blow', killing_blow, scenario.Named(rep, 'at 1 HP: ')):
+        if carried('blow', killing_blow, scenario.Named(rep, 'at 1 HP: '), runs) is not False:
             return
     rep.check('at 1 HP: a blow landed while the input was open', False, 'in none of %d runs' % ATTEMPTS)

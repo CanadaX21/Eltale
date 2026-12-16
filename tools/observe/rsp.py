@@ -22,6 +22,7 @@ import time
 
 TRACE = os.environ.get('OBSERVE_TRACE') == '1'   # every packet, with its time, to stderr
 
+RAM, LONGEST = 0x800000, 0x10000     # the most RAM the console has; more than any probe reads at once
 REGNAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
             's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 't8', 't9', 'k0', 'k1', 'gp', 'sp', 'fp', 'ra',
             'sr', 'lo', 'hi', 'bad', 'cause', 'pc']
@@ -150,6 +151,8 @@ class Rsp:
         return self.read_raw(addr, n)
 
     def read(self, addr, n):
+        if n > LONGEST or (addr & 0x1FFFFFFF) + n > RAM:       # it would go on for an hour, or meet an address with nothing behind it,
+            raise ValueError('a read of 0x%X bytes at 0x%08X: a wrong pointer or count' % (n, addr & 0xFFFFFFFF))     # and freeze the CPU
         out = b''
         addr &= 0xFFFFFFFF
         while n:

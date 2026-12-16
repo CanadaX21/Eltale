@@ -726,7 +726,7 @@ void SelectEnemyAction(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* 
         }
 
         randomized_option = PickEnemyAIOption(enemy, actor);
-        if (randomized_option != NULL) {
+        if (randomized_option != NULL) {   /* begun even if it is ENEMY_FLAG_OUT_OF_RANGE (docs/MONSTERS.md, "How an enemy picks its move") */
             CommitEnemyAIOption(enemy, actor, randomized_option);
             return;
         }
@@ -786,7 +786,7 @@ void EnemyMeleeAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* a
     switch (enemy->phase) {
         case 0:
             moveFlags = enemy->defaultOption->move_flags;
-            if (moveFlags & 2) {
+            if (moveFlags & MOVE_WITH_ANIM_WINDUP) {
                 GetRootMotionOffset(actor, &gEnemyStep);
                 MoveEnemy(0, gEnemyStep.x, gEnemyStep.y, actor, enemy);
             }
@@ -798,7 +798,7 @@ void EnemyMeleeAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* a
             break;
         case 1:
             moveFlags = enemy->defaultOption->move_flags;
-            if (moveFlags & 0xA) {
+            if (moveFlags & (MOVE_WITH_ANIM_WINDUP | MOVE_WITH_ANIM_AFTER)) {
                 GetRootMotionOffset(actor, &gEnemyStep);
                 MoveEnemy(0, gEnemyStep.x, gEnemyStep.y, actor, enemy);
             }
@@ -870,7 +870,7 @@ void EnemyCastAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* an
 
     switch (enemy->phase) {
         case 0:
-            if (enemy->defaultOption->move_flags & 2) {
+            if (enemy->defaultOption->move_flags & MOVE_WITH_ANIM_WINDUP) {
                 GetRootMotionOffset(actor, &gEnemyStep);
                 MoveEnemy(0, gEnemyStep.x, gEnemyStep.y, actor, enemy);
             }
@@ -892,7 +892,7 @@ void EnemyCastAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* an
             }
             break;
         case 1:
-            if (enemy->defaultOption->move_flags & 0xA) {
+            if (enemy->defaultOption->move_flags & (MOVE_WITH_ANIM_WINDUP | MOVE_WITH_ANIM_AFTER)) {
                 GetRootMotionOffset(actor, &gEnemyStep);
                 MoveEnemy(0, gEnemyStep.x, gEnemyStep.y, actor, enemy);
             }
@@ -905,7 +905,7 @@ void EnemyCastAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* an
             }
             break;
         case 2:
-            if (enemy->defaultOption->move_flags & 0xA) {
+            if (enemy->defaultOption->move_flags & (MOVE_WITH_ANIM_WINDUP | MOVE_WITH_ANIM_AFTER)) {
                 GetRootMotionOffset(actor, &gEnemyStep);
                 MoveEnemy(0, gEnemyStep.x, gEnemyStep.y, actor, enemy);
             }

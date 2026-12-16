@@ -6,7 +6,8 @@ A map of the source for a developer who has not worked on it before. It covers:
 - where each system lives when it spans several files;
 - the words the source uses.
 
-[GAME_FLOW.md](GAME_FLOW.md) follows the game from mode to mode. [WORLD.md](WORLD.md) says what is in it: the places and how
+[GAME_FLOW.md](GAME_FLOW.md) follows the game from mode to mode. [MONSTERS.md](MONSTERS.md) and [SPELLS.md](SPELLS.md) have its monsters,
+bosses and spells. [WORLD.md](WORLD.md) says what is in it: the places and how
 they join, the people, the items, and what opens the way from the first room to the last; [WORLD_INDEX.md](WORLD_INDEX.md)
 lists every room and character. The system pages go deeper:
 - [BATTLE.md](BATTLE.md): battles;

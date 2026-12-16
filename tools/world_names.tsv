@@ -1,19 +1,22 @@
-# The names of the world's places, items and characters that the build does not give as text of its own (tools/world.py,
-# docs/WORLD.md). Names only: every fact about a place, an item or a character is read from the build.
+# The names of the world's places, items and characters, and of the spells, that the build does not give as text of its own
+# (tools/world.py, docs/WORLD.md; tools/combat.py, docs/SPELLS.md). Names only: every fact about them is read from the build.
 #
 # kind       region (the Map page's ten files, 0-9), marker (region.marker, a mark on a region's picture), map, room (map.room),
-#            save (a row of gSavePlaceNames), item, boss (a row of gBossPlacements), character (its Japanese name)
+#            save (a row of gSavePlaceNames), item, boss (a row of gBossPlacements), character (its Japanese name), monster (set.number),
+#            spell (school.number: gSpellDefs' five tables, the fifth the bosses')
 # source     game: the original game's own name, read from one of its pictures or found in its text (the names the game holds
 #              as strings of their own, the items', characters', bosses' and save places', are read from the build instead)
 #            quest64: the official English name, from the US release of Quest 64
 #            translation: the English translation of Eltale Monsters by CanadaX21, only where it differs
-#            editorial: a label of this project's own, for a place with no name in either game
+#            editorial: a label of this project's own, for a place or a boss's spell with no name in either game
 # evidence   picture:NAME  read from that picture of the build (assets/NAME)
 #            text:LABEL    that string of the build holds the name
 #            us:OFFSET     the string at that offset of the US Quest 64 ROM holds the name
 #            us-picture:OFFSET   read from the picture at that offset of the US ROM
 #            us-record:MAP.RECORD  the name of the same NPC record in the US ROM, whose 157 records pair with this game's one to one
-#            anything else is a note. tools/world.py check tests text: evidence, and quest64 ROM tests us: and us-record:.
+#            us-monster:SET.NUMBER, us-spell:SCHOOL.NUMBER   the US ROM's own name of that monster or spell
+#            us-spell:SCHOOL.NUMBER=STRING   a name its data holds and the game never shows (the bosses' spells); our label reads it
+#            anything else is a note. tools/world.py check tests text: evidence, and quest64 ROM tests every us- one but us-picture:, and us:.
 kind	id	source	text	evidence
 region	0	game	ホーリープレイン	picture:map_image_0 text:DLG_SIGN_0D00
 region	0	quest64	Holy Plan	us-picture:0xF4E9E0
@@ -370,3 +373,80 @@ character	チャッピー	quest64	Chappy	us-record:26.1
 character	バート	quest64	Bart	us-record:30.1
 character	ベルダ	quest64	Kelly	us-record:32.0
 character	バート	translation	Bartholomy	the translation
+spell	0.0	quest64	Fire Ball Lv1	us-spell:0.0
+spell	0.1	quest64	Fire Ball Lv2	us-spell:0.1
+spell	0.2	quest64	Power Staff Lv1	us-spell:0.2
+spell	0.3	quest64	Homing Arrow Lv1	us-spell:0.3
+spell	0.4	quest64	Hot Steam Lv1	us-spell:0.4
+spell	0.5	quest64	Fire Ball Lv3	us-spell:0.5
+spell	0.6	quest64	Compression	us-spell:0.6
+spell	0.7	quest64	Power Staff Lv2	us-spell:0.7
+spell	0.8	quest64	Fire Pillar	us-spell:0.8
+spell	0.9	quest64	Homing Arrow Lv2	us-spell:0.9
+spell	0.10	quest64	Fire Bomb	us-spell:0.10
+spell	0.11	quest64	Vampire's Touch	us-spell:0.11
+spell	0.12	quest64	Magma Ball	us-spell:0.12
+spell	0.13	quest64	Extinction	us-spell:0.13
+spell	0.14	quest64	Hot Steam Lv2	us-spell:0.14
+spell	1.0	quest64	Rock Lv1	us-spell:1.0
+spell	1.1	quest64	Rock Lv2	us-spell:1.1
+spell	1.2	quest64	Spirit Armor Lv1	us-spell:1.2
+spell	1.3	quest64	Rolling Rock Lv1	us-spell:1.3
+spell	1.4	quest64	Weakness Lv1	us-spell:1.4
+spell	1.5	quest64	Rock Lv3	us-spell:1.5
+spell	1.6	quest64	Magnet Rock	us-spell:1.6
+spell	1.7	quest64	Spirit Armor Lv2	us-spell:1.7
+spell	1.8	quest64	Avalanche	us-spell:1.8
+spell	1.9	quest64	Confusion	us-spell:1.9
+spell	1.10	quest64	Weakness Lv2	us-spell:1.10
+spell	1.11	quest64	Rock Shower	us-spell:1.11
+spell	1.12	quest64	Magic Barrier	us-spell:1.12
+spell	1.13	quest64	Rolling Rock Lv2	us-spell:1.13
+spell	1.14	quest64	Weaken All	us-spell:1.14
+spell	2.0	quest64	Water Pillar Lv1	us-spell:2.0
+spell	2.1	quest64	Water Pillar Lv2	us-spell:2.1
+spell	2.2	quest64	Healing Lv1	us-spell:2.2
+spell	2.3	quest64	Soul Searcher Lv1	us-spell:2.3
+spell	2.4	quest64	Water Pillar Lv3	us-spell:2.4
+spell	2.5	quest64	Ice Wall	us-spell:2.5
+spell	2.6	quest64	Ice Knife	us-spell:2.6
+spell	2.7	quest64	Exit	us-spell:2.7
+spell	2.8	quest64	Escape	us-spell:2.8
+spell	2.9	quest64	Return	us-spell:2.9
+spell	2.10	quest64	Healing Lv2	us-spell:2.10
+spell	2.11	quest64	Soul Searcher Lv2	us-spell:2.11
+spell	2.12	quest64	Walking Water	us-spell:2.12
+spell	2.13	quest64	Drain Magic	us-spell:2.13
+spell	2.14	quest64	Invalidity	us-spell:2.14
+spell	3.0	quest64	Wind Cutter Lv1	us-spell:3.0
+spell	3.1	quest64	Wind Cutter Lv2	us-spell:3.1
+spell	3.2	quest64	Restriction Lv1	us-spell:3.2
+spell	3.3	quest64	Evade Lv1	us-spell:3.3
+spell	3.4	quest64	Silence Lv1	us-spell:3.4
+spell	3.5	quest64	Wind Cutter Lv3	us-spell:3.5
+spell	3.6	quest64	Large Cutter	us-spell:3.6
+spell	3.7	quest64	Restriction Lv2	us-spell:3.7
+spell	3.8	quest64	Wind Bomb	us-spell:3.8
+spell	3.9	quest64	Evade Lv2	us-spell:3.9
+spell	3.10	quest64	Cyclone	us-spell:3.10
+spell	3.11	quest64	Slow Enemy	us-spell:3.11
+spell	3.12	quest64	Wind Walk	us-spell:3.12
+spell	3.13	quest64	Silence Lv2	us-spell:3.13
+spell	3.14	quest64	Ultimate Wind	us-spell:3.14
+spell	4.0	editorial	Solvaring: punch	us-spell:4.0=SOL_PANCH
+spell	4.1	editorial	Solvaring: thorns	us-spell:4.1=SOL_TOGE (toge, thorn)
+spell	4.2	editorial	Zelse: cutters	us-spell:4.2=ZEL_CAT (cutter)
+spell	4.3	editorial	Zelse: beam	us-spell:4.3=ZEL_BEAM
+spell	4.4	editorial	Nepty: balls	us-spell:4.4=NPT_BALL
+spell	4.5	editorial	Nepty: turn	us-spell:4.5=NPT_TURN
+spell	4.6	editorial	Fargo: ball	us-spell:4.6=FAG_BALL
+spell	4.7	editorial	Fargo: bomb	us-spell:4.7=FAG_BOM
+spell	4.8	editorial	Shilf: laser	us-spell:4.8=SIL_LASER
+spell	4.9	editorial	Shilf: cutters	us-spell:4.9=SIL_CAT (cutter)
+spell	4.10	editorial	Guilty: punch	us-spell:4.10=GIL_PUNCH
+spell	4.11	editorial	Guilty: claw	us-spell:4.11=GIL_CROW (claw)
+spell	4.12	editorial	Beigis: cutter	us-spell:4.12=GES_CAT (cutter)
+spell	4.13	editorial	Beigis: beam	us-spell:4.13=GES_BEAM
+spell	4.14	editorial	Mammon: light	us-spell:4.14=ON_LIGHT
+spell	4.15	editorial	Mammon: waves	us-spell:4.15=ON_WAVE
+spell	4.16	editorial	Mammon: needles	us-spell:4.16=ON_NEEDLE

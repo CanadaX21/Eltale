@@ -10,11 +10,11 @@ family's own page has its format and its limits.
 | Family | Folder in `assets/` | Files | Its page |
 |---|---|---|---|
 | the 8 boss files | `boss_<name>/` | `records.anim.inc.c`: the animation records (each part's keyframes, each animation's part table, the display-list table and the animation table); `dl_<n>.gfx.inc.c` display lists; `vtx_<n>.vtx.inc.c` vertices; the textures as `.png` | below |
-| the 6 monster sets (67 monsters) | `monsters_<n>/` | `anims_<nn>.anim.inc.c`: one model's animation records each; `monster_data.records.inc.c`: the monsters' AI options and base data with their stats, the set's tables and its names; display lists, vertices, textures (517 RGBA16, 3 I4); `raw_*.bin`, `pad_*.bin`: bytes kept as they are | below |
+| the 6 monster sets (67 monsters) | `monsters_<n>/` | `anims_<nn>.anim.inc.c`: one model's animation records each; `monster_data.records.inc.c`: the monsters' AI options and base data with their stats, the set's tables and its names; display lists, vertices, textures (517 RGBA16, 3 I4); `raw_*.bin`, `pad_*.bin`: bytes kept as they are | below; what the records say: [MONSTERS.md](MONSTERS.md) |
 | the 36 maps | `map_<nn>/` | each map's records, display lists, vertices and textures | [MAPS.md](MAPS.md) |
 | the NPC files | `npc_blob_<n>/`, `npc_held_objects/`, `shannon_actor/` | animation records, display lists, vertices, textures; each file's name pool as source text (`names.npcnames.txt`) | [NPCS.md](NPCS.md) |
 | Brian | `brian_model/`, `brian_anim_<nn>/` | the model's display lists, vertices and textures; his 30 animation files | [PLAYER.md](PLAYER.md) |
-| the spell bank | `spell_bank/` | the records as typed C (`*.spellrecords.inc.c`); I8 and I4 textures; CI8 textures with the palette their material names (`ci8tex`); raw pieces | below |
+| the spell bank | `spell_bank/` | the records as typed C (`*.spellrecords.inc.c`); I8 and I4 textures; CI8 textures with the palette their material names (`ci8tex`); raw pieces | below; what the records say: [SPELLS.md](SPELLS.md) |
 | the dialogue bank | `dialogue_bank/` | the NPCs' and the signs' strings as source text (`npc.dialogue.txt`, `signs.dialogue.txt`) | [TEXT.md](TEXT.md) |
 | the font | `font/` | the dialogue font's sheet (`font_sheet.ci4.png`) and the text palettes | [TEXT.md](TEXT.md) |
 | the title overlay | `title_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the prompts' texts as one C unit (`title_texts.textrecords.inc.c`) with its texts as source text (`title_texts.strings.txt`); the end-command words between stored items and the unread rest of tables as `.bin` | [PRESENTATION.md](PRESENTATION.md) |
