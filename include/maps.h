@@ -34,7 +34,8 @@
  *     animation table or name in an NPC area's file or in Shannon's block, which are built from typed sources too
  *     (include/npcs.h declares them): each name follows its record.
  *   - into the maps from main: gMapTable's row (src/game/sound.c), gMapObjectTable's row (src/game/map_objects.c), gSubmapSpiritTable's
- *     row (src/game/spirits.c) and, for map 32, DrawMapTranslucent' texture for kind 0x42 props (src/game/map.c). */
+ *     row (src/game/spirits.c) and, for maps 32, 17 and 27, DrawMapTranslucent's textures for the scrolling kinds 0x42,
+ *     0x43 and 0x44 (src/game/map.c). */
 
 /* map_15: map blob: rooms, doors, cameras, NPC lists, collision, models, textures (Melrode buildings) */
 extern Vtx gMap15Geo03Vtx[];

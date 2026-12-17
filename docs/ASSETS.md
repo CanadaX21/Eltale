@@ -40,8 +40,11 @@ tables, every block with where the build put it, and the layouts of the records 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
 `monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names are in
 `undefined_syms.jp.txt`. The names are structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`,
-`gMonSet0BaseData`). What stays binary pieces of the ROM (content nothing reads, the end-command words between stored items, the SDK's
-data and the RSP microcode) is listed in [ARCHITECTURE.md](ARCHITECTURE.md), with what is not in C.
+`gMonSet0BaseData`). What stays binary pieces of the ROM is listed in [ARCHITECTURE.md](ARCHITECTURE.md), with what is not in C: content nothing
+reads, the end-command words between stored items, the SDK's data and the RSP microcode, and four small pieces the game does load: the maps' three day
+palettes (`sky_palettes`), a palette it turns each frame but draws nothing with (`rotating_palette`), the frame's viewport (`gSegment1Viewport`) and the
+one colour of a message window's edge (`D_80061DE8`).
+`tools/asset_patches.py` does not keep an edit to a binary piece.
 
 The records are written by this repository's own splat segment types (`tools/splat_ext/`, which splat loads through
 `extensions_path` in `eltail.jp.yaml`). They take each record's layout and field names from the project's C types,
@@ -132,7 +135,7 @@ A text may change length: the arrays after it move, and every pointer to one fol
 
 1. Run `./configure` once, so that `assets/` exists.
 2. Edit a generated file. For example monster 0's `modelScale` in `assets/monsters_0/monster_data.records.inc.c`
-   (`0.07f`; `0.105f` draws it at 1.5 times its size), a keyframe in `assets/boss_guilty/records.anim.inc.c`, a
+   (`0.07f`; `0.105f` makes it half as large again, and changes much more than its picture: below), a keyframe in `assets/boss_guilty/records.anim.inc.c`, a
    texture, or a line of dialogue in `assets/dialogue_bank/npc.dialogue.txt`.
 3. Keep the change: `python3 tools/asset_patches.py save FILE` (or `save --all` for every edited file).
 4. Build: `ninja`. It writes the changed ROM to `build/eltail.jp.z64` and then compares it with the original's SHA-1,
@@ -158,18 +161,41 @@ At every later `./configure`, the generated files are written from the ROM again
 of the repository, your ROM and your `asset_patches/` folder rebuild the same changed ROM. The repository ships no kept
 changes: the original build uses none.
 
+## What else a change affects
+
+The records describe one game, so a number in one family is often read by the code of another: an enemy's size sets the distance from which it attacks, a room's camera
+decides which trees are solid, a step in an animation is a step over the ground. Nothing in the build checks such agreements. Each page below says, field by field, what
+follows from a change, what stays as it was, and what has to be changed with it. They were worked out from the code and counted from the data; where one was also tried in a
+build, the page says so.
+
+| To change | The records | What it affects |
+|---|---|---|
+| a monster or a boss, its moves, its animations; to add or move one | `monsters_<n>/`, `boss_<name>/`, `boss_data.records.inc.c` | [MONSTERS.md](MONSTERS.md#to-change-a-monster) |
+| a spell, its look; to add one | `spell_bank/` | [SPELLS.md](SPELLS.md#to-change-a-spell); its colours: [EFFECTS.md](EFFECTS.md#changing-the-effects) |
+| a room: its floors, walls, models, doors, chests, signs, spirits; to add one | `map_<nn>/`, and main's tables in `src/` | [MAPS.md](MAPS.md#changing-a-map) |
+| the fights of a room | `map_<nn>/` | [MAPS.md](MAPS.md#what-each-field-of-a-rooms-fights-moves) |
+| a room's cameras and light | `map_<nn>/` | [VIEW.md](VIEW.md#changing-the-view) |
+| a person, what they say | the maps' NPC records, `npc_blob_<n>/`, `dialogue_bank/` | [NPCS.md](NPCS.md#changing-an-npc) |
+| Brian: his animations, size and speed | `brian_anim_<nn>/`, `brian_model/`, `src/` | [PLAYER.md](PLAYER.md#changing-brian), [MOVEMENT.md](MOVEMENT.md#changing-movement-and-collision) |
+| an item, the size of the inventory, a window, a menu page | `items.textrecords.inc.c`, `src/` | [INTERFACE.md](INTERFACE.md#changing-the-interface) |
+| what a save holds | `include/game/save_format.h` | [SAVE.md](SAVE.md#to-save-more) |
+| the intro, the ending, the epilogue, the staff credits | `event_blob_a/`, `event_blob_b/`, `epilogue_tables.records.inc.c`, the overlays | [PRESENTATION.md](PRESENTATION.md#changing-a-scene) |
+| a sound or a song | `audio/` | [AUDIO.md](AUDIO.md#changing-the-audio) |
+| the rules of a battle | `src/` | [BATTLE.md](BATTLE.md#changing-the-battle) |
+
 ## How the original stored its graphics
 
-What the bytes show and what is inferred about how they were made are kept apart here; the ROM map and the catalogue
-use the same words. The figures are from a census of the original ROM (fork ecae8e7c4b5).
+What the bytes show and what is inferred about how they were made are kept apart here, and the catalogue uses the same
+words. The figures are from a census of the original ROM by the project's ROM walker, a research tool that is not part of this repository: it
+follows the data from the code's own roots.
 
 **The end-command words (what the bytes show).** An *end-command word* is 8 bytes equal to `gsSPEndDisplayList()`
 (B8 00 00 00 00 00 00 00) stored between two items, outside any display list.
-- Of the 4,516 8-aligned words with that value, 3,964 end display lists: 3,907 the ROM map's readers walked at the
+- Of the 4,516 8-aligned words with that value, 3,964 end display lists: 3,907 the walker had reached at the
   census (3,910 since its reader of the spell bank's lists no table names), 49 written in C, and 8 in bytes no
   reader walked then, whose commands decode back to an item boundary (segment 1's
   `gSegment1Raw_002F8`, a quad list no table names; three in the spell bank's bytes the readers left unpartitioned,
-  raw records since, which the ROM map reads by their structure: a mesh of six quads no table names (a six-sided
+  raw records since, which the walker reads by their structure: a mesh of six quads no table names (a six-sided
   tube), its 24 vertices and the list that draws them, and an effect model no table names, its quad's list and a list
   of render modes ([EFFECTS.md](EFFECTS.md)); four short lists in the credits overlay's data). The other 552 are
   end-command words, and none of them has a valid command before it.

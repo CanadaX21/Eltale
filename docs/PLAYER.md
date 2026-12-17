@@ -166,7 +166,7 @@ The names say what plays an animation, not what it shows. Animations 4, 5, 6 and
 animations with no identified normal-game playback path**: complete files that the loader's table and the model's table
 both list (each row bounds its file, each entry counts a part table that fills it), which load and play through the game's
 own loader and draw path when their ID is set, but which no code sets, so no code indexes either table with them in normal
-play (the project's ROM map, a research tool outside this repository, grades their walks content). They are typed source, and their notes say so ("not played"). This is a
+play (the project's ROM walker, a research tool that is not part of this repository, reads them as it reads the others, and marks them as recognised by their content alone). They are typed source, and their notes say so ("not played"). This is a
 distinction between structural understanding and runtime use; it is not a rule for other unplayed data (the NPC files and
 the monster sets declare the records only an unplayed entry reaches raw: `docs/NPCS.md`, `include/monster_sets.h`). Animations 3 (the cast), 4, 7 (the dodge), 8 (the hit), 18 (the battle start) and 22 have
 24 parts: the 24th (part 23) hangs from part 21 and draws no list.
@@ -207,7 +207,7 @@ frame.
   record of the model, so it follows it).
 - `include/brian.h` declares the records; the model's unit, the generated files and any game unit
   that uses a record include it.
-- The project's ROM map (outside this repository) reads each entry of the model's table with its file at the buffer and compares the
+- The project's ROM walker reads each entry of the model's table with its file at the buffer and compares the
   definitions with that walk.
 
 ## Changing Brian
@@ -228,6 +228,50 @@ frame.
 - After a change: `ninja`, then `python3 tools/n64crc.py build/eltail.jp.z64` (a modified build fails the checksum step
   by design).
 
+### What his animations carry with them
+
+Two kinds of number in the code are copies of what lies in his animations: places and frames. Nothing ties the two together, so a change to the one
+has to be made in the other by hand.
+
+**Where he stands at a door or a chest.** `src/game/player.c` places him by offsets that are these animations' own root keys, so that the figure does not
+jump when the animation takes over:
+
+| Function | Numbers in the code | Where they come from |
+|---|---|---|
+| `BrianWalkThroughDoor`, bit 0 set | -133, -92, turned 4 degrees | animation 21, the root's first key (its turn with the sign reversed) |
+| `BrianWalkThroughDoor`, bit 0 clear | -119, 125, turned 162 degrees | animation 20, the root's first key (its z is 125.5) |
+| `SpawnBrian`, bit 0 set | -115.61, 15.746, from frame 0x55 | animation 21's root at frame 85 |
+| `SpawnBrian`, bit 0 clear | -132.831, -120.681, from frame 0x3C | animation 20's root at frame 60 |
+| `UpdateBrian`, at a chest | 171 | animation 28, the root's first z |
+
+All are in the model's units, before his scale. With other keys he stands beside the door or the chest, or slides as the animation begins.
+
+**When things happen in them.** The code counts frames of its own from the start of each:
+
+| Animation | What happens, and when |
+|---|---|
+| 10, 11: the staff's two swings | the blow lands at frame 20 and at frame 18; after either he is busy for animation 11's length less 22, since the test meant for the first never passes (`BrianState_StaffSwing`) |
+| 3, 23: casting, at another and on himself | the spell leaves at frame 18. His turn ends when the animation's whole length has passed again from there and no spell is in the air, which is asked every 8 frames (`BrianState_Cast`). After a spell on himself he stays busy for animation 24's length more |
+| 20, 21: through a door | he slides to the first key for 8 frames, then walks for 80; the room changes 50 frames after the start. On the other side the rest of the animation is counted as 31 and 21 frames |
+| 28, 29: taking an item | 90 frames in all; the message and the item come after 58. The chest has a count of its own, 91 (`OpenMapObject`) |
+| 23: using an item | the item acts when the animation ends. His turn ends 15 frames later, or after that as soon as no spell is in the air |
+| 7, the dodge; 8, a hit; 16, victory; 18, the start of a battle | how long he is busy is the animation's own length, so here a longer animation is a longer wait |
+
+**His step in every other state is not the animation's.** Walking and running move him by the stick, and the animation only keeps pace
+([MOVEMENT.md](MOVEMENT.md)). His root motion moves him through a door, to a chest and in his fall, and nowhere else.
+
+### His proportions and his size
+
+- **The skeleton is in every animation file.** Each part's pivot and its parent are fields of `ModelPart`, and each of the thirty files has its own
+  copy of the 23 or 24 rows. Two of them already differ in up to five parts. Longer arms are thirty edits.
+- **His scale and radius** are in his stats (`gNewGameStats`: 0.07, 50), and reach what a monster's do ([MONSTERS.md](MONSTERS.md), "What each field
+  of its record moves"): how near everything comes, what touches him, where his spells start, how far back the cameras stand. Two more things hang on
+  them: the door and chest offsets above, and **the doorways**, whose walls leave room for 3.5 units. `RespawnAtSavePoint` sets his radius back to 50
+  after every load and every defeat, so another radius has to be written there too. A save holds his stats, the scale among them. The size he is drawn
+  at is set before a save is loaded (`InitBrian`) and not again, so an old save leaves him at the new size and gives the walls the old one
+  (`MoveBrian`).
+- **His other starting stats** feed the battle's rules: the four spirits together are his attack ([BATTLE.md](BATTLE.md)).
+
 ## For a port
 
 [PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
@@ -244,7 +288,7 @@ supply, and the findings a port must handle.
   index. The array holds four, and `DrawModel` and `DrawProjectileModel` reset the count. `DrawBrian` polls the floor
   under the first position.
   - Only Brian's animations record positions, at most 3. No monster, boss, NPC, spell or map-object animation records
-    one: this covers every part array the ROM map's readers walk, and the map objects' table.
+    one: this covers every part array the ROM walker reaches, and the map objects' table.
   - A model given a fifth such part writes its position over `gPartPositionCount`, and the next ones through a wild
     index. Keep a model to four, and bound the index in a port.
   - This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`), which

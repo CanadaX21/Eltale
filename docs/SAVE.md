@@ -221,7 +221,37 @@ them. What a modified build must keep for its saves to stay compatible:
 - the parts' offsets and sizes, and each field's offset and type (`tools/save_format.py` shows a change as a new
   definition: compare the JSON);
 - `SaveSlot` within 0x80 bytes and `SaveData` within 0xE0 (the build fails otherwise). Growing a record needs the
-  note's free bytes (0x160 on) or a larger note, and a version of its own: the original has none.
+  note's free bytes (0x160 on) or a larger note, and a version of its own: the original has none ("To save more", below).
+
+### To save more
+
+A new field needs its two copies, in `WriteSaveRecord` and `ReadSaveRecord` (the build stops when the two disagree), and room in the buffer its part
+is read into. Three more rules hold for any new or longer field:
+1. **Every read and write of a note starts at a multiple of 32 bytes and is a multiple of 32 long.** The pak library refuses any other
+   (`osPfsReadWriteFile` returns 5), and the save pages then tell the player that the pak is damaged. `tools/save_format.py` does not check this.
+2. **What an old save does not have is not zero.** The note's last 0xA0 bytes were never written, and the 0x18 bytes after each record are whatever
+   lay in RAM. So a new field there cannot be told from noise, and neither can a version number.
+3. **A field keeps its place.** Anything put before another field moves it, and an old save is then read wrongly. The inventory stands before the
+   story flags, so a longer one has to go on somewhere else.
+
+**A place for a version.** `stats.unk35`, `unk36` and `unk37`, the last three bytes of Brian's stats, start at 0 in a new game (`gNewGameStats`), and
+no code writes them. They are 0 in every save the original game has made, so a modified build can mark its own saves there.
+
+**An example: 200 items.** `gInventory` grows to 201 bytes, 200 items and the end byte. The save keeps its form, with a third part added (worked out
+from the code, not built):
+- **The data part stays as it is:** `SaveData.inventory` holds the first 150 items and then the end byte, 0xFF. `WriteSaveRecord` copies 151 bytes as
+  they lie, and the last of them is now the 151st item, so write 0xFF over it after the copy. Otherwise the original game's item bar, which reads that
+  byte, can point to an item that is not there.
+- **Items 151 to 200 go into a third part** at 0x160 (a multiple of 32, within the note's 0x200 bytes), 0x40 bytes long, with a checksum. Set the mark
+  in `stats.unk35`. The part needs calls of its own, `WritePakNote` in `SaveToPak` and `ReadPakNote` in `LoadSaveSlot`.
+- **When loading,** let `ReadSaveRecord` copy the 151 bytes as before. Then, if the mark is there and the checksum is right, copy the third part to
+  items 151 to 200; otherwise fill them with 0xFF. Set the end byte last. Old saves so load as they did.
+- **The way back.** The original game loads such a save too: it reads the first 150 items and leaves the rest. If it saves the game again, the mark
+  goes along, being a part of Brian's stats, but the original writes no third part: in a new note there is noise in its place, and in the old one the
+  items of the earlier save. The checksum finds the first. Let it cover the other two parts as well, the 0x68 and 0xC8 bytes of them that mean
+  something, and it finds the second. (When a game is loaded, the first part is already in `gSaveList`.)
+
+The other places that count to 150 are in [INTERFACE.md](INTERFACE.md), "What an item's record moves".
 
 ## For a port
 

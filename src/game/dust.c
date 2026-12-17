@@ -26,7 +26,6 @@ Gfx gDustDefaultGfx[] = {   /* DrawDust sets it for a particle with no update fu
 u8 gTexMaskSides[7] = { 2, 4, 8, 16, 32, 64, 128 };   /* LoadDustTexture: a side up to gTexMaskSides[i] texels wraps at mask i + 1 */
 
 
-//#pragma GLOBAL_ASM("asm/nonmatchings/game/dust/ResetDust.s")
 void ResetDust(void) {
     Dust* dust;
     s32 n;
@@ -41,7 +40,6 @@ void ResetDust(void) {
     gDustCount = 0;
 }
 
-//#pragma GLOBAL_ASM("asm/nonmatchings/game/dust/SpawnDust.s")
 Dust* SpawnDust(Dust* tmpl) {
     Dust* ret = gDust;
     u32 i = 0x100;

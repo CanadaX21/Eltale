@@ -197,9 +197,8 @@ Each map is a code segment of typed subsegments (`eltail.jp.yaml`): `maprecords`
 starting "inferred length". Bytes nothing reaches are raw: `RawWord` tails after a table, or `bin` pieces, each noted
 with what it holds. A raw word that points inside a record is written as the record's name and an offset.
 
-The definitions were generated from the project's ROM map (a research tool that is not part of this repository),
-a walk of the ROM's data from the code's own roots, which
-also checks them (every typed map's subsegments, names, types, inferred marks, textures, main's references and the
+The definitions were generated from the project's ROM walker, a research tool that is not part of this repository: a walk of the ROM's data from the code's own
+roots, which also checks them (every typed map's subsegments, names, types, inferred marks, textures, main's references and the
 shared blocks' asserts against the walk). `./configure` refuses a name a file takes from another map
 (`tools/check_asset_names.py`): the maps share RAM.
 
@@ -214,10 +213,67 @@ count printed as a number (an array in another unit, such as a set's transform_c
 made longer needs the later tiles' offsets raised by the indices it gained. What to check after a change: main's tables and gLavaPalette
 hold the new addresses (the link map, `build/eltail.jp.map`); no byte of the ROM differs without a reason (moved,
 relocated or changed on purpose; `cmp -l` against your ROM lists the bytes); every reference into main still points
-at its target. The project also walks the changed map with its ROM map's reader (outside this repository) and
+at its target. The project also reads the changed map with its ROM walker and
 compares it with the original but for the intended records. The worked example the maintainers ran: a model added in a mode-1 tile
 (map 29) and a mode-4 tile (map 9) with the lists and offsets that follow, a pack no zone named made the one a zone
 draws, a floor raised by 40 under a spirit spot, and a prop of a type no prop had placed (map 25).
+
+### What a change to a room moves, and what has to move with it
+
+A room is described several times over: what is drawn, what is stood on, what stops a walker, what lies where, and what the doors say. The game keeps
+some of these together by itself. The rest agree only because the data was made to agree, so a change to one has to be made in the others by hand.
+
+| You change | What follows by itself | What you have to change too |
+|---|---|---|
+| **a floor**: the collision vertices of a geometry entry | the height of everything the game sets down on it: Brian, people, enemies, chests, spirits, and the 970 placed models with `MODEL_ON_FLOOR` (all trees and the like among them) find their height from the floor when the room loads or as they move | three things in the same records: **the box** (`ModelGeometry.x_min` to `z_max`), because `PollModelFaces` finds no floor outside it and looks at no face first; **each changed face's normal**, from which the height is worked out; and the drawn model, which is another mesh. In all 855 entries of the game that have faces, the box is exactly the faces' extent. **One entry can stand in many places:** 267 of the 843 that are placed stand more than once, 132 of them in several rooms, and a change to the entry is a change to all. Then what stands at a height of its own: the other models, the fixed cameras, the scenes' cameras. A wider floor needs the walls that held its old edge moved, and, in the 16 rooms divided into tiles, its model named in each tile it now reaches. **A raised floor stops no one:** heights are never compared, only walls hold a walker, and of two floors over one another the first in the list is the only one found ([MOVEMENT.md](MOVEMENT.md)) |
+| **a placed model**: its place, angle or scale | its own floor, which is in its space; in every room that uses the same model set. 31 of the sets serve two to five rooms | its **tile**: the tile lists say where a model is looked for, so one moved to another tile is drawn and stood on only where its old tile is searched, until the lists name it there (models of the untiled list are looked for everywhere); the walls around it; a chest, a sign or a person that belongs to it |
+| **the order of a set's models**: one added or removed before others | nothing | every number that counts in the set: the tile lists and their offsets, the doors' `model`, the entrances' `doorModel`. A new model at the end moves none. The lists the drawing sorts the models into have room for 256 and no bound ("Models, tiles and what is drawn", above) |
+| **a wall** (`NavMeshData`) | what Brian and the people are stopped by, and an enemy on the ground while it acts; flying enemies, spells, and Brian in the middle of a door are stopped by none | the camera has walls of its own. Brian's radius is 3.5 units, people's and the camera's 4, an enemy's its own: a passage has to leave twice that, and 0.2 more, since a wall pushes a little farther than it has to |
+| **a door's trigger** (`MapDoor`) | where Brian leaves, and for kind 1 the way he walks on, along `angle` | the gap in the walls; for kinds 2 to 4 the door's model, named by `model`, whose flags have `MODEL_DOOR` if it is to move. Kind 2 slides him to that model in 8 frames from wherever he stood, so the trigger has to lie close in front of it. Where two triggers overlap, only the first in the list that holds him and lets him pass its item test is asked, even if he faces the other's way (`CheckDoorTriggers`) |
+| **which way a kind-2 door is passed** | his animation and the door's | **flag bit 0**: set when the trigger's angle is the model's own, clear when it is the opposite. All 355 doors of this kind keep the rule. **The model on the other side has to be turned to suit:** he comes out along that model's own angle where the bit of the door he left by is set, and the other way where it is clear (`SpawnBrian`). Where a door leads back through the same model, as for 322 of them, it has the other value |
+| **where a door leads** (`dest`) | the music, the sky, the people and the monsters of the other room; the points the Return and Exit spells lead to, which go by the kinds of the two maps ([GAME_FLOW.md](GAME_FLOW.md)) | the entrance there. He arrives by the flags of the door he left through, and a kind-2 arrival is placed by the entrance's `doorModel`, not by its x and z. The entrance must not stand in a trigger that takes him at once: one he faces, or one with `DOOR_ANY_FACING`. The door back. And the story: which places can be reached in what order ([WORLD.md](WORLD.md)) |
+| **what a door asks for** (`keyItem`, with `DOOR_NEEDS_KEY` or `DOOR_REFUSES_KEY`) | nothing is shown: a door whose test fails does nothing | the door on the other side, which has a test of its own or none; and whether the item can be had before it is needed. 19 doors ask for one of the items 20 to 25 ([WORLD.md](WORLD.md), "What opens the way"). Two triggers on one spot, one with each flag, lead to two places for the same item (room 26.4) |
+| **the order of a room's entrances, or of a map's rooms** | nothing | every door that leads there, by number; people, signs, spirits, chests, the boss placements, the songs', the Wings' and the respawn table's rows, the Map page and the scenes, which all name rooms by number. A few are written in the code: 13.17, where a new game starts, the maps that `LoadMap` treats apart (6, 11 and 26), the rooms whose picture sways (`gCameraBobRooms`). Saves hold room and entrance numbers too. Add at the end |
+| **a chest** (`MapObjRec`) | its shadow; the place Brian stands at to open it, 12 units before it along its facing | **the place he opens it from**, which is given apart: `useX`, `useZ` and `useYaw`, 5.5 to 7.2 units before the chest and facing it, in all 88. And **the room's walls**: a chest is not solid. What stops Brian is a wall of the room drawn 2 to 2.5 units from the chest's centre, often a notch in the room's own wall line, and it stays where it was |
+| **a sign** | from where and facing what it can be read | the post, which is a placed model. **A sign's `yaw` has the opposite sign** to every other angle: it faces minus its yaw |
+| **a spirit** | its height | its z is stored with the sign reversed. Its flag must be its own: 0 to 127, of which the game uses 0 to 97. One more than the 98 can never be used: Brian starts with 4, his levels give 98, and he holds 4 x 50 |
+| **an inn** | where a rest is possible: an `NPC_TALK_INN` person, whose words hold the question (`TEXT_CHOICE`) | a row in `gRespawnLocationTbl` for where Brian wakes, and the number 17 in `RespawnAtSavePoint`, which counts its rows; without a row he stands at the room's entrance 0. And the place's name in the save list, which `DrawSaveList` picks by a `switch` over the map's number: a new inn in a map it lists shows one of that map's inns, and one in a map it does not list, or in map 23, shows a wrong name or stops the game |
+| **a room's fights** | | "What each field of a room's fights moves", below |
+| **`area`** | the file of people the room can place, and the monster set | the two go by the same number, and a room has either people or fights: one marked for encounters sets up no people. **Area 6 has people and no monster set:** `gMonsterSets` has six rows, 0 to 5, and `LoadMonsterSet` does not check, so none of its 44 rooms can be given fights without another `area` |
+
+**A new room** goes at the end of its map. Beside its `Submap` row it needs one in every list the map keeps by room: the cameras, both sets of walls,
+and, if the map has chests, its lists in `gMapObjectTable`. The fights' two lists end with the last room that has fights, and need more only when the
+new one has them (below). Nothing checks these lists' lengths: a room past the end of one reads what lies behind it. That the grown map still fits its
+place in RAM, the link checks.
+
+**Units.** A placed model's `angle` is in degrees, but for a dust emitter's (kind 0x83), in radians. A door's, an entrance's, a person's and a chest's
+are in radians.
+
+**A model is drawn and stood on at `model_scale` times its numbers,** and so is the box: at scale 2, vertices raised by 40 raise the floor by 80.
+
+### What each field of a room's fights moves
+
+A room's fights are three lists that have to agree: the **zones** Brian can be in, the **spots** a fight can stand on, and the **packs** the zones
+name.
+
+| Record | Field | What it decides | What follows from it, and what to mind |
+|---|---|---|---|
+| `Submap.flags` | `SUBMAP_ENCOUNTERS` | whether there are fights | no people are set up in such a room, its `area` loads the monster set, and Brian's agility grows with every 800 units he walks instead of 1,500 |
+| `EncounterZone` | `x`, `z`, `width`, `depth` | the ground these packs belong to | the first zone in the list that holds Brian is taken, so where two overlap their order decides (eight pairs in the game do). Ground outside every zone has no fights, but his steps there still raise the chance, so the first one after it comes sooner |
+| | `encounters` | how many packs, then the packs, by their places in the room's list | every place is equally likely, so a pack named twice comes twice as often (one zone of the game does this). Seven at the most |
+| `EncounterCircle` | `x`, `z` | where a fight can stand: the middle of its ring | a fight begins only where Brian is 50 to 90 units from one; with none at that distance the roll is lost and the chance stays as high as it was. Of those he is in reach of, the first six in the list count. The ring is 100 units wide to each side whatever the room, and Brian escapes by walking out of it: where walls close it in, he cannot |
+| `EncounterPack` | `position_index` | the first of the positions its enemies take, one each, in the order they are listed | the list has to reach as far as the most enemies the pack can bring; one that is too short is read past its end |
+| `EnemySpawnData` | `enemy_type` | the monster: its row in the base records of the room's set | the same number is another monster in a room of another `area` |
+| | `base_count`, `count_variance` | how many: the first, and up to the second more | six in all at the most, and nothing checks it. A larger pack does not act more often, since one enemy acts after each of Brian's turns. It lasts longer, gives more experience, and still leaves one item at the most |
+| the positions | `x`, `y` | a place beside the spot (`x`) and from the spot toward Brian (`y`) | they know nothing of the enemies' sizes, the walls or the floor. Each is pushed out of a wall once as it is set down, to the side its middle is on, which can be the wrong one. Those that overlap are pushed apart as the fight begins, and one set down where there is no floor stands at Brian's height |
+
+**Fights in a room that had none.** The room's flag alone does nothing. `InitEncounters` takes row number `room` of the map's two lists,
+`EncounterZoneList` and `EncounterSet`, so both need a row at that place, with empty ones (`NULL`, 0) for the rooms between. 20 maps have no lists at
+all: there both pointers of the map's row in `gMapTable` (`src/game/sound.c`) have to be set too. And the room's `area` has to be 0 to 5, whose monster
+sets there are.
+
+The other limits are in [BATTLE.md](BATTLE.md), "Limits a change must respect", and what each zone can bring is in [MONSTERS.md](MONSTERS.md), "Where
+they are met", which `python3 tools/combat.py json` writes for a changed build.
 
 ## Rows in main's map tables
 
@@ -296,7 +352,7 @@ the first one's strings, and no other edit (with the changed rule table and boss
   zero bytes at +0x21748, and in segment 1 a quad at +0x2F8 (four vertices and the list after them that loads them,
   which no list or code reaches). A CPU watch cannot see the RSP and RDP read them, and an address a CPU-built list
   could compute from a neighbouring named record is not searched for. The meshes no table names are raw records: each a vertex run
-  and the list after it that loads it, found by their structure (the ROM map's orphan-mesh reader), 19 of them
+  and the list after it that loads it, found by their structure (by the ROM walker), 19 of them
   (gameplay_common 1, interiors_common 11, region_0 1, region_1 1, region_4 4, field_shared 1), declared `RawVtx`
   and `RawGfx` and named `<block>Orphan<the list's offset>Vtx` and `DL`. Their texture and vertex addresses are
   written as names, so they follow a change before them; nothing reads them, so check one before drawing it. The

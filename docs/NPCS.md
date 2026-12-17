@@ -294,6 +294,24 @@ references), a name made longer and a colour changed; the original ROM still bui
 A grown file moves everything after it in the ROM, and the ROM grows by the net change (the fill at its end is not
 trimmed: the test's ROM is 0x30 bytes over 16 MiB).
 
+### What each field of a person's record moves
+
+| Field | What it decides | What follows from it, and what to mind |
+|---|---|---|
+| `submap` | the room | the room's `area` decides which file of people is loaded, and the model and the name must be in it, or be Shannon's. No one is set up in a room marked for encounters. Sixteen in a room at most (`NPC_MAX`) |
+| `x`, `z` | where they stand | their height comes from the floor. The walls are not asked when they are set down. People block Brian's way, and are drawn, met and spoken to only within 300 units of him (`DrawNPCs`). To be spoken to they must stand less than 15 units above or below him, so not on a higher floor |
+| `yrot` | which way they face, in radians | they turn back to it after a talk, unless they wander |
+| `scale` | their size (0.07 for nearly all) | how near Brian can come, since their radius is 50 times it; not their shadow (always 5 units), not the distance at which they can be spoken to, not how fast they walk |
+| `kind` | `NPC_KIND_WANDERS`, or they stay | 16 wander. One who does steps 0.4 units a frame for one or two rounds of the walking animation, which is 6 to 32 units. Whether they have strayed 50 units is asked only as a walk begins, and then they turn back. Three walk at once at the most. So about 80 units around their place should be free: walls stop them, and they walk on against them |
+| `flags` | `NPC_REC_WIDE_TALK`: spoken to from 25 units, not 15; `NPC_REC_NO_TURN`: they do not turn to Brian | someone behind a counter needs the first |
+| `talkType`, `talkParam` | what a talk does | the number means an item, a boss's row, or nothing, by the type ("What an NPC does when talked to"). An item given by a talk is given again whenever Brian holds none |
+| `message`, `altMessage` | the words | each is an offset of 16 bits into the bank's first part, so the part stays under 64 KiB |
+| `anims`, `talkAnim` | the model, and the animation they speak in | a model needs animation 0 (standing) and 1 (walking, which also plays while anyone turns), and whatever `talkAnim` names: the game's use 0 and 3. The lengths of 0 and 1 are the waits and the walks of one who wanders |
+| `name` | the name over the window | 32 bytes are copied, whatever its length |
+
+Who is there depends on nothing but the room. To have someone appear, leave or speak otherwise as the story goes on, the record offers one test, a
+boss beaten, and it changes the words alone. Anything more is code, in `SpawnNPCs` or `StartNPCTalk`.
+
 ## Not typed, and known limits
 
 - **What no record reaches is never shown or played** [static: every reader enumerated]. This covers the five

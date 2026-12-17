@@ -46,8 +46,8 @@ What `Intro_Update` does, read from its code:
   read from the code, the "Licensed by NINTENDO" screen is never shown.
 - **A pause** of 45 frames (step 3), then the intro's music (`SONG_OPENING`) and **the scene** (step 4): each frame is
   built into one of two display lists of the overlay's own (`gIntroDisplayLists`, 3,000 commands each), as the
-  epilogue's frames are, and `Intro_PlayScene` plays the scene. It starts the music's fade at the scene's frame 7,680,
-  and START fades the whole screen to black (a black image drawn over it, its alpha 10 more a frame) and ends the
+  epilogue's frames are, and `Intro_PlayScene` plays the scene. Its code would start the music's fade at the scene's
+  frame 7,680, which play never reaches: the scene ends at its frame 7,511 (seen in ares on the original ROM). START fades the whole screen to black (a black image drawn over it, its alpha 10 more a frame) and ends the
   intro (the 1 above).
 
 **The images** (`assets/intro_overlay/`, each named in `game/intro.h` where the C uses it): the scene's, in the order it
@@ -265,6 +265,18 @@ every frame and holds its last key.
   a 4-bit image and 16 colours); they stay as they are.
 - The file may grow up to `field_shared`'s link address (the credits fly over maps 3 and 12); the link asserts it, and
   that `instrument_ctl` starts where it ends (`StaffCreditsLoop` copies up to there).
+
+## Changing a scene
+
+| You change | What follows from it, and what to mind |
+|---|---|
+| **an ending scene's place** (`map`, `submap` in `EndingScene`) | the camera, Brian's place and his people are given in that room's own units, so they change with it. The people's models must be in the file the room's `area` loads, and their records must name the room. Any of the 36 maps can be used: each ends below the ending's data, which the link checks |
+| **where Brian stands in it** | who is seen: people are drawn only within 300 units of him, whether he is shown or not. Which of the map's sounds are heard also goes by him. The near and far planes, and with them the fog, come from the camera setup of the floor he stands on (`InitRoomCamera`); the scene's record gives only the eye, its direction and the field of view |
+| **its texts** | how long it lasts: a scene has no length of its own. 15 frames after its last window closes it begins to fade, and 49 later it ends |
+| **its hour** | all seven scenes: the clock is set once, in `EndingLoop`. The palettes and lights that go with an hour are in [VIEW.md](VIEW.md), "Lights, fog, the sky and the time of day" |
+| **a staff-credits scene's camera path** | the scene's length, which is the path's `frames`, 50 at the least: the fade to the next begins when exactly 49 frames are left, and a shorter path never has them, so its scene would not end (`StepSequenceScene`). The last key moves with the length: it has to stand at `frames` ("The staff credits", above). The pictures' start frames count in the same frames, so one that starts after the scene's last is never seen. The clock runs on from scene to scene, so a longer one also moves the evening of the later ones |
+| **a credit picture** | it is drawn from one load of the texture memory, half of which holds its colours: its width, rounded up to 16, times its height may be 4,096 pixels at the most. The largest in the game comes to 3,584. Its list must stay in the order of the start frames |
+| **the cues of the intro's or the epilogue's scene** | the scene's length, which is when the last sprite's last cue ends. Each overlay has one thing waiting past the end that the game never reaches: from frame 7,680 the intro's music would fade, 169 frames after the scene's end, and from frame 3,960 the epilogue's unused backdrop would start and read past its table, 389 frames after. A scene made longer than that meets them ([PORTING.md](PORTING.md), "The findings, by kind") |
 
 ## For a port
 

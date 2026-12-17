@@ -830,6 +830,26 @@ and the clock's step to 8.
   The cameras ran up to 65 degrees (above) and no prop was seen to disappear. The HUD, the menus and the message
   windows were stretched sideways, as the 2D layer's 320-wide screen predicts.
 
+### What a camera or a light moves besides the picture
+
+**A camera setup** (`CameraSetup`) does more than frame the room, because other parts of the game ask where the camera is.
+
+| You change | What follows from it |
+|---|---|
+| where the camera looks from: its type, place, distance, yaw limits | **which way the stick takes Brian.** His stick is turned by the camera's yaw (`BrianFieldMovement`), so a fixed camera moved to the other side of a room turns "up" round with it. **Which trees are solid.** In the rooms divided into tiles, Brian, people and enemies are pushed out of the props of the tiles around the camera's eye, not around themselves ([MAPS.md](MAPS.md), "Collision"): a tree by Brian, far from the eye, does not stop him. **The random numbers,** which the drawing takes part in ([BATTLE.md](BATTLE.md#the-random-numbers)) |
+| the field of view | which props are drawn (`DrawMapProps` culls by it); where the marks over the figures stand, which are placed through it (`WorldToScreen`) |
+| the near and far planes | **the fog.** Its two numbers are places between the planes, not distances (above), so the same light record fogs nearer or farther under another camera. The shadows fade by the same range. Nothing nearer than the near plane gets a mark or a number. The sky is not cut by the far plane. The ground is drawn only for the tiles round the camera, whatever the far plane |
+| the order or the number of a room's setups | the floors' camera bits, which name a setup by its place in the list ([MOVEMENT.md](MOVEMENT.md)), and the order in which L steps through them. Nothing checks the number |
+| its height and distance, in a room with fights | the battle camera, which is the room's setup raised and drawn back by the map's row of `gBattleCameraMapAdjust` |
+
+**A light record** (`MapLight`, its `LightKey`s) changes only what is seen, but in more places than the room. The figures take three quarters of its
+colours and a quarter of white ("Two sets of lights"); a spell's darkening is a part of them ("A spell's darkening"); the shadows fade where its fog
+is full; on the maps with `MAP_FOG_SKY` its fog colour also clears the screen; and its `skyRecord` picks the sky, with the palettes that fade with the
+hour. Three rules, since `UpdateMapLights` looks for the key after the hour with no end and then takes the one before it: the keys' times must rise,
+the first must be 0, and **the last must lie past every hour the room can have**. All 97 lists of keys in the game begin at 0 and end at 27,000, a
+day's length. **Inside a building or a dungeon the time stands still** (`InitDayPalette`), so only the first key is ever seen there, or, with
+`LIGHT_WORLD_CLOCK`, the light of the hour at which Brian came in. A record can light several rooms of its map, and 46 do.
+
 ## Not covered, and known limits
 
 - **The camera's paths in the scenes** (the ending's scenes, the staff credits' flights) are the scenes' own data

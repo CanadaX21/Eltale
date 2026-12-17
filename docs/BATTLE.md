@@ -404,8 +404,9 @@ a spell: in the wind-up's last frame SpawnSpell(the move's spell, shot 0), and E
 a blow:  hold frames (the active frames), moving if either flag. In each, until the swing is resolved:
            if Brian is not ACTOR_NO_MELEE_HIT and his distance in x and z - his radius * scale < hit_range * scale:
                EnemyAgilityCheck: a hit (below) or his dodge; set ENEMY_FLAG_HIT_RESOLVED
-         at the hold's end EndBattleTurn; then the recovery, always moving: the rest of the animation, or
-         recover_anim (at least a frame); then stand
+         at the hold's end EndBattleTurn; then the recovery, always moving: without next_anim the animation's
+         frames - cast_delay, counted from the hold's end, so it runs `hold` frames past the animation's own end;
+         with one, recover_anim's frames (at least a frame either way); then stand
 ```
 
 A spell's later shots come from the queue `SpawnSpell` opened, each from the place the enemy has in its frame. The
@@ -627,7 +628,9 @@ Every applier but slot 11's was run with its effect checked [traced; slots 3 and
 ## How a battle ends
 
 - **Won** [observed: the end; traced: the drop roll, `OnBossDefeated`; static: the rewards and the discard]:
-  `StepBattleRound` sets `BATTLE_WON`.
+  `StepBattleRound` sets `BATTLE_WON`. It does so 20 frames after Brian's turn and once the enemy whose turn was last is no longer busy, whatever the
+  others are doing, and then removes them all (`ClearEnemies`). An enemy felled by the same cast whose hit reaction is not over by then is gone before
+  `EnemyKnockback` has added its experience and stone, and they are lost [static: not run].
   1. In a boss battle it sets the boss's story flag (`SetStoryFlag(gBattleBoss - 1)`) and runs `OnBossDefeated`.
   2. It rolls the drop (`RollItemDrop`): a boss always rolls; otherwise the roll is `getRandomNumber(4) == 0` (3
      with earth at 50). The item is the drop of a random member of the group (`getRandomNumber(gTurnCount)`, those
@@ -793,7 +796,8 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
   `gStatusDurationOther`, `gStatusDurationSelf`, `gAccuracyResults` and `gElementPowerOrder` in `src/game/spells.c`,
   `gElementMasks` in `src/game/enemy.c`; the bosses' HP and MP bonuses in `src/game/boss.c` and their battle radii in
   `src/game/encounter.c`. Edit the values in place; a modified build is checked as [ASSETS.md](ASSETS.md) describes.
-- **Monster, spell and encounter data** are typed sources (the monster sets, the spell bank, the maps).
+- **Monster, spell and encounter data** are typed sources (the monster sets, the spell bank, the maps). What each of their fields moves, besides what its name says, is in
+  [MONSTERS.md](MONSTERS.md), "To change a monster", [SPELLS.md](SPELLS.md), "To change a spell", and [MAPS.md](MAPS.md), "Changing a map".
 
 ### Limits a change must respect
 

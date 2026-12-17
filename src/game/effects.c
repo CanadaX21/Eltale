@@ -73,7 +73,6 @@ void UpdateEffects(mkst* dyn) {     /* draw the effects; arg0: this frame's matr
     DrawProjectiles(dyn);
     DrawDamageNumbers();
 }
-//#pragma GLOBAL_ASM("asm/nonmatchings/game/effects/ResetDustEmitters.s")
 void ResetDustEmitters(void) {
     s32 i;
     DustEmitter* emitter;

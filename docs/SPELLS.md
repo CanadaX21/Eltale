@@ -523,7 +523,57 @@ only. Nor do these runs cover a target that walks, or Brian's spells on uneven g
   where it used to touch, or move one, as Wind Cutter's ("How a spell travels"). Step it with `flight` before relying on it.
 - **More shots need free places.** Sixteen spells can be in the air at once and four casts can have shots waiting. Beyond that `SpawnSpell` takes the
   last place, used or not.
-- **A new spell** needs a record, its looks and its name in three tables that count together ([BATTLE.md](BATTLE.md), "Changing the battle").
+
+### What each field of its record moves
+
+One record serves everyone who casts the spell: 39 of Brian's 60 are also cast by an enemy or an item, so a change made for one is a change for all.
+
+| Field | What it decides | What follows from it, and what to mind |
+|---|---|---|
+| `minSpirits` | the spirits of its element Brian needs | the spells its path begins. Every press is checked as it is made (`BrianSpellInput`), so while a short spell is out of reach, so are the longer ones behind it. In the game a short spell needs fewer, with one exception: Exit (2.7) needs 19 and Ice Knife (2.6) 17, so with 17 or 18 Ice Knife has to be entered without passing through Exit's path. Enemies and items need none |
+| `presses`, `path` | the buttons, as `SPELL_DIR_` numbers: one to three, which nothing checks | the MP it costs, which goes by the presses alone (`gSpellMpCosts`: 1, 2, 3). The first button is also the element the damage counts as and the spirits that give its power (`CalcSpellPower`, `DamageEnemy`), so it has to be the element of the table the record is in. **The third number must not be smaller than the second:** `GetSpellFromPath` sorts what is pressed, not what is stored, and never finds a record that breaks this |
+| `on_hit` | where Brian may cast it (`SPELL_IN_BATTLE`, `SPELL_IN_FIELD`), whether it goes on after a touch (`SPELL_PIERCES`), what it aims along | a spell that pierces does not end at its first touch: its picture and the wait for it go on for its whole `lifetime`. The same bit protects Brian: while he reacts to such a spell, no blow can land on him (`HIT_NO_MELEE`). On an enemy it is set and never asked |
+| `lifetime` | how long it is in the air after its delay, and so how far it gets: at least 1, and half as long again for a flying spell that Brian casts with all four spirits at 50 | **Brian's next action.** He cannot strike, cast or use an item while any spell is in the air, his own or an enemy's (`CanBrianAct`, `AnySpellActive`), though he can walk while an enemy's flies. A sure spell that pierces touches one enemy in each frame it lives: 1 frame is one enemy, 8 are all six. Its picture lasts as long only if its look has flag 0x1; the others play once |
+| `delay` | the frames it waits where it starts | its picture and sound do not wait. The wait comes before the lifetime, so it lengthens the turn |
+| `power` | the strength of its damage, which grows with the caster's level; for a healing spell the share of the target's maximum HP, in percent | an enemy's level is its attack, Brian's his spirits. For Brian a healing spell adds half his spirits of that element. The strength is kept in 16 bits ([MONSTERS.md](MONSTERS.md), `atk`) |
+| `hit_rate` | the first of two rolls | the second is agility against agility, unless it is cast on oneself. An item's spell skips both |
+| `spell_type`, `effects` | what a touch does: one effect, and for each of the twelve status slots a level (0 for none) | a level means something in four slots: attack (slot 2: 1 is half as much again, 2 is double), movement (4: 1 half, 2 double), agility (5: 1 double, 2 four times, 3 half), defence (10: 1 half, 2 three quarters, 3 half as much again, 4 double). In slot 3 it only chooses between two pictures. In the others any number but 0 is the same. Slots 0, 3 and 6 (shrinking, standing still, silence) miss everyone in a boss battle, Brian included |
+| `target_type` | whom it seeks | on himself (`SPELL_TARGET_SELF`), Brian plays the animation of using an item instead of casting, and his turn lasts as long as that one (`BrianStartCast`) |
+| `radius` | how near it must come: its own radius and the target's together | where it starts, for the spells that start in front of or above the caster; and the size of the picture where the model says so, which is so for 35 of the 67 spells that draw one (size mode 3, [EFFECTS.md](EFFECTS.md#what-a-spell-spawns)); 17 take the size of whoever casts them. For a boss's spell, also the size of what his effect script draws |
+| `shots`, `shot_gap` | how many shots, and the frames between them | each shot takes a place of its own and tests for itself, so one cast can hit several times. Brian's turn waits while a shot is in the air, not for one still to come: with a `shot_gap` longer than a shot lives, it ends before the last |
+| `projectile_type`, `speed`, `homing`, `gravity`, `spawn_radius`, `spawn_pattern` | how it flies ("How a spell travels") | they only mean something together, and `speed`, `homing`, `spawn_radius` and `spawn_pattern` only for a spell that flies (`SPELL_MOVE_FLIES`). `speed`, `homing` and `spawn_radius` are rows of tables of five, `originType` of ten, and nothing checks them: a larger number reads past the table |
+| `groundMode`, `auto_hit` | what the ground does to it, and how it touches | `SPELL_TOUCH_LANDED` needs a spell that lands. `SPELL_GROUND_LANDS` also shakes the camera, and gives the spell 8 frames more from where it lands |
+
+**What none of them moves:** from how far an enemy picks the spell. That is the `max_range` of its move ([MONSTERS.md](MONSTERS.md), "What each field
+of a move moves"). A spell given a longer reach is not cast from farther off until the move says so, and one given a shorter reach is still cast from
+where it can no longer touch. `python3 tools/combat.py json` on the changed build lists both for every enemy.
+
+**Its look** is in two records of its own, by the same element and index (`gSpellAnimDefs`, `gSpellBurstDefs`). It decides nothing but what is seen
+and heard, with two side effects: its sparkles draw from the game's random numbers, so every later roll shifts
+([BATTLE.md](BATTLE.md#the-random-numbers)), and its pictures share 32 places with all the others. Twenty of the 37 pictures the spells draw serve
+more than one spell, and one, `gProjTex05`, fourteen. To recolour a single spell, change the `color` numbers of its look: each is a row of
+`gParticleColours`. What that does to the picture depends on its kind ([EFFECTS.md](EFFECTS.md#how-an-effect-gets-its-colour)). The trail's is the low
+byte of `trail_rate`, whose high byte is the frames between two pieces. Changing the row itself, the picture or its palette changes every effect that
+uses it, and not only spells': statuses, item lights and the particles draw on the same ones.
+
+### A new spell
+
+Four tables are read by the same element and index. Each has an array for every element, all in `assets/spell_bank/records_00000.spellrecords.inc.c`,
+and the new spell needs a row at the end of its element's (0 fire, 1 earth, 2 water, 3 wind, 4 the bosses'):
+1. `gSpellDefGroup0` to `gSpellDefGroup4` (read through `gSpellDefs`): its rules, above;
+2. `gSpellAnimDefGroup0` to `gSpellAnimDefGroup4` (`gSpellAnimDefs`): its pictures and sounds;
+3. `gSpellBurstDefGroup0` to `gSpellBurstDefGroup4` (`gSpellBurstDefs`): its sparkles;
+4. `gSpellNamePtrs0` to `gSpellNamePtrs3` (`gSpellNames`): its name, in the HUD font's encoding ([TEXT.md](TEXT.md)). The bosses' spells have none.
+
+With a row missing the game reads what lies after the array. `tools/combat.py` counts the rows in the build, so it lists the new spell too.
+
+**An enemy** can have it at once: name it in a move's `action_tag`. A boss's spell needs a number below 20, the rows of the effect scripts its number
+also starts ([MONSTERS.md](MONSTERS.md), "What each field of a move moves"). **An item** can too: `itemArg1` of an `ITEM_TYPE_SPELL` item is the same
+number. Both take element x 0x100 + index.
+
+**Brian** has no free place for a sixteenth. The four buttons give each element 15 paths of one to three presses (the order of the second and third
+does not matter), and its 15 spells take all of them. `GetSpellFromPath` looks at 15 records and no more, and takes a path it cannot find for the
+element's first spell. So a new spell of his replaces one, or comes with a new way to enter it, which is code.
 
 ## For a port
 

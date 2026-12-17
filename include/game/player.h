@@ -125,7 +125,7 @@ extern u16 gRunFootstepTimer;   /* footstep timer while running (Quest D_8007BC2
 extern s32 gBrianIdleAnim;   /* idle animation (Quest D_8007BC2C) */
 extern s32 D_8007A914;   /* unreferenced */
 extern Coordinates2D gBrianMovement;   /* Brian's movement this frame (ApplyBrianMovement) */
-extern s32 D_8007A920[2];   /* unreferenced */
+extern s32 D_8007A920[2];   /* [0] takes the third float where BrianWalkThroughDoor uses gBrianMovement as a Vec3f; [1] is unreferenced */
 extern CollisionPollingResult gBrianFloorPoll;
 extern s32 D_8007A944;   /* unreferenced */
 extern u8 D_8007A948[0x40];   /* unreferenced */

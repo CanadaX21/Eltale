@@ -55,18 +55,21 @@ typedef struct {
     u16 keyItem;        /* the item DOOR_NEEDS_KEY / DOOR_REFUSES_KEY test */
     char unk18[2];
     u16 model;          /* the door model (index into gMapModels), copied to gPendingWarp.door when used */
-    char unk1C[2];
+    char unk1C[2];      /* set on 89 of the 538 doors; no code reads it */
     u16 dest[3];        /* 0x1E: map, submap and entrance the door leads to (SetDoorWarp) */
 }MapDoor;              /* a door / warp trigger, 0x24 (gSubmapHeader->doors[]): a box of half size
                           halfWidth x halfDepth at (x, z), turned by angle (the way Brian must face) */
 /* MapDoor.flags; gPendingWarp.doorFlags takes them when Brian walks into the door, then gArrivalFlags on the other side.
    Bits 8-11 are the door's kind, which StartBrianDeparture and SpawnBrian switch on: 1 walk out and walk in, 2 and 3
-   leave through a door model (on arrival 2 comes through it, 3 walks in while it moves), 4 a door that opens. Kind 0 (two
+   leave through a door model (on arrival 2 comes through it, 3 walks in; the model was meant to move with him, and does
+   not: the BUG in SpawnBrian), 4 a door that opens. Kind 0 (two
    doors, both DOOR_LEAVE_STANDING) has no departure of its own: without DOOR_LEAVE_STANDING no countdown would
    start. Bit 0 (on 177 of the 538 doors) picks which way a door model is passed: BRIAN_ANIM_DOOR_FLAG1 and the door's
-   other animation (gDoorAnimAlt) */
+   other animation (gDoorAnimAlt). It is set where the trigger's angle is the model's own and clear where it is the
+   opposite, on all 355 doors of kind 2 */
 #define DOOR_ANY_FACING       0x02  /* the trigger works whichever way Brian faces (CheckDoorTriggers) */
-#define DOOR_LEAVE_STANDING   0x04  /* Brian stands 30 frames instead of leaving by the kind (StartBrianDeparture) */
+#define DOOR_LEAVE_STANDING   0x04  /* Brian stands instead of leaving by the kind (StartBrianDeparture); the place changes after 19 frames
+                                       (gModeCountdown), before his state's 30 run out */
 #define DOOR_ARRIVE_STANDING  0x08  /* Brian stands 15 frames instead of arriving by the kind (SpawnBrian) */
 #define DOOR_NEEDS_KEY        0x10  /* opens only with keyItem in the inventory (CheckDoorKeyItem) */
 #define DOOR_REFUSES_KEY      0x20  /* opens only without keyItem in the inventory (CheckDoorKeyItem) */
@@ -76,7 +79,7 @@ typedef struct {
     f32 x;
     f32 z;
     f32 yrot;
-    char unkC[2];
+    char unkC[2];                /* { 2, 1 } in 436 entrances, { 2, 0 } in the other 106; no code reads it */
     u16 doorModel;               /* copied to gEntranceDoorModel */
     char unk10[4];
 } MapEntrance;              /* 0x14: where Brian appears when he enters a submap (gSubmapHeader->entrances[gPendingWarp.entrance]) */
@@ -141,7 +144,8 @@ typedef struct {
                         (Mallos31's Quest decomp: hitboxHeight; vbhayden's scratches: hitboxWidth) */
      f32 height;     /* 0x1C: hit height: 0.5x mid-body, 1x the over-enemy icon, 2x where effects start above
                         (Quest decomp: hitboxWidth) */
-     f32 modelScale;
+     f32 modelScale;        /* the model's size; radius, height, the root's movement, max_range and hit_range are
+                               multiplied by it too (docs/MONSTERS.md, "What each field of its record moves") */
      u16 aiFlags;           /* MONSTER_AI_RANDOM (below the struct); 0x1 is set on 38 of the 67 monsters and tested by no code */
      u16 element; 
      s16 hitAnim;           /* the animation it plays when hit (DamageEnemy) */
@@ -163,7 +167,7 @@ typedef struct {
 
 #define MONSTER_AI_RANDOM  0x4  /* MonsterBaseData.aiFlags: PickEnemyAIOption takes a move at random */
 typedef struct {
-     u16 unk0;
+     u16 unk0;              /* 0, and has to stay so: code that takes any actor reads it as MonsterBaseData.monsterType, ON_GROUND */
      s16 modelID;
      u16 currHP;
      u16 maxHP;
@@ -1284,7 +1288,8 @@ typedef struct {
     u16 unk6;
 } GeometryVertex;                   /* 8 bytes */
 typedef struct {
-    s16 x_min;
+    s16 x_min;              /* x_min to z_max: the faces' extent. PollModelFaces looks at no face for a point outside
+                               x_min..x_max, z_min..z_max, so a moved vertex needs them moved too */
     s16 x_max;
     s16 y_min;
     s16 y_max;

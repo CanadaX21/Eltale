@@ -132,7 +132,7 @@ Measured on the original game: statically (no code site builds an address in the
 such a value are pixels and record fields by coincidence: two pixels of two CI8 images in the first range, three
 pixels in two of sky 0's CI8 textures in the second, one field of monster set 0's records in the heap's top) and at run time in ares:
 every DMA logged, and a canary pattern written into each of the first three ranges from the first frame; the heap's
-top from the heap's own cursor.
+top from the heap's own cursor. The last row rests on the layout alone: no run watched it.
 
 | RAM | Bytes | Where |
 |---|---|---|
@@ -140,6 +140,7 @@ top from the heap's own cursor.
 | 0x802BB4D0-0x802DA800 | 127,792 | above the largest boss file (Mammon's), below the depth buffer |
 | 0x80295AB0-0x802A0000 | 42,320 | above the largest monster set (set 1), below Shannon's block |
 | 0x80381550-0x8039ADB0 | 104,544 | the audio heap's top, never allocated in the run that tracked it (part of the heap: other data cannot use it unless the heap shrinks) |
+| 0x800995C0-0x800C0000 | 158,272 | above segment 1, below the spell bank: the room main's code and data grow into, with segment 1 moving up behind them (the link stops a build whose segment 1 reaches the spell bank). Nothing in the table above is loaded there |
 
 The runs: power-on with no input, through the intro to the title and more than 10 s past it (an earlier run of this
 kind ended in the intro after 760 DMAs, see [Loading](#loading)); then, with the controller and recorded RAM writes (a new game, items

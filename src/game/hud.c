@@ -52,7 +52,7 @@ u16 gSpellCrossFlags;
 u16 gSpellBannerTimer;
 u16 gSpiritGainGlow;
 u16 gMonsterCardTimer;                   /* the enemy info window's slide-in counter */
-s32 D_8008C164;                         /* hud.c does not use it; lighting.c declares and reads it */
+s32 D_8008C164;                         /* lighting.c sets it to 7 (ResetTimeOfDay); no code reads it */
 s32 gFieldFreeze;
 s32 gInputFreeze;
 s32 gPendingSound;

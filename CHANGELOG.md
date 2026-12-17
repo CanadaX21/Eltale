@@ -3,6 +3,55 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## What else a change to the game's data affects
+
+The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot changes twenty pages, the
+comments of fifteen source files, one symbol's note, and the one line of `tools/save_format.json` that copies a comment. No code,
+data format or build step changes.
+
+Until now the pages said what the records are and how to change one. They did not say what else a change moves, and much of the
+game agrees only because its data was made to agree: an enemy's size sets the distance from which it attacks, a room's walls are
+drawn apart from its floor, a door's animation begins at a place that the code holds as a number. Each family's page now says, field
+by field, what follows from a change by itself, what stays as it was, and what has to be changed with it.
+[docs/ASSETS.md](docs/ASSETS.md#what-else-a-change-affects) leads to them all:
+
+- **Monsters and bosses** ([docs/MONSTERS.md](docs/MONSTERS.md#to-change-a-monster)): every field of a record and of its moves, what grows with a monster's
+  scale and what does not, its animations, a new monster, a boss moved, a ninth boss.
+- **Spells** ([docs/SPELLS.md](docs/SPELLS.md#to-change-a-spell)): every field, a new spell, and why Brian has no free place for a sixteenth of an element. Their
+  colours: [docs/EFFECTS.md](docs/EFFECTS.md#changing-the-effects).
+- **Rooms** ([docs/MAPS.md](docs/MAPS.md#changing-a-map)): floors, walls, placed models, doors, chests, signs, spirits, inns and fights; a new room. What a camera or a
+  light moves besides the picture: [docs/VIEW.md](docs/VIEW.md#changing-the-view).
+- **People** ([docs/NPCS.md](docs/NPCS.md#changing-an-npc)), and **Brian** ([docs/PLAYER.md](docs/PLAYER.md#changing-brian), [docs/MOVEMENT.md](docs/MOVEMENT.md#changing-movement-and-collision)): the places and
+  the frames that the code repeats from his animations, his proportions, his speed.
+- **Items, windows and menus** ([docs/INTERFACE.md](docs/INTERFACE.md#changing-the-interface)), and **the save** ([docs/SAVE.md](docs/SAVE.md#to-save-more)), with an inventory of 200 items as the
+  example.
+- **The ending, the credits and the overlays' scenes** ([docs/PRESENTATION.md](docs/PRESENTATION.md#changing-a-scene)).
+
+For a port, [docs/PORTING.md](docs/PORTING.md) lists ten places where the game reads storage as another type or past its own end, and what goes
+wrong in each on a host. The host compiler's figures and the table of what the game's data is built from are measured again on this
+source.
+
+**Found on the way:** two enemies can fall to one cast, and the end of the battle waits for the hit reaction of one of them only. The other
+can be removed before it has given its experience and stone ([docs/BATTLE.md](docs/BATTLE.md), "How a battle ends"). This is read from the code and
+was not seen running.
+
+**Corrected:**
+- with the 32-bit stub, five of the 51 game units still fail on a 64-bit host, not four; on 64-bit Linux a matrix takes 128 bytes there, not 64;
+- the binary pieces hold no address; the page had them keep pointers as numbers. Four small ones are pieces the game loads: two
+  sets of palettes, a viewport and the colour of a message window's edge;
+- docs/ARCHITECTURE.md said that about 600 of the game's functions are identical to Quest 64's. The count took in the SDK's library. The page now
+  says that the two games share much of their code, and gives no count;
+- the source has seven matching hacks, not four;
+- the intro's code would fade its music at the scene's frame 7,680, but the scene ends at 7,511, so it never does;
+- the states of the Start menu and of the save pages have names; a page said they were still numbers;
+- an enemy's recovery after a cast lasts `hold` frames past the end of its animation;
+- comments: what bit 0 of a door's flags says; the floating models' sway, which was called the speed of a texture; the enemies' landing
+  burst, which uses one stage of its record; `gNpcs`, which holds the room's people.
+
+How it was checked: the statements were worked out from the code and counted over the data of the whole game, and a page says so where a
+change was also tried in a build. An independent reading worked out the effects of a list of changes from the source alone, before it saw
+these pages, and then read them against the source.
+
 ## How the original game draws its picture
 
 The ROM still builds byte-identical, and the figures for the main image are unchanged. This snapshot changes ten pages, the

@@ -101,7 +101,7 @@ default, also rejects the old-style definition and those calls. Build the game's
 
 ### What a compiler reports
 
-Clang's front end checks every game C unit (51) and every typed asset source (8,879) as a host compiler would see them:
+Clang's front end checks every game C unit (51) and every typed asset source (8,909) as a host compiler would see them:
 the full parse and type check, no code generation. The build's switches for builds that need no original layout are
 on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
 - **A**: a 32-bit host (i686);
@@ -111,49 +111,54 @@ on (`NO_MATCHING_HACKS`, `NO_BSS_ORDER_PADS`). Three targets:
 
 | | A | B | C |
 |---|---|---|---|
-| Game C units that pass (of 51; the run at 36ee78124d6) | 51 | 40 | 47 |
-| Typed asset sources that pass (the run at 903608b47da, of 8,880: one stale file more than a clean configure writes) | 8,880 | not run | 4,899 |
+| Game C units that pass (of 51) | 51 | 39 | 46 |
+| Typed asset sources that pass (of 8,909; seven more are included by C units and compiled with them) | 8,909 | not run | 4,904 |
+
+(Clang 19.1.7, `-fsyntax-only`, on the source of this snapshot.)
 
 **The SDK's integer types.** The SDK declares `u32` and `s32` as `long`. That is 64 bits on 64-bit Linux and macOS
 (LP64), and stays 32 bits on 64-bit Windows (LLP64); only x86_64 Linux was tested. The source's own size assertions
 catch the change: the save structures' assertions fail (`include/game/save_menu.h`, `src/game/save_menu.c`). With the stub (C),
-seven game units fewer fail than without it (B).
+seven game units fewer fail than without it (B). The stub does not reach the matrices: `PR/gbi.h` declares `Mtx_t` with `long`
+itself, so on 64-bit Linux a matrix takes 128 bytes, not 64 (compiled; macOS has the same `long`, and on 64-bit Windows a
+matrix keeps its 64). The
+frame's block grows with it, and the matrices are no longer in the form a renderer of the N64's lists reads. No unit fails
+to compile for that. Declare it with `int` too.
 
-**The 4 game units that still fail with the stub** (compiled) fail for two reasons, none of them the game's logic
+**The 5 game units that still fail with the stub** (compiled) fail for two reasons, none of them the game's logic
 (no game unit reads the ROM by offset any more, and on the 32-bit host every one passes):
 - the SDK's static display lists, whose commands hold addresses in 32-bit words and so cannot be constant on a 64-bit
-  host: `src/game/sound.c`, `src/title_overlay/title_menu.c`, `src/game/spirits.c` (11 lists);
+  host: `src/game/sound.c` (6 lists), `src/title_overlay/title_menu.c` (4), `src/game/spirits.c` (1) and `src/game/screen_fade.c` (1);
 - a table of ROM addresses from linker symbols: the boss files' bounds (`src/game/boss_tables.c`).
 
 The 7 functions kept as assembly in the original build are `#pragma GLOBAL_ASM` lines; each has equivalent C beside
 it, which a host build compiles by defining `NON_MATCHING` (The non-matching configuration, below). So would the data defined only in assembly, and the binary pieces the C reads
 would link only as the ROM's bytes (The code and data not in C, below).
 
-**The typed asset sources** (measured at the source's commit 903608b47da, before the overlays' last functions became C; its tree held 8,880, one of them a stale file no
-configuration writes, so a clean configure writes 8,879). On a 32-bit host all 8,880 pass; their only warnings are the
-SDK header's three redeclarations of `bcopy`, `bcmp` and `bzero`. On a 64-bit host 3,981 fail, every one with
-"initializer element is not a compile-time constant": an address cast into a 32-bit word in a static initializer. That
-covers:
+**The typed asset sources.** On a 32-bit host all 8,909 pass; their only warnings are the SDK header's three
+redeclarations of `bcopy`, `bcmp` and `bzero`. On a 64-bit host 4,005 fail, every one with "initializer element is not a
+compile-time constant": an address cast into a 32-bit word in a static initializer. That covers:
 - every display list (3,706 files), through the GBI's command macros, which put vertex, texture, palette and display
   list addresses in 32-bit words (about 24,900 such casts);
-- 275 record files: animations (173), map records (44), spell records (34), other records (24). They hold display
-  lists inside them, or the source's raw words (`RawWord`) that carry a relocated address (about 1,700).
+- 299 record files: animations (173), map records (44), spell records (36), the two sound banks, other records (44). They hold
+  display lists inside them, the source's raw words that carry an address (`RawWord`, about 1,800), or, in the banks, the
+  samples' lengths, which are linker symbols (75).
 
 The vertex lists (4,314 files), the other record files and the text and audio files compile as they are. A GBI whose
 commands hold host pointers, as native ports of other N64 games use, and a pointer-sized word for raw data that
 carries an address would let the rest compile. This source provides neither.
 
-**The diagnostics that stop no unit** (compiled, target C, 386 unique diagnostics over the game's units):
+**The diagnostics** (compiled, target C, 356 unique ones over the game's units; only the static display lists and the one table stop a unit):
 
 | Diagnostics | Count | Kind (below) |
 |---|---|---|
-| the GBI's display-list macros storing pointers in 32-bit words | 227 | platform |
-| assembly blocks: the kept functions' pragmas and the included data | 29 | matching, and not yet in C |
-| legacy declarations: the six functions declared with empty parameter lists, 13 calls with no declaration in scope (`src/game/spells.c`: `GetEnemyIndex` 8, `DamageBrian` 3, `DamageEnemy` 2), and 12 from the assembly blocks, which a host compiler reads as old-style declarations | 31 | matching; the 12 from assembly blocks are also not yet in C |
-| addresses and sizes in 32-bit integers: ROM offsets from linker symbols (24), pointer differences and sizes (13), message values and device or DMA addresses (10), the Pak manager's framebuffer arithmetic (5), the RSP boot code's size, a thread's entry and a boss file's ROM address (3) | 55 | platform; the differences and sizes host only (in range) |
-| static display lists | 11 | platform |
+| the GBI's display-list macros storing pointers in 32-bit words | 228 | platform |
+| the pragmas of the 7 functions kept as assembly | 7 | matching |
+| legacy declarations: the six functions declared with empty parameter lists, and 13 calls with no declaration in scope (`src/game/spells.c`: `GetEnemyIndex` 8, `DamageBrian` 3, `DamageEnemy` 2) | 19 | matching |
+| addresses and sizes in 32-bit integers: ROM offsets from linker symbols (24), pointer differences and sizes (13), message values and device or DMA addresses (10), the Pak manager's framebuffer arithmetic (6), the RSP boot code's size, a thread's entry and a boss file's ROM address (3) | 56 | platform; the differences and sizes host only (in range) |
+| static display lists | 12 | platform |
 | calls that do not match the callee's definition | 10 | matching |
-| function-pointer casts between incompatible types | 8 | matching |
+| function-pointer casts between incompatible types | 9 | matching |
 | possibly uninitialized reads | 6 | defect (1), false positives (5) |
 | the SDK header's redeclarations | 3 | platform |
 | one assignment through a pointer to a layout-compatible struct (the camera's target) | 1 | platform |
@@ -161,10 +166,11 @@ carries an address would let the rest compile. This source provides neither.
 
 The three declarations that held pointers to the game's own data in integers are pointer types now: the map table's
 encounter zones, the item use handlers' arguments and the spell collision's result. The game's own data still keeps
-addresses as integers in three places:
+addresses as integers in two places:
 - the Controller Pak manager's frame, draw-buffer and text-cursor variables;
-- the typed assets' raw words;
-- the raw pieces whose records keep pointers as numbers, the cutscene bank's HUD records and lists among them.
+- the typed assets' raw words.
+
+The raw pieces hold none (searched: no word in them is an address but by coincidence).
 
 The platform's idioms keep ROM offsets and device and DMA addresses as integers too (the table above).
 
@@ -187,7 +193,7 @@ The platform's idioms keep ROM offsets and device and DMA addresses as integers 
   is physical.
 - **The microcodes:** F3DEX 1.23 and the audio microcode, `aspMain` ([VIEW.md](VIEW.md), [AUDIO.md](AUDIO.md)).
 - **Timing and order.** The game's logic steps once a frame, at most 30 times a second in the field, the ending
-  and the staff credits, and once a retrace in the Start menu and the epilogue (60 a second, measured in ares)
+  and the staff credits, and once a retrace in the Start menu, the title, the splash and intro, and the epilogue (60 a second, measured in ares)
   ([MOVEMENT.md](MOVEMENT.md), [VIEW.md](VIEW.md)). Every battle result follows the random generator's call order, and the frame's drawing takes
   part in it: the camera, the active effects and spirits, and the matrices the frame takes decide how many numbers
   the drawing takes ([BATTLE.md](BATTLE.md#the-random-numbers)). The drawing also builds lists the next frame's
@@ -223,18 +229,18 @@ Besides these: the SDK library code (83,664 bytes), which a port replaces.
 
 | Form | Bytes | Share |
 |---|---|---|
-| C records `./configure` writes: animations, vertex lists, map records, display lists, spell records and others | 8,647,928 | 51.55% |
-| images and palettes, as PNG | 6,257,260 | 37.30% |
+| C records `./configure` writes: animations, vertex lists, map records, display lists, spell records and others | 8,710,688 | 51.92% |
+| images and palettes, as PNG | 6,299,540 | 37.55% |
 | padding | 573,512 | 3.42% |
-| the C units' code and data; this includes the 7 functions kept as assembly inside them | 353,464 | 2.11% |
-| the audio samples, copied from the ROM in their original form | 385,776 | 2.30% |
-| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to; some the code reads (the cutscene bank's HUD records and lists among them) | 207,228 | 1.24% |
+| the audio samples, as WAV files the build encodes to the original's bytes | 385,776 | 2.30% |
+| the C units' code and data; this includes the 7 functions kept as assembly inside them | 355,216 | 2.12% |
 | the songs, as their own files (compressed MIDI) | 210,048 | 1.25% |
+| other pieces copied from the ROM as they are, each named in the source with the code or table it belongs to: content nothing reads, the end-command words between stored items, the SDK's data, and four small pieces the game loads (two sets of palettes, a viewport and the colour of a message window's edge: [ASSETS.md](ASSETS.md)) | 100,676 | 0.60% |
 | assembly: the SDK library code and the boot entry | 83,744 | 0.50% |
 | text, as source text: the dialogue bank and the NPC files' name pools | 43,120 | 0.26% |
-| data defined only in assembly | 2,032 | 0.01% |
-| the RSP microcodes' text, copied from the ROM | 9,008 | 0.05% |
+| the RSP microcodes' text, copied from the ROM | 8,992 | 0.05% |
 | the boot code | 4,032 | 0.02% |
+| data defined only in assembly | 1,808 | 0.01% |
 | the ROM header | 64 | 0.00% |
 
 ## The findings, by kind
@@ -328,6 +334,8 @@ Behaviour, with no memory effect, which a faithful port keeps:
 - the wall push's second end and the damage floor's timer ([MOVEMENT.md](MOVEMENT.md));
 - the Map page's stale file after the ending (seen in ares: [INTERFACE.md](INTERFACE.md));
 - the healing check's test for "not equal to the maximum" (`src/game/hud.c`);
+- the end of a battle, which waits for the hit reaction of one enemy only, so that another felled by the same cast can be removed before it has
+  given its experience and stone ([BATTLE.md](BATTLE.md), "How a battle ends");
 - the NPC walk count an interrupted walk never counts down (`src/game/enemy.c`);
 - the staff state's arm that never runs (`src/game/player.c`);
 - the save page's error code kept from the wrong result (`src/game/save_menu.c`);
@@ -351,7 +359,7 @@ Behaviour, with no memory effect, which a faithful port keeps:
 **Assumptions about the platform.** Right on the N64; a port supplies what each assumes.
 - **Addresses in 32-bit words:**
   - the GBI's display lists;
-  - the source's raw words that carry addresses, and the raw pieces whose records keep pointers as numbers;
+  - the source's raw words that carry addresses;
   - message values, device and DMA addresses held as integers (the scheduler, the audio, `dma_write`);
   - ROM offsets from linker symbols;
   - the Pak manager's framebuffer arithmetic and its address variables.
@@ -363,14 +371,34 @@ Behaviour, with no memory effect, which a faithful port keeps:
   bytes, not the frame's address; it works because a length of at least the cache's size (0x2000) writes back the
   whole cache.
 - **Big-endian data read in place,** and the fixed RAM layout and its overlay slot (above).
-- **Structs laid out to match others.** On the N64, and on i686 and x86_64 hosts with the stub, the fields agree
-  (compiled: `offsetof` compared for `CameraTarget` against `MonsterBattleData` and for the base union's two members).
-  - `CameraTarget` is 0x6C bytes laid out like the head of `MonsterBattleData`; the battle camera reads its position,
-    `monster` and `stats` through a `MonsterBattleData*`.
-  - `MonsterBattleData` begins with `ActorTransform`.
-  - The base union's two members agree up to 0x24.
+- **Storage read through another type, or past its own end.** All of it works on the N64, because IDO lays out the structs and the linker places the variables as
+  the code expects. Ten places go wrong on a host:
 
-  A host whose alignment differs must keep these layouts.
+  | Where | What it does | What goes wrong, and where |
+  |---|---|---|
+  | `DrawSpiritSparkle` (`src/game/spirits.c`), the update function of a spirit's particles | takes its particle, a `Dust`, as a `SpiritSparkle`, whose fields stand at fixed offsets | **8-byte pointers:** a `Dust` then has its position 16 bytes further on, so the function moves the particle's texture and display-list pointers instead. Declare it on `Dust` |
+  | `ResetSparkleBursts` (`src/game/effects.c`) | clears `gSparkleBursts`, eight slots of 24 bytes, through `EnvTimer*`, a struct of 24 bytes that ends in a pointer | **8-byte pointers:** its steps are 32 bytes. It clears two slots of the eight, spoils four others and writes twice past the array. Use `SparkleBurst` |
+  | `gBrianMovement`, two floats, as a `Vec3f` (`BrianWalkThroughDoor`, `src/game/player.c`) | the third float, his turn at a door, lands in `D_8007A920`, the variable behind it | **any host that places its variables otherwise:** the turn overwrites something else. Make it three floats |
+  | `gEnemyStep`, two floats, as an `OddVector` (`SpawnEnemyLandingBurst`, `UpdateBossEffectScript`, `src/game/enemy.c`) | the third, an effect's size, lands in `D_8007C078` | the same |
+  | `gSaveRecordBuffer`, 0x68 bytes (`ScanSaveList`, `src/game/save_menu.c`) | a save's record is read into it as 0x80 bytes; the rest lands in `gSaveRecordBufferTail`, and the link here checks that it lies there | the same: read into a buffer of 0x80 bytes |
+  | `gSaveNoteName`, 16 bytes (`ScanControllerPak`, `src/game/controller.c`) | `CompareBytes` compares 17, and a note counts as this game's only where the 17th pair differs: the byte behind the name, 0x30 here, and a byte of the stack that nothing writes ([SAVE.md](SAVE.md)) | **every host:** where the two come out alike, no save is recognised. Compare 16 |
+  | `gDrawList` and `gTranslucentProps` (`SortMapModels`, `src/game/map.c`) | each is filled past its end into the variable behind it (the defects above) | the same |
+  | the packs of maps 28 and 29 (`CreateEncounter`, `src/game/encounter.c`) | they read past their list of four positions into the list behind it ([BATTLE.md](BATTLE.md), "Limits a change must respect") | a host build of the typed records that does not keep their order |
+  | `D_8007A9E0` and `D_8007AA04` (`src/game/start_menu.c`); `gMammonBaseData` and `D_803AB9A8` (`src/game/boss.c`) | names that only the linker script defines, inside another object: `gBrianStats.exp` and `gBrianStats.spiritLevel`; `gBossBaseData[7]`, twice | **every host:** nothing defines them. Use the fields and the row |
+  | `D_2000000`, `D_2000040`, `D_2000080`, `D_2008A40` and `D_2008A50` (`UpdateCamera`, `src/game/camera.c`, and everything that draws with a matrix) | segment addresses that only the linker script defines, each the number of a place in the frame's block (`FrameDynamic`): its start, its second and third matrix and the two halves of its look-at | **every host,** and a matrix of another size moves the places besides (above). Name the fields |
+
+  The rest agree on every target compared, field by field, by Clang: i686, x86_64 (Linux and Windows) and aarch64, with the stub.
+  - `CameraTarget` and `BossSpawnTransform`, laid out like the head of a `MonsterBattleData`, which the battle's and the bosses' cameras take them for; and Brian's and the
+    enemies' `ActorTransform`, which is that head.
+  - `SpellFx` and `StatusFxObject`, two views of a `ProjSlot`; `SignRef` and `SignText`, of a `SignSlot` and its `SignObject`.
+  - `CameraPath`, the head of a `ModelPart`, for `SampleSpline`.
+  - `gEnemySpellEffects[18]` to `[21]`, read as one `SpellAnimDef`, of which only the landing stage, `[20]`, is used; `gLightColours` as `Rgb32`s; `gSpellOffset` and `gHudVector` as
+    `Coordinates2D`.
+  - The base union's two members, which agree up to 0x24. Code that takes any actor reads Brian's stats through the monsters' type, so their first field
+    (`BrianData1.unk0`) is read as `monsterType`: it is 0, `ON_GROUND`, and has to stay so.
+
+  Reading one object through another's type breaks C's aliasing rules whether the layouts agree or not, so build with `-fno-strict-aliasing` where the
+  compiler relies on them.
 - **Loaders that do not clear `.bss`:** the title's, the splash and intro's, the epilogue's and the Controller Pak
   manager's. Their state starts as RAM left it; a port clears it.
 - **Threads that run at once:** the main thread waits on the audio thread, which runs at a higher priority at each
@@ -429,13 +457,15 @@ code. They are documented and kept: changing them changes the ROM.
   not on those that differ only in pointer types. WebAssembly's linker also turns a direct call with the wrong number
   of arguments (the calls above) into a stub that traps. These follow from WebAssembly's rules and were not tried.
 - **The `.bss` order pads** (`BSS_ORDER_PAD`; off with `NO_BSS_ORDER_PADS`; [DECLARATIONS.md](DECLARATIONS.md)) and
-  **four matching hacks** (off with `NO_MATCHING_HACKS`: in `PollModelInstance`, `ScanControllerPak`,
-  `StaffCreditsLoop`, `UpdateStatusVisuals`).
+  **seven matching hacks** (off with `NO_MATCHING_HACKS`: in `PollModelInstance`, `ScanControllerPak`,
+  `StaffCreditsLoop`, `UpdateStatusVisuals`, `TitleScreen_DrawMenu`, `Intro_DrawScene` and `Epilogue_DrawScene`).
 
 **Hazards only on a host.** Not faults on the N64.
 - **Calls through mismatched function types,** and the two calls whose behaviour a host can change, above.
 - **Pointer differences and sizes narrowed to 32 bits** (13): in range for this game's data.
 - **Static display lists** cannot be constant on a 64-bit host (above).
+- **The size of a matrix** where `long` has 64 bits (above).
+- **Storage read through another type, or past its own end:** ten places, listed above under "Assumptions about the platform".
 
 Not hazards: five reads a compiler flags as possibly uninitialized are false positives, since no path reaches them
 unset:

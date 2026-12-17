@@ -126,7 +126,7 @@ extern u8 gMenuSheetPixels[];   /* the sprite sheet's first block (gMenuSprite00
 /* The save and title pages' texts and tables, the save places' names (main's data, 0x8006C0C0-0x8006CC80): one
  * C unit the textrecords type writes from the ROM (assets/save_menu.textrecords.inc.c), its texts in
  * assets/save_menu.strings.txt, encoded at build time. The save menu (src/game/save_menu.c) reads them; the last three
- * bytes are the intro's (Intro_Update, assembly, keeps its Controller Pak check's state there). */
+ * bytes are the intro's (Intro_Update, src/intro_overlay/intro.c, keeps its Controller Pak check's state there). */
 extern u8 gSaveTextCheckingPak[];   /* the message while the Controller Pak is checked, gSaveMessageTexts[0] */
 extern u8 gSaveTextLoading[];   /* while data is loaded, gSaveMessageTexts[1] */
 extern u8 gSaveTextSaving[];   /* while data is saved, gSaveMessageTexts[2] */
@@ -184,9 +184,9 @@ extern u8 gSavePlaceName14[];   /* the save list's place name 14, gSavePlaceName
 extern u8 gSavePlaceName15[];   /* the save list's place name 15, gSavePlaceNames[15] */
 extern u8 gSavePlaceName16[];   /* the save list's place name 16, gSavePlaceNames[16] */
 extern u8* gSavePlaceNames[];   /* the save list's place names, by the place DrawSaveList derives from the save's map and room, 0-16; the last two are NULL */
-extern u8 D_8006CC74;   /* the intro's Intro_Update, in assembly, stores 0xFF here; no code reads it */
-extern u8 D_8006CC78;   /* the intro's Intro_Update, in assembly, reads and writes it */
-extern u8 D_8006CC7C;   /* the intro's Intro_Update, in assembly, reads and writes it */
+extern u8 D_8006CC74;   /* the intro's Intro_Update (src/intro_overlay/intro.c) stores 0xFF here; no code reads it */
+extern u8 D_8006CC78;   /* the intro's Intro_Update (src/intro_overlay/intro.c) reads and writes it */
+extern u8 D_8006CC7C;   /* the intro's Intro_Update (src/intro_overlay/intro.c) reads and writes it */
 
 /* The cutscene bank's item tail (RAM 0x803AAA40-0x803AB390): one C unit the textrecords type writes from the ROM
  * (assets/items.textrecords.inc.c), its texts in assets/items.strings.txt, encoded at

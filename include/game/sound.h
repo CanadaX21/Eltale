@@ -45,7 +45,7 @@ extern RomRange gBrianAnimRom[30];   /* Brian's animations in ROM */
 extern RespawnLocation gRespawnLocationTbl[17];
 extern MonsterSet gMonsterSets[6];
 extern BossFxEntry* gBossEffectScripts[20];   /* the boss effect scripts, by a boss action's low tag byte */
-extern SpellAnimStage gEnemySpellEffects[22];   /* the enemies' effect stages: the boss scripts count them flat; stages 18-21 with the 8 bytes after them are the landing burst's SpellAnimDef */
+extern SpellAnimStage gEnemySpellEffects[22];   /* the enemies' effect stages: the boss scripts count them flat; SpawnEnemyLandingBurst takes 18-21 for a SpellAnimDef and reads its landing stage, 20 */
 extern RomRange gNpcBlobs[7];   /* each area's NPC blob in ROM: its NPCs' models and names (LoadNPCArea loads it to gNpcFileBuffer) */
 extern sMapData gMapTable[MAP_COUNT];   /* every map's header */
 extern u8* gRegionBlocks[18];   /* extra ROM blocks, 3 words each: start, end, RAM (sMapData.regionBlock; Quest D_800558A0) */

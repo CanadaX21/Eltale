@@ -321,7 +321,8 @@ RomRange gBrianAnimRom[30] = {       /* his animations in ROM, by animation (Loa
     { brian_anim_28_ROM_START, brian_anim_28_ROM_END },
     { brian_anim_29_ROM_START, brian_anim_29_ROM_END },
 };
-RespawnLocation gRespawnLocationTbl[17] = {   /* where Brian wakes up in a map with a save point (RespawnAtSavePoint): map, submap, x, z, yaw */
+RespawnLocation gRespawnLocationTbl[17] = {   /* where Brian wakes up, by the room of the save (RespawnAtSavePoint): map, submap, x, z, yaw. Room 20 of
+                                               map 23 has no inn, and the inn in its room 19 has no row (docs/SAVE.md) */
     { 15, 5, -2.36f, 1.23f, 1.5793f },
     { 16, 7, -2.36f, 1.23f, 1.5793f },
     { 16, 15, -2.36f, 1.23f, 1.5793f },
@@ -439,8 +440,8 @@ BossFxEntry* gBossEffectScripts[20] = {  /* by a boss action's low tag byte (Sta
     sBossFxScript16, NULL, NULL, NULL,
 };
 /* the enemies' effect stages, 16 bytes each: model (in gEffectModels), colour, flags (SpawnEffectObject's), unk6, size x, size y. The boss
-   effect scripts count them flat (BossFxEntry.stage); stages 18-21 and the 8 sound bytes after them are read together
-   as one SpellAnimDef, the landing burst (SpawnEnemyLandingBurst). */
+   effect scripts count them flat (BossFxEntry.stage); stages 18-21 and the 8 bytes after them have the layout of one
+   SpellAnimDef, the landing burst, of which SpawnEnemyLandingBurst reads the landing stage, 20, alone. */
 SpellAnimStage gEnemySpellEffects[22] = {
     { 70, 0x7, 10, 0, 1.1f, 1.1f },   /* 0 */
     { 71, 0x37, 2, 0, 1.0f, 1.0f },   /* 1 */
@@ -465,7 +466,7 @@ SpellAnimStage gEnemySpellEffects[22] = {
     { 66, 0x2, 0, 0, 1.0f, 1.0f },   /* 20 */
     { 71, 0x37, 2, 0, 0.5f, 0.5f },   /* 21 */
 };
-static s8 sLandingBurstSounds[8] = {  /* the landing burst's sounds and delays: its SpellAnimDef's bytes 0x40-0x47, read through gEnemySpellEffects[18] */
+static s8 sLandingBurstSounds[8] = {  /* the landing burst's sounds and delays, its SpellAnimDef's bytes 0x40-0x47: all 0, and no code reads them */
     0, 0, 0, 0, 0, 0, 0, 0,
 };
 RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' models and names (LoadNPCArea loads it to gNpcFileBuffer) */

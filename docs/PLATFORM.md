@@ -6,7 +6,7 @@ This is where the game's own code meets the N64's system software: which service
 
 ## Summary
 
-- Game code scanned: 602 functions in 41 objects (main's C units, the C units of the title and intro overlays and of the Controller Pak module, and the code blocks kept as assembly).
+- Game code scanned: 602 functions in 41 objects (main's C units, and those of the title, intro and epilogue overlays and of the Controller Pak module, each with its functions still kept as assembly).
 - The library linked into main: 329 functions (verified 284, probable 25, unresolved 20).
 - The game calls 90 of them directly, at 375 call sites, in 15 services: intro overlay (C units) 3, main (C) 344, Controller Pak module (C unit) 28.
 - Every call site was found twice: from the build's relocations and by scanning the ROM's own instruction words; the two agree (check 2 below).

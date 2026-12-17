@@ -164,7 +164,8 @@ builds `StartMenu`'s frames: the pages, or `SaveMenu` when `MENU_SAVE` is set. B
 `StartMenu` returns to `MODE_GAMEPLAY`, or after the title's Continue or Delete to `MODE_TITLE` or the field.
 `EnterSaveMode(mode)` opens the save pages with `SAVE_MODE_LOAD`, `SAVE_MODE_SAVE` or `SAVE_MODE_DELETE`
 ([SAVE.md](SAVE.md)). After a load, `MenuLoop` puts Brian at the save point and sets `FIELD_MODE_LOADED`. The menu's own
-states inside its pages stay numbers in `gMenuState`'s low bits and in `gSaveMenuState`.
+states are the `MENU_` bits of `gMenuState` (`include/game/start_menu.h`) and, in the save pages, the `SAVE_MENU_` bits and the `SAVE_STEP_`
+steps of `gSaveMenuState` (`include/game/save_menu.h`).
 
 ## The opening and the ending
 
@@ -246,12 +247,10 @@ for the last key taken: read from the data, not played.
 - **A door's kind** (bits 8-11 of its flags): 0 to 4, described at `MapDoor.flags` (kind 0: two doors, both
   `DOOR_LEAVE_STANDING`). `StartBrianDeparture` and
   `SpawnBrian` read them differently (`& 0xF` and `& 7`), so one name for both would hide that.
-- **The Start menu's inner states** (`gMenuState`'s low bits). The message windows' flag word (`MESSAGE_`,
-  [INTERFACE.md](INTERFACE.md#message-windows)), the save pages' state (`SAVE_MENU_`, [SAVE.md](SAVE.md)) and the
-  sound and music ids (`include/game/sound_ids.h`) are named.
 - **The effect bits, the NPCs' and the map objects' animation ids and the title menu's states.** Left as numbers.
   The effect bits are explained at `ProjSlot.flags` and the NPCs' animations in [NPCS.md](NPCS.md); naming each
-  family is a study of its own. The camera's modes and flags and the light records' flags are named
-  ([VIEW.md](VIEW.md)).
+  family is a study of its own. The Start menu's states (`MENU_`), the save pages' (`SAVE_MENU_`, [SAVE.md](SAVE.md)), the message
+  windows' flag word (`MESSAGE_`, [INTERFACE.md](INTERFACE.md#message-windows)), the sound and music ids (`include/game/sound_ids.h`), and the
+  camera's modes and flags and the light records' flags ([VIEW.md](VIEW.md)) are named.
 - **The three `GAME_STATE_UNSET_*` bits.** No code sets them. Their names claim no purpose; their comments say what the
   reading code would do with one set.

@@ -32,7 +32,7 @@ markers to read them all:
 
 | Marker in `src/` | What it marks |
 |---|---|
-| `MATCHING_HACK_IDO` | four unused locals (`pad`) that fill a stack slot the original's frame has (`StaffCreditsLoop`, `PollModelInstance`, `ScanControllerPak`, `UpdateStatusVisuals`). They are compiled only when the macro is defined, as it is by default in `include/common.h`. Building with `-DNO_MATCHING_HACKS` leaves them out, and the ROM then differs, as expected. |
+| `MATCHING_HACK_IDO` | seven unused locals (`pad`) that fill a stack slot the original's frame has (`StaffCreditsLoop`, `PollModelInstance`, `ScanControllerPak`, `UpdateStatusVisuals`, `TitleScreen_DrawMenu`, `Intro_DrawScene`, `Epilogue_DrawScene`). They are compiled only when the macro is defined, as it is by default in `include/common.h`. Building with `-DNO_MATCHING_HACKS` leaves them out, and the ROM then differs, as expected. |
 | `RULE-EXCEPTION` | mostly one local that holds two values in turn where the original's frame shows a single variable (rule R30). Also: calls through unprototyped declarations, or with no declaration in scope, that pass other arguments than the definition takes or compile differently under its prototype (R25); casts for signedness (R19); and a quirk of the original kept as shipped (R36). Each marker says why. |
 | `always passes`, `always true here`, `the original leaves this branch empty`, `fieldMode`, `nothing reads`, `never read`, `guess:` | statements whose form the compiled code requires: tests that always pass, a test the original repeats, an empty `else`, a constant held in a named local, a clamp whose result is not read (as the Quest 64 version of the function has it), and an initial value the compiled code needs. |
 
@@ -79,7 +79,7 @@ The 248 bytes are the zero words IDO's assembler puts after a unit's last functi
 16 bytes; they are part of each compiled object, so they count in the units' size but in no function's size.
 
 Most of the game's data (models, textures, maps, text, audio, tables) is extracted from your ROM, as typed source or
-as binary pieces ([ASSETS.md](ASSETS.md)). At most about 69 KB of initialised data sits in C beside the code that uses
+as binary pieces ([ASSETS.md](ASSETS.md)). At most 71,050 bytes of initialised data sit in C beside the code that uses
 it: tables, strings, the sound-effect scripts, 27 display lists and the vertices of six quads, the intro's scene
 tables and Brian's model tables. That figure counts the
 units' data and read-only sections, compiler constants included, without the spans the C reads from your ROM.

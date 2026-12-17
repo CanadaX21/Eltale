@@ -25,9 +25,7 @@ BSS_ORDER_PAD(0)
 /* ---- enemy.c's .bss (0x8007AB70-0x8007C0B0), in address order. IDO 5.3 lays a unit's .bss
    out by its variables' block numbers, so a declaration added or removed before them, in a header too, can change
    their order; BSS_ORDER_PAD keeps the original order and `python3 tools/bss_order.py fix` recomputes it
-   (docs/DECLARATIONS.md). Names inside these blocks that other code reads by
-   name (D_8007AC70, D_8007B930) are link names in undefined_syms.jp.txt. The D_ names
-   marked unreferenced are space no code addresses. ---- */
+   (docs/DECLARATIONS.md). The D_ names marked unreferenced are space no code addresses. ---- */
 RomRange* gAreaNpcBlob;                   /* the current area's NPC blob (its gNpcBlobs entry) */
 u16 gWalkingNpcCount;                         /* NPCs walking at once, at most 3 */
 Coordinates2D gNpcStep;               /* a walking NPC's step */

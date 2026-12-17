@@ -28,7 +28,7 @@ music and sound samples from your own copy of the game, which you need. What is 
 - the boot entry's 20 instructions (`asm/entry.s`), the only assembly source file, kept by hand because a modified
   build needs its .bss clear to take its size from the linker; every other piece of assembly, the overlays' functions
   still in assembly included, is disassembled from your ROM when you build;
-- at most about 71 KB of the game's initialised data, which the reconstructed C holds beside the code that uses it
+- about 71,000 bytes of the game's initialised data at most, which the reconstructed C holds beside the code that uses it
   (tables, strings, the sound-effect scripts, 27 display lists and the vertices of six quads, the intro's scene
   tables and Brian's model tables);
 - two glyph tables (`text/`): which character each cell of the game's two fonts draws;
@@ -229,7 +229,8 @@ a host compiler and a recompiler make of this source.
 
 [docs/ASSETS.md](docs/ASSETS.md) shows how to change the typed data (a record, a texture, a display list, a line of
 dialogue) and keep the change across `./configure`, how to build the changed ROM, and how to fix its header's boot
-checksum with `tools/n64crc.py`. A change to the C is built the same way. A changed ROM fails the original's checksum
+checksum with `tools/n64crc.py`. A change to the C is built the same way. Much of the game agrees only because its data was made to agree, so the same page
+[leads to tables](docs/ASSETS.md#what-else-a-change-affects) of what else a change affects, for every kind of record. A changed ROM fails the original's checksum
 comparison by design: that comparison is for the original build. [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md)
 follows one addition across the systems, built and played: an NPC in an existing room who says new lines and gives
 a new item with its own record, name, description and icon; it states what links each system to the next, the
@@ -277,6 +278,7 @@ them names. The Eltale Texture Tool reads both.
 | Every image and palette, with a stable identity and what loads it; the records' layouts, regions, blocks and root tables | [docs/CATALOGUE.md](docs/CATALOGUE.md); `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes it |
 | The effects: the particles, the flames, the dust and their art | [docs/EFFECTS.md](docs/EFFECTS.md) |
 | What is in RAM, where and when, and what can grow | [docs/MEMORY.md](docs/MEMORY.md), `tools/memory_layout.tsv` |
+| What else a change to a monster, a spell, a room, a person, an item, a scene or the save affects | [docs/ASSETS.md](docs/ASSETS.md#what-else-a-change-affects), which leads to each page's table |
 | What links the systems when something new is added (an NPC, a line, an item), and the limit each sets | [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md) |
 | What the original does when it runs, measured in an emulator, and how to check a statement or answer a new question | [docs/OBSERVING.md](docs/OBSERVING.md), `tools/observe/` (optional) |
 | What the game needs from the N64's system software (for a port) | [docs/PLATFORM.md](docs/PLATFORM.md) |
@@ -383,7 +385,7 @@ holds the NPCs' code, `game/hud.c` the inventory, `game/encounter.c` the battle'
 | [docs/MOVEMENT.md](docs/MOVEMENT.md) | the collision service and its callers, the maps' collision data, Brian's step frame by frame, the doors, how to change them, notes for a port |
 | [docs/PRESENTATION.md](docs/PRESENTATION.md) | the splash and intro, the title, the ending's scenes, the epilogue and the staff credits: their data, the 2D scene engine, how far they may change, notes for a port |
 | [docs/TEXT.md](docs/TEXT.md) | the game's two text encodings, how their glyph tables were established, and the monsters', bosses' and spells' names as the game spells them |
-| [docs/ASSETS.md](docs/ASSETS.md) | the typed data: what `./configure` writes, how to change it and keep the change, the boot checksum, the limits |
+| [docs/ASSETS.md](docs/ASSETS.md) | the typed data: what `./configure` writes, how to change it and keep the change, what else a change affects, the boot checksum, the limits |
 | [docs/CATALOGUE.md](docs/CATALOGUE.md) | the asset catalogue: every image and palette the build holds, with stable identities, their uses, the checks, what a changed build reports, and the records a tool reads a build's game data with |
 | [docs/EFFECTS.md](docs/EFFECTS.md) | the effects: the shadows, how an effect gets its colour, the particle pool, the effects with slots of their own, the map's effect props, their art, and what an edit can change |
 | [docs/MEMORY.md](docs/MEMORY.md) | the RAM layout: every region's bounds, owner, lifetime and loader, the shared and overlapping regions, the unused RAM, and what can grow |

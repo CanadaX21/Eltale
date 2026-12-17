@@ -115,7 +115,7 @@ extern u16 gSubmapFlags;   /* the submap's flags (Submap.flags): SUBMAP_ */
 
 /* The data src/game/map.c defines. */
 extern u16 gPropsDrawnFrames;   /* frames the props were drawn (DrawMapTranslucent; nothing reads it); IDO pads it to a word */
-extern u16 gFloatingSwaySpeeds[4][2];   /* texture scroll speeds, (s, t) pairs */
+extern u16 gFloatingSwaySpeeds[4][2];   /* the floating models' sway: what the two phases of each kind gain a frame (gFloatingSwayPhases) */
 extern s16 D_8004DD84[2];
 extern s32 gMusicSourceSounds[4];   /* the music of each sound source */
 extern ModelTransform gZeroModelTransform;   /* the empty entry gFloatingRests[] is reset from */

@@ -209,8 +209,8 @@ files keep their cuts until the evidence of the data, .rodata or .bss settles on
 
 ## Names kept from the Quest 64 decompilations
 
-About 600 of the game's functions are identical to Quest 64's, and many names come from the Quest 64 decompilations,
-checked against this game's code. A Quest name is kept where it is accurate enough. That covers `EnemyAction`,
+This game shares much of its code with Quest 64, and many names come from the Quest 64 decompilations, checked against
+this game's code. A Quest name is kept where it is accurate enough. That covers `EnemyAction`,
 `MonsterBattleData` and `BrianData1` above, the lower-case function names (`getRandomNumber`, `dma_write`,
 `string_copy`), and `include/quest_types.h`, which still holds the types the whole game shares. A Quest name that the
 code contradicts is replaced, with the Quest name in the comment: for example `MODE_MENU` (`MODE_PAUSED`), `MODE_EPILOGUE`

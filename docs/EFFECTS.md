@@ -376,7 +376,11 @@ address is a name; only the texels before them stay raw bytes. (Absorbing the lo
 ## Changing the effects
 
 - **Pictures:** every texture above is a PNG; an edit is kept with `tools/asset_patches.py`
-  ([ASSETS.md](ASSETS.md)). Colours of the colour-indexed art change in its palette's PNG.
+  ([ASSETS.md](ASSETS.md)).
+- **Colours:** the colours of colour-indexed art change in its palette's PNG, except the projectiles'. Their four palettes are bytes in
+  `assets/spell_bank/records_0AE68.spellrecords.inc.c` (`D_800CAE68`, `D_800CB068`, `D_800CB268`, `D_800CB468`), and 13, 9, 10 and 1 of their pictures
+  share them. 21 pictures are grey and have no colours of their own: they take a row of `gParticleColours`, chosen by the look's `color`. (One, `gProjTex32`, is drawn both ways.)
+  Another row recolours one spell; a changed row recolours every effect that uses it ("How an effect gets its colour", above).
 - **Sizes the data holds:** a flame frame's width (`gFlameTexWidths`, with the kind's quad in `src/game/sound.c`); a
   particle's texture size and format (its template's `texFmt`, `texWidth`, `texHeight`); the projectiles' materials.
 - **Sizes the code holds:** a flame frame's height (32, `DrawFlames`); the map dust's step between its 8 frames

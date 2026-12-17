@@ -107,7 +107,7 @@ extern u16 gSpellCrossFlags;
 extern u16 gSpellBannerTimer;
 extern u16 gSpiritGainGlow;   /* the spirit-gain window's glow frames */
 extern u16 gMonsterCardTimer;   /* the enemy info window's slide-in counter */
-extern s32 D_8008C164;   /* hud.c does not use it; lighting.c declares and reads it */
+extern s32 D_8008C164;   /* lighting.c sets it to 7 (ResetTimeOfDay); no code reads it */
 extern s32 gFieldFreeze;
 extern s32 gInputFreeze;
 extern s32 gPendingSound;   /* a sound waiting to start, -1 = none */

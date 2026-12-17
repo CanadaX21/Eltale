@@ -276,6 +276,27 @@ handler per state. `UpdateBrian` calls the current one each frame. States 0-2 sh
 - **Walls** are the vertices and index pairs of the submap's `NavMeshData` rows. Moving a vertex moves every segment
   that uses it.
 
+### What Brian's speed moves
+
+His step is more than how fast he looks. `UpdateBrian` keeps its length (`gBrianStepDistance`), and the rest of the game counts time in it:
+
+| What counts his steps | How |
+|---|---|
+| random fights | every 50 units he walks, the chance of one grows by 50 in 2,000 (`RollRandomEncounter`) |
+| his MP | one point back for every 60 units, outside battle (`UpdateBrian`) |
+| his agility | one point toward its next level for every 800 units in a room with fights and 1,500 elsewhere (`UpdateBrianGrowth`); in battle for every 35 units between where his turn began and where he acts (`CountBattleAgility`) |
+| how he looks | the animation's rate follows the speed asked for: 14 times it, plus 3 |
+
+So a faster Brian meets as many fights on the same road, in less time. He does not go farther in a battle's turn: there his ring decides, which comes
+from his agility ([BATTLE.md](BATTLE.md)).
+
+**The limit is his radius.** Walls push him out to 3.5 units, and each frame tests only where he ends up. A step longer than that can set his centre
+down beyond a wall, and he is then pushed out on its far side. He runs at 2.0 units a frame. A spell that doubles his movement (`moveScale`) widens
+his ring and not his step.
+
+**A floor moved or widened** needs its box and its normals changed with it, and a wall that held the old edge stays ([MAPS.md](MAPS.md), "What a
+change to a room moves").
+
 ## For a port
 
 [PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must

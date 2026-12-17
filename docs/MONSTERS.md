@@ -246,7 +246,7 @@ side, such as the Pixie, comes on crookedly. It looks again only as each cycle e
   - *At a slant,* it still has some speed along the edge, so the same happens in every frame that follows: it slides along the edge at that speed until the cycle ends. Worked out, the Pixie
     can slide about 200 units, most of the way round its ring; in the game, one set up to slide ended where a slide of 192 units leaves it ("What was checked
     by running the game"). Where a slide ends can change by two units with a tenth of a unit in the start. For the Spriggan, the worst case, a walk can therefore end
-    up to a unit outside the distances given here (by a comparison with the independent reviewer's own model of the walk).
+    up to a unit outside the distances given here (by a comparison with a second model of the walk, written independently and not part of this repository).
   - *Head on,* it stops on the edge with no speed left. A rounding then decides in each frame whether it is over: it is held to the end of the cycle, or not at all, or for a while (all three have
     been seen). When it is let go, its animation moves it again: past the edge (worked out: by up to 4.5 units where the walk ends with that, 5.8 in the middle of one), or back, where its walk goes back for a part of each cycle.
   - *Creeping* along the edge, with almost no speed left, it is over the edge by less than `MoveEnemy`'s sums can show, and the rounding decides as for one that came head on. A step of v units along a ring of radius R is
@@ -699,6 +699,156 @@ so one of your own will give other numbers. Whether a touch then hits is the acc
 - **A pack can bring up to six enemies** in all: `gEnemies` has six places, and nothing checks the sum.
 - The other limits of a battle's data are in [BATTLE.md](BATTLE.md), "Limits a change must respect".
 
+### What each field of its record moves
+
+The rest of the battle reads the same record, so a field usually decides more than its name says. A length below is the record's number times the
+enemy's scale. The same table holds for a boss, whose record is in `gBossBaseData`, except where it says otherwise.
+
+| Field | What it decides | What follows from it | What it leaves alone |
+|---|---|---|---|
+| `modelScale` | the size it is drawn at, and the number every length here is multiplied by | most of what depends on distance: "A larger or a smaller enemy", below | HP, attack, defence, agility, the ring it may walk in, every timer |
+| `radius` | how near anything can come to it: Brian, the other enemies, the field's props, the walls (`PushEnemyOut`, `PushBrianOutOfEnemies`, `MoveEnemy`) | its shadow; how near a spell or the staff must come to touch it, since both add the two radii (`SpellCollision0`, `FindStaffTarget`); how far ahead of it its own spells start; the width of effects drawn on it; the ring drawn for its turn | the distance at which it picks a move, which is measured from its centre |
+| `height` | where its middle is, at which spells aim; how high a flying monster floats | how high its own spells start; where its icons, its marker and the damage numbers stand; whether the staff reaches up to it | how near anything can come to it on the ground |
+| the larger of the two | how far back the cameras stand: twice that length and 15 units more when a random battle opens on it, 40 more as it strikes or casts (`BattleStartCamera`, `SnapSpellCamera`; the last boss's stands at his height once and 40) | | |
+| `monsterType` | `ON_GROUND`; `FLYING`: it floats at its height above its own ground or Brian's, whichever is higher, needs no floor, and is aimed at, marked and touched at that altitude, and for the staff twice its radius stands in for its height; `MAMMON`: no shadow, neither spells nor the staff ask how high Brian or the shot is, and the numbers, the MISS and the marker over it stand at fixed heights, 600 and 350 times the scale | what stops it: walls hold only one that is `ON_GROUND`, and only while it acts or reels (`MoveEnemy`). One that waits can stand in a wall, and the other two kinds go through them | the last boss's own camera, and how deep he stands in the ground: they go by his record, not by the type (`SpawnBoss`) |
+| `maxHP` | its HP | the MP it starts with, because `maxMP` is 0 in every record and `SpawnEnemy` copies `maxHP` instead; how much a healing move gives back, which is a share of it (`SpellEffect_Heal`); how much MP Brian's Drain Magic takes | its own casting, which costs nothing |
+| `atk` | the strength of its blows, and the level its spells are cast at (`CalcSpellPower`) | the share of every hit that passes Brian's defence, `atk / (atk + defence)`: a higher attack counts twice (`DamageBrian`). There is a limit: a spell's strength is kept in 16 bits, so with the strongest spell (`power` 600) an attack of 227 comes round to almost nothing. The highest in the game is 54 | what its healing gives. A status that raises its attack raises its blows and not its spells |
+| `def` | the share of Brian's hits that passes it, `his attack / (his attack + def)`, for the staff and for spells (`DamageEnemy`) | | |
+| `agi` | who goes first: it against Brian (a boss never does), and it against its pack (`RollRandomEncounter`, `SortTurnOrder`); how often it hits him and he hits it, spells included (`EnemyAgilityCheck`, `RollStaffHit`) | how far it may walk in a turn: a ring of `agi` x 0.2857 + 17 units, a boss the square root of `agi` x 3.846 + 17.838. A wider ring also lets it pick a move it would have to walk for ("How an enemy picks its move") | how fast it walks, which is its animation's; how often it acts: after each of Brian's turns one enemy acts, the next in the order |
+| `element` | a spell of the same element does half, the opposed one's a quarter more (`DamageEnemy`); the sign on its card | | the staff; the element and power of its own spells |
+| `hitAnim` | the animation it plays when hit | how long it is busy: the animation's length, a tenth of it for a monster; how far it is thrown back, by the animation's root (`EnemyKnockback`). **And what it gives:** its experience and stone are added as the animation ends, and the end of a battle waits only for the enemy whose turn was last, or for the last in the order if none has had one (`StepBattleRound`). Another one felled by the same cast is cleared away at once, and if its reaction goes on longer it gives nothing (read from the code). The monsters' reactions take 3 to 60 frames to play, their animations being 37 to 600 frames long | |
+| `monsterID` | its model with its animations, and its name: one number for both (`gMonsterAnims`, `gEnemyNames`) | `hitAnim` and its moves' `anim` fields count in that model's animations, so a record given another model needs them checked | |
+| `expValue`, `stone` | added when it falls by damage (`EnemyKnockback`) | | an enemy that Extinction removes gives neither |
+| `itemDrop` | the item it may leave, 255 for none | one enemy is drawn from all that began the fight, so in a mixed pack a drop is rarer (`RollItemDrop`). A boss always leaves his: 20, 21, 22 and 23 are the key items that open the way on ([WORLD.md](WORLD.md)) | |
+| `aiScriptNumber`, `aiOptions` | its moves, and how many: five at most, at least one | the two go together: the count is not checked against the list | |
+| `aiFlags` | only `MONSTER_AI_RANDOM` is read: it takes its moves at random, whatever the distance | the ranges then decide only how long it walks first | |
+
+`currHP`, `currMP`, `maxMP` and the fields named `unk` are 0 or a copy in every record. Nothing reads an enemy's but `maxMP`, the limit for any MP it
+is given.
+
+### A larger or a smaller enemy
+
+`modelScale` is the one number that reaches nearly every system of a battle. Made half as large again (0.07 to 0.105), the Were Hare (0.0) changes
+like this (worked out with `tools/combat.py` on the changed record, not played):
+
+| | 0.07 | 0.105 |
+|---|---|---|
+| Radius, height | 5.6, 9.8 | 8.4, 14.7 |
+| One cycle of its walk | 26.7 units | 40.0 |
+| The ring it may walk in | 18.4 | 18.4 |
+| It picks Wind Cutter when Brian is nearer than | 56.0 | 82.3 |
+| The spell touches him from | 9.1 to 59.2 | 11.9 to 59.2 |
+
+It now casts from places the spell cannot reach. Three rules explain the table, and hold for any enemy.
+
+**What grows with the scale.**
+- Its body, and with it everything in the rows for `radius` and `height` above.
+- Every step, sway, leap and recoil, because the movement of an animation's root is multiplied by the scale (`GetRootMotionOffset`).
+- The distance at which it picks a move and the reach of a blow: `max_range` and `hit_range` are both multiplied by it (`PickEnemyAIOption`,
+  `SelectEnemyAction`, `EnemyMeleeAttack`).
+- For a boss, the places his effect scripts draw at (`UpdateBossEffectScript`).
+
+**What does not.**
+- How its spells fly: their speed, lifetime and reach are the spell's own. They only start a little farther out and higher. (The pictures of 17 spells
+  take their size from the caster, and do grow.)
+- The ring it may walk in, which comes from its agility. One with a longer stride therefore meets the edge of its ring sooner.
+- Time: the wind-up, the hold, the length of an animation.
+- A boss's walk, a fixed 0.4 units a frame, and the distance at which his scene begins (`gBossTalkRadii`).
+- The places the room gives its pack, the battle's circle of 100 units, the walls. Two that overlap are pushed apart in the first frames, because an
+  enemy that waits is moved every frame too (`EnemyIdle`). Walls hold one that is too wide out of a passage only while it acts.
+
+**What to change with it.** For a spell, divide the move's `max_range` by the factor: 750 to 500 brings the Were Hare's pick back to 56 units. To let
+the spell reach as far as it is now picked instead, change the spell, for everyone who casts it ([SPELLS.md](SPELLS.md)), or give the enemy another.
+For a blow, leave `max_range` and `hit_range` alone: the larger body keeps Brian farther away, so a reach that does not grow with it falls short. At
+half as large again, five of the game's eight blows could no longer touch him if theirs were divided.
+
+One spell changes the scale in play: Compression (0.6) halves an enemy's, and all of the first list with it; its distance from walls and the burst of
+a spell that hits it keep the record's full size (`MoveEnemy`, `StartSpellHitVisual`). **Only the status running out gives the scale back**
+(`CountDownStatuses`). Two things end the status and leave the scale:
+- **a cure.** An enemy that Brian has shrunk and then hits with Magma Ball (0.12), which also cures, stays half its size to the end of the fight
+  ([BATTLE.md](BATTLE.md));
+- **the end of a battle,** for Brian himself. He would stay small, but no enemy, boss or item of the game casts Compression at him, so only a
+  modification that lets one do so meets this.
+
+### What each field of a move moves
+
+A move is one `EnemyAIOption` in the list `aiOptions` points to.
+
+| Field | What it decides | What follows from it, and what to mind |
+|---|---|---|
+| `action_tag` | with `AI_ACTION_SPELL`, the spell: its element and index below; without it, a blow | in a boss battle the low byte also starts the effect script of that number (`gBossEffectScripts`, 20 rows), so a boss given another spell gets another script, or none. A blow's tag is 0, which is Solvaring's script: give it the number of an empty row (4, 6, 9, 15, 17 to 19). One spell is Brian's alone: Drain Magic (2.13), cast at him, writes past the table of enemies |
+| `max_range` | from how near it is picked, times the scale, from the enemy's centre to Brian's edge | nothing about how far it reaches. The moves are tried from the shortest range up, so changing one can change when the others are used |
+| `hit_range` | how far a blow reaches, times the scale | it has to be greater than the enemy's `radius`, because the two bodies keep each other that far apart. Not read for a spell, though eight spell moves have one |
+| `cast_delay` | the frames before it strikes or casts, at least one | how long its recovery is, where no animation follows: the animation's length less this. The camera stays on it 15 frames longer. A boss's effect script keeps its own frame numbers, which count from the start of the move: move them with it |
+| `hold` | the frames in which a blow can land | **0 stops the fight.** `EnemyMeleeAttack` counts down before it looks, so the count runs round 65,536 frames. No move of the game has a blow with 0. For a spell it is read only with a `next_anim`, and 0 is made 15 |
+| `move_flags` | whether its animation's root carries it: `MOVE_WITH_ANIM_WINDUP` in the wind-up and after it, `MOVE_WITH_ANIM_AFTER` after it | where its shots start and where a blow lands: they leave from where it has got to. The recovery after a blow always moves it. Nothing reads the bits 0x1 (set on 90 of the 128 moves) and 0x4 (on 3) |
+| `anim`, `next_anim`, `recover_anim` | the animations it plays, counted in its model's table | their roots' movement and their lengths, as above. `recover_anim` is read only where `next_anim` is not -1, and must then name an animation: -1 there reads what lies before the table |
+
+A boss needs one thing more. `SpawnEnemy` sets the scale of an enemy's blows (`atkScale`, 16 for the normal strength) and `SpawnBoss` does not. All 18
+of the bosses' moves are spells, so the game never reads it. A boss given a blow would strike with whatever an earlier battle left there, or with
+nothing, until `SpawnBoss` (`src/game/boss.c`) sets it to 16 too, which is code. And three statuses miss everyone in a boss battle, Brian included:
+shrinking, standing still and silence (slots 0, 3 and 6 of a spell's `effects`).
+
+### Its animations
+
+An animation is drawn, but the game also takes its steps and its time from it ([PLAYER.md](PLAYER.md), "Playing", "Root motion").
+
+- **The root's keys are movement over the ground.** A longer step in animation 1 is a longer walk; a deeper lunge brings a blow nearer and starts a
+  spell from farther forward. One cycle carries the enemy as far as the root's last key, whatever its first one is. The other parts' keys are only
+  seen.
+- **Its length is a clock.** A monster's walk (animation 1) and its hit reaction are played ten frames at a time, and the code counts a tenth of their
+  length. **Under ten frames that count is 0, and the fight stops for 65,536 frames.** The shortest walk in the game is 60 frames, the shortest
+  reaction 37. A boss plays both one frame at a time.
+- **A monster's walk must be a multiple of ten frames long,** as all 67 are. The move that follows measures its first step from where the walk left
+  the root, which is at 0 only when a cycle has just ended. With another length the enemy jumps back as it begins to act.
+- **A part's keys must begin at frame 0 and end at the part's `frames`.** Two searches have no other end: `SampleSpline`'s, for the next key, and
+  `ApplyRootMotion`'s, for the root's key at exactly the last frame each time an animation loops. Every part of the game's animations keeps this, but
+  for four of the effects' that have a single key and never move.
+
+### A new monster
+
+A monster is a row in four tables of its set, and they must agree:
+1. its record in the set's base records (`gMonSet<n>BaseData`), whose `monsterID` is its row in the next two;
+2. its animation table in the set's table of them (`gMonSet<n>AnimTables`), with its model;
+3. its name in the set's name table (`gMonSet<n>NameTable`), in the HUD font's encoding ([TEXT.md](TEXT.md));
+4. the packs that bring it: `EnemySpawnData.enemy_type` is the row of its record ([MAPS.md](MAPS.md)).
+
+**Which set.** A room loads the set numbered by its `area`, the same number that picks its file of people, and only if the room is marked for
+encounters (`ResetEnemies`, `LoadMonsterSet`). So a monster can be met only in the rooms of its set's area.
+
+**Room.** A set must end below `gShannonActorData` (0x802A0000); the link refuses one that does not. The largest, set 1, leaves 42,320 bytes, the
+others 122,688 or more.
+
+### Moving a boss, or adding one
+
+A boss's row number ties together more than his record. The same number, 0 to 7, indexes:
+- his place and file (`gBossPlacements`), his record, his talk radius, his scene's camera, name and words (the cutscene bank's tables);
+- his arena's radius and what his defeat gives (`gBossBattleRadii`, `gBossHpBonus`, `gBossMpBonus`);
+- the story flag his defeat sets (`gStoryFlags`), which people's words ask for (`NPC_TALK_BOSS_FLAG`) and a save keeps.
+
+His file (`gBossFiles`), his animations (`gBossAnimTables`) and his name on the card (`gBossNames`) go by `bossNumber` and `monsterID`, which equal
+the row in every record of the game.
+
+**To move one,** change his placement's map, room, place and facing. Then look at what depends on the spot:
+- **One boss a room.** `LoadMapBoss` stops at the first row that names the room, beaten or not, so a second boss there never appears.
+- **The arena.** The battle is centred on him with his row's radius, and everyone is kept inside it: it has to fit the room. Row 6's is centred on the
+  room's origin instead (`StartScriptedBattle`). It also has to reach the place where his scene begins (`gBossTalkRadii`), or the fight starts with
+  Brian outside it. For seven bosses the arena is simply the wider of the two. Row 6's is not (100 against 140), and works only because its middle is
+  elsewhere: Brian comes in about 97 units from it. Move him, his door or that distance, and it may no longer.
+- **The last boss's scene** looks at a point written in the code, in his own room (`StartBossScene`), and his camera in battle is his alone.
+- **The way through the story.** What he guards, the key item he leaves, and the doors that ask for it decide the order of the game.
+  `python3 tools/world.py json` on the changed build shows what it cuts off ([WORLD.md](WORLD.md)).
+- **The music** is the same for every row but the last, and `LAST_BOSS` (row 7) leads to the ending.
+
+**To add a ninth,** each of those tables needs a row. Four more things stand in the way:
+- `gBossSceneTexts` has ten rows, but 8 and 9 hold NULL, and `StartBossScene` copies 0x4B0 bytes from the address in the row: a ninth boss without
+  words of his own copies them from address 0.
+- A save keeps one byte of story flags, the eight rows ([BATTLE.md](BATTLE.md), "Limits a change must respect"), so his defeat would be forgotten. A
+  new game clears that one byte alone (`ResetStoryFlags`), so one beaten once would still count as beaten in the next game of the same session.
+- `SpawnBoss` knows Mammon by the address of his record, the eighth: it sinks him into the ground and marks him for his own cameras. With a row put
+  before his, another boss gets both.
+- `tools/world.py` and `tools/combat.py` read exactly eight.
+
 ## What `tools/combat.py` is
 
 The tables on this page and on [SPELLS.md](SPELLS.md) come from `tools/combat.py`. It is a predictive analysis tool, built to establish and to check
@@ -721,8 +871,8 @@ what the original game does. It is not a second implementation of the game, and 
   that. The walk is a model of its own, and less exact: walks ended within 0.30 units of an end the tool has, and kept to about one unit of
   one of its ways frame by frame; those of Hell Hounds and Were Hares in new games, to a thousandth. At the edge of the ring a rounding in the
   game's sums decides, so the tool keeps both outcomes where the sums can go either way. Against
-  the independent reviewer's own model the 128 moves fall in the same classes, and a Spriggan's walk can end up to a unit outside the distances
-  given.
+  a second model, written independently and not part of this repository, the 128 moves fall in the same classes, and a Spriggan's walk can end up to a
+  unit outside the distances given.
 
 So it is a tool for trying a change to the data before playing it, and for a port to test itself against. What the game does is decided by its
 code; these pages explain that code, and the tool restates it.

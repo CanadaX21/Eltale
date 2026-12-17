@@ -23,7 +23,6 @@ typedef struct {
     s32 count;
 } EnemySpawnInfo;
 
-//#pragma GLOBAL_ASM("asm/nonmatchings/game/encounter/InitEncounters.s")
 /* ---- encounter.c's .bss (0x8008BE40-0x8008BFC0): the battle and encounter state. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8 bytes or more. The
    D_ names marked unreferenced are space no code addresses (unknown variables). ---- */

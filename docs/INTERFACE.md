@@ -426,6 +426,40 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
   ([ADDING_CONTENT.md](ADDING_CONTENT.md)).
 - **Tables in C** (`src/game/hud.c`, `src/game/message.c`, `src/game/start_menu.c`, ...): ordinary source.
 
+### What an item's record moves
+
+An item's number is its place in four tables, and the number is also what everything else keeps: the inventory, a save, a chest, a person's gift, a
+monster's drop, a door's key. So giving a number another meaning changes what an old save holds, and what every one of those gives or asks for.
+
+| Field | What it decides | What follows from it, and what to mind |
+|---|---|---|
+| `canBeUsed` | where it can be used: `ITEM_USE_FIELD`, `ITEM_USE_BATTLE`; `ITEM_NOT_BOSS` | the last is asked only of items that cast a spell (`CheckIfSpellItemUsable`). All 25 have one of the first two. In battle an item takes Brian's turn |
+| `type` | what using it does (`gItemCheckHandlers`, `gItemUseHandlers`) | `ITEM_TYPE_NONE` is never usable, and is all that keeps the key items from being used: given another type they are, in the field, at once. The two tables have four rows and nothing checks the number |
+| `itemArg1`, `itemArg2` | for `ITEM_TYPE_HEAL`, the HP and the MP given, refused while what it gives is full; for `ITEM_TYPE_WINGS`, a row of `gWingData` (six, not checked); for `ITEM_TYPE_SPELL`, the spell, element x 0x100 + index | a spell from an item cannot miss and costs nothing, but its power comes from Brian's spirits like any other ([SPELLS.md](SPELLS.md)). A spell meant for the field needs `ITEM_USE_FIELD` here; its own record is not asked |
+
+**Where it can come from is not in its record.** Each source has a rule of its own: a chest waits until the 150th place is free (`InventoryHasRoom`);
+a drop is refused when Brian has three of the kind or 141 items in all (`UpdateBrian`); a person's gift asks only whether he has none
+(`StartNPCTalk`). The key items 20 to 23 are drops of bosses, so the second rule can lose one for a Brian who carries too much
+([GAME_FLOW.md](GAME_FLOW.md)); 24 and 25 are gifts.
+
+**More than 150 items.** The size is written as a number wherever it is needed, and no constant ties the places together:
+- `src/game/hud.c`: the array itself (151: the slots and an end byte), `Inventory_Init`, `InventoryHasRoom`, `CountItem`, `CountInventory`,
+  `AddItemToInventory`, `RemoveKeyItem` and `ItemMenu` (twice);
+- `src/game/collision.c`: `CheckDoorKeyItem` (three times);
+- `src/game/player.c`: the limit for drops, 0x8D, in `UpdateBrian`;
+- `include/game/save_format.h`: `SaveData.inventory`, 0x97 bytes, with the story flags right behind it. [SAVE.md](SAVE.md), "To save more", has how to
+  do that without spoiling old saves.
+
+### Limits of the windows and menus
+
+- **A window with more than four rows.** Typing fills as many rows as the window's height gives (`PageMessage`). A or Z, which shows the rest of a
+  page at once, ends the page after four rows' worth of characters, whatever the height (`DrawDialogueBox`), and so does the fastest text speed
+  (`gMessageSpeed` 0), which always shows pages whole. So the same text breaks at another place. A taller window needs that number changed with its
+  height. The game's windows have three rows.
+- **A fifth page of the Start menu.** The page number is two bits of `gMenuState` (`MENU_PAGE`), and the next two are the save pages' mode
+  (`SAVE_MODE_MASK`), so a page 4 would be read as page 0 in another mode. It needs a bit elsewhere. `TurnMenuPage` also names each page's two
+  neighbours.
+
 ## Original and modified builds
 
 The original build stays byte-identical. A modified build moves what follows any change of size, and the code's

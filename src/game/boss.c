@@ -36,7 +36,6 @@ u16 gBossHpBonus[] = { 10, 10, 15, 20, 20, 25, 25, 0 };
 u16 gBossMpBonus[] = { 5, 5, 5, 10, 10, 15, 15, 0 };
 
 
-//#pragma GLOBAL_ASM("asm/nonmatchings/game/boss/ResetStoryFlags.s")
 void ResetStoryFlags(void) {
     gStoryFlags[0] = 0;
 }
