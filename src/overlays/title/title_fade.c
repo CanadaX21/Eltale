@@ -1,18 +1,14 @@
-#include "common.h"
-#include "game/title.h"
-#include "game/main.h"
-
 /*
  * The title screen's fade, the third of the overlay's three source files (title_screen.c describes the overlay):
  * TitleScreen_UpdateFade starts and runs a fade of the kind the screen sets, TitleScreen_DrawFade draws each of its
  * frames. The .bss is not cleared by the loader (title_screen.c).
  */
-
-
-
+#include "common.h"
+#include "game/title.h"
+#include "game/main.h"
 
 /* ---- .data ---- */
-s32 gTitleFadeKind = 0; /* the fade's kind: 0 none, 1 to black, 2 from black, 3 to white, 4 from white */
+s32 gTitleFadeKind = TITLE_FADE_NONE; /* the fade's kind: 0 none, 1 to black, 2 from black, 3 to white, 4 from white */
 s32 gTitleFadeFrames = 2; /* the fade's length in frames */
 
 /* ---- .bss ---- */
@@ -24,7 +20,7 @@ s32 gTitleFadeColor;
 void TitleScreen_UpdateFade(void) {
     static TitleFade sTitleFade = { 0, 0, 0.0f, 0.0f }; /* 0x8020F4F8 */
 
-    if (gTitleFadeKind == 0) {
+    if (gTitleFadeKind == TITLE_FADE_NONE) {
         if (sTitleFade.active != 0) {
             sTitleFade.active = 0;
         }
@@ -34,12 +30,12 @@ void TitleScreen_UpdateFade(void) {
             sTitleFade.step = 255.0f / gTitleFadeFrames;
             sTitleFade.framesLeft = gTitleFadeFrames;
             switch (gTitleFadeKind) {
-                case 1:
-                case 3:
+                case TITLE_FADE_TO_BLACK:
+                case TITLE_FADE_TO_WHITE:
                     sTitleFade.alpha = 0.0;
                     break;
-                case 2:
-                case 4:
+                case TITLE_FADE_FROM_BLACK:
+                case TITLE_FADE_FROM_WHITE:
                     sTitleFade.alpha = 255.0;
                     break;
                 default:
@@ -51,9 +47,9 @@ void TitleScreen_UpdateFade(void) {
     }
 }
 
-/* One frame of the fade: the rectangle's alpha moves by the step, up for the odd kinds and down for the even ones;
+/* One frame of the fade: the rectangle's alpha moves by the step, up for the fades to a colour (the odd kinds) and down for those from one;
    the fade ends when the alpha leaves 0-255 or its frames run out; then the full-screen rectangle is drawn at that
-   alpha, black for kinds 1 and 2, white for 3 and 4. The colour is also kept in gTitleFadeColor, which nothing
+   alpha, black or white by the kind (TITLE_FADE_). The colour is also kept in gTitleFadeColor, which nothing
    reads. */
 void TitleScreen_DrawFade(TitleFade* fade) {
     s32 alpha;
@@ -66,8 +62,8 @@ void TitleScreen_DrawFade(TitleFade* fade) {
         fade->alpha -= fade->step;
     }
     switch (gTitleFadeKind) {
-        case 3:
-        case 4:
+        case TITLE_FADE_TO_WHITE:
+        case TITLE_FADE_FROM_WHITE:
             color = 255;
             break;
         default:
@@ -75,27 +71,27 @@ void TitleScreen_DrawFade(TitleFade* fade) {
             break;
         /* NOTE: the original gives kinds 1 and 2 an arm of their own with the default's colour (merged into the
            default, or left out, the function compiles to another size) */
-        case 1:
-        case 2:
+        case TITLE_FADE_TO_BLACK:
+        case TITLE_FADE_FROM_BLACK:
             color = 0;
             break;
     }
     if (fade->alpha <= 0.0f) {
-        gTitleFadeKind = 0;
+        gTitleFadeKind = TITLE_FADE_NONE;
         fade->alpha = 0.0f;
         fade->active = 0;
     } else if (fade->alpha > 255.0f) {
-        gTitleFadeKind = 0;
+        gTitleFadeKind = TITLE_FADE_NONE;
         fade->alpha = 255.0f;
         fade->active = 0;
     }
     if (fade->framesLeft == 0) {
-        if (gTitleFadeKind == 3 || gTitleFadeKind == 1) {
-            gTitleFadeKind = 0;
+        if (gTitleFadeKind == TITLE_FADE_TO_WHITE || gTitleFadeKind == TITLE_FADE_TO_BLACK) {
+            gTitleFadeKind = TITLE_FADE_NONE;
             fade->alpha = 255.0f;
             fade->active = 0;
-        } else if (gTitleFadeKind == 4 || gTitleFadeKind == 2) {
-            gTitleFadeKind = 0;
+        } else if (gTitleFadeKind == TITLE_FADE_FROM_WHITE || gTitleFadeKind == TITLE_FADE_FROM_BLACK) {
+            gTitleFadeKind = TITLE_FADE_NONE;
             fade->alpha = 0.0f;
             fade->active = 0;
         }

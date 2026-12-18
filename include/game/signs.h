@@ -1,7 +1,8 @@
 #ifndef GAME_SIGNS_H
 #define GAME_SIGNS_H
 
-/* The functions of src/game/signs.c, declared once for every file that calls them. */
+/* The signs: finding the one Brian reads, and loading its text. (docs/MAPS.md)
+ * What src/game/signs.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

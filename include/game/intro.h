@@ -1,8 +1,8 @@
 #ifndef GAME_INTRO_H
 #define GAME_INTRO_H
 
-/* The functions of the splash and intro overlay (src/intro_overlay/: intro.c, intro_screens.c) declared once for every file
- * that calls them: those in C (the 2D scene engine's, src/scene2d/scene2d.inc.c, this overlay's copy as Intro_<name>)
+/* The functions of the splash and intro overlay (src/overlays/intro/: intro.c, intro_screens.c) declared once for every file
+ * that calls them: those in C (the 2D scene engine's, src/overlays/scene2d.inc.c, this overlay's copy as Intro_<name>)
  * and those still assembly that C calls. */
 
 #include "common.h"
@@ -42,12 +42,12 @@ void Intro_DrawNoController(void);
 s32 Intro_ShowPakFull(void);
 s32 Intro_AskOtherPak(void);   /* assembly in the original build; equivalent C for NON_MATCHING */
 
-/* The state src/intro_overlay/intro.c defines (.bss), in its storage order: the order of these declarations is the
+/* The state src/overlays/intro/intro.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
-extern s32 D_802684B0_E22690;
-extern s32 D_802684B4_E22694;
-extern s32 D_802684B8_E22698;
-extern s32 D_802684BC_E2269C;
+extern s32 gIntroClipX;   /* the window the scene is drawn in, in pixels (Intro_Init: 10, 1, 300 x 223): what lies outside is cut off */
+extern s32 gIntroClipY;
+extern s32 gIntroClipWidth;
+extern s32 gIntroClipHeight;
 extern s32 gIntroSceneFrame;   /* the frames since the scene started (counted by Intro_PlayScene) */
 extern s32 gIntroSpawnCount;   /* the sprites spawned so far, each slot keeping its number */
 extern s32 gIntroSceneStarted;   /* set on the scene's first frame */
@@ -60,48 +60,48 @@ extern Scene2DSlot gIntroSlots[150];   /* the shared code indexes it by 0x50; 15
 extern Gfx gIntroDisplayLists[2][3000];   /* the scene's frames' two display lists, used in turn (Intro_Update) */
 extern Gfx* gIntroSavedListHead;   /* main's display-list head while the scene's frame builds its own */
 #ifndef NON_MATCHING
-extern s32 D_80276F44_E31124;
+extern s32 sIntroFrameCount;   /* counted with the scene's frames; no code reads it */
 extern u8 D_80276F48_E31128[0x12C];   /* never addressed by the code; its size is the gap (inferred) */
-extern s32 D_80277074_E31254;
-extern u8 D_80277078_E31258;
+extern s32 sIntroSkipFade;   /* the black's alpha once START has cut the scene short */
+extern u8 sIntroSkipped;   /* START was pressed during the scene */
 #endif
 
-/* The data src/intro_overlay/intro.c defines. */
+/* The data src/overlays/intro/intro.c defines. */
 extern s32 gIntroTimer;   /* the frames an intro step waits (the splash screens count it down, Intro_Update sets it) */
-/* The data src/intro_overlay/intro_screens.c defines. */
+/* The data src/overlays/intro/intro_screens.c defines. */
 extern s32 gIntroFadeAlpha;   /* a splash screen's alpha, 0 to 255 */
 extern s32 gIntroFadePhase;   /* a splash screen's fade (0 in, 1 held, 2 out) */
 #ifndef NON_MATCHING
-extern u8 D_80212258_DCC438;   /* this and the next two: intro_screens.c's Intro_AskNoPak */
-extern s8 D_8021225C_DCC43C;
-extern s8 D_80212260_DCC440;
-extern u8 D_80212264_DCC444;   /* this and the next two: intro_screens.c's Intro_AskOtherPak */
-extern s8 D_80212268_DCC448;
-extern s8 D_8021226C_DCC44C;
+extern u8 sNoPakPage;   /* Intro_AskNoPak: 0 the question, 1 the request to connect a Controller Pak */
+extern s8 sNoPakRow;   /* a row the stick moves up and down; nothing draws it */
+extern s8 sNoPakChoice;   /* the answer, where the cursor stands */
+extern u8 sOtherPakPage;   /* Intro_AskOtherPak: the same three */
+extern s8 sOtherPakRow;
+extern s8 sOtherPakChoice;
 #endif
-/* The data src/intro_overlay/intro_data.c defines. */
+/* The data src/overlays/intro/intro_data.c defines. */
 extern Gfx gIntroSetupDL[];   /* the set-up list every screen and the scene's frame call first */
-extern Gfx D_802122C8_DCC4A8[];
-extern Gfx D_802122E0_DCC4C0[];
+extern Gfx gIntroDecalModeDL[];   /* a combiner list: the texture as it is */
+extern Gfx gIntroEnvModeDL[];   /* a combiner list: the texture times the environment colour and alpha */
 extern s32 D_802122F8_DCC4D8[2];
-extern Scene2DCue D_80212300_DCC4E0[108];
+extern Scene2DCue gIntroCues[108];   /* the scene's cues, which its lists name by number */
 extern Scene2DCueList gIntroCueLists[36];   /* the scene's 36 cue lists */
-extern Scene2DSprite D_80212930_DCCB10[459];
+extern Scene2DSprite gIntroSprites[459];   /* the scene's sprites, list by list */
 extern Scene2DHeader gIntroScene;
 extern s32 D_802170F8_DD12D8[2];
 
-/* The state src/intro_overlay/intro_screens.c defines (.bss), in its storage order: the order of these declarations is the
+/* The state src/overlays/intro/intro_screens.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
 #ifndef NON_MATCHING
-extern s8 D_80277080_E31260;   /* this and the next two: Intro_AskNoPak */
-extern s8 D_80277081_E31261;
-extern s8 D_80277082_E31262;
-extern s8 D_80277083_E31263;   /* this and the next two: Intro_AskOtherPak */
-extern s8 D_80277084_E31264;
-extern s8 D_80277085_E31265;
+extern s8 sNoPakLastDir;   /* Intro_AskNoPak: the stick's directions last frame */
+extern s8 sNoPakRowStep;   /* this and the next: the two steps last made; no code reads them */
+extern s8 sNoPakChoiceStep;
+extern s8 sOtherPakLastDir;   /* Intro_AskOtherPak: the same three */
+extern s8 sOtherPakRowStep;
+extern s8 sOtherPakChoiceStep;
 #endif
 
-/* The intro's images and palettes, typed pieces after src/intro_overlay/intro_data.c's data (eltail.jp.yaml): those the
+/* The intro's images and palettes, typed pieces after src/overlays/intro/intro_data.c's data (eltail.jp.yaml): those the
  * C names, the black strip the scene player's assembly draws, and the image nothing references. The question
  * screens' images and the cursor are declared for the non-matching build's C, which draws them; in the original
  * build only the assembly does. */

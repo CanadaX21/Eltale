@@ -1,7 +1,8 @@
 #ifndef GAME_SCREEN_FADE_H
 #define GAME_SCREEN_FADE_H
 
-/* The functions of src/game/screen_fade.c, declared once for every file that calls them. */
+/* The fade of the whole screen. (docs/VIEW.md)
+ * What src/game/screen_fade.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

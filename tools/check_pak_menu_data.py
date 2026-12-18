@@ -29,7 +29,7 @@ import sys
 
 ROM_START, ROM_END = 0xDA4570, 0xDAB5F0 + 0x280     # splat names the .bss from the module's ROM end on: its 0x280 bytes
 DATA = 'asm/data/pak_menu_module'
-UNIT = 'src/pak_menu_module/pak_menu.c'
+UNIT = 'src/overlays/pak_menu/pak_menu.c'
 OUTSIDE = {
     'gControllerChannel': 'main: the game\'s controller (the manager runs before the scheduler, on main\'s setup)',
     'gContStatus': 'main: the controllers\' status',

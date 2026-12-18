@@ -181,7 +181,7 @@ class Project:
             if line.startswith('build '):
                 cur = None
                 m = re.match(r'build (\S+): (\S+)\s+(\S+)', line)
-                if m:
+                if m and not self.builds.get(m.group(3), ('', ''))[1].endswith('_cc'):      # its compile, where a source has another rule too
                     self.builds[m.group(3)] = (m.group(1), m.group(2))
                 continue
             m = re.match(r'(\s*)(\w+) = (.*)$', line)
@@ -521,6 +521,9 @@ def main(argv):
     names = [a for a in argv[1:] if a != '-v']
     proj = Project(ROOT)
     srcs = [proj.unit_source(n) for n in names] if names else proj.units
+    # a file of one's own (src/mods/, docs/NEW_FILES.md) has no original to compare with; every other unit is checked as ever
+    new = [s for s in srcs if s.startswith('src/mods/')]
+    srcs = [s for s in srcs if s not in new]
     bad = 0
     if mode == 'built':
         compared = 0
@@ -596,7 +599,7 @@ def main(argv):
         print(f'FIXED {src}: pads {[pad_value(c) for l, f, c in u.pads]} -> {list(values)}')
     if mode != 'show':
         print(f'bss_order {mode}: {len(srcs)} units ({with_state} with .bss, {pads_total} BSS_ORDER_PAD slots), '
-              f'{bad} failed')
+              f'{bad} failed' + (f'; {len(new)} new in src/mods/, with no original order to keep' if new else ''))
     return 1 if bad else 0
 
 

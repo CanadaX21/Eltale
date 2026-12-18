@@ -1,3 +1,4 @@
+/* The SDK's library, built as C: osCreateThread. (docs/PLATFORM.md) */
 #include "common.h"
 void __osCleanupThread(void);
 extern OSThread *__osActiveQueue;

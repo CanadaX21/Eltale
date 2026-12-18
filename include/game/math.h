@@ -1,7 +1,8 @@
 #ifndef GAME_MATH_H
 #define GAME_MATH_H
 
-/* The functions of src/game/math.c, declared once for every file that calls them. */
+/* Random numbers, angles, matrices, and where a point of the world lies on the screen. (docs/VIEW.md)
+ * What src/game/math.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

@@ -1,7 +1,9 @@
 #ifndef GAME_PLAYER_H
 #define GAME_PLAYER_H
 
-/* The functions of src/game/player.c, declared once for every file that calls them. */
+/* Brian: setting him up, his states, how he moves in the field and in battle, the staff, damage to him, growth,
+ * entering a spell, finding someone to talk to. (docs/MOVEMENT.md, docs/BATTLE.md, docs/PLAYER.md)
+ * What src/game/player.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -72,13 +74,13 @@ void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian);
 #define BRIAN_ANIM_VICTORY       16    /* a battle won (UpdateBrian) */
 #define BRIAN_ANIM_BATTLE_STAND  17    /* standing in battle (gBrianIdleAnim) */
 #define BRIAN_ANIM_BATTLE_START  18    /* a battle's start (SetupBrianForBattle) */
-#define BRIAN_ANIM_DOOR          20    /* through a door model, its door's flags' bit 0 clear (PlayerState.animCue) */
-#define BRIAN_ANIM_DOOR_FLAG1    21    /* through a door model, its door's flags' bit 0 set (PlayerState.animCue) */
+#define BRIAN_ANIM_DOOR_PUSH     20    /* through a DOOR_THROUGH door, pushing it (PlayerState.animCue) */
+#define BRIAN_ANIM_DOOR_PULL     21    /* through one with DOOR_PULL, pulling it (PlayerState.animCue) */
 #define BRIAN_ANIM_USE_LOOP      22    /* an item or a spell on himself, after BRIAN_ANIM_USE_START */
 #define BRIAN_ANIM_USE_START     23    /* an item or a spell on himself (StartBrianUseItem, BrianStartCast) */
 #define BRIAN_ANIM_USE_END       24    /* after an item or a spell on himself */
 #define BRIAN_ANIM_STAND_LOW_HP  25    /* standing with HP under a third (gBrianIdleAnim) */
-#define BRIAN_ANIM_DOOR_KIND3    26    /* leaving through a door of kind 3 (BrianWalkThroughDoor) */
+#define BRIAN_ANIM_DOOR_SWINGS   26    /* pushing a DOOR_SWINGS door open, and staying before it (BrianWalkThroughDoor) */
 #define BRIAN_ANIM_NO_TARGET     27    /* A with nothing to act on, or a SIGN_NO_POSE sign */
 #define BRIAN_ANIM_PICK_UP       28    /* taking an item from a map object, then BRIAN_ANIM_PICK_UP_END */
 #define BRIAN_ANIM_PICK_UP_END   29
@@ -115,7 +117,7 @@ void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian);
 /* The state src/game/player.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
 extern f32 gBrianStepPhase;
-extern f32 D_8007A8F4;
+extern f32 D_8007A8F4;   /* this and the next: cleared by InitBrian; no code reads them */
 extern f32 D_8007A8F8;
 extern f32 gAgilityWalk;
 extern f32 gAgilityWalkSafe;
@@ -143,7 +145,7 @@ extern u16 gSavedSubmap;   /* saved submap */
 extern u16 gSavedEntrance;
 extern s32 gBattleExp;
 extern s32 gBattleStone;
-extern s32 gDroppedItem;   /* the item dropped (0xFF: none) */
+extern s32 gDroppedItem;   /* the item dropped: an ITEM_ id, or ITEM_NONE */
 extern s32 gTalkTarget;   /* the NPC Brian can talk to, 1-based (0 = none; FindTalkTarget) */
 extern Spirit* gSpiritTarget;   /* the spirit Brian can pick up (CheckSpiritPickup) */
 extern MapObject* gObjectTarget;   /* the map object in front of Brian (FindMapObjectInFront) */
@@ -167,7 +169,7 @@ extern s32 gStaffSpiritScale[];
 
 /* Link names inside the blocks above (undefined_syms.jp.txt): one place in a block, named for the code that
  * addresses it by that name. */
-extern s32 D_8007A9E0;   /* a link name inside gBrianStats: gBrianStats + 0x10 (undefined_syms.jp.txt) */
-extern u8 D_8007AA04;   /* a link name inside gBrianStats: gBrianStats + 0x34 (undefined_syms.jp.txt) */
+extern s32 gBrianStatsExp;   /* gBrianStats.exp, which the Elements page's bar reads by this name */
+extern u8 gBrianStatsSpiritLevel;   /* gBrianStats.spiritLevel, the same */
 
 #endif

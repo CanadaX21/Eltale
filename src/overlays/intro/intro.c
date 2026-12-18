@@ -1,3 +1,20 @@
+/* The splash and intro: the screens after power-on, the check for a Controller Pak, and the story told in pictures.
+ * (docs/PRESENTATION.md)
+ *
+ * The overlay runs while the game mode is MODE_SPLASH. This is the first of its two files of code.
+ * LoadOvl_Splash_and_Intro copies the overlay to 0x8020C0D0, the slot the title and the epilogue overlays also use;
+ * IntroLoop then calls the slot's entry (Intro_Init), and BuildFrame calls Intro_Update once a frame. Its result says
+ * what comes next: 0 the title; 1 the title too, and main notes in D_8006CC80 that START ended the intro (nothing reads
+ * the note); anything else, another frame of the intro. This file holds the entry, the state machine
+ * (Intro_Update, with the Controller Pak check), the scene player and its drawing, and between them the 18 functions the
+ * epilogue overlay holds word for word (its own copy, addresses apart: the two overlays share their source). The second
+ * file, intro_screens.c, holds the screens the state machine calls (the splash screens and the start-up checks') and the
+ * helpers that draw the splash screens' images.
+ *
+ * Its .data: its variables (the timer the splash screens count down, and the state Intro_Update reads). The display
+ * lists, the scene tables and the images are the overlay's third file, intro_data.c, data only.
+ * The .bss is not cleared by the loader.
+ */
 #include "common.h"
 #include "game/intro.h"
 #include "scene2d.h"
@@ -8,30 +25,14 @@
 #include "game/sound_ids.h"
 #include "interface_data.h"
 
-/*
- * The splash and intro (game mode 4): the first of the overlay's two source files. LoadOvl_Splash_and_Intro copies the
- * overlay to 0x8020C0D0, the slot the title and the epilogue overlays also use; IntroLoop then calls the slot's entry
- * (Intro_Init), and BuildFrame calls Intro_Update once a frame while the game mode is MODE_SPLASH (0: on to the title;
- * 1: on to the title with main's D_8006CC80 set; anything else: stay). This file holds the entry, the state machine
- * (Intro_Update, with the Controller Pak check), the scene player and its drawing, and between them the 18 functions the
- * epilogue overlay holds word for word (its own copy, addresses apart: the two overlays share their source). The second
- * file, intro_screens.c, holds the screens the state machine calls (the splash screens and the start-up checks') and the
- * helpers that draw the splash screens' images.
- *
- * Its .data: its variables (the timer the splash screens count down, and the state Intro_Update reads). The display
- * lists, the scene tables and the images are the overlay's third file, intro_data.c, data only.
- * The .bss is not cleared by the loader.
- */
-
-
 /* ---- .data ---- */
 s32 gIntroTimer = 0;  /* the frames an intro step waits (the splash screens count it down, Intro_Update sets it) */
 
 /* ---- .bss (not cleared by the loader) ---- */
-s32 D_802684B0_E22690;
-s32 D_802684B4_E22694;
-s32 D_802684B8_E22698;
-s32 D_802684BC_E2269C;
+s32 gIntroClipX;   /* the window the scene is drawn in, in pixels (Intro_Init: 10, 1, 300 x 223): what lies outside is cut off */
+s32 gIntroClipY;
+s32 gIntroClipWidth;
+s32 gIntroClipHeight;
 s32 gIntroSceneFrame;  /* the frames since the scene started (counted by Intro_PlayScene) */
 s32 gIntroSpawnCount;  /* the sprites spawned so far, each slot keeping its number */
 s32 gIntroSceneStarted;  /* set on the scene's first frame */
@@ -47,20 +48,20 @@ Gfx* gIntroSavedListHead;  /* main's display-list head while the scene's frame b
 /* Intro_PlayScene's statics in the original (after the file's other .bss, as IDO places a function's statics), here
  * its assembly's: its frame count, 0x12C bytes no code addresses, the fade's alpha and START's flag; NON_MATCHING's
  * C holds all but the unaddressed bytes */
-s32 D_80276F44_E31124;
+s32 sIntroFrameCount;
 u8 D_80276F48_E31128[0x12C];
-s32 D_80277074_E31254;
-u8 D_80277078_E31258;
+s32 sIntroSkipFade;
+u8 sIntroSkipped;
 #endif
 
 /* the slot's entry (IntroLoop calls it after the load): the slots cleared, the scene's state set (Epilogue_Init's
  * work on the intro's state), and the splash screens' timer and fade alpha cleared */
 void Intro_Init(void) {
     Intro_ResetSlots();
-    D_802684B0_E22690 = 10;
-    D_802684B4_E22694 = 1;
-    D_802684B8_E22698 = 300;
-    D_802684BC_E2269C = 223;
+    gIntroClipX = 10;
+    gIntroClipY = 1;
+    gIntroClipWidth = 300;
+    gIntroClipHeight = 223;
     gIntroNextSprite = 0;
     gIntroAnchor = 0;
     gIntroSceneFrame = 0;
@@ -73,11 +74,11 @@ void Intro_Init(void) {
     gIntroSceneStarted = 0;
 }
 /* One frame of the splash and intro (BuildFrame calls it in MODE_SPLASH). With no controller (gControllerChannel -1),
- * Intro_DrawNoController. Then, once (main's D_8006CC7C), the Controller Pak check (sPakCheck): the scan
- * (ScanControllerPak, PakErrorCode); after its errors -1 and -2 osMotorInit and osGbpakInit tell another accessory (3)
+ * Intro_DrawNoController. Then, once (main's gIntroPakChecked), the Controller Pak check (sPakCheck): the scan
+ * (ScanControllerPak, PakErrorCode); after PAK_ERROR_NO_PAK and PAK_ERROR_NO_ANSWER osMotorInit and osGbpakInit tell another accessory (3)
  * from none (2), the error -3 is another accessory too, and a Controller Pak whose gPakNotes entry has 0x2000 gets the
  * not-enough-room notice (1); that screen then runs each frame (Intro_ShowPakFull, Intro_AskNoPak, Intro_AskOtherPak)
- * until it returns nonzero. After a frame's wait (main's D_8006CC78), its steps (sStep, by a jump table): 0 to 2
+ * until it returns nonzero. After a frame's wait (main's gIntroFirstFrameDone), its steps (sStep, by a jump table): 0 to 2
  * the splash screens, each until its fade ends (gIntroTimer 0), START on 1 or 2 ending the intro (a sound,
  * sSplashSkipped, the result 1); 3 a 45-frame pause, then SONG_OPENING; 4 the scene, built into
  * gIntroDisplayLists[sListIndex] (main's list head kept in gIntroSavedListHead) by Intro_PlayScene, whose result
@@ -96,20 +97,20 @@ s32 Intro_Update(void) {
         Intro_DrawNoController();
         return 2;
     }
-    if (D_8006CC7C == 0) {
+    if (gIntroPakChecked == 0) {
         switch (sPakCheck) {
             case 0:
                 err = PakErrorCode(ScanControllerPak(gControllerChannel));
                 osSyncPrintf("pack_status = %d\n", err);
-                if (err != -1 && err != -2 && err != -3) {
-                    if (gPakNotes[gControllerChannel].flags & 0x2000) {
+                if (err != PAK_ERROR_NO_PAK && err != PAK_ERROR_NO_ANSWER && err != PAK_ERROR_DAMAGED) {
+                    if (gPakNotes[gControllerChannel].flags & PAK_NOTES_FULL) {
                         sPakCheck = 1;
                         return 2;
                     }
-                    D_8006CC7C = 1;
+                    gIntroPakChecked = 1;
                     return 2;
                 }
-                if (err != -3) {
+                if (err != PAK_ERROR_DAMAGED) {
                     if (osMotorInit(&gSiMesgQueue, &gPfs[gControllerChannel], gControllerChannel) == 0) {
                         sPakCheck = 3;
                         return 2;
@@ -125,27 +126,27 @@ s32 Intro_Update(void) {
                 return 2;
             case 1:
                 if (Intro_ShowPakFull() != 0) {
-                    D_8006CC7C = 1;
+                    gIntroPakChecked = 1;
                     return 2;
                 }
                 break;
             case 2:
                 if (Intro_AskNoPak() != 0) {
-                    D_8006CC7C = 1;
+                    gIntroPakChecked = 1;
                     return 2;
                 }
                 break;
             case 3:
                 if (Intro_AskOtherPak() != 0) {
-                    D_8006CC7C = 1;
+                    gIntroPakChecked = 1;
                 }
                 break;
         }
         return 2;
     }
     result = 2;
-    if (D_8006CC78 == 0) {
-        D_8006CC78++;
+    if (gIntroFirstFrameDone == 0) {
+        gIntroFirstFrameDone++;
     } else {
         switch (sStep) {
             case 0:
@@ -238,19 +239,19 @@ s32 Intro_PlayScene(void) {
     s32 i;
     s32 idx;
     s32 flags;
-    static s32 sFrameCount;     /* counted with the scene's frames, read by no code */
-    static s32 sSkipFade;       /* the black's alpha once START has cut the scene short */
-    static u8 sSkipped;         /* START pressed during the scene */
+    static s32 sIntroFrameCount;     /* counted with the scene's frames, read by no code */
+    static s32 sIntroSkipFade;       /* the black's alpha once START has cut the scene short */
+    static u8 sIntroSkipped;         /* START pressed during the scene */
 
     if (gIntroSceneStarted == 0) {
-        sFrameCount = 0;
+        sIntroFrameCount = 0;
         gIntroSceneFrame = 0;
-        sSkipped = 0;
-        sSkipFade = 0;
+        sIntroSkipped = 0;
+        sIntroSkipFade = 0;
         gIntroSceneStarted = 1;
     }
     gIntroSceneFrame++;
-    sFrameCount++;
+    sIntroFrameCount++;
     gIntroSpawnTimer++;
     if (gIntroSpawnTimer >= gIntroScene.lists[gIntroList].sprites[gIntroNextSprite].delay &&
         gIntroScene.lists[gIntroList].sprites[gIntroNextSprite].slot == -1 && gIntroListSpawned == 0) {
@@ -352,18 +353,18 @@ s32 Intro_PlayScene(void) {
         }
     }
     if (gButtonsPressed & START_BUTTON) {
-        sSkipped = 1;
+        sIntroSkipped = 1;
     }
-    if (sSkipped != 0) {
-        sSkipFade += 10;
-        if (sSkipFade >= 0x100) {
-            sSkipFade = 0xFF;
+    if (sIntroSkipped != 0) {
+        sIntroSkipFade += 10;
+        if (sIntroSkipFade >= 0x100) {
+            sIntroSkipFade = 0xFF;
         }
         gDPPipeSync(gDisplayListHead++);
-        gSPDisplayList(gDisplayListHead++, D_802122E0_DCC4C0);
+        gSPDisplayList(gDisplayListHead++, gIntroEnvModeDL);
         gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
         gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
-        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, sSkipFade);
+        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, sIntroSkipFade);
         gDPLoadTLUT_pal256(gDisplayListHead++, gIntroBlackStripPalette);
         for (i = 0; i < 40; i++) {
             gDPLoadTextureTile(gDisplayListHead++, gIntroBlackStrip, G_IM_FMT_CI, G_IM_SIZ_8b, 320, 6, 0, 0, 319, 5, 0, 0,
@@ -371,7 +372,7 @@ s32 Intro_PlayScene(void) {
             gSPTextureRectangle(gDisplayListHead++, 0, (i * 6) << 2, 320 << 2, (i * 6 + 6) << 2, G_TX_RENDERTILE, 0, 0,
                                 1 << 10, 1 << 10);
         }
-        if (sSkipFade >= 0xFF) {
+        if (sIntroSkipFade >= 0xFF) {
             return 1;
         }
     }
@@ -386,16 +387,16 @@ s32 Intro_PlayScene(void) {
     return 2;
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro/Intro_PlayScene.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/intro/intro/Intro_PlayScene.s")
 #endif
-/* the 2D scene engine's shared functions (src/scene2d/scene2d.inc.c), this overlay's own copy: Intro_<name> */
+/* the 2D scene engine's shared functions (src/overlays/scene2d.inc.c), this overlay's own copy: Intro_<name> */
 #define SCENE2D(name) Intro_##name
 #define SCENE2D_HEADER gIntroScene
 #define SCENE2D_SLOTS gIntroSlots
-#include "../scene2d/scene2d.inc.c"
+#include "../scene2d.inc.c"
 /* The scene's slots drawn in one pass (1: those whose flags have SCENE2D_CUE_BACKGROUND; 0: the others; any other
  * value: all), in the order they spawned (spawnNumber: a later spawn on top). For each slot its cue's steps run
- * first (the Step functions; a step's flag is cleared when it returns nonzero), and while SCENE2D_CUE_HOLD2 holds
+ * first (the Step functions; a step's flag is cleared when it returns nonzero), and while SCENE2D_CUE_HOLD_HIDDEN holds
  * it the slot is not drawn. Its rectangle (Scene2DRect) is clipped to the box Intro_Init sets (x 10 to 310,
  * y 1 to 224: the four words 10, 1, 300, 223), skipped when it lies wholly outside the box or overhangs it on all
  * four sides, and drawn from its image, at its fade's level while a fade runs, else at full alpha and brightness. */
@@ -503,45 +504,45 @@ void Intro_DrawScene(s32 pass) {
             if ((flags & SCENE2D_CUE_HOLD) && Intro_StepHold(slot)) {
                 flags &= ~SCENE2D_CUE_HOLD;
             }
-            if (flags & SCENE2D_CUE_HOLD2) {
+            if (flags & SCENE2D_CUE_HOLD_HIDDEN) {
                 if (Intro_StepHold(slot)) {
-                    flags &= ~SCENE2D_CUE_HOLD2;
+                    flags &= ~SCENE2D_CUE_HOLD_HIDDEN;
                 }
                 p->flags = flags;
                 continue;
             }
-            if (r.x < D_802684B0_E22690 && r.y < D_802684B4_E22694 && D_802684B0_E22690 + D_802684B8_E22698 < r.x + r.w &&
-                D_802684B4_E22694 + D_802684BC_E2269C < r.y + r.h) {
+            if (r.x < gIntroClipX && r.y < gIntroClipY && gIntroClipX + gIntroClipWidth < r.x + r.w &&
+                gIntroClipY + gIntroClipHeight < r.y + r.h) {
                 p->flags = flags;
                 continue;
             }
-            if (r.x + r.w < D_802684B0_E22690 || r.y + r.h < D_802684B4_E22694) {
+            if (r.x + r.w < gIntroClipX || r.y + r.h < gIntroClipY) {
                 p->flags = flags;
                 continue;
             }
-            if (D_802684B0_E22690 + D_802684B8_E22698 < r.x || D_802684B4_E22694 + D_802684BC_E2269C < r.y) {
+            if (gIntroClipX + gIntroClipWidth < r.x || gIntroClipY + gIntroClipHeight < r.y) {
                 p->flags = flags;
                 continue;
             }
-            if (D_802684B0_E22690 + D_802684B8_E22698 < r.x + r.w) {
-                r.w = D_802684B0_E22690 + D_802684B8_E22698 - r.x;
+            if (gIntroClipX + gIntroClipWidth < r.x + r.w) {
+                r.w = gIntroClipX + gIntroClipWidth - r.x;
             }
-            if (D_802684B4_E22694 + D_802684BC_E2269C < r.y + r.h) {
-                r.h = D_802684B4_E22694 + D_802684BC_E2269C - r.y;
+            if (gIntroClipY + gIntroClipHeight < r.y + r.h) {
+                r.h = gIntroClipY + gIntroClipHeight - r.y;
             }
-            if (r.x < D_802684B0_E22690) {
-                r.w = r.w + r.x - D_802684B0_E22690;
+            if (r.x < gIntroClipX) {
+                r.w = r.w + r.x - gIntroClipX;
                 r.s = p->s;
-                r.sFixed = ((D_802684B0_E22690 - r.x) << 5) + r.sFixed;
-                r.x = D_802684B0_E22690;
+                r.sFixed = ((gIntroClipX - r.x) << 5) + r.sFixed;
+                r.x = gIntroClipX;
             }
             /* NOTE: the slot's y here, where the left clip tests the rectangle's x: the original's code (the rectangle's y
              * compiles one instruction shorter); guess: a growth may have moved the rectangle's top */
-            if (p->y < D_802684B4_E22694) {
-                r.h = r.h + r.y - D_802684B4_E22694;
+            if (p->y < gIntroClipY) {
+                r.h = r.h + r.y - gIntroClipY;
                 r.t = p->t;
-                r.tFixed = ((D_802684B4_E22694 - r.y) << 5) + r.tFixed;
-                r.y = D_802684B4_E22694;
+                r.tFixed = ((gIntroClipY - r.y) << 5) + r.tFixed;
+                r.y = gIntroClipY;
             }
             if (fade == 0) {
                 r.brightness = 0xFF;
@@ -555,10 +556,10 @@ void Intro_DrawScene(s32 pass) {
             }
             gDPPipeSync(gDisplayListHead++);
             if ((flags & (SCENE2D_CUE_FADE_IN | SCENE2D_CUE_FADE_OUT | SCENE2D_CUE_LIGHT_IN | SCENE2D_CUE_LIGHT_OUT)) || changed) {
-                gSPDisplayList(gDisplayListHead++, D_802122E0_DCC4C0);
+                gSPDisplayList(gDisplayListHead++, gIntroEnvModeDL);
                 gDPSetEnvColor(gDisplayListHead++, r.brightness, r.brightness, r.brightness, r.alpha);
             } else {
-                gSPDisplayList(gDisplayListHead++, D_802122C8_DCC4A8);
+                gSPDisplayList(gDisplayListHead++, gIntroDecalModeDL);
             }
             gDPPipeSync(gDisplayListHead++);
             if (p->flags & (SCENE2D_CI8 | SCENE2D_CI4)) {

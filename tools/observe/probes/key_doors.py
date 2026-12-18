@@ -3,7 +3,7 @@ Class: forced (Brian is set down in each doorway, and the inventory is written).
 
 **The rule** (docs/GAME_FLOW.md, "Through a door"; `src/game/collision.c`). Once a frame, while Brian can act, `CheckDoorTriggers` goes
 through the room's doors in the order the map lists them. It passes over a door whose item test fails (`CheckDoorKeyItem`:
-`DOOR_NEEDS_KEY` wants `keyItem` in `gInventory`, `DOOR_REFUSES_KEY` wants it absent). The first remaining door whose
+`DOOR_NEEDS_ITEM` wants `keyItem` in `gInventory`, `DOOR_REFUSES_ITEM` wants it absent). The first remaining door whose
 rectangle holds Brian is the one he uses, if he faces its way (`SetDoorWarp`). So a shut door does not stop him: the game
 acts as if it were not there, and a second door in the same place can take him somewhere else.
 
@@ -78,7 +78,7 @@ def spot(rooms, m, s, d):
 def run(s, b, rep):
     sc = scenario.Scenario(s, b, rep, audio=False, events=False)
     r, rooms = s.r, Rooms(b)
-    refuses, size = b.define('DOOR_REFUSES_KEY'), b.layout('MapDoor').size
+    refuses, size = b.define('DOOR_REFUSES_ITEM'), b.layout('MapDoor').size
     every = rooms.doors()
     tests = [x for x in every if x[3]['flags'] & (rooms.needs | refuses)]
     last = max(m for m, *_ in tests)

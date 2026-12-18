@@ -1,4 +1,5 @@
-/*same as 191F0.c from Quest64*/
+/* The effects that keep slots of their own: running dust, smoke, sparkles, damage numbers, the staff's hits, the rings
+ * on the ground, the spells' models, the glow of a level gained. (docs/EFFECTS.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/effects.h"
@@ -14,33 +15,21 @@ BSS_ORDER_PAD(0)
 #include "spell_bank.h"
 
 
-
-
-/* projectile slots (0x58 each, 32 of them at gProjSlots; Quest UnkProjectileX34Struct at D_800875A8) */
-
 #include "proj_material.h"
 
-
-
-/* animated effect whose frame (unk0) picks a texture (gFramedPuffTextures, every 4th frame), a size and an alpha (UpdateFramedPuff) */
-
-
-
-
-/* the effect lists' reset (ResetEffects) and update (UpdateEffects) calls */
 
 /* ---- effects.c's .bss (0x800863F0-0x80087E30), in address order. IDO 5.3 lays a unit's .bss
    out by its variables' block numbers, so a declaration added or removed before them, in a header too, can change
    their order; BSS_ORDER_PAD keeps the original order and `python3 tools/bss_order.py fix` recomputes it
    (docs/DECLARATIONS.md). The D_ names marked unreferenced are space no code addresses (unknown
    variables). ---- */
-s32 gEnvTimersAdded;                         /* env timers added this frame (UpdateEnvironmentObjects; main.c resets it) */
+s32 gSmokeTimersAdded;                         /* smoke sources given a timer this frame (UpdateSmokeSource; main.c resets it) */
 u16 gProjFrameCounter;                         /* the projectiles' frame counter (DrawProjectiles: lhu / sh only) */
-s32 gEnvTimersLast;                         /* and the count UpdatePuffTimers walks */
+s32 gSmokeTimersLast;                         /* and the count UpdateSmokeTimers walks */
 s32 D_800863FC;                         /* unreferenced */
 DustEmitter gDustEmitters[8];
-EnvTimer gEnvTimers1[8];                 /* the env object timers: two banks, swapped by gCurrentFrame */
-EnvTimer gEnvTimers0[8];
+SmokeTimer gSmokeTimers1[8];                 /* the smoke sources' timers: two banks, swapped by gCurrentFrame */
+SmokeTimer gSmokeTimers0[8];
 DamageDigs gDamageNumbers[10];              /* damage numbers */
 SparkleBurst gSparkleBursts[8];
 ProjSlot gProjSlots[32];                /* projectile slots */
@@ -55,7 +44,7 @@ CollisionPollingResult gBattleRingFloorPoll;
 
 void ResetEffects(void) {
     ResetDustEmitters();
-    ResetPuffTimers();
+    ResetSmokeTimers();
     ResetSparkleBursts();
     ResetStaffHitEffects();
     ResetGlows();
@@ -65,7 +54,7 @@ void ResetEffects(void) {
 }
 void UpdateEffects(mkst* dyn) {     /* draw the effects; arg0: this frame's matrix area */
     SpawnRunningDust();
-    UpdatePuffTimers();
+    UpdateSmokeTimers();
     UpdateSparkleBursts();
     DrawStaffHitEffects(dyn);
     DrawGlows(dyn);
@@ -137,39 +126,39 @@ void UpdateRunDust(Dust* dust) {
     dust->scaleX = dust->scaleY = gRunDustScales[dust->frames];
     gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, gRunDustAlphas[dust->frames]);
 }
-void ResetPuffTimers(void) {
-    EnvTimer* recB;
-    EnvTimer* recA;
+void ResetSmokeTimers(void) {
+    SmokeTimer* recB;
+    SmokeTimer* recA;
     s32 n;
 
-    gEnvTimersLast = 0;
+    gSmokeTimersLast = 0;
     n = 8;
-    recA = gEnvTimers1;
-    recB = gEnvTimers0;
+    recA = gSmokeTimers1;
+    recB = gSmokeTimers0;
 
     for (; n != 0; recA++, recB++, n--) {
         recB->timer = 0;
         recA->timer = 0;
     }
 }
-void UpdateEnvironmentObjects(f32 x, f32 y, f32 z, ModelTransform* model) {
+void UpdateSmokeSource(f32 x, f32 y, f32 z, ModelTransform* model) {
     f32 angle;
     s32 n;
     f32 dx;
     f32 dz;
-    EnvTimer* rec;
-    EnvTimer* prev;
+    SmokeTimer* rec;
+    SmokeTimer* prev;
 
     if (gCurrentFrame != 0) {
-        rec = gEnvTimers1;
+        rec = gSmokeTimers1;
     } else {
-        rec = gEnvTimers0;
+        rec = gSmokeTimers0;
     }
 
     if (gCurrentFrame != 0) {
-        prev = gEnvTimers0;
+        prev = gSmokeTimers0;
     } else {
-        prev = gEnvTimers1;
+        prev = gSmokeTimers1;
     }
 
     dx = x - gCamera.cam_x;
@@ -183,9 +172,9 @@ void UpdateEnvironmentObjects(f32 x, f32 y, f32 z, ModelTransform* model) {
         angle -= 6.283185307179586;
     }
 
-    if ((-1.5707963267948966 < angle) && (angle < 1.5707963267948966) && (gEnvTimersAdded < 8)) {
-        n = gEnvTimersLast;
-        rec += gEnvTimersAdded;
+    if ((-1.5707963267948966 < angle) && (angle < 1.5707963267948966) && (gSmokeTimersAdded < 8)) {
+        n = gSmokeTimersLast;
+        rec += gSmokeTimersAdded;
 
         while (n != 0 && model != prev->model) {
             n--;
@@ -204,22 +193,22 @@ void UpdateEnvironmentObjects(f32 x, f32 y, f32 z, ModelTransform* model) {
         rec->size = model->model_scale;
         rec->model = model;
 
-        gEnvTimersAdded++;
+        gSmokeTimersAdded++;
     }
 }
 
-void UpdatePuffTimers(void) {
-    EnvTimer* timer;
+void UpdateSmokeTimers(void) {
+    SmokeTimer* timer;
     s32 n;
     Dust* dust = &gFadingPuffTemplate;
 
-    gEnvTimersLast = gEnvTimersAdded;
+    gSmokeTimersLast = gSmokeTimersAdded;
     if (gCurrentFrame != 0) {
-        timer = gEnvTimers1;
+        timer = gSmokeTimers1;
     } else {
-        timer = gEnvTimers0;
+        timer = gSmokeTimers0;
     }
-    n = gEnvTimersLast;
+    n = gSmokeTimersLast;
     while (n != 0) {
         if (timer->timer != 0) {
             timer->timer--;
@@ -265,14 +254,14 @@ void UpdateLevelUpPuff(Dust* dust) {
    first and the rest are function-local statics, each in the one function that uses it, in the order of the functions.
    The textures / display lists live in the effects block loaded at 0x800C0000. ---- */
 Dust gRunDustTemplate = {                  /* the dust puff template (SpawnRunningDust; player.c's running dust) */
-    0xC, 0, 0, UpdateRunDust, 2, 0x10, 0x10, 0, 0, { 0 }, gPuffTexture, gPuffGfx,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, { 0 },
+    0xC, 0, 0, UpdateRunDust, DUST_TEX_I8, 0x10, 0x10, 0, 0, { 0 }, gPuffTexture, gPuffGfx,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
 };
 f32 gRunDustScales[12] = { 3.25f, 3.24f, 3.23f, 3.22f, 3.21f, 3.2f, 3.0f, 2.8f, 2.6f, 2.4f, 2.2f, 2.0f };
 u8 gRunDustAlphas[12] = { 0x10, 0x20, 0x40, 0x50, 0x60, 0x80, 0x90, 0xA0, 0xB0, 0xA0, 0x80, 0x40 };
-Dust gFadingPuffTemplate = {                  /* the fading puff template (UpdatePuffTimers) */
-    0x2D, 0, 0, UpdateLevelUpPuff, 2, 0x10, 0x10, 0, 0, { 0 }, gPuffTexture, gFadingPuffGfx,
-    0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 4.0f, 0.1f, 0.25f, 0.05f, 0, { 0 },
+Dust gFadingPuffTemplate = {                  /* the fading puff template (UpdateSmokeTimers) */
+    0x2D, 0, 0, UpdateLevelUpPuff, DUST_TEX_I8, 0x10, 0x10, 0, 0, { 0 }, gPuffTexture, gFadingPuffGfx,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+    0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 4.0f, 0.1f, 0.25f, 0.05f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
 };
 u8 gLevelUpPuffAlphas[48] = {
     0x08, 0x1C, 0x30, 0x44, 0x58, 0x6C, 0x80, 0x94, 0xA8, 0xBC, 0xD0, 0xD0, 0xD0, 0xD0, 0xD0, 0xD0,
@@ -281,8 +270,8 @@ u8 gLevelUpPuffAlphas[48] = {
 };
 void SpawnSparkle(f32 x, f32 y, f32 z) {
     static Dust gSparkleTemplate = {                  /* the sparkle template (SpawnSparkle) */
-        0xC, 0, 0, UpdateFramedPuff, 4, 0x20, 0x20, 0, 0, { 0 }, gSparkleTexture, gSparkleGfx,
-        0.0f, 0.0f, 0.0f, 0.0f, 0.4f, 0.4f, 0.0f, 0.0f, 0.0f, 0, { 0 },
+        0xC, 0, 0, UpdateFramedPuff, DUST_TEX_I4, 0x20, 0x20, 0, 0, { 0 }, gSparkleTexture, gSparkleGfx,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+        0.0f, 0.0f, 0.0f, 0.0f, 0.4f, 0.4f, 0.0f, 0.0f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
     };
     gSparkleTemplate.x = x;
     gSparkleTemplate.y = y;
@@ -291,7 +280,7 @@ void SpawnSparkle(f32 x, f32 y, f32 z) {
 }
 
 void UpdateFramedPuff(Dust* dust) {
-    static u8* gFramedPuffTextures[3] = { D_800C3E30, D_800C3C30, D_800C3A30 };
+    static u8* gFramedPuffTextures[3] = { gFramedPuffTexture0, gFramedPuffTexture1, gFramedPuffTexture2 };
     static f32 gFramedPuffScales[12] = { 0.88f, 0.88f, 0.84f, 0.84f, 0.82f, 0.82f, 0.8f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f };
     static u8 gFramedPuffAlphas[12] = { 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x80, 0xA0, 0xC0, 0xC8, 0x80, 0x60 };
     u16 frame = dust->frames;
@@ -333,7 +322,7 @@ void SpawnDamageNumber(MonsterBattleData* target, s32 kind, s32 damage) {
         damage = -damage;
     }
 
-    num->numDigits = count_digits(damage, num->damageDigits, 1U);
+    num->numDigits = count_digits(damage, num->damageDigits, (u32)NUMBER_BLANKS);
     stacked = 0;
     
     for(i = 0; i < 10; i++) {
@@ -369,9 +358,9 @@ void DrawDamageNumbers(void) {
     do {
         if (d->damageDisplayTimer != 0) {
             actor = d->target;
-            if (actor->transform.base.monster->monsterType == ON_GROUND) {
+            if (actor->transform.base.monster->monsterType == BODY_ON_GROUND) {
                 y = actor->transform.pos.y + actor->transform.base.monster->height * actor->transform.scale;
-            } else if (actor->transform.base.monster->monsterType == FLYING) {
+            } else if (actor->transform.base.monster->monsterType == BODY_FLYING) {
                 y = actor->stats->flyY;
             } else {
                 y = actor->transform.pos.y + 600.0 * actor->transform.scale;
@@ -384,7 +373,7 @@ void DrawDamageNumbers(void) {
                                         G_TX_NOLOD, G_TX_NOLOD);
                     started++;
                 }
-                if (d->kind & 0x8000) {
+                if (d->kind & DIGITS_LARGE) {
                     dsdx = 0x280;
                     dtdy = 0x280;
                     hw = 6;
@@ -428,9 +417,9 @@ void DrawDamageNumbers(void) {
 }
 void ResetSparkleBursts(void) {
     s32 n;
-    EnvTimer* slot;
+    SmokeTimer* slot;
 
-    slot = (EnvTimer*)gSparkleBursts;
+    slot = (SmokeTimer*)gSparkleBursts;
     n = 8;
     do {
         n -= 4;
@@ -458,8 +447,8 @@ void QueueSparkleBurst(s32 kind, s32 frames, f32 x, f32 y, f32 z, f32 size) {
 
 void UpdateSparkleBursts(void) {
     static Dust gBurstTemplate = {                  /* a burst template (UpdateSparkleBursts) */
-        0x14, 0, 0, UpdateSparkle, 2, 0x10, 0x10, 0, 0, { 0 }, gBurstTexture, gBurstGfx,
-        0.0f, 0.0f, 0.0f, 0.0f, 1.3f, 1.3f, 0.0f, 0.0f, 0.0f, 0, { 0 },
+        0x14, 0, 0, UpdateSparkle, DUST_TEX_I8, 0x10, 0x10, 0, 0, { 0 }, gBurstTexture, gBurstGfx,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+        0.0f, 0.0f, 0.0f, 0.0f, 1.3f, 1.3f, 0.0f, 0.0f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
     };
     f32 a;
     f32 vx;
@@ -518,8 +507,8 @@ void UpdateSparkle(Dust* dust) {
 }
 void SpawnSparkleBurst(s32 colour, f32 x, f32 y, f32 z, f32 size) {
     static Dust gBurstDustTemplate = {                  /* the burst's dust template (SpawnSparkleBurst) */
-        0x14, 0, 0, UpdateBurstSparkle, 2, 0x10, 0x10, 0, 0, { 0 }, gBurstTexture, gBurstGfx,
-        0.0f, 0.0f, 0.0f, 0.0f, 1.3f, 1.3f, 0.0f, 0.0f, 0.0f, 0, { 0 },
+        0x14, 0, 0, UpdateBurstSparkle, DUST_TEX_I8, 0x10, 0x10, 0, 0, { 0 }, gBurstTexture, gBurstGfx,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+        0.0f, 0.0f, 0.0f, 0.0f, 1.3f, 1.3f, 0.0f, 0.0f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
     };
     s32 i;
     f32 vx;
@@ -615,7 +604,7 @@ void DrawStaffHitEffects(mkst* dyn) {
                 mtx.mf[3][1] = slot->y;
                 mtx.mf[3][2] = slot->z;
                 guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-                gSPMatrix(gDisplayListHead++, D_2000000 + 3 + gMatrixHead++, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+                gSPMatrix(gDisplayListHead++, gSegment2Matrices + 3 + gMatrixHead++, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                 gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, alpha);
                 gSPDisplayList(gDisplayListHead++, gStaffHitGfx);
             }
@@ -836,7 +825,7 @@ void DrawGroundRings(mkst* dyn) {
                     mtx.mf[3][1] = ay;
                     mtx.mf[3][2] = az;
                     guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-                    gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+                    gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                     gMatrixHead++;
                     gSPDisplayList(gDisplayListHead++, gRingSegmentGfx);
                 }
@@ -904,7 +893,7 @@ void DrawProjectiles(mkst* dyn) {
     do {
         if (slot->timer != 0) {
             SetProjectileTexture(slot);
-            if (slot->flags & 2) {
+            if (slot->flags & EFFECT_FLICKERS) {
                 if (*frame & 1) {
                     alpha = 240;
                 } else {
@@ -913,16 +902,16 @@ void DrawProjectiles(mkst* dyn) {
             } else {
                 alpha = 250;
             }
-            if (!(slot->flags & 1) && slot->timer < 8) {
+            if (!(slot->flags & EFFECT_LOOPS) && slot->timer < 8) {
                 alpha = (slot->timer * alpha) >> 3;
-            } else if (slot->flags & 0x80) {
+            } else if (slot->flags & EFFECT_FADES_IN) {
                 if (slot->age < 8) {
                     alpha = (slot->age * alpha) >> 3;
                 }
             }
             colour = gParticleColours[slot->colour & 0xFF];
             gDPSetEnvColor(gDisplayListHead++, colour[0], colour[1], colour[2], alpha);
-            if (slot->flags & 8) {
+            if (slot->flags & EFFECT_CULLS_BACK) {
                 gSPSetGeometryMode(gDisplayListHead++, G_CULL_BACK);
             } else {
                 gSPClearGeometryMode(gDisplayListHead++, G_CULL_BACK);
@@ -930,7 +919,7 @@ void DrawProjectiles(mkst* dyn) {
             DrawProjectileModel(slot, dyn->list);
             slot->frame++;
             slot->timer--;
-            if (slot->timer == 0 && (slot->flags & 1)) {
+            if (slot->timer == 0 && (slot->flags & EFFECT_LOOPS)) {
                 slot->timer = slot->period;
             }
             slot->age++;
@@ -950,7 +939,7 @@ void DrawProjectileModel(ProjSlot* slot, Mtx* mtxBuf) {
     Vec3f scale;
 
     gPartPositionCount = 0;
-    if (slot->flags & 4) {
+    if (slot->flags & EFFECT_ALONG_VELOCITY) {
         MatrixFromDirection(&mtx, slot->vx, slot->vy, slot->vz);
         mtx.mf[3][0] = slot->x;
         mtx.mf[3][1] = slot->y;
@@ -975,7 +964,7 @@ void DrawProjectileModel(ProjSlot* slot, Mtx* mtxBuf) {
 }
 
 void SetProjectileTexture(ProjSlot* slot) {
-    static u8* gProjPalettes[4] = { D_800CAE68, D_800CB068, D_800CB268, D_800CB468 };
+    static u8* gProjPalettes[4] = { gProjPalette0, gProjPalette1, gProjPalette2, gProjPalette3 };
     u32 size;
     s32 mask;
     ProjModelDef* tex;
@@ -986,45 +975,45 @@ void SetProjectileTexture(ProjSlot* slot) {
     geom = 0;
     tex = &slot->tex;
     if (tex->texture != NULL) {
-        if (slot->flags & 0x20) {
+        if (slot->flags & EFFECT_LIT) {
             geom = G_LIGHTING;
         }
         tex->s += tex->ds;
         tex->t += tex->dt;
         addr = tex->texture;
-        if (tex->flags & 1) {
+        if (tex->flags & PROJ_TEX_16) {
             size = 16;
         } else {
             size = 32;
         }
-        if (tex->flags & 1) {
+        if (tex->flags & PROJ_TEX_16) {
             mask = 4;
         } else {
             mask = 5;
         }
-        if (tex->flags & 4) {
+        if (tex->flags & PROJ_TEX_FRAMES) {
             addr += (slot->age >> tex->frameShift) * size * size;
-        } else if (tex->flags & 8) {
+        } else if (tex->flags & PROJ_TEX_FRAMES_REPEAT) {
             addr += ((slot->age >> tex->frameShift) & tex->frameMask) * size * size;
         }
-        if (tex->flags & 0x10) {
+        if (tex->flags & PROJ_TEX_MIRROR) {
             cm = G_TX_MIRROR;
         } else {
             cm = G_TX_NOMIRROR;
         }
-        if (tex->flags & 2) {
+        if (tex->flags & PROJ_TEX_GREY) {
             gDPLoadTextureBlock(gDisplayListHead++, addr, G_IM_FMT_I, G_IM_SIZ_8b, size, size, 0, cm, cm, mask, mask,
                                 G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
-            if (tex->flags & 0x40) {
-                if (slot->flags & 0x20) {
+            if (tex->flags & PROJ_TEX_GREY_OPACITY) {
+                if (slot->flags & EFFECT_LIT) {
                     gDPSetCombineLERP(gDisplayListHead++, 1, TEXEL0, ENVIRONMENT, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0,
                                       COMBINED, 0, SHADE, 0, COMBINED, 0, SHADE, 0);
                 } else {
                     gDPSetCombineLERP(gDisplayListHead++, 1, TEXEL0, ENVIRONMENT, TEXEL0, TEXEL0, 0, ENVIRONMENT, 0,
                                       0, 0, 0, COMBINED, COMBINED, 0, SHADE, 0);
                 }
-            } else if (slot->flags & 0x20) {
+            } else if (slot->flags & EFFECT_LIT) {
                 gDPSetCombineLERP(gDisplayListHead++, 1, TEXEL0, ENVIRONMENT, TEXEL0, 0, 0, 0, ENVIRONMENT,
                                   COMBINED, 0, SHADE, 0, COMBINED, 0, SHADE, 0);
             } else {
@@ -1035,7 +1024,7 @@ void SetProjectileTexture(ProjSlot* slot) {
             gDPLoadTextureBlock(gDisplayListHead++, addr, G_IM_FMT_CI, G_IM_SIZ_8b, size, size, 0, cm, cm, mask, mask,
                                 G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
-            if (slot->flags & 0x20) {
+            if (slot->flags & EFFECT_LIT) {
                 gDPSetCombineLERP(gDisplayListHead++, TEXEL0, 0, ENVIRONMENT, 0, TEXEL0, 0, SHADE, 0,
                                   COMBINED, 0, SHADE, 0, COMBINED, 0, ENVIRONMENT, 0);
             } else {
@@ -1048,7 +1037,7 @@ void SetProjectileTexture(ProjSlot* slot) {
             }
         }
         gDPSetTileSize(gDisplayListHead++, G_TX_RENDERTILE, tex->s, tex->t, tex->s + size, tex->t + size);
-        if (tex->flags & 0x20) {
+        if (tex->flags & PROJ_TEX_REFLECTS) {
             gSPTexture(gDisplayListHead++, size << 6, size << 6, 0, G_TX_RENDERTILE, G_ON);
             geom |= G_LIGHTING | G_TEXTURE_GEN;
         } else {
@@ -1107,7 +1096,7 @@ void DrawGlows(mkst* dyn) {
                 BuildLookAtMatrix(&mtx, x, y, z, gCamera.cam_x, gCamera.cam_y, gCamera.cam_z);
                 ScaleMatrix(&mtx, gPlayerState.brian.transform.scale, gPlayerState.brian.transform.scale, gPlayerState.brian.transform.scale);
                 guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-                gSPMatrix(gDisplayListHead++, D_2000000 + 3 + gMatrixHead++, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+                gSPMatrix(gDisplayListHead++, gSegment2Matrices + 3 + gMatrixHead++, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                 c = gGlowColours + i;
                 gDPSetEnvColor(gDisplayListHead++, (*c)[0], (*c)[1], (*c)[2], alpha);
                 gSPDisplayList(gDisplayListHead++, gGlowGfx);

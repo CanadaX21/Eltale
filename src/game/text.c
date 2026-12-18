@@ -1,3 +1,4 @@
+/* Drawing text in the dialogue font. (docs/TEXT.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/text.h"
@@ -41,9 +42,11 @@ void string_copy(u8 *dst, u8 *src)
 s32 gFont;                               /* the current font */
 s32 gFontSpacing;                        /* extra spacing */
 void loadTextTextureAndPal(void) {
-    dma_write(text_palettes_ROM_START, &gTextPalettes, 0x80);    //text palettes
-    dma_write(font_sheet_ROM_START, &gFontSheet, 0xE790);  //text gfx
+    dma_write(text_palettes_ROM_START, &gTextPalettes, 0x80);   /* the text palettes */
+    dma_write(font_sheet_ROM_START, &gFontSheet, 0xE790);   /* the dialogue font's sheet */
 }
+/* Draws a text in the dialogue's font and obeys its codes. Every text goes through it but the HUD's and the
+ * Controller Pak manager's. */
 void DrawString(s32 x, s32 y, u8* str) {
     s32 cx;
     s32 cy;

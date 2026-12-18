@@ -4,15 +4,19 @@
 #include "raw_data.h"
 #include "map_format.h"
 
-/* The map blobs built from typed sources (maps 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34 and 35; every map). A map loads at its
+/* The symbols of the 36 map files, built from typed sources. A map loads at its
  * gMapTable row's address, one at a time: the outdoor maps at 0x8010FE00, the interiors at 0x801539F0 beside the
  * interiors' shared block (interiors_common, 0x8010FE00) and a region block (0x801F8000); maps 3, 5, 7 and 12 load the
  * field block (field_shared, 0x801E0000) and every map the gameplay block (gameplay_common, 0x80100000). Names are
  * structural, by
  * map and by index: gMap<map>Room<submap>..., Set<model set>..., Geo<geometry entry>..., Light<light record>...;
  * the place a map is (Melrode buildings) is said in the comments. Only the generated asset files include this header.
+ * An array declared with its length is one that a record in another file counts (a set's placed models, MapModelData.transform_count): there the count is written
+ * ARRAY_COUNT, so the length here is the number to change with the array's rows. The compiler stops on a row more than the
+ * length; rows fewer would be filled up with zeros.
+ *
  * A map's random encounters (zones, fight spots, packs, positions) and its spirit spots are records of their own;
- * their types are in map_format.h and quest_types.h.
+ * their types are in map_format.h and game_types.h.
  *
  * Inferred lengths: where no field the game's code reads and no constant states how long a table is (a map's
  * submaps, model sets, geometry, lights, the prop table, the per-submap tables; a submap's entrances; a set's lists;
@@ -37,7 +41,7 @@
  *     row (src/game/spirits.c) and, for maps 32, 17 and 27, DrawMapTranslucent's textures for the scrolling kinds 0x42,
  *     0x43 and 0x44 (src/game/map.c). */
 
-/* map_15: map blob: rooms, doors, cameras, NPC lists, collision, models, textures (Melrode buildings) */
+/* map_15: MAP_MELRODE_HOUSES */
 extern Vtx gMap15Geo03Vtx[];
 extern Gfx gMap15Geo03DL[];
 extern Vtx gMap15Geo04Vtx[];
@@ -60,37 +64,37 @@ extern Vtx gMap15Geo12Vtx[];
 extern Gfx gMap15Geo12DL[];
 extern Vtx gMap15Geo13Vtx[];
 extern Gfx gMap15Geo13DL[];
-extern ModelTransform gMap15Set00Transforms[];
+extern ModelTransform gMap15Set00Transforms[22];
 extern u16 gMap15Set00TileOffsets[];
 extern u16 gMap15Set00Lists[];
-extern ModelTransform gMap15Set01Transforms[];
+extern ModelTransform gMap15Set01Transforms[23];
 extern u16 gMap15Set01TileOffsets[];
 extern u16 gMap15Set01Lists[];
-extern ModelTransform gMap15Set02Transforms[];
+extern ModelTransform gMap15Set02Transforms[25];
 extern u16 gMap15Set02TileOffsets[];
 extern u16 gMap15Set02Lists[];
-extern ModelTransform gMap15Set03Transforms[];
+extern ModelTransform gMap15Set03Transforms[19];
 extern u16 gMap15Set03TileOffsets[];
 extern u16 gMap15Set03Lists[];
-extern ModelTransform gMap15Set04Transforms[];
+extern ModelTransform gMap15Set04Transforms[7];
 extern u16 gMap15Set04TileOffsets[];
 extern u16 gMap15Set04Lists[];
-extern ModelTransform gMap15Set05Transforms[];
+extern ModelTransform gMap15Set05Transforms[15];
 extern u16 gMap15Set05TileOffsets[];
 extern u16 gMap15Set05Lists[];
-extern ModelTransform gMap15Set06Transforms[];
+extern ModelTransform gMap15Set06Transforms[5];
 extern u16 gMap15Set06TileOffsets[];
 extern u16 gMap15Set06Lists[];
-extern ModelTransform gMap15Set07Transforms[];
+extern ModelTransform gMap15Set07Transforms[8];
 extern u16 gMap15Set07TileOffsets[];
 extern u16 gMap15Set07Lists[];
-extern ModelTransform gMap15Set08Transforms[];
+extern ModelTransform gMap15Set08Transforms[8];
 extern u16 gMap15Set08TileOffsets[];
 extern u16 gMap15Set08Lists[];
-extern ModelTransform gMap15Set09Transforms[];
+extern ModelTransform gMap15Set09Transforms[12];
 extern u16 gMap15Set09TileOffsets[];
 extern u16 gMap15Set09Lists[];
-extern ModelTransform gMap15Set10Transforms[];
+extern ModelTransform gMap15Set10Transforms[11];
 extern u16 gMap15Set10TileOffsets[];
 extern u16 gMap15Set10Lists[];
 extern u16 gMap15Tex_00[];
@@ -300,7 +304,7 @@ extern Gfx gRegion0DL_06970[];
 /* the binary maps' NPC records, typed in place (npcrecords windows): each names its strings in the dialogue
  * bank; and the fixed addresses they name in the NPC areas' files and Shannon's actor block */
 
-/* map_12: map blob: rooms, doors, cameras, NPC lists, collision, models, textures (Isle of Skye) */
+/* map_12: MAP_ISLE_OF_SKYE */
 extern Vtx gMap12Geo01Vtx[];
 extern Gfx gMap12Geo01DL[];
 extern Vtx gMap12Geo02Vtx[];
@@ -315,10 +319,10 @@ extern Vtx gMap12Geo06Vtx[];
 extern Gfx gMap12Geo06DL[];
 extern Vtx gMap12Geo07Vtx[];
 extern Gfx gMap12Geo07DL[];
-extern ModelTransform gMap12Set00Transforms[];
+extern ModelTransform gMap12Set00Transforms[50];
 extern u16 gMap12Set00TileOffsets[];
 extern u16 gMap12Set00Lists[];
-extern ModelTransform gMap12Set01Transforms[];
+extern ModelTransform gMap12Set01Transforms[6];
 extern u16 gMap12Set01TileOffsets[];
 extern u16 gMap12Set01Lists[];
 extern u16 gMap12Tex_00[];
@@ -413,15 +417,15 @@ extern u16 gGameplayCommonTex_073B0[];
 extern u16 gGameplayCommonTex_08BB0[];
 extern Gfx gGameplayCommonDL_0C240[];
 extern GeometryVertex gFieldSharedColVtx_00000[];
-extern GeometryFace gFieldSharedFaces_00260[];
+extern GeometryFace gFieldSharedFaces_00260[38];
 extern GeometryVertex gFieldSharedColVtx_005A0[];
-extern GeometryFace gFieldSharedFaces_00798[];
+extern GeometryFace gFieldSharedFaces_00798[50];
 extern GeometryVertex gFieldSharedColVtx_00FD0[];
-extern GeometryFace gFieldSharedFaces_01268[];
+extern GeometryFace gFieldSharedFaces_01268[38];
 extern GeometryVertex gFieldSharedColVtx_01560[];
-extern GeometryFace gFieldSharedFaces_01580[];
+extern GeometryFace gFieldSharedFaces_01580[2];
 extern GeometryVertex gFieldSharedColVtx_015A8[];
-extern GeometryFace gFieldSharedFaces_015C8[];
+extern GeometryFace gFieldSharedFaces_015C8[2];
 extern Gfx gFieldSharedDL_0D750[];
 extern Gfx gFieldSharedDL_0E650[];
 extern Gfx gFieldSharedDL_10190[];
@@ -429,8 +433,8 @@ extern Gfx gFieldSharedDL_10800[];
 extern Gfx gFieldSharedDL_10950[];
 extern Gfx gFieldSharedDL_10A70[];
 extern Gfx gRegion5DL_031C0[];
-/* main's .bss buffers map 12's lists load (main defines them; declared here as the C defines them) */
-/* map_32: map blob: rooms, doors, cameras, NPC lists, collision, models, textures (Glencoe Forest) */
+
+/* map_32: MAP_GLENCOE_FOREST */
 extern Vtx gMap32Geo00Vtx[];
 extern Gfx gMap32Geo00DL[];
 extern Vtx gMap32Geo01Vtx[];
@@ -503,14 +507,14 @@ extern Vtx gMap32Geo34Vtx[];
 extern Gfx gMap32Geo34DL[];
 extern Vtx gMap32Geo35Vtx[];
 extern Gfx gMap32Geo35DL[];
-extern ModelTransform gMap32Set00Transforms[];
+extern ModelTransform gMap32Set00Transforms[117];
 extern u16 gMap32Set00TileOffsets[];
 extern u16 gMap32Set00Lists[];
-extern u16 gMap32Set00NonTiled[];
-extern ModelTransform gMap32Set01Transforms[];
+extern u16 gMap32Set00NonTiled[6];
+extern ModelTransform gMap32Set01Transforms[13];
 extern u16 gMap32Set01TileOffsets[];
 extern u16 gMap32Set01Lists[];
-extern ModelTransform gMap32Set02Transforms[];
+extern ModelTransform gMap32Set02Transforms[8];
 extern u16 gMap32Set02TileOffsets[];
 extern u16 gMap32Set02Lists[];
 extern u16 gMap32Tex_00[];
@@ -655,8 +659,8 @@ extern EncounterSet gMap32EncounterSets[];
 extern SpiritSpot gMap32Room00Spirits[];
 extern NpcRecord gMap32Npcs[];
 extern sMapList gMap32NpcList[];
-/* names outside map 32 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_04: Larapool, built from typed sources */
+
+/* map_04: MAP_LARAPOOL */
 extern Vtx gMap04Geo03Vtx[];
 extern Gfx gMap04Geo03DL[];
 extern Vtx gMap04Geo04Vtx[];
@@ -691,13 +695,13 @@ extern Vtx gMap04Geo18Vtx[];
 extern Gfx gMap04Geo18DL[];
 extern Vtx gMap04Geo19Vtx[];
 extern Gfx gMap04Geo19DL[];
-extern ModelTransform gMap04Set00Transforms[];
+extern ModelTransform gMap04Set00Transforms[66];
 extern u16 gMap04Set00TileOffsets[];
 extern u16 gMap04Set00Lists[];
-extern ModelTransform gMap04Set01Transforms[];
+extern ModelTransform gMap04Set01Transforms[19];
 extern u16 gMap04Set01TileOffsets[];
 extern u16 gMap04Set01Lists[];
-extern ModelTransform gMap04Set02Transforms[];
+extern ModelTransform gMap04Set02Transforms[22];
 extern u16 gMap04Set02TileOffsets[];
 extern u16 gMap04Set02Lists[];
 extern u16 gMap04Tex_00[];
@@ -833,7 +837,8 @@ extern u16 gRegion2Tex_04210[];
 extern Gfx gRegion2DL_05290[];
 extern Gfx gRegion2DL_054D0[];
 extern Gfx gRegion2DL_055F0[];
-/* map_08: Limelin, built from typed sources */
+
+/* map_08: MAP_LIMELIN */
 extern Vtx gMap08Geo08Vtx[];
 extern Gfx gMap08Geo08DL[];
 extern Vtx gMap08Geo09Vtx[];
@@ -874,10 +879,10 @@ extern Vtx gMap08Geo26Vtx[];
 extern Gfx gMap08Geo26DL[];
 extern Vtx gMap08Geo27Vtx[];
 extern Gfx gMap08Geo27DL[];
-extern ModelTransform gMap08Set00Transforms[];
+extern ModelTransform gMap08Set00Transforms[102];
 extern u16 gMap08Set00TileOffsets[];
 extern u16 gMap08Set00Lists[];
-extern ModelTransform gMap08Set01Transforms[];
+extern ModelTransform gMap08Set01Transforms[75];
 extern u16 gMap08Set01TileOffsets[];
 extern u16 gMap08Set01Lists[];
 extern u16 gMap08Tex_00[];
@@ -1011,8 +1016,8 @@ extern Gfx gRegion3DL_06B90[];
 extern Gfx gRegion3DL_06DC0[];
 extern Gfx gRegion3DL_06F30[];
 extern Gfx gRegion3DL_07050[];
-/* main's .bss buffers map 8's lists load (main defines them; declared here as the C defines them) */
-/* map_09: Dindom Dries, built from typed sources */
+
+/* map_09: MAP_DINDOM_DRIES */
 extern Vtx gMap09Geo03Vtx[];
 extern Gfx gMap09Geo03DL[];
 extern Vtx gMap09Geo04Vtx[];
@@ -1089,7 +1094,7 @@ extern Vtx gMap09Geo39Vtx[];
 extern Gfx gMap09Geo39DL[];
 extern Vtx gMap09Geo40Vtx[];
 extern Gfx gMap09Geo40DL[];
-extern ModelTransform gMap09Set00Transforms[];
+extern ModelTransform gMap09Set00Transforms[134];
 extern u16 gMap09Set00TileOffsets[];
 extern u16 gMap09Set00Lists[];
 extern u16 gMap09Tex_00[];
@@ -1263,8 +1268,8 @@ extern SpiritSpot gMap09Room00Spirits[];
 extern Gfx gRegion4DL_06620[];
 extern Gfx gRegion4DL_06740[];
 extern Gfx gRegion4DL_06E00[];
-/* main's .bss buffers map 9's lists load (main defines them; declared here as the C defines them) */
-/* map_18: Larapool's buildings (rooms 0-4), three houses on West Carmagh's open land (5-7; 6 and 7 are inns), built from typed sources */
+
+/* map_18: MAP_LARAPOOL_HOUSES */
 extern Vtx gMap18Geo04Vtx[];
 extern Gfx gMap18Geo04DL[];
 extern Vtx gMap18Geo05Vtx[];
@@ -1285,22 +1290,22 @@ extern Vtx gMap18Geo12Vtx[];
 extern Gfx gMap18Geo12DL[];
 extern Vtx gMap18Geo13Vtx[];
 extern Gfx gMap18Geo13DL[];
-extern ModelTransform gMap18Set00Transforms[];
+extern ModelTransform gMap18Set00Transforms[21];
 extern u16 gMap18Set00TileOffsets[];
 extern u16 gMap18Set00Lists[];
-extern ModelTransform gMap18Set01Transforms[];
+extern ModelTransform gMap18Set01Transforms[20];
 extern u16 gMap18Set01TileOffsets[];
 extern u16 gMap18Set01Lists[];
-extern ModelTransform gMap18Set02Transforms[];
+extern ModelTransform gMap18Set02Transforms[19];
 extern u16 gMap18Set02TileOffsets[];
 extern u16 gMap18Set02Lists[];
-extern ModelTransform gMap18Set03Transforms[];
+extern ModelTransform gMap18Set03Transforms[27];
 extern u16 gMap18Set03TileOffsets[];
 extern u16 gMap18Set03Lists[];
-extern ModelTransform gMap18Set04Transforms[];
+extern ModelTransform gMap18Set04Transforms[19];
 extern u16 gMap18Set04TileOffsets[];
 extern u16 gMap18Set04Lists[];
-extern ModelTransform gMap18Set05Transforms[];
+extern ModelTransform gMap18Set05Transforms[21];
 extern u16 gMap18Set05TileOffsets[];
 extern u16 gMap18Set05Lists[];
 extern u16 gMap18Tex_00[];
@@ -1428,7 +1433,8 @@ extern Gfx gIntCommonDL_3D7D0[];
 extern Gfx gIntCommonDL_41E40[];
 extern Gfx gIntCommonDL_43A80[];
 extern Gfx gRegion2DL_05710[];
-/* map_19: rooms off Normoon (every exit leads to map 6), built from typed sources */
+
+/* map_19: MAP_NORMOON_ROOMS */
 extern Vtx gMap19Geo01Vtx[];
 extern Gfx gMap19Geo01DL[];
 extern Vtx gMap19Geo02Vtx[];
@@ -1443,16 +1449,16 @@ extern Vtx gMap19Geo06Vtx[];
 extern Gfx gMap19Geo06DL[];
 extern Vtx gMap19Geo07Vtx[];
 extern Gfx gMap19Geo07DL[];
-extern ModelTransform gMap19Set00Transforms[];
+extern ModelTransform gMap19Set00Transforms[18];
 extern u16 gMap19Set00TileOffsets[];
 extern u16 gMap19Set00Lists[];
-extern ModelTransform gMap19Set01Transforms[];
+extern ModelTransform gMap19Set01Transforms[18];
 extern u16 gMap19Set01TileOffsets[];
 extern u16 gMap19Set01Lists[];
-extern ModelTransform gMap19Set02Transforms[];
+extern ModelTransform gMap19Set02Transforms[1];
 extern u16 gMap19Set02TileOffsets[];
 extern u16 gMap19Set02Lists[];
-extern ModelTransform gMap19Set03Transforms[];
+extern ModelTransform gMap19Set03Transforms[1];
 extern u16 gMap19Set03TileOffsets[];
 extern u16 gMap19Set03Lists[];
 extern u16 gMap19Tex_00[];
@@ -1517,7 +1523,8 @@ extern u16 gIntCommonTex_13548[];
 extern u16 gIntCommonTex_1D348[];
 extern u16 gIntCommonTex_20148[];
 extern Gfx gIntCommonDL_2E240[];
-/* map_20: Normoon buildings, built from typed sources */
+
+/* map_20: MAP_NORMOON_HOUSES */
 extern Vtx gMap20Geo04Vtx[];
 extern Gfx gMap20Geo04DL[];
 extern Vtx gMap20Geo05Vtx[];
@@ -1546,40 +1553,40 @@ extern Vtx gMap20Geo16Vtx[];
 extern Gfx gMap20Geo16DL[];
 extern Vtx gMap20Geo17Vtx[];
 extern Gfx gMap20Geo17DL[];
-extern ModelTransform gMap20Set00Transforms[];
+extern ModelTransform gMap20Set00Transforms[19];
 extern u16 gMap20Set00TileOffsets[];
 extern u16 gMap20Set00Lists[];
-extern ModelTransform gMap20Set01Transforms[];
+extern ModelTransform gMap20Set01Transforms[23];
 extern u16 gMap20Set01TileOffsets[];
 extern u16 gMap20Set01Lists[];
-extern ModelTransform gMap20Set02Transforms[];
+extern ModelTransform gMap20Set02Transforms[18];
 extern u16 gMap20Set02TileOffsets[];
 extern u16 gMap20Set02Lists[];
-extern ModelTransform gMap20Set03Transforms[];
+extern ModelTransform gMap20Set03Transforms[24];
 extern u16 gMap20Set03TileOffsets[];
 extern u16 gMap20Set03Lists[];
-extern ModelTransform gMap20Set04Transforms[];
+extern ModelTransform gMap20Set04Transforms[24];
 extern u16 gMap20Set04TileOffsets[];
 extern u16 gMap20Set04Lists[];
-extern ModelTransform gMap20Set05Transforms[];
+extern ModelTransform gMap20Set05Transforms[26];
 extern u16 gMap20Set05TileOffsets[];
 extern u16 gMap20Set05Lists[];
-extern ModelTransform gMap20Set06Transforms[];
+extern ModelTransform gMap20Set06Transforms[15];
 extern u16 gMap20Set06TileOffsets[];
 extern u16 gMap20Set06Lists[];
-extern ModelTransform gMap20Set07Transforms[];
+extern ModelTransform gMap20Set07Transforms[5];
 extern u16 gMap20Set07TileOffsets[];
 extern u16 gMap20Set07Lists[];
-extern ModelTransform gMap20Set08Transforms[];
+extern ModelTransform gMap20Set08Transforms[8];
 extern u16 gMap20Set08TileOffsets[];
 extern u16 gMap20Set08Lists[];
-extern ModelTransform gMap20Set09Transforms[];
+extern ModelTransform gMap20Set09Transforms[8];
 extern u16 gMap20Set09TileOffsets[];
 extern u16 gMap20Set09Lists[];
-extern ModelTransform gMap20Set10Transforms[];
+extern ModelTransform gMap20Set10Transforms[12];
 extern u16 gMap20Set10TileOffsets[];
 extern u16 gMap20Set10Lists[];
-extern ModelTransform gMap20Set11Transforms[];
+extern ModelTransform gMap20Set11Transforms[11];
 extern u16 gMap20Set11TileOffsets[];
 extern u16 gMap20Set11Lists[];
 extern u16 gMap20Tex_00[];
@@ -1728,7 +1735,8 @@ extern Gfx gIntCommonDL_26C80[];
 extern Gfx gIntCommonDL_27E80[];
 extern Gfx gIntCommonDL_30FD0[];
 extern Gfx gRegion2DL_053B0[];
-/* map_26: Blue Cave (room 2 Crystal Valley, 3-4 Epona's Cottage, built from typed sources */
+
+/* map_26: MAP_BLUE_CAVE */
 extern Vtx gMap26Geo00Vtx[];
 extern Gfx gMap26Geo00DL[];
 extern Vtx gMap26Geo01Vtx[];
@@ -1897,19 +1905,19 @@ extern Vtx gMap26Geo82Vtx[];
 extern Gfx gMap26Geo82DL[];
 extern Vtx gMap26Geo83Vtx[];
 extern Gfx gMap26Geo83DL[];
-extern ModelTransform gMap26Set00Transforms[];
+extern ModelTransform gMap26Set00Transforms[1041];
 extern u16 gMap26Set00TileOffsets[];
 extern u16 gMap26Set00Lists[];
-extern ModelTransform gMap26Set01Transforms[];
+extern ModelTransform gMap26Set01Transforms[25];
 extern u16 gMap26Set01TileOffsets[];
 extern u16 gMap26Set01Lists[];
-extern ModelTransform gMap26Set02Transforms[];
+extern ModelTransform gMap26Set02Transforms[17];
 extern u16 gMap26Set02TileOffsets[];
 extern u16 gMap26Set02Lists[];
-extern ModelTransform gMap26Set03Transforms[];
+extern ModelTransform gMap26Set03Transforms[15];
 extern u16 gMap26Set03TileOffsets[];
 extern u16 gMap26Set03Lists[];
-extern ModelTransform gMap26Set04Transforms[];
+extern ModelTransform gMap26Set04Transforms[15];
 extern u16 gMap26Set04TileOffsets[];
 extern u16 gMap26Set04Lists[];
 extern u16 gMap26Tex_00[];
@@ -2172,8 +2180,8 @@ extern SpiritSpot gMap26Room00Spirits[];
 extern SpiritSpot gMap26Room02Spirits[];
 extern NpcRecord gMap26Npcs[];
 extern sMapList gMap26NpcList[];
-/* names outside map 26 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_31: Connor Forest, built from typed sources */
+
+/* map_31: MAP_CONNOR_FOREST */
 extern Vtx gMap31Geo00Vtx[];
 extern Gfx gMap31Geo00DL[];
 extern Vtx gMap31Geo01Vtx[];
@@ -2274,14 +2282,14 @@ extern Vtx gMap31Geo48Vtx[];
 extern Gfx gMap31Geo48DL[];
 extern Vtx gMap31Geo49Vtx[];
 extern Gfx gMap31Geo49DL[];
-extern ModelTransform gMap31Set00Transforms[];
+extern ModelTransform gMap31Set00Transforms[190];
 extern u16 gMap31Set00TileOffsets[];
 extern u16 gMap31Set00Lists[];
-extern u16 gMap31Set00NonTiled[];
-extern ModelTransform gMap31Set01Transforms[];
+extern u16 gMap31Set00NonTiled[6];
+extern ModelTransform gMap31Set01Transforms[45];
 extern u16 gMap31Set01TileOffsets[];
 extern u16 gMap31Set01Lists[];
-extern ModelTransform gMap31Set02Transforms[];
+extern ModelTransform gMap31Set02Transforms[15];
 extern u16 gMap31Set02TileOffsets[];
 extern u16 gMap31Set02Lists[];
 extern u16 gMap31Tex_00[];
@@ -2421,8 +2429,8 @@ extern EncounterZoneList gMap31EncounterZones[];
 extern EncounterSet gMap31EncounterSets[];
 extern SpiritSpot gMap31Room00Spirits[];
 extern SpiritSpot gMap31Room02Spirits[];
-/* names outside map 31 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_33: Windward Forest, built from typed sources */
+
+/* map_33: MAP_WINDWARD_FOREST */
 extern Vtx gMap33Geo00Vtx[];
 extern Gfx gMap33Geo00DL[];
 extern Vtx gMap33Geo01Vtx[];
@@ -2483,14 +2491,14 @@ extern Vtx gMap33Geo28Vtx[];
 extern Gfx gMap33Geo28DL[];
 extern Vtx gMap33Geo29Vtx[];
 extern Gfx gMap33Geo29DL[];
-extern ModelTransform gMap33Set00Transforms[];
+extern ModelTransform gMap33Set00Transforms[91];
 extern u16 gMap33Set00TileOffsets[];
 extern u16 gMap33Set00Lists[];
-extern u16 gMap33Set00NonTiled[];
-extern ModelTransform gMap33Set01Transforms[];
+extern u16 gMap33Set00NonTiled[5];
+extern ModelTransform gMap33Set01Transforms[13];
 extern u16 gMap33Set01TileOffsets[];
 extern u16 gMap33Set01Lists[];
-extern ModelTransform gMap33Set02Transforms[];
+extern ModelTransform gMap33Set02Transforms[8];
 extern u16 gMap33Set02TileOffsets[];
 extern u16 gMap33Set02Lists[];
 extern u16 gMap33Tex_00[];
@@ -2633,8 +2641,8 @@ extern EncounterZoneList gMap33EncounterZones[];
 extern EncounterSet gMap33EncounterSets[];
 extern SpiritSpot gMap33Room00Spirits[];
 extern SpiritSpot gMap33Room01Spirits[];
-/* names outside map 33 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_35: Nepty's lair (underwater, built from typed sources */
+
+/* map_35: MAP_NEPTYS_LAIR */
 extern Vtx gMap35Geo00Vtx[];
 extern Gfx gMap35Geo00DL[];
 extern Vtx gMap35Geo01Vtx[];
@@ -2903,7 +2911,7 @@ extern Vtx gMap35Geo132Vtx[];
 extern Gfx gMap35Geo132DL[];
 extern Vtx gMap35Geo133Vtx[];
 extern Gfx gMap35Geo133DL[];
-extern ModelTransform gMap35Set00Transforms[];
+extern ModelTransform gMap35Set00Transforms[139];
 extern u16 gMap35Set00TileOffsets[];
 extern u16 gMap35Set00Lists[];
 extern u16 gMap35Tex_00[];
@@ -2960,8 +2968,8 @@ extern s32 gMap35Room00ActorNavIndices[];
 extern VertexGroup gMap35Room00ActorNavGroups[];
 extern NavMeshData gMap35ActorNavmesh[];
 extern NavMeshData gMap35CameraNavmesh[];
-/* names outside map 35 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_23: Highland buildings, built from typed sources */
+
+/* map_23: MAP_GREENOCH_BRANNOCH_HOUSES */
 extern Vtx gMap23Geo03Vtx[];
 extern Gfx gMap23Geo03DL[];
 extern Vtx gMap23Geo04Vtx[];
@@ -3032,73 +3040,73 @@ extern Vtx gMap23Geo36Vtx[];
 extern Gfx gMap23Geo36DL[];
 extern Vtx gMap23Geo37Vtx[];
 extern Gfx gMap23Geo37DL[];
-extern ModelTransform gMap23Set00Transforms[];
+extern ModelTransform gMap23Set00Transforms[20];
 extern u16 gMap23Set00TileOffsets[];
 extern u16 gMap23Set00Lists[];
-extern ModelTransform gMap23Set01Transforms[];
+extern ModelTransform gMap23Set01Transforms[20];
 extern u16 gMap23Set01TileOffsets[];
 extern u16 gMap23Set01Lists[];
-extern ModelTransform gMap23Set02Transforms[];
+extern ModelTransform gMap23Set02Transforms[25];
 extern u16 gMap23Set02TileOffsets[];
 extern u16 gMap23Set02Lists[];
-extern ModelTransform gMap23Set03Transforms[];
+extern ModelTransform gMap23Set03Transforms[17];
 extern u16 gMap23Set03TileOffsets[];
 extern u16 gMap23Set03Lists[];
-extern ModelTransform gMap23Set04Transforms[];
+extern ModelTransform gMap23Set04Transforms[27];
 extern u16 gMap23Set04TileOffsets[];
 extern u16 gMap23Set04Lists[];
-extern ModelTransform gMap23Set05Transforms[];
+extern ModelTransform gMap23Set05Transforms[19];
 extern u16 gMap23Set05TileOffsets[];
 extern u16 gMap23Set05Lists[];
-extern ModelTransform gMap23Set06Transforms[];
+extern ModelTransform gMap23Set06Transforms[12];
 extern u16 gMap23Set06TileOffsets[];
 extern u16 gMap23Set06Lists[];
-extern ModelTransform gMap23Set07Transforms[];
+extern ModelTransform gMap23Set07Transforms[21];
 extern u16 gMap23Set07TileOffsets[];
 extern u16 gMap23Set07Lists[];
-extern ModelTransform gMap23Set08Transforms[];
+extern ModelTransform gMap23Set08Transforms[11];
 extern u16 gMap23Set08TileOffsets[];
 extern u16 gMap23Set08Lists[];
-extern ModelTransform gMap23Set09Transforms[];
+extern ModelTransform gMap23Set09Transforms[9];
 extern u16 gMap23Set09TileOffsets[];
 extern u16 gMap23Set09Lists[];
-extern ModelTransform gMap23Set10Transforms[];
+extern ModelTransform gMap23Set10Transforms[3];
 extern u16 gMap23Set10TileOffsets[];
 extern u16 gMap23Set10Lists[];
-extern ModelTransform gMap23Set11Transforms[];
+extern ModelTransform gMap23Set11Transforms[4];
 extern u16 gMap23Set11TileOffsets[];
 extern u16 gMap23Set11Lists[];
-extern ModelTransform gMap23Set12Transforms[];
+extern ModelTransform gMap23Set12Transforms[15];
 extern u16 gMap23Set12TileOffsets[];
 extern u16 gMap23Set12Lists[];
-extern ModelTransform gMap23Set13Transforms[];
+extern ModelTransform gMap23Set13Transforms[5];
 extern u16 gMap23Set13TileOffsets[];
 extern u16 gMap23Set13Lists[];
-extern ModelTransform gMap23Set14Transforms[];
+extern ModelTransform gMap23Set14Transforms[8];
 extern u16 gMap23Set14TileOffsets[];
 extern u16 gMap23Set14Lists[];
-extern ModelTransform gMap23Set15Transforms[];
+extern ModelTransform gMap23Set15Transforms[8];
 extern u16 gMap23Set15TileOffsets[];
 extern u16 gMap23Set15Lists[];
-extern ModelTransform gMap23Set16Transforms[];
+extern ModelTransform gMap23Set16Transforms[12];
 extern u16 gMap23Set16TileOffsets[];
 extern u16 gMap23Set16Lists[];
-extern ModelTransform gMap23Set17Transforms[];
+extern ModelTransform gMap23Set17Transforms[11];
 extern u16 gMap23Set17TileOffsets[];
 extern u16 gMap23Set17Lists[];
-extern ModelTransform gMap23Set18Transforms[];
+extern ModelTransform gMap23Set18Transforms[15];
 extern u16 gMap23Set18TileOffsets[];
 extern u16 gMap23Set18Lists[];
-extern ModelTransform gMap23Set19Transforms[];
+extern ModelTransform gMap23Set19Transforms[4];
 extern u16 gMap23Set19TileOffsets[];
 extern u16 gMap23Set19Lists[];
-extern ModelTransform gMap23Set20Transforms[];
+extern ModelTransform gMap23Set20Transforms[8];
 extern u16 gMap23Set20TileOffsets[];
 extern u16 gMap23Set20Lists[];
-extern ModelTransform gMap23Set21Transforms[];
+extern ModelTransform gMap23Set21Transforms[12];
 extern u16 gMap23Set21TileOffsets[];
 extern u16 gMap23Set21Lists[];
-extern ModelTransform gMap23Set22Transforms[];
+extern ModelTransform gMap23Set22Transforms[11];
 extern u16 gMap23Set22TileOffsets[];
 extern u16 gMap23Set22Lists[];
 extern u16 gMap23Tex_00[];
@@ -3413,7 +3421,8 @@ extern u16 gIntCommonTex_0DDC0[];
 extern u16 gIntCommonTex_10BC8[];
 extern Gfx gIntCommonDL_3FCA0[];
 extern u16 gRegion4Tex_05480[];
-/* map_25: Colleen's Cottage (rooms 0-1) and the ship's rooms: interiors entered from the Isle of Skye (2-4), cabins entered from three ports (5, 8, 9), two rooms entered from the World of Mammon (6-7), built from typed sources */
+
+/* map_25: MAP_SKYE_AND_SHIP_ROOMS */
 extern Vtx gMap25Geo03Vtx[];
 extern Gfx gMap25Geo03DL[];
 extern Vtx gMap25Geo04Vtx[];
@@ -3448,22 +3457,22 @@ extern Vtx gMap25Geo18Vtx[];
 extern Gfx gMap25Geo18DL[];
 extern Vtx gMap25Geo19Vtx[];
 extern Gfx gMap25Geo19DL[];
-extern ModelTransform gMap25Set00Transforms[];
+extern ModelTransform gMap25Set00Transforms[14];
 extern u16 gMap25Set00TileOffsets[];
 extern u16 gMap25Set00Lists[];
-extern ModelTransform gMap25Set01Transforms[];
+extern ModelTransform gMap25Set01Transforms[17];
 extern u16 gMap25Set01TileOffsets[];
 extern u16 gMap25Set01Lists[];
-extern ModelTransform gMap25Set02Transforms[];
+extern ModelTransform gMap25Set02Transforms[8];
 extern u16 gMap25Set02TileOffsets[];
 extern u16 gMap25Set02Lists[];
-extern ModelTransform gMap25Set03Transforms[];
+extern ModelTransform gMap25Set03Transforms[11];
 extern u16 gMap25Set03TileOffsets[];
 extern u16 gMap25Set03Lists[];
-extern ModelTransform gMap25Set04Transforms[];
+extern ModelTransform gMap25Set04Transforms[3];
 extern u16 gMap25Set04TileOffsets[];
 extern u16 gMap25Set04Lists[];
-extern ModelTransform gMap25Set05Transforms[];
+extern ModelTransform gMap25Set05Transforms[12];
 extern u16 gMap25Set05TileOffsets[];
 extern u16 gMap25Set05Lists[];
 extern u16 gMap25Tex_00[];
@@ -3599,7 +3608,8 @@ extern u16 gIntCommonTex_1DB48[];
 extern Gfx gIntCommonDL_28BD0[];
 extern Gfx gRegion5DL_032E0[];
 extern Gfx gRegion5DL_03400[];
-/* map_10: Shamwood, built from typed sources */
+
+/* map_10: MAP_SHAMWOOD */
 extern Vtx gMap10Geo00Vtx[];
 extern Gfx gMap10Geo00DL[];
 extern Vtx gMap10Geo01Vtx[];
@@ -3624,10 +3634,10 @@ extern Vtx gMap10Geo10Vtx[];
 extern Gfx gMap10Geo10DL[];
 extern Vtx gMap10Geo11Vtx[];
 extern Gfx gMap10Geo11DL[];
-extern ModelTransform gMap10Set00Transforms[];
+extern ModelTransform gMap10Set00Transforms[90];
 extern u16 gMap10Set00TileOffsets[];
 extern u16 gMap10Set00Lists[];
-extern ModelTransform gMap10Set01Transforms[];
+extern ModelTransform gMap10Set01Transforms[92];
 extern u16 gMap10Set01TileOffsets[];
 extern u16 gMap10Set01Lists[];
 extern u16 gMap10Tex_00[];
@@ -3698,8 +3708,8 @@ extern NavMeshData gMap10ActorNavmesh[];
 extern NavMeshData gMap10CameraNavmesh[];
 extern SpiritSpot gMap10Room00Spirits[];
 extern SpiritSpot gMap10Room01Spirits[];
-/* names outside map 10 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_13: Melrode Monastery, built from typed sources */
+
+/* map_13: MAP_MELRODE_MONASTERY */
 extern Vtx gMap13Geo07Vtx[];
 extern Gfx gMap13Geo07DL[];
 extern Vtx gMap13Geo08Vtx[];
@@ -3768,46 +3778,46 @@ extern Vtx gMap13Geo39Vtx[];
 extern Gfx gMap13Geo39DL[];
 extern Vtx gMap13Geo40Vtx[];
 extern Gfx gMap13Geo40DL[];
-extern ModelTransform gMap13Set00Transforms[];
+extern ModelTransform gMap13Set00Transforms[34];
 extern u16 gMap13Set00TileOffsets[];
 extern u16 gMap13Set00Lists[];
-extern ModelTransform gMap13Set01Transforms[];
+extern ModelTransform gMap13Set01Transforms[11];
 extern u16 gMap13Set01TileOffsets[];
 extern u16 gMap13Set01Lists[];
-extern ModelTransform gMap13Set02Transforms[];
+extern ModelTransform gMap13Set02Transforms[11];
 extern u16 gMap13Set02TileOffsets[];
 extern u16 gMap13Set02Lists[];
-extern ModelTransform gMap13Set03Transforms[];
+extern ModelTransform gMap13Set03Transforms[13];
 extern u16 gMap13Set03TileOffsets[];
 extern u16 gMap13Set03Lists[];
-extern ModelTransform gMap13Set04Transforms[];
+extern ModelTransform gMap13Set04Transforms[23];
 extern u16 gMap13Set04TileOffsets[];
 extern u16 gMap13Set04Lists[];
-extern ModelTransform gMap13Set05Transforms[];
+extern ModelTransform gMap13Set05Transforms[7];
 extern u16 gMap13Set05TileOffsets[];
 extern u16 gMap13Set05Lists[];
-extern ModelTransform gMap13Set06Transforms[];
+extern ModelTransform gMap13Set06Transforms[17];
 extern u16 gMap13Set06TileOffsets[];
 extern u16 gMap13Set06Lists[];
-extern ModelTransform gMap13Set07Transforms[];
+extern ModelTransform gMap13Set07Transforms[32];
 extern u16 gMap13Set07TileOffsets[];
 extern u16 gMap13Set07Lists[];
-extern ModelTransform gMap13Set08Transforms[];
+extern ModelTransform gMap13Set08Transforms[6];
 extern u16 gMap13Set08TileOffsets[];
 extern u16 gMap13Set08Lists[];
-extern ModelTransform gMap13Set09Transforms[];
+extern ModelTransform gMap13Set09Transforms[7];
 extern u16 gMap13Set09TileOffsets[];
 extern u16 gMap13Set09Lists[];
-extern ModelTransform gMap13Set10Transforms[];
+extern ModelTransform gMap13Set10Transforms[9];
 extern u16 gMap13Set10TileOffsets[];
 extern u16 gMap13Set10Lists[];
-extern ModelTransform gMap13Set11Transforms[];
+extern ModelTransform gMap13Set11Transforms[12];
 extern u16 gMap13Set11TileOffsets[];
 extern u16 gMap13Set11Lists[];
-extern ModelTransform gMap13Set12Transforms[];
+extern ModelTransform gMap13Set12Transforms[3];
 extern u16 gMap13Set12TileOffsets[];
 extern u16 gMap13Set12Lists[];
-extern ModelTransform gMap13Set13Transforms[];
+extern ModelTransform gMap13Set13Transforms[23];
 extern u16 gMap13Set13TileOffsets[];
 extern u16 gMap13Set13Lists[];
 extern u16 gMap13Tex_00[];
@@ -4064,7 +4074,8 @@ extern Gfx gRegion0DL_06E10[];
 extern Gfx gRegion0DL_06F60[];
 extern Gfx gRegion0DL_070B0[];
 extern Gfx gRegion0DL_07240[];
-/* map_14: Dondoran Castle, built from typed sources */
+
+/* map_14: MAP_DONDORAN_CASTLE */
 extern Vtx gMap14Geo09Vtx[];
 extern Gfx gMap14Geo09DL[];
 extern Vtx gMap14Geo10Vtx[];
@@ -4161,49 +4172,49 @@ extern Vtx gMap14Geo55Vtx[];
 extern Gfx gMap14Geo55DL[];
 extern Vtx gMap14Geo56Vtx[];
 extern Gfx gMap14Geo56DL[];
-extern ModelTransform gMap14Set00Transforms[];
+extern ModelTransform gMap14Set00Transforms[31];
 extern u16 gMap14Set00TileOffsets[];
 extern u16 gMap14Set00Lists[];
-extern ModelTransform gMap14Set01Transforms[];
+extern ModelTransform gMap14Set01Transforms[31];
 extern u16 gMap14Set01TileOffsets[];
 extern u16 gMap14Set01Lists[];
-extern ModelTransform gMap14Set02Transforms[];
+extern ModelTransform gMap14Set02Transforms[25];
 extern u16 gMap14Set02TileOffsets[];
 extern u16 gMap14Set02Lists[];
-extern ModelTransform gMap14Set03Transforms[];
+extern ModelTransform gMap14Set03Transforms[36];
 extern u16 gMap14Set03TileOffsets[];
 extern u16 gMap14Set03Lists[];
-extern ModelTransform gMap14Set04Transforms[];
+extern ModelTransform gMap14Set04Transforms[24];
 extern u16 gMap14Set04TileOffsets[];
 extern u16 gMap14Set04Lists[];
-extern ModelTransform gMap14Set05Transforms[];
+extern ModelTransform gMap14Set05Transforms[21];
 extern u16 gMap14Set05TileOffsets[];
 extern u16 gMap14Set05Lists[];
-extern ModelTransform gMap14Set06Transforms[];
+extern ModelTransform gMap14Set06Transforms[21];
 extern u16 gMap14Set06TileOffsets[];
 extern u16 gMap14Set06Lists[];
-extern ModelTransform gMap14Set07Transforms[];
+extern ModelTransform gMap14Set07Transforms[20];
 extern u16 gMap14Set07TileOffsets[];
 extern u16 gMap14Set07Lists[];
-extern ModelTransform gMap14Set08Transforms[];
+extern ModelTransform gMap14Set08Transforms[17];
 extern u16 gMap14Set08TileOffsets[];
 extern u16 gMap14Set08Lists[];
-extern ModelTransform gMap14Set09Transforms[];
+extern ModelTransform gMap14Set09Transforms[16];
 extern u16 gMap14Set09TileOffsets[];
 extern u16 gMap14Set09Lists[];
-extern ModelTransform gMap14Set10Transforms[];
+extern ModelTransform gMap14Set10Transforms[12];
 extern u16 gMap14Set10TileOffsets[];
 extern u16 gMap14Set10Lists[];
-extern ModelTransform gMap14Set11Transforms[];
+extern ModelTransform gMap14Set11Transforms[21];
 extern u16 gMap14Set11TileOffsets[];
 extern u16 gMap14Set11Lists[];
-extern ModelTransform gMap14Set12Transforms[];
+extern ModelTransform gMap14Set12Transforms[29];
 extern u16 gMap14Set12TileOffsets[];
 extern u16 gMap14Set12Lists[];
-extern ModelTransform gMap14Set13Transforms[];
+extern ModelTransform gMap14Set13Transforms[6];
 extern u16 gMap14Set13TileOffsets[];
 extern u16 gMap14Set13Lists[];
-extern ModelTransform gMap14Set14Transforms[];
+extern ModelTransform gMap14Set14Transforms[16];
 extern u16 gMap14Set14TileOffsets[];
 extern u16 gMap14Set14Lists[];
 extern u16 gMap14Tex_00[];
@@ -4520,7 +4531,8 @@ extern Gfx gRegion1DL_06D40[];
 extern Gfx gRegion1DL_06E60[];
 extern Gfx gRegion1DL_06F80[];
 extern Gfx gRegion1DL_07310[];
-/* map_16: Dondoran buildings, built from typed sources */
+
+/* map_16: MAP_DONDORAN_HOUSES */
 extern Vtx gMap16Geo04Vtx[];
 extern Gfx gMap16Geo04DL[];
 extern Vtx gMap16Geo05Vtx[];
@@ -4577,64 +4589,64 @@ extern Vtx gMap16Geo30Vtx[];
 extern Gfx gMap16Geo30DL[];
 extern Vtx gMap16Geo31Vtx[];
 extern Gfx gMap16Geo31DL[];
-extern ModelTransform gMap16Set00Transforms[];
+extern ModelTransform gMap16Set00Transforms[15];
 extern u16 gMap16Set00TileOffsets[];
 extern u16 gMap16Set00Lists[];
-extern ModelTransform gMap16Set01Transforms[];
+extern ModelTransform gMap16Set01Transforms[19];
 extern u16 gMap16Set01TileOffsets[];
 extern u16 gMap16Set01Lists[];
-extern ModelTransform gMap16Set02Transforms[];
+extern ModelTransform gMap16Set02Transforms[19];
 extern u16 gMap16Set02TileOffsets[];
 extern u16 gMap16Set02Lists[];
-extern ModelTransform gMap16Set03Transforms[];
+extern ModelTransform gMap16Set03Transforms[26];
 extern u16 gMap16Set03TileOffsets[];
 extern u16 gMap16Set03Lists[];
-extern ModelTransform gMap16Set04Transforms[];
+extern ModelTransform gMap16Set04Transforms[21];
 extern u16 gMap16Set04TileOffsets[];
 extern u16 gMap16Set04Lists[];
-extern ModelTransform gMap16Set05Transforms[];
+extern ModelTransform gMap16Set05Transforms[32];
 extern u16 gMap16Set05TileOffsets[];
 extern u16 gMap16Set05Lists[];
-extern ModelTransform gMap16Set06Transforms[];
+extern ModelTransform gMap16Set06Transforms[19];
 extern u16 gMap16Set06TileOffsets[];
 extern u16 gMap16Set06Lists[];
-extern ModelTransform gMap16Set07Transforms[];
+extern ModelTransform gMap16Set07Transforms[15];
 extern u16 gMap16Set07TileOffsets[];
 extern u16 gMap16Set07Lists[];
-extern ModelTransform gMap16Set08Transforms[];
+extern ModelTransform gMap16Set08Transforms[5];
 extern u16 gMap16Set08TileOffsets[];
 extern u16 gMap16Set08Lists[];
-extern ModelTransform gMap16Set09Transforms[];
+extern ModelTransform gMap16Set09Transforms[8];
 extern u16 gMap16Set09TileOffsets[];
 extern u16 gMap16Set09Lists[];
-extern ModelTransform gMap16Set10Transforms[];
+extern ModelTransform gMap16Set10Transforms[8];
 extern u16 gMap16Set10TileOffsets[];
 extern u16 gMap16Set10Lists[];
-extern ModelTransform gMap16Set11Transforms[];
+extern ModelTransform gMap16Set11Transforms[12];
 extern u16 gMap16Set11TileOffsets[];
 extern u16 gMap16Set11Lists[];
-extern ModelTransform gMap16Set12Transforms[];
+extern ModelTransform gMap16Set12Transforms[11];
 extern u16 gMap16Set12TileOffsets[];
 extern u16 gMap16Set12Lists[];
-extern ModelTransform gMap16Set13Transforms[];
+extern ModelTransform gMap16Set13Transforms[15];
 extern u16 gMap16Set13TileOffsets[];
 extern u16 gMap16Set13Lists[];
-extern ModelTransform gMap16Set14Transforms[];
+extern ModelTransform gMap16Set14Transforms[5];
 extern u16 gMap16Set14TileOffsets[];
 extern u16 gMap16Set14Lists[];
-extern ModelTransform gMap16Set15Transforms[];
+extern ModelTransform gMap16Set15Transforms[8];
 extern u16 gMap16Set15TileOffsets[];
 extern u16 gMap16Set15Lists[];
-extern ModelTransform gMap16Set16Transforms[];
+extern ModelTransform gMap16Set16Transforms[8];
 extern u16 gMap16Set16TileOffsets[];
 extern u16 gMap16Set16Lists[];
-extern ModelTransform gMap16Set17Transforms[];
+extern ModelTransform gMap16Set17Transforms[12];
 extern u16 gMap16Set17TileOffsets[];
 extern u16 gMap16Set17Lists[];
-extern ModelTransform gMap16Set18Transforms[];
+extern ModelTransform gMap16Set18Transforms[11];
 extern u16 gMap16Set18TileOffsets[];
 extern u16 gMap16Set18Lists[];
-extern ModelTransform gMap16Set19Transforms[];
+extern ModelTransform gMap16Set19Transforms[14];
 extern u16 gMap16Set19TileOffsets[];
 extern u16 gMap16Set19Lists[];
 extern u16 gMap16Tex_00[];
@@ -4908,7 +4920,8 @@ extern Gfx gIntCommonDL_42900[];
 extern Gfx gRegion1DL_071F0[];
 extern Gfx gRegion1DL_07430[];
 extern Gfx gRegion1DL_07550[];
-/* map_24: Shamwood (Lavaar), built from typed sources */
+
+/* map_24: MAP_SHAMWOOD_ROOMS */
 extern Vtx gMap24Geo00Vtx[];
 extern Gfx gMap24Geo00DL[];
 extern Vtx gMap24Geo01Vtx[];
@@ -4917,13 +4930,13 @@ extern Vtx gMap24Geo02Vtx[];
 extern Gfx gMap24Geo02DL[];
 extern Vtx gMap24Geo03Vtx[];
 extern Gfx gMap24Geo03DL[];
-extern ModelTransform gMap24Set00Transforms[];
+extern ModelTransform gMap24Set00Transforms[5];
 extern u16 gMap24Set00TileOffsets[];
 extern u16 gMap24Set00Lists[];
-extern ModelTransform gMap24Set01Transforms[];
+extern ModelTransform gMap24Set01Transforms[1];
 extern u16 gMap24Set01TileOffsets[];
 extern u16 gMap24Set01Lists[];
-extern ModelTransform gMap24Set02Transforms[];
+extern ModelTransform gMap24Set02Transforms[5];
 extern u16 gMap24Set02TileOffsets[];
 extern u16 gMap24Set02Lists[];
 extern u16 gMap24Tex_00[];
@@ -5000,7 +5013,8 @@ extern NpcRecord gMap24Npcs[];
 extern sMapList gMap24NpcList[];
 /* names outside map 24 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_054C0[];
-/* map_17: Larapool inn, built from typed sources */
+
+/* map_17: MAP_LARAPOOL_INN */
 extern Vtx gMap17Geo05Vtx[];
 extern Gfx gMap17Geo05DL[];
 extern Vtx gMap17Geo06Vtx[];
@@ -5027,22 +5041,22 @@ extern Vtx gMap17Geo16Vtx[];
 extern Gfx gMap17Geo16DL[];
 extern Vtx gMap17Geo17Vtx[];
 extern Gfx gMap17Geo17DL[];
-extern ModelTransform gMap17Set00Transforms[];
+extern ModelTransform gMap17Set00Transforms[29];
 extern u16 gMap17Set00TileOffsets[];
 extern u16 gMap17Set00Lists[];
-extern ModelTransform gMap17Set01Transforms[];
+extern ModelTransform gMap17Set01Transforms[7];
 extern u16 gMap17Set01TileOffsets[];
 extern u16 gMap17Set01Lists[];
-extern ModelTransform gMap17Set02Transforms[];
+extern ModelTransform gMap17Set02Transforms[8];
 extern u16 gMap17Set02TileOffsets[];
 extern u16 gMap17Set02Lists[];
-extern ModelTransform gMap17Set03Transforms[];
+extern ModelTransform gMap17Set03Transforms[12];
 extern u16 gMap17Set03TileOffsets[];
 extern u16 gMap17Set03Lists[];
-extern ModelTransform gMap17Set04Transforms[];
+extern ModelTransform gMap17Set04Transforms[8];
 extern u16 gMap17Set04TileOffsets[];
 extern u16 gMap17Set04Lists[];
-extern ModelTransform gMap17Set05Transforms[];
+extern ModelTransform gMap17Set05Transforms[5];
 extern u16 gMap17Set05TileOffsets[];
 extern u16 gMap17Set05Lists[];
 extern u16 gMap17Tex_00[];
@@ -5160,8 +5174,8 @@ extern MapObjRec gMap17Room07MapObjects[];
 extern MapObjList gMap17MapObjects[];
 extern NpcRecord gMap17Npcs[];
 extern sMapList gMap17NpcList[];
-/* names outside map 17 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_21: Limelin Castle, built from typed sources */
+
+/* map_21: MAP_LIMELIN_CASTLE */
 extern Vtx gMap21Geo06Vtx[];
 extern Gfx gMap21Geo06DL[];
 extern Vtx gMap21Geo07Vtx[];
@@ -5246,37 +5260,37 @@ extern Vtx gMap21Geo46Vtx[];
 extern Gfx gMap21Geo46DL[];
 extern Vtx gMap21Geo47Vtx[];
 extern Gfx gMap21Geo47DL[];
-extern ModelTransform gMap21Set00Transforms[];
+extern ModelTransform gMap21Set00Transforms[8];
 extern u16 gMap21Set00TileOffsets[];
 extern u16 gMap21Set00Lists[];
-extern ModelTransform gMap21Set01Transforms[];
+extern ModelTransform gMap21Set01Transforms[28];
 extern u16 gMap21Set01TileOffsets[];
 extern u16 gMap21Set01Lists[];
-extern ModelTransform gMap21Set02Transforms[];
+extern ModelTransform gMap21Set02Transforms[24];
 extern u16 gMap21Set02TileOffsets[];
 extern u16 gMap21Set02Lists[];
-extern ModelTransform gMap21Set03Transforms[];
+extern ModelTransform gMap21Set03Transforms[14];
 extern u16 gMap21Set03TileOffsets[];
 extern u16 gMap21Set03Lists[];
-extern ModelTransform gMap21Set04Transforms[];
+extern ModelTransform gMap21Set04Transforms[16];
 extern u16 gMap21Set04TileOffsets[];
 extern u16 gMap21Set04Lists[];
-extern ModelTransform gMap21Set05Transforms[];
+extern ModelTransform gMap21Set05Transforms[11];
 extern u16 gMap21Set05TileOffsets[];
 extern u16 gMap21Set05Lists[];
-extern ModelTransform gMap21Set06Transforms[];
+extern ModelTransform gMap21Set06Transforms[17];
 extern u16 gMap21Set06TileOffsets[];
 extern u16 gMap21Set06Lists[];
-extern ModelTransform gMap21Set07Transforms[];
+extern ModelTransform gMap21Set07Transforms[14];
 extern u16 gMap21Set07TileOffsets[];
 extern u16 gMap21Set07Lists[];
-extern ModelTransform gMap21Set08Transforms[];
+extern ModelTransform gMap21Set08Transforms[10];
 extern u16 gMap21Set08TileOffsets[];
 extern u16 gMap21Set08Lists[];
-extern ModelTransform gMap21Set09Transforms[];
+extern ModelTransform gMap21Set09Transforms[10];
 extern u16 gMap21Set09TileOffsets[];
 extern u16 gMap21Set09Lists[];
-extern ModelTransform gMap21Set10Transforms[];
+extern ModelTransform gMap21Set10Transforms[14];
 extern u16 gMap21Set10TileOffsets[];
 extern u16 gMap21Set10Lists[];
 extern u16 gMap21Tex_00[];
@@ -5541,7 +5555,8 @@ extern Gfx gRegion3DL_07170[];
 extern Gfx gRegion3DL_07290[];
 extern Gfx gRegion3DL_073B0[];
 extern Gfx gRegion3DL_074D0[];
-/* map_22: Limelin buildings, built from typed sources */
+
+/* map_22: MAP_LIMELIN_HOUSES */
 extern Vtx gMap22Geo02Vtx[];
 extern Gfx gMap22Geo02DL[];
 extern Vtx gMap22Geo03Vtx[];
@@ -5594,58 +5609,58 @@ extern Vtx gMap22Geo26Vtx[];
 extern Gfx gMap22Geo26DL[];
 extern Vtx gMap22Geo27Vtx[];
 extern Gfx gMap22Geo27DL[];
-extern ModelTransform gMap22Set00Transforms[];
+extern ModelTransform gMap22Set00Transforms[22];
 extern u16 gMap22Set00TileOffsets[];
 extern u16 gMap22Set00Lists[];
-extern ModelTransform gMap22Set01Transforms[];
+extern ModelTransform gMap22Set01Transforms[20];
 extern u16 gMap22Set01TileOffsets[];
 extern u16 gMap22Set01Lists[];
-extern ModelTransform gMap22Set02Transforms[];
+extern ModelTransform gMap22Set02Transforms[17];
 extern u16 gMap22Set02TileOffsets[];
 extern u16 gMap22Set02Lists[];
-extern ModelTransform gMap22Set03Transforms[];
+extern ModelTransform gMap22Set03Transforms[15];
 extern u16 gMap22Set03TileOffsets[];
 extern u16 gMap22Set03Lists[];
-extern ModelTransform gMap22Set04Transforms[];
+extern ModelTransform gMap22Set04Transforms[16];
 extern u16 gMap22Set04TileOffsets[];
 extern u16 gMap22Set04Lists[];
-extern ModelTransform gMap22Set05Transforms[];
+extern ModelTransform gMap22Set05Transforms[14];
 extern u16 gMap22Set05TileOffsets[];
 extern u16 gMap22Set05Lists[];
-extern ModelTransform gMap22Set06Transforms[];
+extern ModelTransform gMap22Set06Transforms[40];
 extern u16 gMap22Set06TileOffsets[];
 extern u16 gMap22Set06Lists[];
-extern ModelTransform gMap22Set07Transforms[];
+extern ModelTransform gMap22Set07Transforms[20];
 extern u16 gMap22Set07TileOffsets[];
 extern u16 gMap22Set07Lists[];
-extern ModelTransform gMap22Set08Transforms[];
+extern ModelTransform gMap22Set08Transforms[9];
 extern u16 gMap22Set08TileOffsets[];
 extern u16 gMap22Set08Lists[];
-extern ModelTransform gMap22Set09Transforms[];
+extern ModelTransform gMap22Set09Transforms[11];
 extern u16 gMap22Set09TileOffsets[];
 extern u16 gMap22Set09Lists[];
-extern ModelTransform gMap22Set10Transforms[];
+extern ModelTransform gMap22Set10Transforms[15];
 extern u16 gMap22Set10TileOffsets[];
 extern u16 gMap22Set10Lists[];
-extern ModelTransform gMap22Set11Transforms[];
+extern ModelTransform gMap22Set11Transforms[15];
 extern u16 gMap22Set11TileOffsets[];
 extern u16 gMap22Set11Lists[];
-extern ModelTransform gMap22Set12Transforms[];
+extern ModelTransform gMap22Set12Transforms[5];
 extern u16 gMap22Set12TileOffsets[];
 extern u16 gMap22Set12Lists[];
-extern ModelTransform gMap22Set13Transforms[];
+extern ModelTransform gMap22Set13Transforms[8];
 extern u16 gMap22Set13TileOffsets[];
 extern u16 gMap22Set13Lists[];
-extern ModelTransform gMap22Set14Transforms[];
+extern ModelTransform gMap22Set14Transforms[8];
 extern u16 gMap22Set14TileOffsets[];
 extern u16 gMap22Set14Lists[];
-extern ModelTransform gMap22Set15Transforms[];
+extern ModelTransform gMap22Set15Transforms[12];
 extern u16 gMap22Set15TileOffsets[];
 extern u16 gMap22Set15Lists[];
-extern ModelTransform gMap22Set16Transforms[];
+extern ModelTransform gMap22Set16Transforms[11];
 extern u16 gMap22Set16TileOffsets[];
 extern u16 gMap22Set16Lists[];
-extern ModelTransform gMap22Set17Transforms[];
+extern ModelTransform gMap22Set17Transforms[15];
 extern u16 gMap22Set17TileOffsets[];
 extern u16 gMap22Set17Lists[];
 extern u16 gMap22Tex_00[];
@@ -5921,7 +5936,8 @@ extern sMapList gMap22NpcList[];
 /* names outside map 22 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern u16 gIntCommonTex_0EBC0[];
 extern Gfx gIntCommonDL_2DDB0[];
-/* map_00: Melrode, built from typed sources */
+
+/* map_00: MAP_MELRODE */
 extern Vtx gMap00Geo09Vtx[];
 extern Gfx gMap00Geo09DL[];
 extern Vtx gMap00Geo10Vtx[];
@@ -5972,16 +5988,16 @@ extern Vtx gMap00Geo32Vtx[];
 extern Gfx gMap00Geo32DL[];
 extern Vtx gMap00Geo33Vtx[];
 extern Gfx gMap00Geo33DL[];
-extern ModelTransform gMap00Set00Transforms[];
+extern ModelTransform gMap00Set00Transforms[98];
 extern u16 gMap00Set00TileOffsets[];
 extern u16 gMap00Set00Lists[];
-extern ModelTransform gMap00Set01Transforms[];
+extern ModelTransform gMap00Set01Transforms[94];
 extern u16 gMap00Set01TileOffsets[];
 extern u16 gMap00Set01Lists[];
-extern ModelTransform gMap00Set02Transforms[];
+extern ModelTransform gMap00Set02Transforms[4];
 extern u16 gMap00Set02TileOffsets[];
 extern u16 gMap00Set02Lists[];
-extern ModelTransform gMap00Set03Transforms[];
+extern ModelTransform gMap00Set03Transforms[56];
 extern u16 gMap00Set03TileOffsets[];
 extern u16 gMap00Set03Lists[];
 extern u16 gMap00Tex_00[];
@@ -6126,8 +6142,8 @@ extern Gfx gRegion0DL_07390[];
 extern Gfx gRegion0DL_074B0[];
 extern Gfx gRegion0DL_075D0[];
 extern Gfx gRegion0DL_076F0[];
-/* main's .bss buffers map 0's lists load (main defines them; declared here as the C defines them) */
-/* map_01: Dondoran, built from typed sources */
+
+/* map_01: MAP_DONDORAN */
 extern Vtx gMap01Geo07Vtx[];
 extern Gfx gMap01Geo07DL[];
 extern Vtx gMap01Geo08Vtx[];
@@ -6152,7 +6168,7 @@ extern Vtx gMap01Geo17Vtx[];
 extern Gfx gMap01Geo17DL[];
 extern Vtx gMap01Geo18Vtx[];
 extern Gfx gMap01Geo18DL[];
-extern ModelTransform gMap01Set00Transforms[];
+extern ModelTransform gMap01Set00Transforms[86];
 extern u16 gMap01Set00TileOffsets[];
 extern u16 gMap01Set00Lists[];
 extern u16 gMap01Tex_00[];
@@ -6246,8 +6262,8 @@ extern sMapList gMap01NpcList[];
 /* names outside map 1 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gRegion1DL_07670[];
 extern Gfx gRegion1DL_07790[];
-/* main's .bss buffers map 1's lists load (main defines them; declared here as the C defines them) */
-/* map_03: Dondoran Flats, built from typed sources */
+
+/* map_03: MAP_DONDORAN_FLATS */
 extern Vtx gMap03Geo01Vtx[];
 extern Gfx gMap03Geo01DL[];
 extern Vtx gMap03Geo02Vtx[];
@@ -6268,7 +6284,7 @@ extern Vtx gMap03Geo09Vtx[];
 extern Gfx gMap03Geo09DL[];
 extern Vtx gMap03Geo10Vtx[];
 extern Gfx gMap03Geo10DL[];
-extern ModelTransform gMap03Set00Transforms[];
+extern ModelTransform gMap03Set00Transforms[119];
 extern u16 gMap03Set00TileOffsets[];
 extern u16 gMap03Set00Lists[];
 extern u16 gMap03Tex_00[];
@@ -6369,10 +6385,10 @@ extern u16 gGameplayCommonTex_053B0[];
 extern u16 gGameplayCommonTex_063B0[];
 extern Gfx gGameplayCommonDL_0C5D0[];
 extern GeometryVertex gFieldSharedColVtx_00B80[];
-extern GeometryFace gFieldSharedFaces_00DA0[];
+extern GeometryFace gFieldSharedFaces_00DA0[28];
 extern Gfx gFieldSharedDL_0F0B0[];
-/* main's .bss buffers map 3's lists load (main defines them; declared here as the C defines them) */
-/* map_05: West Carmagh, built from typed sources */
+
+/* map_05: MAP_WEST_CARMAGH */
 extern Vtx gMap05Geo03Vtx[];
 extern Gfx gMap05Geo03DL[];
 extern Vtx gMap05Geo04Vtx[];
@@ -6425,10 +6441,10 @@ extern Vtx gMap05Geo29Vtx[];
 extern Gfx gMap05Geo29DL[];
 extern Vtx gMap05Geo30Vtx[];
 extern Gfx gMap05Geo30DL[];
-extern ModelTransform gMap05Set00Transforms[];
+extern ModelTransform gMap05Set00Transforms[86];
 extern u16 gMap05Set00TileOffsets[];
 extern u16 gMap05Set00Lists[];
-extern ModelTransform gMap05Set01Transforms[];
+extern ModelTransform gMap05Set01Transforms[10];
 extern u16 gMap05Set01TileOffsets[];
 extern u16 gMap05Set01Lists[];
 extern u16 gMap05Tex_00[];
@@ -6556,9 +6572,8 @@ extern EncounterSet gMap05EncounterSets[];
 extern SpiritSpot gMap05Room00Spirits[];
 extern NpcRecord gMap05Npcs[];
 extern sMapList gMap05NpcList[];
-/* names outside map 5 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* main's .bss buffers map 5's lists load (main defines them; declared here as the C defines them) */
-/* map_06: Normoon, built from typed sources */
+
+/* map_06: MAP_NORMOON */
 extern Vtx gMap06Geo04Vtx[];
 extern Gfx gMap06Geo04DL[];
 extern Vtx gMap06Geo05Vtx[];
@@ -6581,7 +6596,7 @@ extern Vtx gMap06Geo15Vtx[];
 extern Gfx gMap06Geo15DL[];
 extern Vtx gMap06Geo16Vtx[];
 extern Gfx gMap06Geo16DL[];
-extern ModelTransform gMap06Set00Transforms[];
+extern ModelTransform gMap06Set00Transforms[83];
 extern u16 gMap06Set00TileOffsets[];
 extern u16 gMap06Set00Lists[];
 extern u16 gMap06Tex_00[];
@@ -6659,9 +6674,8 @@ extern NavMeshData gMap06CameraNavmesh[];
 extern SpiritSpot gMap06Room00Spirits[];
 extern NpcRecord gMap06Npcs[];
 extern sMapList gMap06NpcList[];
-/* names outside map 6 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* main's .bss buffers map 6's lists load (main defines them; declared here as the C defines them) */
-/* map_07: East Limelin, built from typed sources */
+
+/* map_07: MAP_EAST_LIMELIN */
 extern Vtx gMap07Geo03Vtx[];
 extern Gfx gMap07Geo03DL[];
 extern Vtx gMap07Geo04Vtx[];
@@ -6684,7 +6698,7 @@ extern Vtx gMap07Geo12Vtx[];
 extern Gfx gMap07Geo12DL[];
 extern Vtx gMap07Geo15Vtx[];
 extern Gfx gMap07Geo15DL[];
-extern ModelTransform gMap07Set00Transforms[];
+extern ModelTransform gMap07Set00Transforms[107];
 extern u16 gMap07Set00TileOffsets[];
 extern u16 gMap07Set00Lists[];
 extern u16 gMap07Tex_00[];
@@ -6785,9 +6799,8 @@ extern EncounterSet gMap07EncounterSets[];
 extern SpiritSpot gMap07Room00Spirits[];
 extern NpcRecord gMap07Npcs[];
 extern sMapList gMap07NpcList[];
-/* names outside map 7 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* main's .bss buffers map 7's lists load (main defines them; declared here as the C defines them) */
-/* map_30: Brannoch Castle, built from typed sources */
+
+/* map_30: MAP_BRANNOCH_CASTLE */
 extern Vtx gMap30Geo00Vtx[];
 extern Gfx gMap30Geo00DL[];
 extern Vtx gMap30Geo01Vtx[];
@@ -6862,52 +6875,52 @@ extern Vtx gMap30Geo35Vtx[];
 extern Gfx gMap30Geo35DL[];
 extern Vtx gMap30Geo36Vtx[];
 extern Gfx gMap30Geo36DL[];
-extern ModelTransform gMap30Set00Transforms[];
+extern ModelTransform gMap30Set00Transforms[12];
 extern u16 gMap30Set00TileOffsets[];
 extern u16 gMap30Set00Lists[];
-extern ModelTransform gMap30Set01Transforms[];
+extern ModelTransform gMap30Set01Transforms[5];
 extern u16 gMap30Set01TileOffsets[];
 extern u16 gMap30Set01Lists[];
-extern ModelTransform gMap30Set02Transforms[];
+extern ModelTransform gMap30Set02Transforms[21];
 extern u16 gMap30Set02TileOffsets[];
 extern u16 gMap30Set02Lists[];
-extern ModelTransform gMap30Set03Transforms[];
+extern ModelTransform gMap30Set03Transforms[3];
 extern u16 gMap30Set03TileOffsets[];
 extern u16 gMap30Set03Lists[];
-extern ModelTransform gMap30Set04Transforms[];
+extern ModelTransform gMap30Set04Transforms[8];
 extern u16 gMap30Set04TileOffsets[];
 extern u16 gMap30Set04Lists[];
-extern ModelTransform gMap30Set05Transforms[];
+extern ModelTransform gMap30Set05Transforms[22];
 extern u16 gMap30Set05TileOffsets[];
 extern u16 gMap30Set05Lists[];
-extern ModelTransform gMap30Set06Transforms[];
+extern ModelTransform gMap30Set06Transforms[3];
 extern u16 gMap30Set06TileOffsets[];
 extern u16 gMap30Set06Lists[];
-extern ModelTransform gMap30Set07Transforms[];
+extern ModelTransform gMap30Set07Transforms[1];
 extern u16 gMap30Set07TileOffsets[];
 extern u16 gMap30Set07Lists[];
-extern ModelTransform gMap30Set08Transforms[];
+extern ModelTransform gMap30Set08Transforms[16];
 extern u16 gMap30Set08TileOffsets[];
 extern u16 gMap30Set08Lists[];
-extern ModelTransform gMap30Set09Transforms[];
+extern ModelTransform gMap30Set09Transforms[10];
 extern u16 gMap30Set09TileOffsets[];
 extern u16 gMap30Set09Lists[];
-extern ModelTransform gMap30Set10Transforms[];
+extern ModelTransform gMap30Set10Transforms[24];
 extern u16 gMap30Set10TileOffsets[];
 extern u16 gMap30Set10Lists[];
-extern ModelTransform gMap30Set11Transforms[];
+extern ModelTransform gMap30Set11Transforms[4];
 extern u16 gMap30Set11TileOffsets[];
 extern u16 gMap30Set11Lists[];
-extern ModelTransform gMap30Set12Transforms[];
+extern ModelTransform gMap30Set12Transforms[12];
 extern u16 gMap30Set12TileOffsets[];
 extern u16 gMap30Set12Lists[];
-extern ModelTransform gMap30Set13Transforms[];
+extern ModelTransform gMap30Set13Transforms[8];
 extern u16 gMap30Set13TileOffsets[];
 extern u16 gMap30Set13Lists[];
-extern ModelTransform gMap30Set14Transforms[];
+extern ModelTransform gMap30Set14Transforms[11];
 extern u16 gMap30Set14TileOffsets[];
 extern u16 gMap30Set14Lists[];
-extern ModelTransform gMap30Set15Transforms[];
+extern ModelTransform gMap30Set15Transforms[2];
 extern u16 gMap30Set15TileOffsets[];
 extern u16 gMap30Set15Lists[];
 extern u16 gMap30Tex_00[];
@@ -7182,8 +7195,8 @@ extern NpcRecord gMap30Npcs[];
 extern sMapList gMap30NpcList[];
 extern SpiritSpot gMap30Room08Spirits[];
 extern SpiritSpot gMap30Room15Spirits[];
-/* names outside map 30 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_02: Holy Plains, built from typed sources */
+
+/* map_02: MAP_HOLY_PLAINS */
 extern Vtx gMap02Geo06Vtx[];
 extern Gfx gMap02Geo06DL[];
 extern Vtx gMap02Geo07Vtx[];
@@ -7204,7 +7217,7 @@ extern Vtx gMap02Geo14Vtx[];
 extern Gfx gMap02Geo14DL[];
 extern Vtx gMap02Geo15Vtx[];
 extern Gfx gMap02Geo15DL[];
-extern ModelTransform gMap02Set00Transforms[];
+extern ModelTransform gMap02Set00Transforms[123];
 extern u16 gMap02Set00TileOffsets[];
 extern u16 gMap02Set00Lists[];
 extern u16 gMap02Tex_00[];
@@ -7309,8 +7322,8 @@ extern SpiritSpot gMap02Room00Spirits[];
 /* names outside map 2 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
 extern Gfx gRegion1DL_078B0[];
 extern Gfx gRegion1DL_079D0[];
-/* main's .bss buffers map 2's lists load (main defines them; declared here as the C defines them) */
-/* map_11: Baragoon Moor, built from typed sources */
+
+/* map_11: MAP_BRANNOCH_AND_MOOR */
 extern Vtx gMap11Geo06Vtx[];
 extern Gfx gMap11Geo06DL[];
 extern Vtx gMap11Geo07Vtx[];
@@ -7363,28 +7376,28 @@ extern Vtx gMap11Geo30Vtx[];
 extern Gfx gMap11Geo30DL[];
 extern Vtx gMap11Geo31Vtx[];
 extern Gfx gMap11Geo31DL[];
-extern ModelTransform gMap11Set00Transforms[];
+extern ModelTransform gMap11Set00Transforms[36];
 extern u16 gMap11Set00TileOffsets[];
 extern u16 gMap11Set00Lists[];
-extern ModelTransform gMap11Set01Transforms[];
+extern ModelTransform gMap11Set01Transforms[9];
 extern u16 gMap11Set01TileOffsets[];
 extern u16 gMap11Set01Lists[];
-extern ModelTransform gMap11Set02Transforms[];
+extern ModelTransform gMap11Set02Transforms[7];
 extern u16 gMap11Set02TileOffsets[];
 extern u16 gMap11Set02Lists[];
-extern ModelTransform gMap11Set03Transforms[];
+extern ModelTransform gMap11Set03Transforms[2];
 extern u16 gMap11Set03TileOffsets[];
 extern u16 gMap11Set03Lists[];
-extern ModelTransform gMap11Set04Transforms[];
+extern ModelTransform gMap11Set04Transforms[2];
 extern u16 gMap11Set04TileOffsets[];
 extern u16 gMap11Set04Lists[];
-extern ModelTransform gMap11Set05Transforms[];
+extern ModelTransform gMap11Set05Transforms[1];
 extern u16 gMap11Set05TileOffsets[];
 extern u16 gMap11Set05Lists[];
-extern ModelTransform gMap11Set06Transforms[];
+extern ModelTransform gMap11Set06Transforms[1];
 extern u16 gMap11Set06TileOffsets[];
 extern u16 gMap11Set06Lists[];
-extern ModelTransform gMap11Set07Transforms[];
+extern ModelTransform gMap11Set07Transforms[9];
 extern u16 gMap11Set07TileOffsets[];
 extern u16 gMap11Set07Lists[];
 extern u8 gMap11Tex_00[];
@@ -7573,8 +7586,8 @@ extern Gfx gRegion4DL_06500[];
 extern Gfx gRegion4DL_06AA0[];
 extern Gfx gRegion4DL_06BC0[];
 extern Gfx gRegion4DL_06CE0[];
-/* main's .bss buffers map 11's lists load (main defines them; declared here as the C defines them) */
-/* map_27: Cull Hazard, built from typed sources */
+
+/* map_27: MAP_CULL_HAZARD */
 extern Vtx gMap27Geo00Vtx[];
 extern Gfx gMap27Geo00DL[];
 extern Vtx gMap27Geo01Vtx[];
@@ -7965,7 +7978,7 @@ extern Vtx gMap27Geo193Vtx[];
 extern Gfx gMap27Geo193DL[];
 extern Vtx gMap27Geo194Vtx[];
 extern Gfx gMap27Geo194DL[];
-extern ModelTransform gMap27Set00Transforms[];
+extern ModelTransform gMap27Set00Transforms[741];
 extern u16 gMap27Set00TileOffsets[];
 extern u16 gMap27Set00Lists[];
 extern u16 gMap27Tex_00[];
@@ -8372,8 +8385,8 @@ extern EncounterZone gMap27Room00Zones[];
 extern EncounterZoneList gMap27EncounterZones[];
 extern EncounterSet gMap27EncounterSets[];
 extern SpiritSpot gMap27Room00Spirits[];
-/* names outside map 27 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_28: Baragoon Tunnel (Shilf), built from typed sources */
+
+/* map_28: MAP_BARAGOON_TUNNEL */
 extern Vtx gMap28Geo00Vtx[];
 extern Gfx gMap28Geo00DL[];
 extern Vtx gMap28Geo01Vtx[];
@@ -8712,7 +8725,7 @@ extern Vtx gMap28Geo167Vtx[];
 extern Gfx gMap28Geo167DL[];
 extern Vtx gMap28Geo168Vtx[];
 extern Gfx gMap28Geo168DL[];
-extern ModelTransform gMap28Set00Transforms[];
+extern ModelTransform gMap28Set00Transforms[411];
 extern u16 gMap28Set00TileOffsets[];
 extern u16 gMap28Set00Lists[];
 extern u16 gMap28Tex_00[];
@@ -9034,8 +9047,8 @@ extern EncounterZone gMap28Room00Zones[];
 extern EncounterZoneList gMap28EncounterZones[];
 extern EncounterSet gMap28EncounterSets[];
 extern SpiritSpot gMap28Room00Spirits[];
-/* names outside map 28 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_29: Boil Hole (Fargo), built from typed sources */
+
+/* map_29: MAP_BOIL_HOLE */
 extern Vtx gMap29Geo00Vtx[];
 extern Gfx gMap29Geo00DL[];
 extern Vtx gMap29Geo01Vtx[];
@@ -9186,7 +9199,7 @@ extern Vtx gMap29Geo73Vtx[];
 extern Gfx gMap29Geo73DL[];
 extern Vtx gMap29Geo74Vtx[];
 extern Gfx gMap29Geo74DL[];
-extern ModelTransform gMap29Set00Transforms[];
+extern ModelTransform gMap29Set00Transforms[131];
 extern u16 gMap29Set00TileOffsets[];
 extern u16 gMap29Set00Lists[];
 extern u8 gMap29Tex_00[];
@@ -9356,8 +9369,8 @@ extern EncounterZone gMap29Room00Zones[];
 extern EncounterZoneList gMap29EncounterZones[];
 extern EncounterSet gMap29EncounterSets[];
 extern SpiritSpot gMap29Room00Spirits[];
-/* names outside map 29 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
-/* map_34: World of Mammon, built from typed sources */
+
+/* map_34: MAP_WORLD_OF_MAMMON */
 extern Vtx gMap34Geo00Vtx[];
 extern Gfx gMap34Geo00DL[];
 extern Vtx gMap34Geo01Vtx[];
@@ -9406,28 +9419,28 @@ extern Vtx gMap34Geo22Vtx[];
 extern Gfx gMap34Geo22DL[];
 extern Vtx gMap34Geo23Vtx[];
 extern Gfx gMap34Geo23DL[];
-extern ModelTransform gMap34Set00Transforms[];
+extern ModelTransform gMap34Set00Transforms[5];
 extern u16 gMap34Set00TileOffsets[];
 extern u16 gMap34Set00Lists[];
-extern ModelTransform gMap34Set01Transforms[];
+extern ModelTransform gMap34Set01Transforms[24];
 extern u16 gMap34Set01TileOffsets[];
 extern u16 gMap34Set01Lists[];
-extern ModelTransform gMap34Set02Transforms[];
+extern ModelTransform gMap34Set02Transforms[11];
 extern u16 gMap34Set02TileOffsets[];
 extern u16 gMap34Set02Lists[];
-extern ModelTransform gMap34Set03Transforms[];
+extern ModelTransform gMap34Set03Transforms[12];
 extern u16 gMap34Set03TileOffsets[];
 extern u16 gMap34Set03Lists[];
-extern ModelTransform gMap34Set04Transforms[];
+extern ModelTransform gMap34Set04Transforms[16];
 extern u16 gMap34Set04TileOffsets[];
 extern u16 gMap34Set04Lists[];
-extern ModelTransform gMap34Set05Transforms[];
+extern ModelTransform gMap34Set05Transforms[34];
 extern u16 gMap34Set05TileOffsets[];
 extern u16 gMap34Set05Lists[];
-extern ModelTransform gMap34Set06Transforms[];
+extern ModelTransform gMap34Set06Transforms[7];
 extern u16 gMap34Set06TileOffsets[];
 extern u16 gMap34Set06Lists[];
-extern ModelTransform gMap34Set07Transforms[];
+extern ModelTransform gMap34Set07Transforms[1];
 extern u16 gMap34Set07TileOffsets[];
 extern u16 gMap34Set07Lists[];
 extern u16 gMap34Tex_00[];
@@ -9592,7 +9605,7 @@ extern RawWord gMap34EncounterSetsRaw[];
 extern NpcRecord gMap34Npcs[];
 extern sMapList gMap34NpcList[];
 extern MapDoor gMap34Room01Doors[];
-/* names outside map 34 it refers to: the shared blocks' records (their own, from typed sources) and fixed addresses */
+
 /* region_5 (a shared block, typed): the records the maps that load it name, and the textures and vertex runs its lists draw */
 extern GeometryVertex gRegion5OrphanColVtx_00000[];  /* no geometry names it */
 extern GeometryFace gRegion5OrphanFaces_00040[];  /* no geometry names it */
@@ -10765,8 +10778,8 @@ extern Gfx* gMapObjectDLists[];
 extern AnimEntry gMapObjectAnims[];
 
 /* segment1_gfx (segment 1, linked by segment, typed): the skies' lists and the vertex runs they draw; main's lists, the viewport and the shadows' texture in its first 0x400 bytes */
-extern u8 gSegment1Viewport[];      /* the frame's viewport (a Vp): D_1000010 sets it */
-extern u8 gSegment1Tex_00130[];     /* the shadows' texture, I8 16 x 16 (D_1000270) */
+extern Vp gSegment1Viewport;        /* the frame's viewport: gFrameSetupDL sets it */
+extern u8 gSegment1Tex_00130[];     /* the shadows' texture, I8 16 x 16 (gShadowSetupDL) */
 extern RawWord gSegment1Raw_002F8[];  /* 144 bytes no list or name reaches */
 extern Vtx gSegment1Vtx_00400[];
 extern Vtx gSegment1Vtx_00440[];

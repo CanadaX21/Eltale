@@ -123,8 +123,8 @@ def run(s, b, rep):
             v['hits'].append(v['k'])
             if v['cast'] is not None and v['cut'] is None and bt.u16(bt.brian_state) == D('BRIAN_STATE_CAST'):
                 v['cut'] = v['k']
-        return on_hit(stop)
-    on_hit = sc.breaks[b.addr('DamageBrian')]
+        return flags(stop)
+    flags = sc.breaks[b.addr('DamageBrian')]
     sc.breaks[b.addr('DamageBrian')] = hit
 
     def ended(v):

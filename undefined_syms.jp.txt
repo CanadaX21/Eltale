@@ -3,10 +3,13 @@
 
 gspF3DEXTextStart = _4C580_bin + 0xD0; /* the graphics microcode text (the boot code ends at the same address); 0x8004BA50 as built */
 gspF3DEXDataStart = main_VRAM + (main_tail_ROM_START - main_ROM_START) + 0x910; /* the F3DEX microcode data, 0x910 into main_tail, which the boot copies to RAM right after main's data (0x80070260 as built) */
-D_8007A9E0 = gBrianStats + 0x10; /* inside gBrianStats (player.c) */
-D_8007AA04 = gBrianStats + 0x34; /* inside gBrianStats (player.c) */
-gMammonBaseData = gBossBaseData + 0x188; /* Mammon's base record, gBossBaseData[7]: its second name in the C */
-D_803AB9A8 = gBossBaseData + 0x188; /* Mammon's base record, gBossBaseData[7]: its first name in the C */
+gBrianStatsExp = gBrianStats + 0x10; /* gBrianStats.exp (player.c) */
+gBrianStatsSpiritLevel = gBrianStats + 0x34; /* gBrianStats.spiritLevel */
+gMammonBaseData = gBossBaseData + 0x188; /* Mammon's base record, gBossBaseData[7], as SpawnBoss's second test names it */
+gMammonBaseDataAlias = gBossBaseData + 0x188; /* Mammon's base record, gBossBaseData[7], as SpawnBoss's first test names it */
+D_803AB9A8 = gBossBaseData + 0x188; /* the assembly listing's name for gBossBaseData[7] (SpawnBoss, in C; no built object uses it): by name, so that it follows the records */
+D_8007A9E0 = gBrianStats + 0x10; /* the assembly listing's name for gBrianStats.exp (DrawElementsPage, in C; no built object uses it) */
+D_8007AA04 = gBrianStats + 0x34; /* the assembly listing's name for gBrianStats.spiritLevel (the same) */
 D_803AB48C = gBossTalkRadii - 4; /* the assembly listing's name for gBossTalkRadii[gBossLoaded - 1], folded (IsNearBoss, in C; no built object uses it): by name, so that it follows the radii */
 D_803AAAA2 = gItemData + 2; /* the assembly listing's name for gItemData[i].type, folded (BrianState_UseItem, in C; no built object uses it): by name, so that it follows the item records */
 D_803AC660 = gInventoryPalette + 0x200; /* the assembly listing's name for &gInventoryPalette[256] (ItemMenu, in C; no built object uses it): by name, so that it follows the palette */
@@ -72,7 +75,7 @@ ASSERT(gSegment1Gfx + (segment1_gfx_ROM_END - segment1_gfx_ROM_START) <= gEffect
 /* Names inside main's binary pieces, defined from the piece so they follow a layout change */
 /* Places the pointer tables in the binary piece after start_menu.c's .data point at, defined from the piece */
 /* A ROM offset inside a segment after main, defined from the segment so it follows a change in the ROM's layout */
-D_D37700 = dialogue_bank_ROM_START + (gDialogueSigns - dialogue_bank_VRAM); /* the sign part's start, LoadSignText's base: its label in the bank as built (0xD37700 in the original) */
+gDialogueSignsRom = dialogue_bank_ROM_START + (gDialogueSigns - dialogue_bank_VRAM); /* the sign part's start, LoadSignText's base: its label in the bank as built (0xD37700 in the original) */
 /* boss_guilty: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gGuiltyTex_00 = boss_guilty_tex_00_rgba16_rgba16__png;
@@ -131,16 +134,16 @@ gNeptyTex_09 = boss_nepty_tex_09_rgba16_rgba16__png;
 gNeptyTex_10 = boss_nepty_tex_10_rgba16_rgba16__png;
 gNeptyTex_11 = boss_nepty_tex_11_rgba16_rgba16__png;
 gNeptyTex_12 = boss_nepty_tex_12_rgba16_rgba16__png;
-/* boss_shilf: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
+/* boss_sylph: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
-gShilfTex_00 = boss_shilf_tex_00_rgba16_rgba16__png;
-gShilfTex_01 = boss_shilf_tex_01_rgba16_rgba16__png;
-gShilfTex_02 = boss_shilf_tex_02_rgba16_rgba16__png;
-gShilfTex_03 = boss_shilf_tex_03_rgba16_rgba16__png;
-gShilfTex_04 = boss_shilf_tex_04_rgba16_rgba16__png;
-gShilfTex_05 = boss_shilf_tex_05_rgba16_rgba16__png;
-gShilfTex_06 = boss_shilf_tex_06_rgba16_rgba16__png;
-gShilfTex_07 = boss_shilf_tex_07_rgba16_rgba16__png;
+gSylphTex_00 = boss_sylph_tex_00_rgba16_rgba16__png;
+gSylphTex_01 = boss_sylph_tex_01_rgba16_rgba16__png;
+gSylphTex_02 = boss_sylph_tex_02_rgba16_rgba16__png;
+gSylphTex_03 = boss_sylph_tex_03_rgba16_rgba16__png;
+gSylphTex_04 = boss_sylph_tex_04_rgba16_rgba16__png;
+gSylphTex_05 = boss_sylph_tex_05_rgba16_rgba16__png;
+gSylphTex_06 = boss_sylph_tex_06_rgba16_rgba16__png;
+gSylphTex_07 = boss_sylph_tex_07_rgba16_rgba16__png;
 /* boss_fargo: each texture's name at its image, a linker symbol of the segment; the file must end below the depth
    buffer, the first RAM above the boss buffer the game uses */
 gFargoTex_00 = boss_fargo_tex_00_rgba16_rgba16__png;
@@ -955,9 +958,9 @@ ASSERT(map_15_VRAM + (map_15_ROM_END - map_15_ROM_START) <= gEventBlob, "map_15 
 gEffectsBlock = spell_bank_VRAM;
 gPuffTexture = spell_bank_tex_03650_i8_i8__png;
 gSparkleTexture = spell_bank_tex_03830_i4_i4__png;
-D_800C3A30 = spell_bank_tex_03A30_i4_i4__png;
-D_800C3C30 = spell_bank_tex_03C30_i4_i4__png;
-D_800C3E30 = spell_bank_tex_03E30_i4_i4__png;
+gFramedPuffTexture2 = spell_bank_tex_03A30_i4_i4__png;
+gFramedPuffTexture1 = spell_bank_tex_03C30_i4_i4__png;
+gFramedPuffTexture0 = spell_bank_tex_03E30_i4_i4__png;
 gSpellBankRaw_042C0 = spell_bank_raw_042C0_bin;
 gSpellBankRaw_0B668 = spell_bank_raw_0B668_bin;
 gProjTex02 = spell_bank_tex_0B670_i8_i8__png;
@@ -1114,19 +1117,20 @@ gMap32Tex_38 = map_32_tex_38_rgba16_rgba16__png;
    addresses with:
    splat lists each in undefined_syms_auto.txt only while nothing at it has a name of its own, and stops once a typed
    map has a record or a name there (maps 12 and 32 start at 0x8010FE00; map 12 names field_shared's first bytes) */
-D_80100000 = 0x80100000;
-D_8010FE00 = interiors_common_VRAM; /* where LoadMap loads interiors_common: its link address, gameplay_common's end (0x8010FE00 as built) */
-D_801E0000 = 0x801E0000;
+gGameplayCommonBuffer = 0x80100000;
+gPakManagerBuffer = 0x80100000;
+gInteriorsCommonBuffer = interiors_common_VRAM; /* where LoadMap loads interiors_common: its link address, gameplay_common's end (0x8010FE00 as built) */
+gFieldSharedBuffer = 0x801E0000;
 /* the shared blocks field_shared, region_5 and gameplay_common: field_shared is loaded for maps 3, 5, 7 and 12, region_5
    for maps 12 and 25, gameplay_common for every map (the outdoor maps and interiors_common are linked at its end). Each is built from typed sources, its records its own symbols, so a
    change of a record's size moves the records after it and every reference follows; the link asserts that the
    block is linked where LoadMap loads it and ends below what is loaded above it; gameplay_common and
    interiors_common instead have the maps above them linked at their ends (the base chain, at the end of this list) */
-ASSERT(field_shared_VRAM == D_801E0000, "field_shared is not linked where LoadMap loads it at D_801E0000, its link address");
+ASSERT(field_shared_VRAM == gFieldSharedBuffer, "field_shared is not linked where LoadMap loads it at gFieldSharedBuffer, its link address");
 ASSERT(field_shared_VRAM + (field_shared_ROM_END - field_shared_ROM_START) <= 0x801F8000, "field_shared has outgrown its RAM: it would reach the region block LoadMap loads at 0x801F8000 (maps 3, 5, 7 and 12 load both)");
 ASSERT(region_5_VRAM == 0x801F8000, "region_5 is not linked where LoadMap loads every region block at 0x801F8000 (gRegionBlocks), its link address");
 ASSERT(region_5_VRAM + (region_5_ROM_END - region_5_ROM_START) <= 0x80200000, "region_5 has outgrown its RAM: it would reach Brian's animation buffer (BRIAN_ANIM_BUFFER, 0x80200000), which every region block is loaded below");
-ASSERT(gameplay_common_VRAM == D_80100000, "gameplay_common is not linked where LoadMap loads it at D_80100000, its link address");
+ASSERT(gameplay_common_VRAM == gGameplayCommonBuffer, "gameplay_common is not linked where LoadMap loads it at gGameplayCommonBuffer, its link address");
 /* maps 12's and 32's RAM ceiling: as map 15's, the ending's data (gEventBlob, 0x801C0000), which LoadEndingScene keeps
    resident beside the map it loads (the ending's scenes name maps 30, 6, 17, 26, 1, 7 and 12; nothing in the code keeps
    map 32 out of them). By the game's data alone map 12's bound would be field_shared at 0x801E0000. */
@@ -3654,21 +3658,21 @@ ASSERT(gSaveRecordBufferTail == gSaveRecordBuffer + 0x68,
 ASSERT(gPakReadBuffer >= gSaveRecordBuffer + 0x80,
        "the save record buffer has lost its room: the 0x80-byte record read would overwrite gPakReadBuffer");
 
-/* the boot-time Controller Pak manager: mainproc copies it to D_80100000 and calls ControllerPakMenu there */
-ASSERT(pak_menu_module_VRAM == D_80100000,
-       "the Controller Pak manager is linked away from where mainproc copies it (D_80100000)");
+/* the boot-time Controller Pak manager: mainproc copies it to gPakManagerBuffer and calls ControllerPakMenu there */
+ASSERT(pak_menu_module_VRAM == gPakManagerBuffer,
+       "the Controller Pak manager is linked away from where mainproc copies it (gPakManagerBuffer)");
 /* its RAM must end below the two frame buffers it clears and draws into (0x80200000, 0x80225800) */
 ASSERT(pak_menu_module_BSS_END <= 0x80200000,
        "the Controller Pak manager has outgrown its RAM: it would reach the frame buffers at 0x80200000");
 
 /* the interface data block's textures (main's data, 0x80061850-0x8006C0C0), typed: each name at its image, palette
    or raw piece, at the labels splat writes for them) */
-gQuillPalette = ui_quill_palette_tlut_rgba16_tlut__rgba16__png;
-D_80061A50 = ui_window_0_ci8_ci8__png;
-D_80061B50 = ui_window_1_ci8_ci8__png;
-D_80061D58 = ui_window_2_ci8_ci8__png;
-D_80061DE8 = _629E8_bin;
-D_80061DF8 = ui_window_4_ci8_ci8__png;
+gBoxPalette = ui_box_palette_tlut_rgba16_tlut__rgba16__png;
+gBoxFillTexture = ui_window_0_ci8_ci8__png;
+gNameLabelTexture = ui_window_1_ci8_ci8__png;
+gQuillTexture = ui_window_2_ci8_ci8__png;
+gBoxEdgeTexture = ui_window_3_ci8_ci8__png;
+gChoiceCursorTexture = ui_window_4_ci8_ci8__png;
 gMenuSheetPalette = ui_menu_sheet_palette_tlut_rgba16_tlut__rgba16__png;
 gMenuSprite00 = ui_sprite_00_ci8_ci8__png;
 gMenuSprite01 = ui_sprite_01_ci8_ci8__png;
@@ -3759,25 +3763,25 @@ gMenuSprite85 = ui_sprite_85_ci8_ci8__png;
 gMenuSprite86 = ui_sprite_86_ci8_ci8__png;
 gMenuSprite87 = ui_sprite_87_ci8_ci8__png;
 gBackgroundPalette = ui_background_palette_tlut_rgba16_tlut__rgba16__png;
-D_80067090 = ui_strip_0_ci8_ci8__png;
-D_80067898 = ui_strip_1_ci8_ci8__png;
-D_800680A0 = ui_strip_2_ci8_ci8__png;
-D_800688A8 = ui_strip_3_ci8_ci8__png;
-D_80068EB0 = ui_gauge_palette_0_tlut_rgba16_tlut__rgba16__png;
-D_800690B8 = ui_gauge_0a_ci8_ci8__png;
-D_800695A8 = ui_gauge_0b_ci8_ci8__png;
-D_80069A98 = ui_gauge_palette_3_tlut_rgba16_tlut__rgba16__png;
-D_80069CA0 = ui_gauge_3a_ci8_ci8__png;
-D_8006A2C8 = ui_gauge_3b_ci8_ci8__png;
-D_8006A8F0 = ui_gauge_palette_1_tlut_rgba16_tlut__rgba16__png;
-D_8006AAF8 = ui_gauge_1a_ci8_ci8__png;
-D_8006AFE8 = ui_gauge_1b_ci8_ci8__png;
-D_8006B4D8 = ui_gauge_palette_2_tlut_rgba16_tlut__rgba16__png;
-D_8006B6E0 = ui_gauge_2a_ci8_ci8__png;
-D_8006BBD0 = ui_gauge_2b_ci8_ci8__png;
+gMenuBgTexture0 = ui_strip_0_ci8_ci8__png;
+gMenuBgTexture1 = ui_strip_1_ci8_ci8__png;
+gMenuBgTexture2 = ui_strip_2_ci8_ci8__png;
+gMenuBgTexture3 = ui_strip_3_ci8_ci8__png;
+gGaugeBackPalette = ui_gauge_back_palette_tlut_rgba16_tlut__rgba16__png;
+gGaugeBackLeft = ui_gauge_back_left_ci8_ci8__png;
+gGaugeBackRight = ui_gauge_back_right_ci8_ci8__png;
+gGaugeRingPalette = ui_gauge_ring_palette_tlut_rgba16_tlut__rgba16__png;
+gGaugeRingLeft = ui_gauge_ring_left_ci8_ci8__png;
+gGaugeRingRight = ui_gauge_ring_right_ci8_ci8__png;
+gGaugeShadePalette = ui_gauge_shade_palette_tlut_rgba16_tlut__rgba16__png;
+gGaugeShadeLeft = ui_gauge_shade_left_ci8_ci8__png;
+gGaugeShadeRight = ui_gauge_shade_right_ci8_ci8__png;
+gGaugeFillPalette = ui_gauge_fill_palette_tlut_rgba16_tlut__rgba16__png;
+gGaugeFillLeft = ui_gauge_fill_left_ci8_ci8__png;
+gGaugeFillRight = ui_gauge_fill_right_ci8_ci8__png;
 gMenuSheetPixels = ui_sprite_00_ci8_ci8__png;   /* the sprite sheet's first block */
 
-/* the cutscene bank's HUD art (RAM 0x8039ADB0-0x803A86F8), typed: each name at its image or palette */
+/* the resident bank's HUD art (RAM 0x8039ADB0-0x803A86F8), typed: each name at its image or palette */
 gNumberPalette = hud_number_palette_tlut_rgba16_tlut__rgba16__png;
 gHudTexture = hud_sheet_ci8_ci8__png;
 gDigitSheet = hud_digits_rgba16_rgba16__png;
@@ -3936,7 +3940,6 @@ gGameplayCommonTex_0E9D0 = gameplay_common_tex_0e9d0_rgba16_rgba16__png;
 gGameplayCommonTex_0EFD0 = gameplay_common_tex_0efd0_rgba16_rgba16__png;
 
 /* segment1_gfx: each texture's name at its image, each raw piece's at its bytes (linker symbols of the segment) */
-gSegment1Viewport = segment1_gfx_vp_00000_bin;
 gSegment1Tex_00130 = segment1_gfx_tex_00130_i8_i8__png;
 gSkyTexture_00800 = gSkyTexture + 0x800;
 gSkyTexture_01000 = gSkyTexture + 0x1000;
@@ -4007,7 +4010,7 @@ ASSERT(sky_7_ROM_END - sky_7_ROM_START <= 0x4800, "sky_7 is longer than LoadMap 
    256-colour palette, then its CI8 pixels). DrawMapPage loads each file whole to its own link address
    (gMapPageImages), one at a time: the ten share one buffer, where the ending's data (gEventBlob) loads at other
    times. The buffer must be free while the Start menu is open: at or above gEventBlob, every map's RAM ceiling, and
-   below field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded (the region blocks at 0x801F8000 and
+   below field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded (the region blocks at 0x801F8000 and
    Brian's animation buffer lie above it). Nothing else the game loads lies between. Each file starts on a 16-byte
    boundary: splat names each piece where the piece before it ends, then aligns the piece's bytes to 16. */
 gMapPageImage0Palette = map_image_0_pal_tlut_rgba16_tlut__rgba16__png;
@@ -4031,25 +4034,25 @@ gMapPageCard8Pixels = map_card_jp_8_image_ci8_ci8__png;
 gMapPageCard9Palette = map_card_jp_9_pal_tlut_rgba16_tlut__rgba16__png;
 gMapPageCard9Pixels = map_card_jp_9_image_ci8_ci8__png;
 ASSERT(map_image_0_VRAM >= gEventBlob, "map_image_0 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_image_0_VRAM + (map_image_0_ROM_END - map_image_0_ROM_START) <= D_801E0000, "map_image_0 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_0_VRAM + (map_image_0_ROM_END - map_image_0_ROM_START) <= gFieldSharedBuffer, "map_image_0 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_image_1_VRAM >= gEventBlob, "map_image_1 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_image_1_VRAM + (map_image_1_ROM_END - map_image_1_ROM_START) <= D_801E0000, "map_image_1 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_1_VRAM + (map_image_1_ROM_END - map_image_1_ROM_START) <= gFieldSharedBuffer, "map_image_1 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_image_2_VRAM >= gEventBlob, "map_image_2 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_image_2_VRAM + (map_image_2_ROM_END - map_image_2_ROM_START) <= D_801E0000, "map_image_2 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_2_VRAM + (map_image_2_ROM_END - map_image_2_ROM_START) <= gFieldSharedBuffer, "map_image_2 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_image_3_VRAM >= gEventBlob, "map_image_3 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_image_3_VRAM + (map_image_3_ROM_END - map_image_3_ROM_START) <= D_801E0000, "map_image_3 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_3_VRAM + (map_image_3_ROM_END - map_image_3_ROM_START) <= gFieldSharedBuffer, "map_image_3 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_image_4_VRAM >= gEventBlob, "map_image_4 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_image_4_VRAM + (map_image_4_ROM_END - map_image_4_ROM_START) <= D_801E0000, "map_image_4 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_4_VRAM + (map_image_4_ROM_END - map_image_4_ROM_START) <= gFieldSharedBuffer, "map_image_4 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_image_5_VRAM >= gEventBlob, "map_image_5 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_image_5_VRAM + (map_image_5_ROM_END - map_image_5_ROM_START) <= D_801E0000, "map_image_5 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_image_5_VRAM + (map_image_5_ROM_END - map_image_5_ROM_START) <= gFieldSharedBuffer, "map_image_5 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_card_jp_6_VRAM >= gEventBlob, "map_card_jp_6 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_card_jp_6_VRAM + (map_card_jp_6_ROM_END - map_card_jp_6_ROM_START) <= D_801E0000, "map_card_jp_6 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_6_VRAM + (map_card_jp_6_ROM_END - map_card_jp_6_ROM_START) <= gFieldSharedBuffer, "map_card_jp_6 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_card_jp_7_VRAM >= gEventBlob, "map_card_jp_7 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_card_jp_7_VRAM + (map_card_jp_7_ROM_END - map_card_jp_7_ROM_START) <= D_801E0000, "map_card_jp_7 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_7_VRAM + (map_card_jp_7_ROM_END - map_card_jp_7_ROM_START) <= gFieldSharedBuffer, "map_card_jp_7 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_card_jp_8_VRAM >= gEventBlob, "map_card_jp_8 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_card_jp_8_VRAM + (map_card_jp_8_ROM_END - map_card_jp_8_ROM_START) <= D_801E0000, "map_card_jp_8 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_8_VRAM + (map_card_jp_8_ROM_END - map_card_jp_8_ROM_START) <= gFieldSharedBuffer, "map_card_jp_8 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_card_jp_9_VRAM >= gEventBlob, "map_card_jp_9 would overlap a map: the Map page's buffer must lie at or above gEventBlob, every map's RAM ceiling");
-ASSERT(map_card_jp_9_VRAM + (map_card_jp_9_ROM_END - map_card_jp_9_ROM_START) <= D_801E0000, "map_card_jp_9 has outgrown its RAM: it would reach field_shared (D_801E0000), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
+ASSERT(map_card_jp_9_VRAM + (map_card_jp_9_ROM_END - map_card_jp_9_ROM_START) <= gFieldSharedBuffer, "map_card_jp_9 has outgrown its RAM: it would reach field_shared (gFieldSharedBuffer), which maps 3, 5, 7 and 12 keep loaded while the Start menu is open");
 ASSERT(map_image_0_VRAM % 16 == 0, "map_image_0 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 ASSERT(map_image_1_VRAM % 16 == 0, "map_image_1 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 ASSERT(map_image_2_VRAM % 16 == 0, "map_image_2 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
@@ -4061,7 +4064,7 @@ ASSERT(map_card_jp_7_VRAM % 16 == 0, "map_card_jp_7 is not linked on a 16-byte b
 ASSERT(map_card_jp_8_VRAM % 16 == 0, "map_card_jp_8 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 ASSERT(map_card_jp_9_VRAM % 16 == 0, "map_card_jp_9 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 /* credits_overlay (the epilogue overlay): its data from typed sources, each image's and palette's name at its
-   image, so every name follows a layout change; its code's unit (src/epilogue_overlay/epilogue.c) defines the
+   image, so every name follows a layout change; its code's unit (src/overlays/epilogue/epilogue.c) defines the
    floating-point constants (.rodata) and the .bss, whose end lies below the depth buffer */
 gEpiloguePaintingPalette = epilogue_PaintingPalette_tlut_rgba16_tlut__rgba16__png;
 gEpiloguePainting = epilogue_Painting_ci8_ci8__png;

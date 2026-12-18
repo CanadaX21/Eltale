@@ -1,7 +1,10 @@
 #ifndef GAME_SOUND_H
 #define GAME_SOUND_H
 
-/* The functions of src/game/sound.c, declared once for every file that calls them. */
+/* What the game asks of the sound (songs by place, effects with a delay). Its data holds many of the game's main
+ * tables: the maps, the monster sets, the people's files, Brian's animations, experience, the new game's numbers, the
+ * inns, the skies. (docs/AUDIO.md, docs/MAPS.md)
+ * What src/game/sound.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 #include "game/sound_ids.h"
@@ -15,7 +18,8 @@ void PlaySound(u8 delay, s8 id, u8 level);   /* sound.c */
 void PlaySoundNow(s8 id, u8 level);
 void SetBGMVolume(void);
 
-/* background music by place: MAP_BGM_ROWS entries (gMapBgmTable, FindMapBGM); room -1 = any room of the map */
+/* background music by place: MAP_BGM_ROWS entries (gMapBgmTable). FindMapBGM takes the first with the map and either the room or BGM_ANY_ROOM */
+#define BGM_ANY_ROOM  (-1)
 typedef struct {
     s16 map;
     s16 room;
@@ -27,7 +31,10 @@ typedef struct {
  * unit's .bss layout (include/bss_order.h). */
 extern s8 gMusicPlaying;   /* the music playing, -1 = none */
 extern s8 gNextMusic;   /* the music to play next (RequestMusic) */
-extern u16 gMusicChangeFlags;   /* 1 change requested, 2 stop the current, 4 start the next */
+extern u16 gMusicChangeFlags;   /* MUSIC_CHANGE_ */
+#define MUSIC_CHANGE_ASKED  0x1
+#define MUSIC_CHANGE_STOP   0x2  /* stop the song that plays */
+#define MUSIC_CHANGE_START  0x4  /* start the next, once the slot has stopped */
 extern u8 gSoundVolume;
 extern u16 gMusicChangeDelay;
 extern DelayedSound gDelayedSounds[16];   /* sounds waiting for their delay (PlaySound) */
@@ -54,17 +61,17 @@ extern s8 gTileOffsets1[314];
 extern s8 gTileOffsets2[178];
 extern s8 gTileOffsets3[18];
 extern s8 gTileOffsets4[42];
-extern ModelPart gDoorAnimTable;   /* door kinds 2 and 3 */
+extern ModelPart gDoorAnimPush;   /* DOOR_THROUGH, pushed, and DOOR_SWINGS: the leaf opens away from Brian */
 extern ModelPart D_80057D24;   /* unreferenced: a part of the same kind */
-extern ModelPart gDoorAnimAlt;   /* door kinds 2 and 3 when the door's flags' bit 0 is set */
-extern ModelPart gDoorAnim4;   /* kind 4 */
+extern ModelPart gDoorAnimPull;   /* the same with DOOR_PULL: it opens toward him */
+extern ModelPart gDoorAnimSlide;   /* DOOR_SLIDES */
 extern ModelPart gMapModelPaths[4];   /* the animated models' animations */
 extern MapPropGfx gFlameModelLists[2];   /* the flame kinds' setup and model, [kind - 0x11] */
 extern u32** gFlameFrameTables[2];   /* their 8 texture frames, [kind - 0x11] (DrawFlames) */
 extern Gfx gMapDustGfx[16];   /* their display list */
 extern Gfx gDustGfx2[10];   /* its display list */
 extern SkyRecord gSkyRecords[8];
-extern u8 gPropAlpha[MAP_COUNT];   /* per map: the opacity of the see-through and floating models and the scrolling textures, not of the props */
+extern u8 gPropAlpha[MAP_COUNT];   /* per map: the opacity of the see-through models and the water and the scrolling textures, not of the props */
 
 /* What sound.c includes in its data that other units read, declared here once: the records writer reads this
    header too, so the records files define them with these types (include/included_data.h declares the records

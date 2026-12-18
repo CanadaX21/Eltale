@@ -1,3 +1,4 @@
+/* The fade of the whole screen. (docs/VIEW.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/screen_fade.h"
@@ -101,9 +102,9 @@ void DrawScreenFade(mkst* arg0) {
     }
     if (gScreenFadeFlags & FADE_ON) {
         gDPPipeSync(gDisplayListHead++);
-        gSPMatrix(gDisplayListHead++, &D_2000000[1], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[1], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
         guMtxIdent(&arg0->drawMtx[gMatrixHead]);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gDPSetEnvColor(gDisplayListHead++, gFadeRampEntry->r, gFadeRampEntry->g, gFadeRampEntry->b, gFadeRampEntry->a);
         if (gFadeRampEntry->a == 0xFF) {

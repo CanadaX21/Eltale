@@ -51,8 +51,6 @@ for _n in ('__osPiDevMgr', 'D_8006CD28', 'D_8006DED0', 'D_8006DEEC', 'D_8006DEF0
     SYSTEM_NAMES[_n] = _SDK
 _STORED = 'interface bytes stored between the textures, which no load reads as an image of their size'
 KEPT = {                                  # a name in a game piece -> why (docs/INTERFACE.md)
-    'D_80061DE8': _STORED + ": image 3 of the window frame's five (D_800616D0.tex[3]), drawn 1x1 at its first byte "
-                            "(D_800616E4.e[3]); 16 bytes stored",
 }
 for _k in (2, 3, 8, 9, 31, 52, 53, 62, 64, 65):
     KEPT['gMenuSprite%02d' % _k] = _STORED + ': a sprite stub, 8 bytes stored; drawn at its size it reads on'

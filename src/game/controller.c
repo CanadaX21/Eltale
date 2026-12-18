@@ -1,3 +1,4 @@
+/* The controllers, and the game's notes on a Controller Pak. (docs/SAVE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/controller.h"
@@ -60,7 +61,7 @@ s32 InitControllers(void) {
                     gControllerChannel = i;
                 }
                 if (gContStatus[i].status & 1) {
-                    gPakNotes[i].flags |= 0x8000;
+                    gPakNotes[i].flags |= PAK_NOTES_INSERTED;
                 } else {
                     gPakNotes[i].flags = 0;
                     if (i == gControllerChannel) {
@@ -94,6 +95,8 @@ void ReadController(s32 channel) {
     gButtonsPressed = buttons & gButtonsPrevInv;
     gButtonsPrevInv = ~buttons;
 }
+/* Looks at a controller's pak: which of its notes are this game's, and how much room is left (gPakNotes). Returns 0,
+ * 1 for another accessory, or the error. */
 s32 ScanControllerPak(s32 channel) {
     s32 i;                          /* also receives the free byte count */
     s32 ret;
@@ -138,7 +141,7 @@ s32 ScanControllerPak(s32 channel) {
                 if (CompareBytes(gSaveNoteName, state.game_name, PFS_FILE_NAME_LEN) == 0) {
                     count++;
                     gPakNotes[channel].ext[i] = ((u8*)state.ext_name)[0];   /* RULE-EXCEPTION R19: the SDK's ext_name is char; read unsigned */
-                    gPakNotes[channel].flags |= 0x4000;
+                    gPakNotes[channel].flags |= PAK_NOTES_HAS_SAVES;
                 } else {
                     gPakNotes[channel].ext[i] = 0x7F;
                 }
@@ -154,19 +157,19 @@ s32 ScanControllerPak(s32 channel) {
         }
     }
     if (ret == 0) {
-        gPakNotes[channel].flags &= ~0xF;
+        gPakNotes[channel].flags &= ~PAK_NOTES_COUNT;
         gPakNotes[channel].flags |= count;
         if (count >= SAVE_SLOTS) {
-            gPakNotes[channel].flags |= 0x2000;
+            gPakNotes[channel].flags |= PAK_NOTES_FULL;
         }
         if (used >= PAK_NOTES) {
-            gPakNotes[channel].flags |= 0x2000;
+            gPakNotes[channel].flags |= PAK_NOTES_FULL;
         }
         osPfsFreeBlocks(pfs, &i);
         i /= 256;
         gPakNotes[channel].freePages = i;
         if (i < SAVE_NOTE_PAGES) {
-            gPakNotes[channel].flags |= 0x2000;
+            gPakNotes[channel].flags |= PAK_NOTES_FULL;
         }
     }
     return ret;
@@ -267,24 +270,24 @@ s32 PakErrorCode(s32 pfsErr) {
 
     switch (pfsErr) {
     case PFS_ERR_NOPACK:
-        code = -1;
+        code = PAK_ERROR_NO_PAK;
         break;
     case PFS_ERR_CONTRFAIL:
     case PFS_ERR_DEVICE:
-        code = -2;
+        code = PAK_ERROR_NO_ANSWER;
         break;
     case PFS_ERR_INCONSISTENT:
     case PFS_ERR_ID_FATAL:
-        code = -3;
+        code = PAK_ERROR_DAMAGED;
         break;
     case PFS_ERR_NEW_PACK:
-        code = -4;
+        code = PAK_ERROR_OTHER_PAK;
         break;
     case PFS_ERR_EXIST:
-        code = -5;
+        code = PAK_ERROR_EXISTS;
         break;
     default:
-        code = -6;
+        code = PAK_ERROR_REST;
         break;
     }
     return code;

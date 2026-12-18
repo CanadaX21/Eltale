@@ -1,7 +1,10 @@
+/* Curves: reading a point between the stored keys of an animation or a camera's path. (docs/PLAYER.md) */
 #include "common.h"
 #include "game/spline.h"
 
 
+/* The value at a frame between the stored keys: an animation's part, or a camera's path (docs/PLAYER.md,
+ * "Sampling"). */
 void SampleSpline(ModelPart* part, ModelKey* key, s32 frame) {
     f32* p1;
     ModelKeyFrame* next;
@@ -73,20 +76,20 @@ void SampleSpline(ModelPart* part, ModelKey* key, s32 frame) {
 
 void HermiteBasis(f32 t, f32 *h00, f32 *h01, f32 *h10, f32 *h11)
 {
-  f32 t2;
-  f32 p01;
-  f32 p11;
-  f32 t3;
-  f64 t3d;
-    
-  t2 = t * t;
-  t3 = t * t2;
-  t3d = t3;
-  p11 = t3 - t2;
-  p01 = ((( t2 * 3.0) - t3d) - t3d);
-  *h00 = 1.0 - p01;
-  *h01 = p01;
-  p11 = t3 - t2;
-  *h10 = (p11 - t2) + t;
-  *h11 = p11;
+    f32 t2;
+    f32 p01;
+    f32 p11;
+    f32 t3;
+    f64 t3d;
+
+    t2 = t * t;
+    t3 = t * t2;
+    t3d = t3;
+    p11 = t3 - t2;
+    p01 = ((( t2 * 3.0) - t3d) - t3d);
+    *h00 = 1.0 - p01;
+    *h01 = p01;
+    p11 = t3 - t2;
+    *h10 = (p11 - t2) + t;
+    *h11 = p11;
 }

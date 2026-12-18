@@ -1,7 +1,8 @@
 #ifndef GAME_MESSAGE_H
 #define GAME_MESSAGE_H
 
-/* The functions of src/game/message.c, declared once for every file that calls them. */
+/* The message windows, and the letters as they appear in them. (docs/INTERFACE.md)
+ * What src/game/message.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -49,24 +50,24 @@ typedef struct {
 } BoxTexture;                       /* one window texture (DrawBoxTexture) */
 typedef struct {
     BoxTexture e[5];
-} BoxTextures;                      /* D_800616E4, copied to the stack */
+} BoxTextures;                      /* gBoxTextures, copied to the stack */
 typedef struct {
     u8* tex[5];
-} BoxTextureImages;                 /* D_800616D0, copied to the stack */
+} BoxTextureImages;                 /* gBoxTextureImages, copied to the stack */
 typedef struct {
     s8 slot[4];
 } WindowOrder;                      /* the draw order: a window index per place, -1 = none (DrawDialogueBox) */
 
 /* The data src/game/message.c defines (.data), in its storage order. */
-extern s8 D_80061660[8];   /* the character delay for each speed code, by its low three bits */
-extern WindowPlacement D_80061668[8];   /* window placement by type */
+extern s8 gTextSpeedFactors[8];   /* TEXT_SPEED(n)'s typing delay, [n & 7] times gMessageSpeed (no text of the game has one); a new window's is [0], -1, added to it */
+extern WindowPlacement gWindowPlacements[8];   /* a window's place and size, by its type (MESSAGE_WINDOW_) */
 extern WindowPlacement gChoiceBoxSize;   /* the message window being sized */
 extern s8 gMessageSpeed;   /* the message speed (the page shows 4 - it) */
-extern WindowOrder D_800616B4;   /* all -1: DrawDialogueBox's starting draw order */
+extern WindowOrder gEmptyWindowOrder;   /* all -1: DrawDialogueBox's starting draw order */
 extern QuillOffsets gQuillLift;   /* the more-text quill's lift per frame */
 extern QuillOffsets gQuillWidth;   /* its width per frame */
 extern QuillOffsets gQuillShift;   /* its shift per frame */
-extern BoxTextureImages D_800616D0;   /* the window frame's five images, copied to the stack */
-extern BoxTextures D_800616E4;   /* their sizes and wrap modes, copied to the stack */
+extern BoxTextureImages gBoxTextureImages;   /* the window art's five images (include/interface_data.h), copied to the stack */
+extern BoxTextures gBoxTextures;   /* their sizes and wrap modes, copied to the stack */
 
 #endif

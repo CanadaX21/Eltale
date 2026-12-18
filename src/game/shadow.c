@@ -1,3 +1,4 @@
+/* The shadows under everything that stands. (docs/EFFECTS.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/shadow.h"
@@ -33,7 +34,7 @@ void DrawShadows(mkst* dyn) {
     count = gShadowCount;
     shadow = gShadows;
     if (count != 0) {
-        gSPDisplayList(gDisplayListHead++, D_1000270);
+        gSPDisplayList(gDisplayListHead++, gShadowSetupDL);
         gSPFogPosition(gDisplayListHead++, gFogFar, gFogNear);   /* turned round: the fog factor, the quad's alpha, falls to 0 where the fog is full */
     }
     while (count != 0) {
@@ -43,9 +44,9 @@ void DrawShadows(mkst* dyn) {
         mtx.mf[3][2] = shadow->z;
         ScaleMatrix(&mtx, shadow->size, shadow->size, shadow->size);
         guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
-        gSPVertex(gDisplayListHead++, D_1000230, 4, 0);
+        gSPVertex(gDisplayListHead++, gShadowQuadVtx, 4, 0);
         gSP2Triangles(gDisplayListHead++, 0, 1, 2, 0, 1, 3, 2, 0);
         shadow++;
         count--;

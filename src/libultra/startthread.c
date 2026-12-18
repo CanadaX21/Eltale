@@ -1,3 +1,4 @@
+/* The SDK's library, built as C: osStartThread. (docs/PLATFORM.md) */
 #include "common.h"
 extern OSThread *__osRunQueue;
 extern void __osEnqueueThread(OSThread **, OSThread *);

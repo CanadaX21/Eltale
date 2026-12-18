@@ -1,4 +1,6 @@
-# The game's text: its two encodings, as the game draws them and as this source builds them
+# Text: the two fonts and their encodings
+
+[Documentation](README.md) · Rendering and presentation
 
 The game draws text with two fonts, and each font has an encoding of its own. A string's bytes mean nothing until you
 know which font draws it.
@@ -8,8 +10,8 @@ know which font draws it.
 | the dialogue font | everything but the HUD's strings: the dialogue bank's NPC and sign strings, the NPCs' names, the pickup message, the opening speech, the ending's texts, the menus' text | `DrawString` and the message window's code | `text/encoding.json` | `Encoding` in `tools/text_codec.py` |
 | the HUD font | the monsters', bosses' and spells' names, and the placeholder for a spell not yet learned | `DrawHUDText` (the battle's monster card, the spell cross, the spell banner) | `text/hud_font.json` | `HudEncoding` in `tools/text_codec.py` |
 
-Each definition is data: what every byte does, and which character each cell of the font's sheet draws. The codec
-holds only what a definition cannot: the source text's syntax and, for the dialogue font, the rule that places the row
+Each definition is data: what every byte does, and which character each cell of the font's sheet draws. The codec holds
+only what a definition cannot: the source text's syntax and, for the dialogue font, the rule that places the row
 selects. Every tool that reads or writes the game's text goes through the one codec.
 
 ## The dialogue font
@@ -28,38 +30,44 @@ selects. Every tool that reads or writes the game's text goes through the one co
 | 0xA0-0xBF | a palette (`gTextPalettes[N * 16]` as the TLUT) |
 | 0xC0-0xCF, 0xD0-0xDF | the font, the spacing |
 | 0xE0 | a new line |
-| 0xE1-0xE8 | a text speed |
+| 0xE1-0xE8 | a text speed (no text of the game has one) |
 | 0xF0 | after a character, the end of a screenful: the window waits for A or Z, then clears and the text goes on ([INTERFACE.md](INTERFACE.md#message-windows)) |
 | 0xF2 | a question: a choice box opens in front of the window with the lines `gMessageLines` holds, and the window closes after the answer; the inns' Yes / No ([INTERFACE.md](INTERFACE.md#message-windows)) |
 | 0xFE | a menu |
 | 0xFF | the end of the string |
 
-The source names the codes the message windows act on: `TEXT_` in `include/game/text.h`. A window's typing acts on
-0xF0, 0xF2 and 0xFF only at the start of a step, after a glyph or after one of the three; after any other code, and
-before a later page's first glyph, it types them without acting ([INTERFACE.md](INTERFACE.md#a-windows-state)): an
-end runs on past the text unless its page is full there (a blank text, or one ending in a new line), a page code
-can cost the next page a glyph, and a question opens no choice box. The original's texts put every 0xF0 and 0xF2
-after a glyph (11 page codes then stand at a later page's start, passed over to no effect), and every end after a
-glyph or an 0xF2 but in three: sign 13 and map 16 room 14's item NPC end after a new line on a full page, which
-stops them, and the blank text of map 34 room 1's NPC runs on, in a room no play reaches.
+The source names the codes the message windows act on: `TEXT_` in `include/game/text.h`. A window's typing acts on 0xF0,
+0xF2 and 0xFF only at the start of a step, after a glyph or after one of the three; after any other code, and before a
+later page's first glyph, it types them without acting ([INTERFACE.md](INTERFACE.md#a-windows-state)). An end then runs
+on past the text unless its page is full there (a blank text, or one ending in a new line), a page code can cost the
+next page a glyph, and a question opens no choice box.
 
-**The row-select rule** (every original string follows it but four of the title's prompts): a glyph is preceded by a
-row select when no glyph came directly before it, or when the glyph before it is in another row. The encoder writes
-those selects itself; a select the rule would not write is kept in the source text as `{row N}`, and a row so stated
-carries over codes to the next glyph in it, which follows without another select: a row select is DrawString's load
-of that strip of the font sheet into the RDP's texture memory, and the glyphs are drawn from what is loaded, across
-codes and new lines. Four of the title's Controller Pak prompts select the row before a new line and draw the next
-line's first glyph so. `{row N}`, codes and a glyph of row N encode with one select. The encoder's earlier
-versions wrote a second one there, so such a source text kept from then builds a byte shorter now (drawn the same
-where nothing loads another texture between the two). The other way round, a select the rule would write but the
-string leaves out is kept as `{run}` before the glyph, which is drawn from the row already selected: the Controller
-Pak manager's damaged-pak prompt goes on in a row after three spaces ([SAVE.md](SAVE.md)).
+The original's texts put every 0xF0 and 0xF2 after a glyph (11 page codes then stand at a later page's start, passed
+over to no effect). They put every end after a glyph or an 0xF2, but in three. Sign 13 and map 16 room 14's item NPC end
+after a new line on a full page, which stops them. The blank text of map 34 room 1's NPC runs on, in a room no play
+reaches.
 
-**The source text** (the dialogue bank's `assets/dialogue_bank/*.dialogue.txt`, the NPC files' name pools): a
-character of the glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2;
-`{pal N}`, `{font N}`, `{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is
-the cell in row R, column C, written so where the table gives the cell no character, or not one alone. The build
-encodes the text back into the original bytes (`tools/text_build.py`). Changing a string and keeping the change:
+**The row-select rule** (every original string follows it but four of the title's prompts): a glyph is preceded by a row
+select when no glyph came directly before it, or when the glyph before it is in another row. The encoder writes those
+selects itself. A select that the rule would not write is kept in the source text as `{row N}`. A row so stated carries
+over codes to the next glyph in it, which follows without another select: a row select is DrawString's load of that
+strip of the font sheet into the RDP's texture memory, and the glyphs are drawn from what is loaded, across codes and
+new lines.
+
+Four of the title's Controller Pak prompts select the row before a new line and draw the next line's first glyph so.
+`{row N}`, codes and a glyph of row N encode with one select. The encoder's earlier versions wrote a second one there,
+so such a source text kept from then builds a byte shorter now (drawn the same where nothing loads another texture
+between the two).
+
+The other way round, a select the rule would write but the string leaves out is kept as `{run}` before the glyph, which
+is drawn from the row already selected: the Controller Pak manager's damaged-pak prompt goes on in a row after three
+spaces ([SAVE.md](SAVE.md)).
+
+**The source text** (the dialogue bank's `assets/dialogue_bank/*.dialogue.txt`, the NPC files' name pools): a character
+of the glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2; `{pal N}`,
+`{font N}`, `{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is the
+cell in row R, column C, written so where the table gives the cell no character, or not one alone. The build encodes the
+text back into the original bytes (`tools/text_build.py`). Changing a string and keeping the change:
 [ASSETS.md](ASSETS.md). A new string goes at the end of its part under any name that is a C identifier, and the build
 gives it its offset ([ADDING_CONTENT.md](ADDING_CONTENT.md)). The limits the build checks are the code's: a string's
 `MESSAGE_TEXT_SIZE`, a name's `SPEAKER_NAME_SIZE`, and the u16 offsets the records hold.
@@ -75,35 +83,34 @@ leads:
   unknown.
 
 Only those cell-to-character facts were taken: no code, file or other material of either tool. Each lead was then
-checked against the cell's own bitmap in the original Japanese ROM's sheet, rendered for all 30 rows. Where a bitmap
-and a lead disagreed, the strings that use the cell decided.
-- **Corrected:** cell 12,15. The bitmap is 糸 beside 吉, and the strings that use it read 結界 and 結晶. The leads gave
-  決, which is cell 12,14.
+checked against the cell's own bitmap in the original Japanese ROM's sheet, rendered for all 30 rows. Where a bitmap and
+a lead disagreed, the strings that use the cell decided.
+- **Corrected:** cell 12,15. The bitmap is 糸 beside 吉, and the strings that use it read 結界 and 結晶. The leads gave 決,
+  which is cell 12,14.
 - **A second drawing:** cell 22,22 draws 妃, as cell 11,14 does (4 of 130 texels differ, in shading). One character
   encodes to one cell, so the source text writes this one `{22,22}`.
-- **Uncertain:** cell 18,5. The bitmap is a narrow radical (忄 or 牜) beside 生, with the bottom stroke running under
-  both. Next to 性 at cell 17,19, 29 of its 130 texels differ in coverage. The sheet orders it last among the kanji
-  read せい, before 石 (せき). 性 drawn a second time and 牲 both fit, and a 10 x 13 bitmap does not settle which. No
-  dialogue string uses the cell. The table gives it no character, the source text writes it `{18,5}`, and the lead
-  (性) stays recorded.
+- **Uncertain:** cell 18,5. The bitmap is a narrow radical (忄 or 牜) beside 生, with the bottom stroke running under both.
+  Next to 性 at cell 17,19, 29 of its 130 texels differ in coverage. The sheet orders it last among the kanji read せい,
+  before 石 (せき). 性 drawn a second time and 牲 both fit, and a 10 x 13 bitmap does not settle which. No dialogue string
+  uses the cell. The table gives it no character, the source text writes it `{18,5}`, and the lead (性) stays recorded.
 
 Each cell's `source` and, where they differ, its `lead` stay in the file, so the provenance of every character can be
 traced.
 
-The interface's texts in the dialogue's encoding (the save pages', the item names and descriptions) are kept as
-source text too: `assets/save_menu.strings.txt` and `assets/items.strings.txt` ([INTERFACE.md](INTERFACE.md)).
-So is the opening speech, `assets/opening_speech.strings.txt` (`src/game/sound.c` includes its records file in its
-data). `StartNPCTextFromRAM` copies `MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in
-them: the link checks it (`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes;
-the drawing stops at the end mark.
+The interface's texts in the dialogue's encoding (the save pages', the item names and descriptions) are kept as source
+text too: `assets/save_menu.strings.txt` and `assets/items.strings.txt` ([INTERFACE.md](INTERFACE.md)). So is the
+opening speech, `assets/opening_speech.strings.txt` (`src/game/sound.c` includes its records file in its data).
+`StartNPCTextFromRAM` copies `MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in them: the
+link checks it (`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes; the drawing stops
+at the end mark.
 
 ## The HUD font
 
-**The sheet.** `gHudFontImage`, a `HudImage` in the cutscene bank (resident from boot): a CI4 image 144 texels wide
-and 45 high (`HudImage`'s word at 0x0C is the image's height), 18 columns by 5 rows of 8 x 9 cells. Rows 0 to 2 hold
-the katakana in gojūon order, with the two voicing marks in columns 15 and 16. Row 3 holds the small kana, ー, ・, a
-cell that draws the two letters "Lv", and the digits 1 to 3. Row 4 holds the six hiragana of つかえません. The colours
-come from `gHudFontPalettes`, chosen by `DrawHUDText`'s colour argument.
+**The sheet.** `gHudFontImage`, a `HudImage` in the resident bank: a CI4 image 144 texels wide and 45 high (`HudImage`'s
+word at 0x0C is the image's height), 18 columns by 5 rows of 8 x 9 cells. Rows 0 to 2 hold the katakana in gojūon order,
+with the two voicing marks in columns 15 and 16. Row 3 holds the small kana, ー, ・, a cell that draws the two letters
+"Lv", and the digits 1 to 3. Row 4 holds the six hiragana of つかえません. The colours come from `gHudFontPalettes`, chosen by
+`DrawHUDText`'s colour argument.
 
 **The bytes** (`DrawHUDText`, `GetHUDTextWidth`):
 
@@ -116,16 +123,16 @@ come from `gHudFontPalettes`, chosen by `DrawHUDText`'s colour argument.
 | 0xFF | the end of the string |
 | 0x83-0xFE | unused: `DrawHUDText` would draw the cell of the byte with bit 0x80 cleared while `GetHUDTextWidth` counts 0 |
 
-So ガ is カ followed by 0x80, and パ is ハ followed by 0x81. A mark after a glyph of row 3 or 4 would draw that row's
-column 15 or 16 instead (the digit 3, or nothing): the encoder refuses one.
+So ガ is カ followed by 0x80, and パ is ハ followed by 0x81. A mark after a glyph of row 3 or 4 would draw that row's column
+15 or 16 instead (the digit 3, or nothing): the encoder refuses one.
 
 **The source text** of a HUD string: the table's characters (`Lv` for its cell; ASCII digits stand for the fullwidth
-ones too), a voiced or semi-voiced kana for its glyph and the mark, a space for 0x82, `{R,C}` for a cell the table
-gives no character, and `{code XX}` for any other byte.
+ones too), a voiced or semi-voiced kana for its glyph and the mark, a space for 0x82, `{R,C}` for a cell the table gives
+no character, and `{code XX}` for any other byte.
 
-**The table** (`text/hud_font.json`), read cell by cell from the original ROM's sheet, with no outside table or tool:
-59 cells verified (the original's strings use them and decode as words with them), 7 read from the bitmap that no
-string uses (ツ ヌ ノ ヤ ユ ヨ ゥ), the 6 voicing-mark cells, and 18 empty.
+**The table** (`text/hud_font.json`), read cell by cell from the original ROM's sheet, with no outside table or tool: 59
+cells verified (the original's strings use them and decode as words with them), 7 read from the bitmap that no string
+uses (ツ ヌ ノ ヤ ユ ヨ ゥ), the 6 voicing-mark cells, and 18 empty.
 
 **The check.** `tools/test_hud_text.py`, run from the repository's root after `./configure`, takes every HUD string
 where the build takes it: the generated records for the monsters' and spells' names, and `baserom.jp.z64` through
@@ -148,7 +155,7 @@ Decoded from the original ROM with the HUD font's table (`tools/test_hud_text.py
 | 0 | ソルバリン | `boss_solvaring` |
 | 1 | ゼルス | `boss_zelse` |
 | 2 | ネプティー | `boss_nepty` |
-| 3 | シルフ | `boss_shilf` |
+| 3 | シルフ | `boss_sylph` |
 | 4 | ファーゴ | `boss_fargo` |
 | 5 | ギルティー | `boss_guilty` |
 | 6 | ギース | `boss_beigis` |
@@ -226,8 +233,8 @@ Decoded from the original ROM with the HUD font's table (`tools/test_hud_text.py
 | 5 | 2 | `gMonSet5Mon02Name` | ニドヘグ |
 | 5 | 3 | `gMonSet5Mon03Name` | スプリガン |
 
-**The spells** (`gSpellNames`, by element and index). A spell with levels ends in the Lv cell and its level. Index 10
-of earth reads ウィークネスス, with its ス written twice, as the original's bytes have it:
+**The spells** (`gSpellNames`, by element and index). A spell with levels ends in the Lv cell and its level. Index 10 of
+earth reads ウィークネスス, with its ス written twice, as the original's bytes have it:
 
 | Element | Index | Symbol | Name |
 |---|---|---|---|
@@ -292,5 +299,4 @@ of earth reads ウィークネスス, with its ス written twice, as the origina
 | `ELEMENT_WIND` | 13 | `gSpellName3_13` | サイレンス Lv2 |
 | `ELEMENT_WIND` | 14 | `gSpellName3_14` | アルティメットウィンド |
 
-The placeholder for a spell not yet learned (`gUnlearnedSpellName`, drawn in its place on the spell cross) reads
-つかえません.
+The placeholder for a spell not yet learned (`gUnlearnedSpellName`, drawn in its place on the spell cross) reads つかえません.

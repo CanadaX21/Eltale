@@ -5,7 +5,7 @@ The strings are read where the build reads them, so the test covers exactly what
   - the monsters' names in the six monster sets and the spells' names in the spell bank: the u8 arrays whose names
     end in Name or carry Name_ (gMonSet0Mon00Name, gSpellName0_00, ...) that ./configure writes from your ROM into
     assets/monsters_*/ and assets/spell_bank/;
-  - the bosses' names: gBossNames' eight pointers, read from baserom.jp.z64 through the cutscene bank's place in
+  - the bosses' names: gBossNames' eight pointers, read from baserom.jp.z64 through the resident bank's place in
     eltail.jp.yaml (its ROM start and its RAM address) and gBossNames' address in symbol_addrs.txt;
   - the placeholder for a spell not yet learned: gUnlearnedSpellName, its initializer in the C (the HUD unit's
     .data), or the binary piece undefined_syms.jp.txt names if it is one.

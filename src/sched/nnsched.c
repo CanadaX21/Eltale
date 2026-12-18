@@ -1,3 +1,5 @@
+/* The scheduler: the SDK's sample scheduler (nnsched), whose three threads answer the retrace and run the graphics and
+ * the audio tasks. (docs/ARCHITECTURE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "sched/nnsched.h"
@@ -64,111 +66,111 @@ void nnScEventHandler(NNSched* sc) {
 }
 void nnScAddClient(NNSched *sc, NNScClient *c, OSMesgQueue *msgQ)
 {
-  OSIntMask mask;
-  mask = osSetIntMask(OS_IM_NONE);
-  c->msgQ = msgQ;
-  c->next = sc->clientList;
-  sc->clientList = c;
-  osSetIntMask(mask);
+    OSIntMask mask;
+    mask = osSetIntMask(OS_IM_NONE);
+    c->msgQ = msgQ;
+    c->next = sc->clientList;
+    sc->clientList = c;
+    osSetIntMask(mask);
 }
 void nnScRemoveClient(NNSched *sc, NNScClient *c)
 {
-  NNScClient *client = sc->clientList; 
-  NNScClient *prev   = 0;
-  OSIntMask  mask;
-  mask = osSetIntMask(OS_IM_NONE);
-    
-  while (client != 0) {
-    if (client == c) {
-      if(prev)
-	prev->next = c->next;
-      else
-	sc->clientList = c->next;
-      break;
+    NNScClient *client = sc->clientList; 
+    NNScClient *prev   = 0;
+    OSIntMask  mask;
+    mask = osSetIntMask(OS_IM_NONE);
+
+    while (client != 0) {
+        if (client == c) {
+            if(prev)
+    prev->next = c->next;
+            else
+    sc->clientList = c->next;
+            break;
+        }
+        prev   = client;
+        client = client->next;
     }
-    prev   = client;
-    client = client->next;
-  }
-  osSetIntMask(mask);
+    osSetIntMask(mask);
 }
 void nnScEventBroadcast(NNSched *sc, NNScMsg *msg)
 {
-  NNScClient *client;
+    NNScClient *client;
 
-  for (client = sc->clientList; client != 0; client = client->next) {
-    osSendMesg(client->msgQ, (OSMesg *)msg, OS_MESG_NOBLOCK);
-  }
+    for (client = sc->clientList; client != 0; client = client->next) {
+        osSendMesg(client->msgQ, (OSMesg *)msg, OS_MESG_NOBLOCK);
+    }
 }
 void nnScExecuteAudio(NNSched *sc)
 {
-  OSMesg msg = (OSMesg)0;
-  NNScTask *task = (NNScTask *)0;
-  NNScTask *gfxTask = (NNScTask *)0;
-  u32 yieldFlag;
+    OSMesg msg = (OSMesg)0;
+    NNScTask *task = (NNScTask *)0;
+    NNScTask *gfxTask = (NNScTask *)0;
+    u32 yieldFlag;
 
-  while(1) {
-    osRecvMesg(&sc->audioRequestMQ, (OSMesg *)&task, OS_MESG_BLOCK);
-    osWritebackDCacheAll();
-    yieldFlag = 0;
-    gfxTask = sc->curGraphicsTask;
-    if( gfxTask ) {
-      osSpTaskYield();
-      osRecvMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
-      if (osSpTaskYielded(&gfxTask->list)){
-        yieldFlag =1;
-      } else {
-        yieldFlag =2;
-      }
+    while(1) {
+        osRecvMesg(&sc->audioRequestMQ, (OSMesg *)&task, OS_MESG_BLOCK);
+        osWritebackDCacheAll();
+        yieldFlag = 0;
+        gfxTask = sc->curGraphicsTask;
+        if( gfxTask ) {
+            osSpTaskYield();
+            osRecvMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
+            if (osSpTaskYielded(&gfxTask->list)){
+                yieldFlag =1;
+            } else {
+                yieldFlag =2;
+            }
+        }
+
+        sc->curAudioTask = task;
+        osSpTaskLoad(&task->list);
+        osSpTaskStartGo(&task->list);
+        osRecvMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
+        sc->curAudioTask = (NNScTask *)0;
+
+        if( sc->graphicsTaskSuspended )
+            osSendMesg( &sc->waitMQ, &msg, OS_MESG_BLOCK );
+        if( yieldFlag == 1 ) {
+            osSpTaskLoad(&gfxTask->list);
+            osSpTaskStartGo(&gfxTask->list);
+        } else if ( yieldFlag == 2 ) {
+            osSendMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
+        }
+        osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
     }
-
-    sc->curAudioTask = task;
-    osSpTaskLoad(&task->list);
-    osSpTaskStartGo(&task->list);
-    osRecvMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
-    sc->curAudioTask = (NNScTask *)0;
-
-    if( sc->graphicsTaskSuspended )
-      osSendMesg( &sc->waitMQ, &msg, OS_MESG_BLOCK );
-    if( yieldFlag == 1 ) {
-      osSpTaskLoad(&gfxTask->list);
-      osSpTaskStartGo(&gfxTask->list);
-    } else if ( yieldFlag == 2 ) {
-      osSendMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
-    }
-    osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
-  }
 }
 void nnScExecuteGraphics(NNSched *sc)
 {
-  OSMesg msg = (OSMesg)0;
-  NNScTask *task;
+    OSMesg msg = (OSMesg)0;
+    NNScTask *task;
 
-  while(1) {
-    osRecvMesg(&sc->graphicsRequestMQ, (OSMesg *)&task, OS_MESG_BLOCK);
-    nnScWaitTaskReady(sc, task);
-    if( sc->curAudioTask ) {
-      sc->graphicsTaskSuspended = task;
-      osRecvMesg( &sc->waitMQ, &msg, OS_MESG_BLOCK );
-      sc->graphicsTaskSuspended = (NNScTask *)0;
+    while(1) {
+        osRecvMesg(&sc->graphicsRequestMQ, (OSMesg *)&task, OS_MESG_BLOCK);
+        nnScWaitTaskReady(sc, task);
+        if( sc->curAudioTask ) {
+            sc->graphicsTaskSuspended = task;
+            osRecvMesg( &sc->waitMQ, &msg, OS_MESG_BLOCK );
+            sc->graphicsTaskSuspended = (NNScTask *)0;
+        }
+
+        sc->curGraphicsTask = task;
+        osSpTaskLoad(&task->list);
+        osSpTaskStartGo(&task->list);
+        osRecvMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
+        sc->curGraphicsTask = (NNScTask *)0;
+
+        osRecvMesg(&sc->rdpMQ, &msg, OS_MESG_BLOCK);
+
+        if (sc->firstTime) {
+            osViBlack(FALSE);
+            sc->firstTime = 0;
+        }
+        if ( task->flags & NN_SC_SWAPBUFFER ){
+            osViSwapBuffer(task->framebuffer);
+        }
+        osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
     }
-
-    sc->curGraphicsTask = task;
-    osSpTaskLoad(&task->list);
-    osSpTaskStartGo(&task->list);
-    osRecvMesg(&sc->rspMQ, &msg, OS_MESG_BLOCK);
-    sc->curGraphicsTask = (NNScTask *)0;
-
-    osRecvMesg(&sc->rdpMQ, &msg, OS_MESG_BLOCK);
-
-    if (sc->firstTime) {
-      osViBlack(FALSE);
-      sc->firstTime = 0;
-    }
-    if ( task->flags & NN_SC_SWAPBUFFER ){
-      osViSwapBuffer(task->framebuffer);
-    }
-    osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
-  }
 }
 void nnScWaitTaskReady(NNSched* sc, NNScTask* task) {
     

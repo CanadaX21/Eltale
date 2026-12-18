@@ -1,3 +1,4 @@
+/* The save pages (load, save, delete), and what is written to and read from a save. (docs/INTERFACE.md, docs/SAVE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/save_menu.h"
@@ -15,10 +16,11 @@ BSS_ORDER_PAD(0)
 #include "game/map.h"
 #include "game/map_objects.h"
 #include "game/player.h"
+#include "ids.h"
 #include "game/spirits.h"
 
 /* The data this file defines (.data). */
-SaveListText D_80061650 = { { 0xA0, 0xC0, 0x91, 0x0A, 0x83, 0x0B, 0x01, 0x88, 0x08, 0x80, 0x1B, 0x85, 0x0F, 0xFF } };
+SaveListText gEmptySlotLabel = { { 0xA0, 0xC0, 0x91, 0x0A, 0x83, 0x0B, 0x01, 0x88, 0x08, 0x80, 0x1B, 0x85, 0x0F, 0xFF } };
                                     /* "{pal 0}{font 0}新しいデータ" (new data): the empty slot's label, copied by
                                      * DrawSaveList */
 /* ---- save_menu.c's .bss (0x8008FB70-0x80090450): the save menu. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
@@ -30,7 +32,7 @@ u8 gSavePrompt;                          /* the save menu's message box (index i
 u8 gSaveMessage;                         /* the save menu's current message (index into gSaveMessageBoxes /
                                             gSaveMessageTexts) */
 s32 gSavePakError;
-u8 gSavePromptHand;
+u8 gSavePromptChoice;
 s8 gSaveInputDelay;
 s8 gSaveSlotCursor;
 u8 gSaveListRepeat;                      /* the save list's stick repeat counter (DrawSaveList) */
@@ -56,7 +58,7 @@ void EnterSaveMode(s32 saveMode) {
     gGameMode = MODE_MENU;
     gMenuState = gMenuState | saveMode | MENU_SAVE;
     gSaveMenuState = SAVE_MENU_PAK_INIT;
-    gSavePromptHand = 0xFF;
+    gSavePromptChoice = 0xFF;
     gSaveSlotCursor = 0;
     gSaveInputDelay = 0;
     gSavePrompt = 0;
@@ -133,6 +135,8 @@ void DrawSaveMessage(void) {
     EndMenuDraw();
 }
 s32 osGbpakInit(OSMesgQueue *mq, OSPfs *pfs, int channel);
+/* The save pages open: looks at the Controller Pak, then shows the saves on it, or the prompt that says what is
+ * wrong. */
 void OpenSaveMenu(void) {
     s32 mode;
     s32 err;
@@ -159,7 +163,7 @@ void OpenSaveMenu(void) {
     }
     if (err != 0) {
         gSavePakError = err;
-        if (-PakErrorCode(err) == 1) {
+        if (-PakErrorCode(err) == -PAK_ERROR_NO_PAK) {
             if (mode == SAVE_MODE_SAVE) {
                 gSavePrompt = SAVE_PROMPT_NO_PAK;
                 gSaveInputDelay = 10;
@@ -177,7 +181,7 @@ void OpenSaveMenu(void) {
     if (mode == SAVE_MODE_SAVE) {
         pak = &gPakNotes[gControllerChannel];
         if (pak->freePages < SAVE_NOTE_PAGES) {
-            if (pak->flags & 0x4000) {
+            if (pak->flags & PAK_NOTES_HAS_SAVES) {
                 gSavePrompt = SAVE_PROMPT_OVERWRITE_ONLY;
             } else {
                 gSavePrompt = SAVE_PROMPT_NO_SPACE;
@@ -186,8 +190,8 @@ void OpenSaveMenu(void) {
             SET_SAVE_STATE(SAVE_STEP_PROMPT);
             return;
         }
-        if (pak->flags & 0x2000) {
-            if (pak->flags & 0x4000) {
+        if (pak->flags & PAK_NOTES_FULL) {
+            if (pak->flags & PAK_NOTES_HAS_SAVES) {
                 gSavePrompt = SAVE_PROMPT_OVERWRITE_ONLY;
                 gSaveSlotCursor = 0;
                 gSaveMenuState &= ~SAVE_MENU_LOWER_ROW;
@@ -201,7 +205,7 @@ void OpenSaveMenu(void) {
     } else {
         if (gPakRepairCount != 0) {
             pak = &gPakNotes[gControllerChannel];
-            if (pak->freePages < SAVE_NOTE_PAGES || (pak->flags & 0x2000)) {
+            if (pak->freePages < SAVE_NOTE_PAGES || (pak->flags & PAK_NOTES_FULL)) {
                 gSavePrompt = SAVE_PROMPT_NO_SPACE_HELP;
                 gSaveInputDelay = 10;
                 ScanSaveList();
@@ -211,7 +215,7 @@ void OpenSaveMenu(void) {
                 return;
             }
         }
-        if (!(gPakNotes[gControllerChannel].flags & 0x4000)) {
+        if (!(gPakNotes[gControllerChannel].flags & PAK_NOTES_HAS_SAVES)) {
             if (mode == SAVE_MODE_LOAD) {
                 gSavePrompt = SAVE_PROMPT_NO_ELTALE_DATA_LOAD;
                 gSaveInputDelay = 10;
@@ -231,7 +235,7 @@ void OpenSaveMenu(void) {
 /* A prompt (gSavePrompt) and its answer, each frame of SAVE_STEP_PROMPT. After gSaveInputDelay frames the prompts
  * that only inform wait for A (B too for SAVE_PROMPT_BLANK_19) and end the menu or restart it; the others open
  * their choice box (SAVE_MENU_CHOICE_SHOWN) at once, A or B pressed or not (they add the decide sound): Repair /
- * Reconnect for SAVE_PROMPT_PAK_DAMAGED, else Yes / No. In the box the stick moves the hand and A answers: the
+ * Reconnect for SAVE_PROMPT_PAK_DAMAGED, else Yes / No. In the box the stick moves the quill and A answers: the
  * answer starts a step, shows another prompt, restarts the menu (SAVE_MENU_PAK_INIT) or closes it
  * (SAVE_MENU_CLOSE); B backs out to the list for the prompts that allow it. */
 void SaveMenuPrompt(void) {
@@ -302,7 +306,7 @@ void SaveMenuPrompt(void) {
                 case SAVE_PROMPT_PAK_DAMAGED:
                     gSaveMenuState |= SAVE_MENU_REPAIR_BOX;
                     gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
-                    gSavePromptHand = 0;
+                    gSavePromptChoice = 0;
                     gSaveInputDelay = 10;
                     PlaySound(0, SFX_DECIDE, 0xFF);
                     break;
@@ -320,9 +324,9 @@ void SaveMenuPrompt(void) {
                     gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
                     if (gSavePrompt == SAVE_PROMPT_OVERWRITE || gSavePrompt == SAVE_PROMPT_ERASE ||
                         gSavePrompt == SAVE_PROMPT_REPAIR) {
-                        gSavePromptHand = 0;
+                        gSavePromptChoice = 0;
                     } else {
-                        gSavePromptHand = 1;
+                        gSavePromptChoice = 1;
                     }
                     gSaveInputDelay = 10;
                     PlaySound(0, SFX_DECIDE, 0xFF);
@@ -333,7 +337,7 @@ void SaveMenuPrompt(void) {
                 case SAVE_PROMPT_PAK_DAMAGED:
                     gSaveMenuState |= SAVE_MENU_REPAIR_BOX;
                     gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
-                    gSavePromptHand = 0;
+                    gSavePromptChoice = 0;
                     gSaveInputDelay = 10;
                     break;
                 case SAVE_PROMPT_OVERWRITE:
@@ -351,9 +355,9 @@ void SaveMenuPrompt(void) {
                     gSaveMenuState |= SAVE_MENU_CHOICE_SHOWN;
                     if (gSavePrompt == SAVE_PROMPT_OVERWRITE || gSavePrompt == SAVE_PROMPT_ERASE ||
                         gSavePrompt == SAVE_PROMPT_REPAIR || gSavePrompt == SAVE_PROMPT_CONNECT_OTHER) {
-                        gSavePromptHand = 0;
+                        gSavePromptChoice = 0;
                     } else {
-                        gSavePromptHand = 1;
+                        gSavePromptChoice = 1;
                     }
                     gSaveInputDelay = 10;
                     break;
@@ -398,7 +402,7 @@ void SaveMenuPrompt(void) {
         if (gSaveInputDelay < 0) {
             if (gStickY < -20 || gStickY > 20) {
                 if (!(gSaveMenuState & SAVE_MENU_STICK_HELD)) {
-                    gSavePromptHand ^= 1;
+                    gSavePromptChoice ^= 1;
                     gSaveMenuState |= SAVE_MENU_STICK_HELD;
                     PlaySound(0, SFX_CURSOR, 0xFF);
                 }
@@ -407,12 +411,12 @@ void SaveMenuPrompt(void) {
             }
             EndMenuDraw();
             if (gSaveMenuState & SAVE_MENU_REPAIR_BOX) {
-                DrawMenuSprite(4, gYesNoHandPositions[gSavePromptHand + 2][0], gYesNoHandPositions[gSavePromptHand + 2][1], 0xC, 0xC);
+                DrawMenuSprite(4, gYesNoQuillPositions[gSavePromptChoice + 2][0], gYesNoQuillPositions[gSavePromptChoice + 2][1], 0xC, 0xC);
             } else {
-                DrawMenuSprite(4, gYesNoHandPositions[gSavePromptHand][0], gYesNoHandPositions[gSavePromptHand][1], 0xC, 0xC);
+                DrawMenuSprite(4, gYesNoQuillPositions[gSavePromptChoice][0], gYesNoQuillPositions[gSavePromptChoice][1], 0xC, 0xC);
             }
             if (gButtonsPressed & A_BUTTON) {
-                if (gSavePromptHand == 0) {
+                if (gSavePromptChoice == 0) {
                     PlaySound(0, SFX_DECIDE, 0xFF);
                     switch (gSavePrompt) {
                         case SAVE_PROMPT_PAK_DAMAGED:
@@ -520,6 +524,7 @@ void SaveMenuPrompt(void) {
         }
     }
 }
+/* Draws the list of saves: the place, the hours and the numbers of each, the arrows and the hand. */
 void DrawSaveList(s32 arg0) {
     s32 slot;               /* the first row's slot; later the menu state's mode bits (RULE-EXCEPTION R30: one stack word for both; a separate local moves the frame) */
     s32 n;                  /* set when the first row is the new-save line; later the arrows' bob offset (RULE-EXCEPTION R30: one stack word for both; a separate local moves the frame) */
@@ -530,7 +535,7 @@ void DrawSaveList(s32 arg0) {
     SaveListText text;
 
     n = 0;
-    text = D_80061650;
+    text = gEmptySlotLabel;
     if (gSaveMenuState & SAVE_MENU_LOWER_ROW) {
         if (gSaveSlotCursor == 0) {
             slot = gSaveSlotCursor;
@@ -560,49 +565,49 @@ void DrawSaveList(s32 arg0) {
             DrawMenuNumber(2, 0x8A, 0x6C, gSaveList[slot].stats.spirits[1], 0xA);
             DrawMenuNumber(2, 0xAF, 0x6C, gSaveList[slot].stats.spirits[2], 0xA);
             DrawMenuNumber(2, 0xD4, 0x6C, gSaveList[slot].stats.spirits[3], 0xA);
-            /* the place name by the save's map: maps 15, 16, 18 and 22 hold two inns and tell them apart by the room
-               (any other room gets the second), map 23 names its four inns' rooms, and the other maps listed have one
+            /* the place name by the save's map: four of the maps hold two inns and tell them apart by the room
+               (any other room gets the second), MAP_GREENOCH_BRANNOCH_HOUSES names its four inns' rooms, and the other maps listed have one
                inn each, so a save from any room of a listed map shows one of its inns. The game saves only at its
-               17 inns, all listed. A save from a map not listed, or from another room of map 23 (an edited save, or
+               17 inns, all listed. A save from a map not listed, or from another room of that one (an edited save, or
                a new inn there), leaves k as it was: unset on the first row; on the second the first row's hours (k
                counts them below: a wrong name below 17, a NULL entry at 17 and 18, read through as address 0, an
                exception on the N64, past gSavePlaceNames from 19), or unset when the first row's slot was skipped */
             switch (gSaveList[slot].map) {
-                case 15:
+                case MAP_MELRODE_HOUSES:
                     if (gSaveList[slot].room == 5) {
                         k = 0;
                     } else {
                         k = 16;
                     }
                     break;
-                case 16:
+                case MAP_DONDORAN_HOUSES:
                     if (gSaveList[slot].room == 7) {
                         k = 1;
                     } else {
                         k = 2;
                     }
                     break;
-                case 17:
+                case MAP_LARAPOOL_INN:
                     k = 4;
                     break;
-                case 18:
+                case MAP_LARAPOOL_HOUSES:
                     if (gSaveList[slot].room == 6) {
                         k = 3;
                     } else {
                         k = 5;
                     }
                     break;
-                case 20:
+                case MAP_NORMOON_HOUSES:
                     k = 6;
                     break;
-                case 22:
+                case MAP_LIMELIN_HOUSES:
                     if (gSaveList[slot].room == 22) {
                         k = 7;
                     } else {
                         k = 8;
                     }
                     break;
-                case 23:
+                case MAP_GREENOCH_BRANNOCH_HOUSES:
                     switch (gSaveList[slot].room) {
                         case 0:
                             k = 9;
@@ -618,13 +623,13 @@ void DrawSaveList(s32 arg0) {
                             break;
                     }
                     break;
-                case 25:
+                case MAP_SKYE_AND_SHIP_ROOMS:
                     k = 14;
                     break;
-                case 26:
+                case MAP_BLUE_CAVE:
                     k = 13;
                     break;
-                case 30:
+                case MAP_BRANNOCH_CASTLE:
                     k = 15;
                     break;
             }
@@ -671,41 +676,41 @@ void DrawSaveList(s32 arg0) {
                 DrawMenuNumber(2, 0xD4, 0xBA, gSaveList[slot].stats.spirits[3], 0xA);
                 /* the second row's place name: as the first row's */
             switch (gSaveList[slot].map) {
-                    case 15:
+                    case MAP_MELRODE_HOUSES:
                         if (gSaveList[slot].room == 5) {
                             k = 0;
                         } else {
                             k = 16;
                         }
                         break;
-                    case 16:
+                    case MAP_DONDORAN_HOUSES:
                         if (gSaveList[slot].room == 7) {
                             k = 1;
                         } else {
                             k = 2;
                         }
                         break;
-                    case 17:
+                    case MAP_LARAPOOL_INN:
                         k = 4;
                         break;
-                    case 18:
+                    case MAP_LARAPOOL_HOUSES:
                         if (gSaveList[slot].room == 6) {
                             k = 3;
                         } else {
                             k = 5;
                         }
                         break;
-                    case 20:
+                    case MAP_NORMOON_HOUSES:
                         k = 6;
                         break;
-                    case 22:
+                    case MAP_LIMELIN_HOUSES:
                         if (gSaveList[slot].room == 22) {
                             k = 7;
                         } else {
                             k = 8;
                         }
                         break;
-                    case 23:
+                    case MAP_GREENOCH_BRANNOCH_HOUSES:
                         switch (gSaveList[slot].room) {
                             case 0:
                                 k = 9;
@@ -721,13 +726,13 @@ void DrawSaveList(s32 arg0) {
                                 break;
                         }
                         break;
-                    case 25:
+                    case MAP_SKYE_AND_SHIP_ROOMS:
                         k = 14;
                         break;
-                    case 26:
+                    case MAP_BLUE_CAVE:
                         k = 13;
                         break;
-                    case 30:
+                    case MAP_BRANNOCH_CASTLE:
                         k = 15;
                         break;
                 }
@@ -860,11 +865,11 @@ void DeleteSaveSlot(void) {
         gSavePakError = err;
         code = -PakErrorCode(err);
         switch (code) {
-            case 1:
+            case -PAK_ERROR_NO_PAK:
                 gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 0xA;
                 break;
-            case 4:
+            case -PAK_ERROR_OTHER_PAK:
                 gSavePrompt = SAVE_PROMPT_ERASE_NOT_FOUND;
                 gSaveInputDelay = 0xA;
                 break;
@@ -891,11 +896,11 @@ void LoadSaveSlot(void) {
     if (err != 0) {
         gSavePakError = err;
         switch (-PakErrorCode(err)) {
-            case 1:
+            case -PAK_ERROR_NO_PAK:
                 gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 0xA;
                 break;
-            case 4:
+            case -PAK_ERROR_OTHER_PAK:
                 gSavePrompt = SAVE_PROMPT_NO_GAME_DATA;
                 gSaveInputDelay = 0xA;
                 break;
@@ -912,6 +917,7 @@ void LoadSaveSlot(void) {
         gSaveMenuState |= SAVE_MENU_CLOSE;
     }
 }
+/* Writes a save to the Controller Pak: into a new note, or over the one chosen. */
 void SaveToPak(void) {
     s32 i;
     s32 ret;
@@ -919,7 +925,7 @@ void SaveToPak(void) {
     s32 n;
 
     if (gSaveSlots[gSaveSlotCursor * 2] == -2) {
-        n = gPakNotes[gControllerChannel].flags & 0xF;
+        n = gPakNotes[gControllerChannel].flags & PAK_NOTES_COUNT;
         for (letter = SAVE_NOTE_FIRST_EXTENSION - 1; letter >= 0;) {
             i = 0;
             letter++;
@@ -958,11 +964,11 @@ void SaveToPak(void) {
                 gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 10;
                 break;
-            case 1:
+            case -PAK_ERROR_NO_PAK:
                 gSavePrompt = SAVE_PROMPT_NO_PAK;
                 gSaveInputDelay = 10;
                 break;
-            case 4:
+            case -PAK_ERROR_OTHER_PAK:
                 gSavePrompt = SAVE_PROMPT_NO_SAVE_DATA;
                 gSaveInputDelay = 10;
                 break;
@@ -980,11 +986,11 @@ void SaveToPak(void) {
                 gSavePrompt = SAVE_PROMPT_PAK_DAMAGED;
                 gSaveInputDelay = 10;
                 break;
-            case 1:
+            case -PAK_ERROR_NO_PAK:
                 gSavePrompt = SAVE_PROMPT_NO_PAK;
                 gSaveInputDelay = 10;
                 break;
-            case 4:
+            case -PAK_ERROR_OTHER_PAK:
                 gSavePrompt = SAVE_PROMPT_NO_SAVE_DATA;
                 gSaveInputDelay = 10;
                 break;
@@ -1007,11 +1013,11 @@ void RepairSaveSlot(void) {
     if (err != 0) {
         gSavePakError = err;
         switch (-PakErrorCode(err)) {
-            case 1:
+            case -PAK_ERROR_NO_PAK:
                 gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                 gSaveInputDelay = 0xA;
                 break;
-            case 3:
+            case -PAK_ERROR_DAMAGED:
                 gSavePrompt = SAVE_PROMPT_BLANK_16;
                 gSaveInputDelay = 0xA;
                 break;
@@ -1054,7 +1060,7 @@ void ScanSaveList(void) {
         }
     }
     if (gMenuState & SAVE_MODE_SAVE) {
-        if (gPakNotes[gControllerChannel].freePages >= SAVE_NOTE_PAGES && !(gPakNotes[gControllerChannel].flags & 0x2000)) {
+        if (gPakNotes[gControllerChannel].freePages >= SAVE_NOTE_PAGES && !(gPakNotes[gControllerChannel].flags & PAK_NOTES_FULL)) {
             gSaveSlots[n * 2] = -2;
         }
     }
@@ -1067,7 +1073,7 @@ void ScanSaveList(void) {
             if (ret != 0) {
                 gSavePakError = err;                  /* BUG: stores and decodes err (0 the first time), not ret */
                 err = -PakErrorCode(err);
-                if (err == 1) {
+                if (err == -PAK_ERROR_NO_PAK) {
                     gSavePrompt = SAVE_PROMPT_CONNECT_PAK;
                     gSaveInputDelay = 10;
                 } else {
@@ -1109,6 +1115,8 @@ void DrawSaveListFrame(void) {
     DrawMenuSprite(0x46, 0x55, 0xA6, 0x14, 0xE);
     DrawMenuSprite(0x47, 0xA2, 0xA6, 0x18, 0xE);
 }
+/* Copies the game's variables into a save: its record in the list, and gSaveData. ReadSaveRecord copies them back,
+ * field for field. */
 void WriteSaveRecord(u32 slot) {
     SaveSlot* s;
     u8* dst;
@@ -1166,6 +1174,8 @@ void WriteSaveRecord(u32 slot) {
         i--;
     }
 }
+/* Copies a save, its record in the list and gSaveData, into the game's variables; the counterpart of
+ * WriteSaveRecord. */
 void ReadSaveRecord(s32 slot) {
     SaveSlot* s;
     u8* src;

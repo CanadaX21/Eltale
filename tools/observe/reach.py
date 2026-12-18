@@ -2,7 +2,8 @@
 works out for the same places. Shared by `enemy_reach`, `boss_reach`, `first_turns`, `first_field` and `brian_spells`.
 
 **Two things are compared, apart.** Where the enemy is in each frame of its move, from the place, the distance and the animation's root it began
-with (`strayed`): that is what the tool predicts and its tables rest on. And each shot's flight from where the enemy really was as it left
+with (`strayed`). That is what the tool predicts: where nothing stands about the two, by the path its tables rest on, and in an ordinary fight past
+what stood about the enemy and off the room's walls (`carried`). And each shot's flight from where the enemy really was as it left
 (`flights`), so that a fault in one does not hide in the other. The tool's own verdict (`Combat.chance`) then puts the two halves together, as its
 tables do: does this move, begun from there, touch him?"""
 import collections
@@ -154,12 +155,20 @@ def root_stands(C, who, how, root):
     return any(abs(root[0] - x) <= 0.5 + CLOSE and abs(root[1] - z) <= 0.1 + CLOSE for x, z in C.roots(C.enemies[who], how))
 
 
-def strayed(C, who, m, act, others=()):
-    """(how far the enemy ever was, in the frames of its move, from where the tool has it, and in which frame; whether every frame was seen), from what it began
-    with (`act`, fight.py): its place, Brian's, and where its animation had the root. `others`: what stood about it (Combat.path)"""
+def carried(C, who, m, act, others=None, walls=()):
+    """where the tool has the enemy in each frame of its move, from what it began with (`act`, fight.py): its place, Brian's, and where its animation had the root; seen from
+    where it began, Brian straight ahead. With nothing about the two, as the tables have it (Combat.path). Or, given `others`, what stood about it, and the room's `walls`,
+    sum for sum as the game has it (Combat.path_in_fight): where the enemy itself went is never asked, so it can be compared"""
+    (ex, ez), (bx, bz), e = act['at'], act['brian'], C.enemies[who]
+    if others is None:
+        return C.path(e, m, math.hypot(bx - ex, bz - ez), act['root'])
+    return [fight.turned((ex, ez, math.atan2(bx - ex, bz - ez)), *p) for p in C.path_in_fight(e, m, act['at'], act['brian'], act['root'], others, walls)]
+
+
+def strayed(C, who, m, act, others=None, walls=()):
+    """(how far the enemy ever was, in the frames of its move, from where the tool has it (`carried`), 0.0 for the same to the last bit, and in which frame; whether every frame was seen)"""
     (ex, ez), (bx, bz) = act['at'], act['brian']
-    start = ex, ez, math.atan2(bx - ex, bz - ez)
-    way = C.path(C.enemies[who], m, math.hypot(bx - ex, bz - ez), act['root'], others)
+    start, way = (ex, ez, math.atan2(bx - ex, bz - ez)), carried(C, who, m, act, others, walls)
     gaps = [(math.dist(fight.turned(start, *p), w), i + 1) for i, (p, w) in enumerate(zip(act['places'][1:], way))]
     return max(gaps, default=(0.0, 0)), len(gaps) == len(way) > 0
 
@@ -176,7 +185,8 @@ def allowed(C, who, far, k, at):
 
 def off_by(C, who, far, k, at, yaw=0.0, others=(), **there):
     """how far from where the rules have it begin (Combat.begins) move k was begun, or None if they do not have it begin from that start; `yaw`: which
-    way the enemy then faced, from the way to Brian (an arranged fight has it face him); `others`: what stood about it, and `edge`: what the sums lose there (Combat.walk)"""
+    way the enemy then faced, from the way to Brian (an arranged fight has it face him); `others`: what stood about it, `edge`: what the sums lose there, `poll`: what the room's walls
+    do (Combat.walk)"""
     return min((abs(at - x) for j, x, _ in C.begins(who, far, (yaw,), others, **there) if j == k), default=None)
 
 
@@ -188,12 +198,10 @@ def sway(C, who):
     return math.hypot(*(max(p[i] for p in at) - min(p[i] for p in at) for i in (0, 2))) * e['stored']['modelScale']
 
 
-def reckoned(C, who, m, act, others, ups):
-    """how many touches the tool has for a move from its own places, those the move carries the enemy to from what it began with (`act`), with `others` about it
-    (Combat.path) and Brian `ups[k]` units higher as shot k leaves; None for a spell on itself and for one whose shots fall at random"""
-    (ex, ez), (bx, bz) = act['at'], act['brian']
-    far, W = math.hypot(bx - ex, bz - ez), m['windup']
-    way = C.path(C.enemies[who], m, far, act['root'], others)
+def reckoned(C, who, m, act, others, ups, walls=()):
+    """how many touches the tool has for a move from its own places, those the move carries the enemy to from what it began with (`carried`), with `others` about it or
+    nothing (None), and Brian `ups[k]` units higher as shot k leaves; None for a spell on itself and for one whose shots fall at random"""
+    far, W, way = math.dist(act['at'], act['brian']), m['windup'], carried(C, who, m, act, others, walls)
     if m['spell'] is None:
         near = m['stored']['hit_range'] * C.enemies[who]['stored']['modelScale'] + C.actor('brian').r
         return int(any(math.hypot(x, far - z) < near for x, z in way[W:]))

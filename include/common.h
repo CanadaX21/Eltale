@@ -1,9 +1,11 @@
 #ifndef _COMMON_H_
 #define _COMMON_H_
 
+/* What every C file includes first: the SDK, the types the modules share, the variables that no C unit defines, the
+ * slots that keep each unit's variables in the original's order, and a few macros. */
 #include "ultra64.h"
 #include "structs.h"
-#include "quest_types.h"
+#include "game_types.h"
 #include "variables.h"
 #include "bss_order.h"
 

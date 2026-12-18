@@ -1,3 +1,5 @@
+/* The spells: whether one can be cast, its flight, what it touches and does, the statuses it leaves; and the one
+ * function that every effect is made with. (docs/SPELLS.md, docs/BATTLE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/spells.h"
@@ -13,6 +15,7 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "game/map.h"
 #include "spell_bank.h"
+#include "ids.h"
 #include "spell_burst.h"
 /* local declaration: the variables this file uses from game/enemy.h and game/player.h, which it does not include (RULE-EXCEPTION R25, the note below): declared here, as the functions are. */
 extern s32 gEnemyCount;
@@ -26,8 +29,8 @@ extern BrianData1 gBrianStats;   /* Brian's stats */
  * DamageBrian a fourth argument its prototype refuses, and with DamageEnemy's prototype (u16 parameters)
  * SpellEffect_Damage compiles differently. The other player and enemy functions it calls are declared
  * in this file. */
-MonsterBattleData* SpellCollision0();   /* RULE-EXCEPTION R25: unprototyped; defined below with two parameters
-                                         * (K&R), and SpellCollision2 calls it with none */
+MonsterBattleData* SpellTouch_Near();   /* RULE-EXCEPTION R25: unprototyped; defined below with two parameters
+                                         * (K&R), and SpellTouch_Landed calls it with none */
 /* ---- spells.c's .bss (0x80085F90-0x800863F0): the spells' lighting, slots, queues and
    samples. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8
@@ -48,33 +51,33 @@ CollisionPollingResult gGroundSample;    /* the spells' ground sample (Quest D_8
    the unit to 16). ---- */
 SpellOriginHandler gSpellOriginHandlers[] = {   /* by SpellDef.originType: where the spell starts */
     SpellOrigin_Feet, SpellOrigin_Middle, SpellOrigin_Above, SpellOrigin_FrontMiddle, SpellOrigin_FrontAbove,
-    SpellOrigin_BehindAbove, SpellOrigin_TargetFeet, SpellOrigin_RandomAbove, SpellOrigin_Ahead, SpellOrigin_HighAhead,
+    SpellOrigin_BehindAbove, SpellOrigin_TargetFeet, SpellOrigin_RandomAbove, SpellOrigin_AheadRight, SpellOrigin_HighAhead,
 };
 SpellTargetHandler gSpellTargetHandlers[] = { SpellTarget_Facing, SpellTarget_FirstEnemy, SpellTarget_Self };   /* by SpellDef.target_type */
-SpellMovementHandler gSpellMovementHandlers[] = { SpellMovement0, SpellMovement1, SpellMovement1 };   /* by SpellDef.projectile_type */
-SpellCollisionHandler gSpellCollisionHandlers[] = {   /* by SpellDef.auto_hit; SpellCollision2 takes the spell alone */
-    SpellCollision0, SpellCollision1, (SpellCollisionHandler) SpellCollision2,
+SpellMovementHandler gSpellMovementHandlers[] = { SpellMove_Flies, SpellMove_Stays, SpellMove_Stays };   /* by SpellDef.projectile_type */
+SpellTouchHandler gSpellTouchHandlers[] = {   /* by SpellDef.touchMode; SpellTouch_Landed takes the spell alone */
+    SpellTouch_Near, SpellTouch_Sure, (SpellTouchHandler) SpellTouch_Landed,
 };
 SpellEffectHandler gSpellEffectHandlers[] = {   /* by SpellDef.spell_type */
     SpellEffect_Damage, SpellEffect_Heal, SpellEffect_DrainMP, SpellEffect_Escape, SpellEffect_Return,
-    SpellEffect_StatusOnly, SpellEffect_Exit, SpellEffect_InstantKill, SpellEffect_Cure, SpellEffect_DamageClearStats,
+    SpellEffect_StatusOnly, SpellEffect_Exit, SpellEffect_InstantKill, SpellEffect_Cure, SpellEffect_DamageCure,
 };
 ApplyStatusHandler gApplyStatusHandlers[] = {   /* by status slot: each takes the slot's level from SpellDef.effects */
-    ApplyStatusSlot0, ApplyStatusSlot1, ApplyStatusSlot2, ApplyStatusSlot3, ApplyStatusSlot4, ApplyStatusSlot5,
-    ApplyStatusSlot6, ApplyStatusSlot7, ApplyStatusSlot8, ApplyStatusSlot9, ApplyStatusSlot10, ApplyStatusSlot11,
+    ApplyStatus_Shrunk, ApplyStatus_Drain, ApplyStatus_AttackUp, ApplyStatus_Immobile, ApplyStatus_MoveScale, ApplyStatus_AgilityScale,
+    ApplyStatus_Silence, ApplyStatus_Revealed, ApplyStatus_SpellBarrier, ApplyStatus_MpAbsorb, ApplyStatus_DefenceScale, ApplyStatus_Slot11,
 };
 u16 gHitMaskBits[] = {   /* by spell slot: the slot's bit in an actor's hitMask (TestSpellHitMask, SetSpellHitMask) */
     0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0080,
     0x0100, 0x0200, 0x0400, 0x0800, 0x1000, 0x2000, 0x4000, 0x8000,
 };
-SpellTable5 gSpellSpawnRadii = { { 2.0f, 3.0f, 4.0f, 6.0f, 7.0f } };   /* spawn radius by SpellDef.spawn_radius */
-SpellTable5 gSpellHomingStrength = { { 0.0f, 1.0f, 2.0f, 10.0f, 10.0f } };   /* movement 0: steering strength by SpellDef.homing */
-SpellTable5 gSpellSpeeds = { { 0.4f, 0.5f, 0.7f, 1.0f, 1.2f } };   /* movement 0: speed by SpellDef.speed */
+SpellTable5 gSpellLaunchSpeeds = { { 2.0f, 3.0f, 4.0f, 6.0f, 7.0f } };   /* a flying spell's speed as it starts, by SpellDef.launchSpeed */
+SpellTable5 gSpellHomingStrength = { { 0.0f, 1.0f, 2.0f, 10.0f, 10.0f } };   /* how hard it is steered, by SpellDef.homing */
+SpellTable5 gSpellSpeeds = { { 0.4f, 0.5f, 0.7f, 1.0f, 1.2f } };   /* the push it gets each frame, by SpellDef.speed */
 u16 gElementPowerOrder[] = {   /* CalcSpellPower reads three entries from the spell's element x 2: the opposite
                                   element (its spirit counts /16), then the other two (/8 each). The reads overlap:
-                                  fire 2, 1, 3; earth 3, 2, 0; water 0, 3, 1; wind 1, 0, 2. No spell's element is 4,
+                                  fire's start here, earth's two on, water's four, wind's six. No spell's element is 4,
                                   so no code reads the tenth entry */
-    2, 1, 3, 2, 0, 3, 1, 0, 2, 0,
+    ELEMENT_WATER, ELEMENT_EARTH, ELEMENT_WIND, ELEMENT_WATER, ELEMENT_FIRE, ELEMENT_WIND, ELEMENT_EARTH, ELEMENT_FIRE, ELEMENT_WATER, 0,
 };
 u32 gAccuracyResults[] = { 1, 2, 0 };   /* RollSpellAccuracy's result, by its roll's outcome */
 u8 gStatusChances[] = { 0x18, 0x18, 0x18, 0x10, 0x18, 0x18, 0x10, 0x18, 0x18, 0x18, 0x18, 0x18 };   /* by status slot: out of 32 for Brian (28 with wind at 50) or 64 for enemies (RollStatus) */
@@ -138,13 +141,13 @@ s32 GetSpellAvailability(u32 spell, u16 mp) {
     s32 result;
 
     result = 0;
-    element = (spell >> 8) & 0xF;
+    element = SPELL_ELEMENT(spell);
     spell &= 0xFF;                  /* RULE-EXCEPTION R30: spell becomes the index, as in DrawSpellLabel; a separate index local loses the match */
     def = &gSpellDefs[element][spell];
     if (gPlayerState.stats->spirits[element] < def->minSpirits) {
         result = SPELL_LOW_SPIRITS;
     }
-    if (!(((gBattleState & BATTLE_ACTIVE) ? SPELL_IN_BATTLE : SPELL_IN_FIELD) & def->on_hit)) {
+    if (!(((gBattleState & BATTLE_ACTIVE) ? SPELL_IN_BATTLE : SPELL_IN_FIELD) & def->flags)) {
         result |= SPELL_NOT_HERE;
     }
     if (mp < gSpellMpCosts[def->presses - 1]) {
@@ -161,17 +164,17 @@ void SpawnSpell(MonsterBattleData* caster, u32 spell, s32 shot, u16 flags) {
     s32 element;
     SpellDef* def;
     s32 index;
-    SpellTable5 radius;
+    SpellTable5 launchSpeeds;
     SpellAnimDef* anim;
 
-    radius = gSpellSpawnRadii;
+    launchSpeeds = gSpellLaunchSpeeds;
     if (shot == 0) {
         SetLightAnimLights(gMapLightAnim, 2, 8, gSpellCastLights);
-        gSpellLightState |= 1;
+        gSpellLightState |= SPELL_LIGHT_DARK;
         gSpellLightTimer = 8;
     }
-    element = (spell >> 8) & 0xF;
-    index = spell & 0xFF;
+    element = SPELL_ELEMENT(spell);
+    index = SPELL_INDEX(spell);
     def = &gSpellDefs[element][index];
     anim = &gSpellAnimDefs[element][index];
     if ((shot == 0) && (def->shots >= 2)) {
@@ -211,22 +214,22 @@ void SpawnSpell(MonsterBattleData* caster, u32 spell, s32 shot, u16 flags) {
     ClearHitMaskBit(15 - i, index, def, element);
     switch (def->projectile_type) {
         case SPELL_MOVE_FLIES:
-            gSpellOffset.x = gSpellSpawnOffsets[(def->spawn_pattern + shot) & 7].x * radius.v[def->spawn_radius];
-            gSpellOffset.y = gSpellSpawnOffsets[(def->spawn_pattern + shot) & 7].z * radius.v[def->spawn_radius];
+            gSpellOffset.x = gSpellLaunchDirections[(def->launchDirection + shot) & 7].x * launchSpeeds.v[def->launchSpeed];
+            gSpellOffset.y = gSpellLaunchDirections[(def->launchDirection + shot) & 7].z * launchSpeeds.v[def->launchSpeed];
             rotateCoordinatesByAngle(caster->transform.yrot, (Coordinates2D*)&gSpellOffset);
             slot->vx = gSpellOffset.x;
             slot->vz = gSpellOffset.y;
             if (def->gravity & SPELL_STARTS_LEVEL) {
                 slot->vy = 0.0f;
             } else {
-                slot->vy = gSpellSpawnOffsets[(def->spawn_pattern + shot) & 7].y * radius.v[def->spawn_radius];
+                slot->vy = gSpellLaunchDirections[(def->launchDirection + shot) & 7].y * launchSpeeds.v[def->launchSpeed];
             }
             if (flags & SPELLSLOT_BOOSTED) {
                 slot->lifetime += slot->lifetime >> 1;
             }
             break;
         case SPELL_MOVE_STAYS:
-        case SPELL_MOVE_CLINGS:
+        case SPELL_MOVE_STAYS_2:
             slot->vz = 0.0f;
             slot->vy = 0.0f;
             slot->vx = 0.0f;
@@ -248,7 +251,7 @@ void SpellOrigin_Feet(SpellSlot* spell, MonsterBattleData* monster) {
 
     spell->x = monster->transform.pos.x;
     spell->z = monster->transform.pos.z;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = monster->stats->flyY - (monster->transform.base.monster->radius * monster->transform.scale);
         return;
     }
@@ -258,7 +261,7 @@ void SpellOrigin_Middle(SpellSlot* spell, MonsterBattleData* monster) {
     
     spell->x = monster->transform.pos.x;
     spell->z = monster->transform.pos.z;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = monster->stats->flyY;
         return;
     }
@@ -268,7 +271,7 @@ void SpellOrigin_Above(SpellSlot* spell, MonsterBattleData* monster) {
 
     spell->x = monster->transform.pos.x;
     spell->z = monster->transform.pos.z;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = (monster->stats->flyY + (monster->transform.base.monster->radius * monster->transform.scale) + spell->def->radius);
         return;
     }
@@ -281,7 +284,7 @@ void SpellOrigin_FrontMiddle(SpellSlot* spell, MonsterBattleData* monster) {
     rotateCoordinatesByAngle(monster->transform.yrot, (Coordinates2D*)&gSpellOffset);
     spell->x = monster->transform.pos.x + gSpellOffset.x;
     spell->z = monster->transform.pos.z + gSpellOffset.y;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y =  monster->stats->flyY;
         return;
     }
@@ -294,7 +297,7 @@ void SpellOrigin_FrontAbove(SpellSlot* spell, MonsterBattleData* monster) {
     rotateCoordinatesByAngle(monster->transform.yrot, (Coordinates2D*)&gSpellOffset);
     spell->x = monster->transform.pos.x + gSpellOffset.x;
     spell->z = monster->transform.pos.z + gSpellOffset.y;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = monster->stats->flyY + (monster->transform.base.monster->radius * monster->transform.scale) + spell->def->radius;
         return;
     }
@@ -307,7 +310,7 @@ void SpellOrigin_BehindAbove(SpellSlot* spell, MonsterBattleData* monster) {
     rotateCoordinatesByAngle(monster->transform.yrot, (Coordinates2D*)&gSpellOffset);
     spell->x = monster->transform.pos.x + gSpellOffset.x;
     spell->z = monster->transform.pos.z + gSpellOffset.y;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = monster->stats->flyY + (monster->transform.base.monster->radius * monster->transform.scale) + spell->def->radius;
         return;
     }
@@ -320,11 +323,11 @@ void SpellOrigin_TargetFeet(SpellSlot* spell, MonsterBattleData* monster) {
     }
     spell->x = monster->transform.pos.x;
     spell->z = monster->transform.pos.z;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = monster->stats->flyY - (monster->transform.base.monster->radius * monster->transform.scale);
         return;
     }
-    if (monster->transform.base.monster->monsterType == MAMMON) {
+    if (monster->transform.base.monster->monsterType == BODY_LAST_BOSS) {
         spell->y = monster->transform.pos.y + (100.0f * monster->transform.scale);
         return;
     }
@@ -337,40 +340,40 @@ void SpellOrigin_RandomAbove(SpellSlot* spell, MonsterBattleData* monster) {
     rotateCoordinatesByAngle((f32) getRandomNumber(16) * M_PI / 8 - M_PI, (Coordinates2D*)&gSpellOffset);
     spell->x = monster->transform.pos.x + gSpellOffset.x;
     spell->z = monster->transform.pos.z + gSpellOffset.y;
-    if (monster->transform.base.monster->monsterType == FLYING) {
+    if (monster->transform.base.monster->monsterType == BODY_FLYING) {
         spell->y = monster->stats->flyY + (monster->transform.base.monster->radius * monster->transform.scale) + spell->def->radius;
         return;
     }
     spell->y = monster->transform.pos.y + (2.0 * monster->transform.base.monster->height * monster->transform.scale) + spell->def->radius;
 }
-void SpellOrigin_Ahead(SpellSlot *spell, MonsterBattleData *monster)
+void SpellOrigin_AheadRight(SpellSlot *spell, MonsterBattleData *monster)
 {
-  f32 d;
-  f32 dx;
-  f32 dist;
-    
-  if (monster->transform.actorFlags & 1)
-  {
-    d = spell->target->transform.pos.x - monster->transform.pos.x;
-    dx = d;
-    d = spell->target->transform.pos.z - monster->transform.pos.z;
-    dist = sqrtf((dx * dx) + (d * d));
-  }
-  else
-  {
-    dist = monster->transform.base.monster->radius * 10.0 * monster->transform.scale;
-  }
-  gSpellOffset.y = dist;
-  gSpellOffset.x = dist * 1.5;
-  rotateCoordinatesByAngle(monster->transform.yrot, (Coordinates2D*)&gSpellOffset);
-  spell->x = monster->transform.pos.x + gSpellOffset.x;
-  spell->z = monster->transform.pos.z + gSpellOffset.y;
-  if (monster->transform.base.monster->monsterType == FLYING)
-  {
-    spell->y = monster->stats->flyY - (monster->transform.base.monster->radius * monster->transform.scale);
-    return;
-  }
-  spell->y = monster->transform.pos.y;
+    f32 d;
+    f32 dx;
+    f32 dist;
+
+    if (monster->transform.actorFlags & ACTOR_IS_ENEMY)
+    {
+        d = spell->target->transform.pos.x - monster->transform.pos.x;
+        dx = d;
+        d = spell->target->transform.pos.z - monster->transform.pos.z;
+        dist = sqrtf((dx * dx) + (d * d));
+    }
+    else
+    {
+        dist = monster->transform.base.monster->radius * 10.0 * monster->transform.scale;
+    }
+    gSpellOffset.y = dist;
+    gSpellOffset.x = dist * 1.5;
+    rotateCoordinatesByAngle(monster->transform.yrot, (Coordinates2D*)&gSpellOffset);
+    spell->x = monster->transform.pos.x + gSpellOffset.x;
+    spell->z = monster->transform.pos.z + gSpellOffset.y;
+    if (monster->transform.base.monster->monsterType == BODY_FLYING)
+    {
+        spell->y = monster->stats->flyY - (monster->transform.base.monster->radius * monster->transform.scale);
+        return;
+    }
+    spell->y = monster->transform.pos.y;
 }
 void SpellOrigin_HighAhead(SpellSlot* spell, MonsterBattleData* monster) {
     gSpellOffset.x = 0.0f;
@@ -380,6 +383,8 @@ void SpellOrigin_HighAhead(SpellSlot* spell, MonsterBattleData* monster) {
     spell->y = monster->transform.pos.y + (380.0f * monster->transform.scale);
     spell->z = monster->transform.pos.z + (gSpellOffset.y * monster->transform.scale);
 }
+/* All the spells in the air, once a frame: sends off the queued shots that are due, then moves each, tests what it
+ * touches and lets it take effect. */
 void UpdateSpells(void) {
     SpellQueue* context;
     SpellSlot* spell_obj;
@@ -418,7 +423,7 @@ void UpdateSpells(void) {
 
                 gSpellMovementHandlers[spell_obj->def->projectile_type](spell_obj);
 
-                actor_hit = gSpellCollisionHandlers[spell_obj->def->auto_hit](spell_obj, i);
+                actor_hit = gSpellTouchHandlers[spell_obj->def->touchMode](spell_obj, i);
                 if (actor_hit != NULL) {
                     SetSpellHitMask(i, actor_hit);
                     if (!(actor_hit->stats->statusFlags & STATUS_SPELL_BARRIER) || (spell_obj->def->target_type == SPELL_TARGET_SELF)) {
@@ -426,7 +431,7 @@ void UpdateSpells(void) {
                             caster = spell_obj->caster;
                             if (actor_hit == caster) {
                                 Setup_MISS_Icon(caster);
-                            } else if (actor_hit->transform.actorFlags & 1) {
+                            } else if (actor_hit->transform.actorFlags & ACTOR_IS_ENEMY) {
                                 ShowEnemyMiss(actor_hit);
                             } else {
                                 StartBrianDodge(caster);
@@ -452,11 +457,11 @@ void UpdateSpells(void) {
                         }
                     }
                     StartSpellHitVisual(spell_obj, actor_hit);
-                    if (!(spell_obj->def->on_hit & SPELL_PIERCES)) {
+                    if (!(spell_obj->def->flags & SPELL_PIERCES)) {
                         spell_obj->lifetime = 0;
-                        if ((spell_obj->fx != NULL) && (spell_obj->fx->flags & 1)) {
+                        if ((spell_obj->fx != NULL) && (spell_obj->fx->flags & EFFECT_LOOPS)) {
                             spell_obj->fx->timer = 7;
-                            spell_obj->fx->flags &= ~1;
+                            spell_obj->fx->flags &= ~EFFECT_LOOPS;
                         }
                     } else {
                         spell_obj->flags |= SPELLSLOT_HIT;
@@ -473,9 +478,9 @@ void UpdateSpells(void) {
                 spell_obj->fx->vz = spell_obj->vz;
 
                 if (spell_obj->lifetime == 0) {
-                    if (spell_obj->fx->flags & 1) {
+                    if (spell_obj->fx->flags & EFFECT_LOOPS) {
                         spell_obj->fx->timer = 7;
-                        spell_obj->fx->flags &= ~1;
+                        spell_obj->fx->flags &= ~EFFECT_LOOPS;
                     }
                 }
             }
@@ -491,12 +496,12 @@ void UpdateSpells(void) {
             }
         }
     }
-    if ((gSpellLightState & 1) && (active == 0)) {
-        gSpellLightState = 2;
+    if ((gSpellLightState & SPELL_LIGHT_DARK) && (active == 0)) {
+        gSpellLightState = SPELL_LIGHT_RETURNS;
         gSpellLightTimer = 0x1E;
         return;
     }
-    if (gSpellLightState & 2) {
+    if (gSpellLightState & SPELL_LIGHT_RETURNS) {
         if (--gSpellLightTimer == 0) {
             gSpellLightState = 0;
             SetLightAnimLights(gMapLightAnim, 2, 8, gSpellEndLights);
@@ -515,7 +520,7 @@ s32 AnySpellActive(void) {
     }
     return active;
 }
-void SpellMovement0(SpellSlot* spell) {
+void SpellMove_Flies(SpellSlot* spell) {
     f32 len;
     f32 dx;
     f32 dy;
@@ -541,7 +546,7 @@ void SpellMovement0(SpellSlot* spell) {
                 dx = 0.0f;
             } else {
                 dx = target->transform.pos.x - spell->x;
-                if (target->transform.base.monster->monsterType == FLYING) {
+                if (target->transform.base.monster->monsterType == BODY_FLYING) {
                     dy = target->stats->flyY - spell->y;
                 } else {
                     dy = (target->transform.pos.y + (target->transform.base.monster->height * target->transform.scale) * 0.5) - spell->y;
@@ -592,7 +597,7 @@ void SpellMovement0(SpellSlot* spell) {
                         spell->vx = 0.0f;
                         if (spell->fx != NULL) {
                             spell->fx->timer = 0xF;
-                            spell->fx->flags &= ~1;
+                            spell->fx->flags &= ~EFFECT_LOOPS;
                         }
                         StartCameraShake(CAMERA_SHAKE_IMPACT);
                         if (spell->anim->land_model >= 0) {
@@ -607,7 +612,7 @@ void SpellMovement0(SpellSlot* spell) {
         }
     }
 }
-void SpellMovement1(SpellSlot* spell) {
+void SpellMove_Stays(SpellSlot* spell) {
     MonsterBattleData* proj_target;
     SpellFx* fx;
 
@@ -635,7 +640,7 @@ void SpellMovement1(SpellSlot* spell) {
                 if (fx != NULL) {
                     fx->timer = 0xF;
                     fx = spell->fx;
-                    fx->flags &= ~1;
+                    fx->flags &= ~EFFECT_LOOPS;
                 }
 
                 StartCameraShake(CAMERA_SHAKE_IMPACT);
@@ -651,7 +656,7 @@ void SpellMovement1(SpellSlot* spell) {
         }
     }
 }
-MonsterBattleData* SpellCollision0(spell, arg1)
+MonsterBattleData* SpellTouch_Near(spell, arg1)
     SpellSlot* spell;
     s32 arg1;
 {
@@ -664,7 +669,7 @@ MonsterBattleData* SpellCollision0(spell, arg1)
     f32 dz;
 
     if (spell->target != NULL) {
-        if (!(((u16) spell->target->transform.actorFlags) & 1)) {
+        if (!(((u16) spell->target->transform.actorFlags) & ACTOR_IS_ENEMY)) {
             hit = &gPlayerState.brian;
             if (TestSpellHitMask(arg1, spell->target) != 0) {
                 hit = NULL;
@@ -690,10 +695,10 @@ MonsterBattleData* SpellCollision0(spell, arg1)
                             default:
                                 dy = 0.0f;
                                 break;
-                            case ON_GROUND:
+                            case BODY_ON_GROUND:
                                 dy = ((enemy->transform.pos.y + (enemy->transform.base.monster->height * enemy->transform.scale) * 0.5) - spell->y) * 0.5;
                                 break;
-                            case FLYING:
+                            case BODY_FLYING:
                                 dy = (enemy->stats->flyY - spell->y) * 0.5;
                                 break;
                         }
@@ -717,7 +722,7 @@ MonsterBattleData* SpellCollision0(spell, arg1)
     return hit;
 }
 
-MonsterBattleData* SpellCollision1(SpellSlot* spell, s32 slot) {
+MonsterBattleData* SpellTouch_Sure(SpellSlot* spell, s32 slot) {
     MonsterBattleData* enemy_transform;
     MonsterBattleData* spell_target;
     EnemyAction* iter_enemy;
@@ -726,7 +731,7 @@ MonsterBattleData* SpellCollision1(SpellSlot* spell, s32 slot) {
 
     spell_target = spell->target;
 
-    if (!(spell->target->transform.actorFlags & 1)) {
+    if (!(spell->target->transform.actorFlags & ACTOR_IS_ENEMY)) {
         enemy_hit = &gPlayerState.brian;
         if (TestSpellHitMask(slot, &gPlayerState.brian) != 0) {
             enemy_hit = NULL;
@@ -752,12 +757,13 @@ MonsterBattleData* SpellCollision1(SpellSlot* spell, s32 slot) {
     }
     return enemy_hit;
 }
-MonsterBattleData* SpellCollision2(SpellSlot* spell) {
+/* SPELL_TOUCH_LANDED: the touch of SpellTouch_Near, but only once the spell has landed. */
+MonsterBattleData* SpellTouch_Landed(SpellSlot* spell) {
     MonsterBattleData* hit;
 
     hit = NULL;
     if ((spell->flags & SPELLSLOT_LANDED) != 0) {
-        hit = SpellCollision0();
+        hit = SpellTouch_Near();
     }
     return hit;
 }
@@ -770,7 +776,7 @@ void SpellEffect_Damage(SpellSlot* spell, MonsterBattleData* hit) {
     if (spell->caster->stats->statusFlags & STATUS_SHRUNK) {
         power >>= 1;
     }
-    if (hit->transform.actorFlags & 1) {
+    if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
         if (gPlayerState.flags & PLAYER_AT_50(ELEMENT_FIRE)) {
             if (getRandomNumber((gPlayerState.flags & PLAYER_ALL_AT_50) ? 4 : 0x20) == 0) {
                 power += (power + 1) >> 1;
@@ -778,7 +784,7 @@ void SpellEffect_Damage(SpellSlot* spell, MonsterBattleData* hit) {
                 crit = HIT_CRITICAL;
             }
         }
-        if (DamageEnemy(GetEnemyIndex(hit), power & 0xFFFF, spell->def->path[0], (u16) (spell->def->on_hit | crit), spell->caster) != 0) {
+        if (DamageEnemy(GetEnemyIndex(hit), power & 0xFFFF, spell->def->path[0], (u16) (spell->def->flags | crit), spell->caster) != 0) {
             gPlayerState.stats->MPXP++;
         }
     } else {
@@ -787,14 +793,14 @@ void SpellEffect_Damage(SpellSlot* spell, MonsterBattleData* hit) {
             StartScreenFade(4, 0, gCritFade);
             crit = HIT_CRITICAL;
         }
-        DamageBrian(power & 0xFFFF, (u16) (spell->def->on_hit | crit), spell->caster);
+        DamageBrian(power & 0xFFFF, (u16) (spell->def->flags | crit), spell->caster);
     }
 }
 void SpellEffect_Heal(SpellSlot* spell, MonsterBattleData* hit) {
     s32 index;
     u16 heal;
 
-    if (hit->transform.actorFlags & 1) {
+    if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
         index = GetEnemyIndex(hit);
         gLastAutoHitEnemy = &gEnemies[index];
         heal = (hit->transform.base.monster->maxHP * spell->def->power) / 100;
@@ -814,13 +820,13 @@ void SpellEffect_Heal(SpellSlot* spell, MonsterBattleData* hit) {
             gPlayerState.stats->MPXP++;
         }
     }
-    SpawnDamageNumber(hit, 1, heal);
+    SpawnDamageNumber(hit, DIGITS_HP, heal);
 }
 void SpellEffect_DrainMP(SpellSlot* spell, MonsterBattleData* hit) {
     MonsterBattleData* brian = &gPlayerState.brian;
     u16 amount;
 
-    if (hit->transform.actorFlags & 1) {
+    if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
         gLastAutoHitEnemy = &gEnemies[GetEnemyIndex(hit)];
         amount = (gLastAutoHitEnemy->currMP * 11 + 63) >> 6;
         gLastAutoHitEnemy->currMP -= amount;
@@ -840,11 +846,11 @@ void SpellEffect_DrainMP(SpellSlot* spell, MonsterBattleData* hit) {
             gLastAutoHitEnemy->currMP = spell->caster->transform.base.monster->maxMP;
         }
     }
-    SpawnDamageNumber(hit, 1, amount);
+    SpawnDamageNumber(hit, DIGITS_HP, amount);
 }
 
 void SpellEffect_Escape(SpellSlot* spell, MonsterBattleData* hit) {
-    if (hit->transform.actorFlags & 1) {
+    if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
         hit->transform.modelID = -1;
         gEnemyCount--;
         return;
@@ -857,7 +863,7 @@ void SpellEffect_Escape(SpellSlot* spell, MonsterBattleData* hit) {
     Setup_MISS_Icon(hit);
 }
 void SpellEffect_Return(SpellSlot* spell, MonsterBattleData* hit) {
-    if ((gMapFlags == MAP_FIELD) && (gReturnDest != -1) && !(gSubmapHeader->flags & SUBMAP_NO_RETURN)) {
+    if ((gMapFlags == MAP_IS_FIELD) && (gReturnDest != -1) && !(gSubmapHeader->flags & SUBMAP_NO_RETURN)) {
         gPendingWarp.map = gReturnDest;
         gPendingWarp.submap = gReturnRoom;
         gPendingWarp.entrance = gReturnEntrance;
@@ -874,7 +880,7 @@ void SpellEffect_StatusOnly(SpellSlot* spell, MonsterBattleData* hit) {
     if (spell->def->target_type == SPELL_TARGET_SELF) {
         return;
     }
-    if (hit->transform.actorFlags & 1) {
+    if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
         enemy_index = GetEnemyIndex(hit);
         DamageEnemy(enemy_index, 0, 0, HIT_NO_MELEE, spell->caster);
         gPlayerState.stats->MPXP++;
@@ -883,7 +889,7 @@ void SpellEffect_StatusOnly(SpellSlot* spell, MonsterBattleData* hit) {
     }
 }
 void SpellEffect_Exit(SpellSlot* spell, MonsterBattleData* hit) {
-    if ((gMapFlags & MAP_DUNGEON) && (gExitDest != -1) && !(gSubmapHeader->flags & SUBMAP_NO_EXIT) && (gCurrentMap != 0x1E) && (gCurrentMap != 0x22)) {
+    if ((gMapFlags & MAP_IS_DUNGEON) && (gExitDest != -1) && !(gSubmapHeader->flags & SUBMAP_NO_EXIT) && (gCurrentMap != MAP_BRANNOCH_CASTLE) && (gCurrentMap != MAP_WORLD_OF_MAMMON)) {
         gPendingWarp.map = gExitDest;
         gPendingWarp.submap = gExitRoom;
         gPendingWarp.entrance = gExitEntrance;
@@ -895,7 +901,7 @@ void SpellEffect_Exit(SpellSlot* spell, MonsterBattleData* hit) {
     }
 }
 void SpellEffect_InstantKill(SpellSlot* spell, MonsterBattleData* hit) {
-    if (hit->transform.actorFlags & 1) {
+    if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
         if (!(gBattleState & BATTLE_BOSS)) {
             ClearStatusEffects(hit);
             hit->transform.modelID = -1;
@@ -915,7 +921,7 @@ void SpellEffect_Cure(SpellSlot* spell, MonsterBattleData* hit) {
     data = hit->stats;
     if (data->statusFlags != 0) {
         data->statusFlags = 0;
-        if (hit->transform.actorFlags & 1) {
+        if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
             GetEnemyIndex(hit);
         }
         hit->stats->atkScale = 0x10;
@@ -923,12 +929,12 @@ void SpellEffect_Cure(SpellSlot* spell, MonsterBattleData* hit) {
         hit->stats->agi = hit->transform.base.monster->agi;
         hit->stats->moveScale = 1.0f;
 
-        if (!(hit->transform.actorFlags & 1)) {
+        if (!(hit->transform.actorFlags & ACTOR_IS_ENEMY)) {
             gPlayerState.stats->MPXP++;
         }
     }
 }
-void SpellEffect_DamageClearStats(SpellSlot* spell, MonsterBattleData* hit) {
+void SpellEffect_DamageCure(SpellSlot* spell, MonsterBattleData* hit) {
     SpellEffect_Damage(spell, hit);
     SpellEffect_Cure(spell, hit);
 }
@@ -941,11 +947,11 @@ void SpellTarget_Facing(SpellSlot* spell) {
     f32 angle;
 
     caster = spell->caster;
-    if (caster->transform.actorFlags & 1) {
+    if (caster->transform.actorFlags & ACTOR_IS_ENEMY) {
         spell->target = &gPlayerState.brian;
         return;
     }
-    if ((spell->def->on_hit & SPELL_AIM_ALONG) && ((spell->vx != 0.0f) || (spell->vz != 0.0f))) {
+    if ((spell->def->flags & SPELL_AIM_ALONG) && ((spell->vx != 0.0f) || (spell->vz != 0.0f))) {
         facing = Atan2(spell->vx, spell->vz);
     } else {
         facing = caster->transform.yrot;
@@ -981,7 +987,7 @@ void SpellTarget_FirstEnemy(SpellSlot* spell) {
     EnemyAction* enemy;
     s32 i;
 
-    if (spell->caster->transform.actorFlags & 1) {
+    if (spell->caster->transform.actorFlags & ACTOR_IS_ENEMY) {
         spell->target = &gPlayerState.brian;
         return;
     }
@@ -1000,7 +1006,7 @@ void SpellTarget_FirstEnemy(SpellSlot* spell) {
 void SpellTarget_Self(SpellSlot* spell) {
     spell->target = spell->caster;
 }
-void ApplyStatusSlot0(s32 level, MonsterBattleData* target) {
+void ApplyStatus_Shrunk(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     if (!(gBattleState & BATTLE_BOSS)) {
@@ -1012,29 +1018,29 @@ void ApplyStatusSlot0(s32 level, MonsterBattleData* target) {
     }
     Setup_MISS_Icon(target);
 }
-void ApplyStatusSlot1(s32 level, MonsterBattleData* target) {
+void ApplyStatus_Drain(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     data = target->stats;
     data->statusFlags |= STATUS_DRAIN;
     UpdateStatusVisuals(target, STATUS_DRAIN, 2, -1);
 }
-void ApplyStatusSlot2(s32 level, MonsterBattleData* target) {
+void ApplyStatus_AttackUp(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     data = target->stats;
     data->statusFlags |= STATUS_ATTACK_UP;
     switch (level) {
-    case 1:
+    case ATTACK_UP_X1_5:
         target->stats->atkScale = 0x18;
         break;
-    case 2:
+    case ATTACK_UP_X2:
         target->stats->atkScale = 0x20;
         break;
     }
     UpdateStatusVisuals(target, STATUS_ATTACK_UP, 3, -1);
 }
-void ApplyStatusSlot3(s32 level, MonsterBattleData* target) {
+void ApplyStatus_Immobile(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     if (!(gBattleState & BATTLE_BOSS)) {
@@ -1046,39 +1052,39 @@ void ApplyStatusSlot3(s32 level, MonsterBattleData* target) {
     }
     Setup_MISS_Icon(target);
 }
-void ApplyStatusSlot4(s32 level, MonsterBattleData* target) {
+void ApplyStatus_MoveScale(s32 level, MonsterBattleData* target) {
     target->stats->statusFlags |= STATUS_MOVE_SCALE;
 
     switch (level) {
-    case 1:
+    case MOVE_SCALE_X0_5:
         target->stats->moveScale = 0.5f;
         break;
-    case 2:
+    case MOVE_SCALE_X2:
         target->stats->moveScale = 2.0f;
         break;
     }
 
     UpdateStatusVisuals(target, STATUS_MOVE_SCALE, (u16) (target->stats->moveScale > 1.0 ? 8 : 9), -1);
 }
-void ApplyStatusSlot5(s32 level, MonsterBattleData* target) {
+void ApplyStatus_AgilityScale(s32 level, MonsterBattleData* target) {
     target->stats->statusFlags |= STATUS_AGILITY_SCALE;
 
     switch (level) {
-    case 1:
+    case AGILITY_SCALE_X2:
         target->stats->agi = target->transform.base.monster->agi * 2;
         UpdateStatusVisuals(target, STATUS_AGILITY_SCALE, 7, -1);
         return;
-    case 2:
+    case AGILITY_SCALE_X4:
         target->stats->agi = target->transform.base.monster->agi * 4;
         UpdateStatusVisuals(target, STATUS_AGILITY_SCALE, 7, -1);
         return;
-    case 3:
+    case AGILITY_SCALE_X0_5:
         target->stats->agi = target->transform.base.monster->agi >> 1;
         UpdateStatusVisuals(target, STATUS_AGILITY_SCALE, 0xC, -1);
         return;
     }
 }
-void ApplyStatusSlot6(s32 level, MonsterBattleData* target) {
+void ApplyStatus_Silence(s32 level, MonsterBattleData* target) {
     ActorStats* data;  
 
     if (!(gBattleState & BATTLE_BOSS)) {
@@ -1089,52 +1095,54 @@ void ApplyStatusSlot6(s32 level, MonsterBattleData* target) {
     }
     Setup_MISS_Icon(target);
 }
-void ApplyStatusSlot7(s32 level, MonsterBattleData* target) {
+void ApplyStatus_Revealed(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     data = target->stats;
     data->statusFlags |= STATUS_REVEALED;
     UpdateStatusVisuals(target, STATUS_REVEALED, 0xA, -1);
 }
-void ApplyStatusSlot8(s32 level, MonsterBattleData* target) {
+void ApplyStatus_SpellBarrier(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     data = target->stats;
     data->statusFlags |= STATUS_SPELL_BARRIER;
     UpdateStatusVisuals(target, STATUS_SPELL_BARRIER, 4, -1);
 }
-void ApplyStatusSlot9(s32 level, MonsterBattleData* target) {
+void ApplyStatus_MpAbsorb(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     data = target->stats;
     data->statusFlags |= STATUS_MP_ABSORB;
     UpdateStatusVisuals(target, STATUS_MP_ABSORB, 3, -1);
 }
-void ApplyStatusSlot10(s32 level, MonsterBattleData* target) {
+void ApplyStatus_DefenceScale(s32 level, MonsterBattleData* target) {
     target->stats->statusFlags |= STATUS_DEFENCE_SCALE;
     switch (level) {
-    case 1:
+    case DEFENCE_SCALE_X0_5:
         target->stats->def = target->transform.base.monster->def >> 1;
         break;
-    case 2:
+    case DEFENCE_SCALE_X0_75:
         target->stats->def = target->transform.base.monster->def - (target->transform.base.monster->def >> 2);
         break;
-    case 3:
+    case DEFENCE_SCALE_X1_5:
         target->stats->def = target->transform.base.monster->def + (target->transform.base.monster->def >> 1);
         break;
-    case 4:
+    case DEFENCE_SCALE_X2:
         target->stats->def = target->transform.base.monster->def * 2;
         break;
     }
 
     UpdateStatusVisuals(target, STATUS_DEFENCE_SCALE, (u16) (target->transform.base.monster->def < target->stats->def ? 5 : 6), -1);
 }
-void ApplyStatusSlot11(s32 level, MonsterBattleData* target) {
+void ApplyStatus_Slot11(s32 level, MonsterBattleData* target) {
     ActorStats* data;
 
     data = target->stats;
     data->statusFlags |= STATUS_SLOT11;
 }
+/* A spell's strength: its own, raised for each level of the caster. For an enemy the level is its attack, for Brian
+ * his spirits, the spell's element first. */
 u16 CalcSpellPower(SpellDef* def, MonsterBattleData* caster) {
     u16 level;
     u16* w;
@@ -1143,7 +1151,7 @@ u16 CalcSpellPower(SpellDef* def, MonsterBattleData* caster) {
     f32 power;
     f32 step;
 
-    if (caster->transform.actorFlags & 1) {
+    if (caster->transform.actorFlags & ACTOR_IS_ENEMY) {
         level = gEnemies[GetEnemyIndex(caster)].monBaseData->atk;
     } else {
         w = &gElementPowerOrder[def->path[0] * 2];
@@ -1168,13 +1176,13 @@ void* SpawnEffectObject(u16 colour, u16 flags, f32 x, f32 y, f32 z, f32 angle, E
 
     /* Quest's scratch calls +0x18 "hitboxWidth"; MonsterBaseData names it radius */
     switch (model->sizeModeX) {
-    case 0:
+    case EFFECT_SIZE_BY_RADIUS:
         scaled_x = (actor->base.monster->radius * actor->scale) * size->x;
         break;
-    case 1:
+    case EFFECT_SIZE_BY_HEIGHT:
         scaled_x = (actor->base.monster->height * actor->scale) * size->x;
         break;
-    case 3:
+    case EFFECT_SIZE_BY_BASE:
         scaled_x = size->scale * size->x;
         break;
     default:
@@ -1182,13 +1190,13 @@ void* SpawnEffectObject(u16 colour, u16 flags, f32 x, f32 y, f32 z, f32 angle, E
     }
 
     switch (model->sizeModeY) {
-    case 0:
+    case EFFECT_SIZE_BY_RADIUS:
         scaled_y = (actor->base.monster->radius * actor->scale) * size->y;
         break;
-    case 1:
+    case EFFECT_SIZE_BY_HEIGHT:
         scaled_y = (actor->base.monster->height * actor->scale) * size->y;
         break;
-    case 3:
+    case EFFECT_SIZE_BY_BASE:
         scaled_y = size->scale * size->y;
         break;
     default:
@@ -1235,16 +1243,16 @@ void StartSpellVisual(SpellSlot* spell, MonsterBattleData* target) {
 
     burst = gSpellBurstDefs[spell->school] + spell->index;
 
-    if (burst->kind != 0) {
+    if (burst->kind != SPELL_BURST_NONE) {
         actor_base = target->transform.base.monster;
         size = 2.0 * actor_base->radius * target->transform.scale;
         topY = target->transform.pos.y + actor_base->height * target->transform.scale;
         switch (burst->kind) {
-        case 1:
-            QueueSparkleBurst(burst->arg, 0x1E, target->transform.pos.x, topY, target->transform.pos.z, size * 1.2);
+        case SPELL_BURST_STEADY:
+            QueueSparkleBurst(burst->color, 0x1E, target->transform.pos.x, topY, target->transform.pos.z, size * 1.2);
             break;
-        case 2:
-            SpawnSparkleBurst(burst->arg, target->transform.pos.x, topY, target->transform.pos.z, size * 0.2);
+        case SPELL_BURST_AT_ONCE:
+            SpawnSparkleBurst(burst->color, target->transform.pos.x, topY, target->transform.pos.z, size * 0.2);
             break;
         }
     }
@@ -1266,7 +1274,7 @@ void SpawnSpellTrail(SpellSlot* spell, MonsterBattleData* target) {
     gSpellOffset.x = anim->trail_size_x;
     gSpellOffset.y = anim->trail_size_y;
     gSpellOffset.scale = def->radius;
-    if (anim->trail_flags & 0x10) {
+    if (anim->trail_flags & EFFECT_TURNS) {
         angle = (u32)spell->lifetime * 3.141592653589793 / 10.0;
     } else {
         angle = target->transform.yrot;
@@ -1299,16 +1307,16 @@ void StartSpellHitVisual(SpellSlot* spell, MonsterBattleData* hit) {
         gSpellOffset.y = anim->hit_size_y;
         gSpellOffset.scale = def->radius;
         flags = anim->hit_flags;
-        if (anim->hit_flags & 0x40) {
+        if (anim->hit_flags & EFFECT_ON_CASTER) {
             hit = spell->caster;
         }
-        if (hit->transform.base.monster->monsterType == FLYING) {
-            if (flags & 0x100) {
+        if (hit->transform.base.monster->monsterType == BODY_FLYING) {
+            if (flags & EFFECT_AT_MIDDLE) {
                 y = hit->stats->flyY;
             } else {
                 y = hit->transform.pos.y;
             }
-        } else if (flags & 0x100) {
+        } else if (flags & EFFECT_AT_MIDDLE) {
             y = hit->transform.pos.y + hit->transform.base.monster->height * 0.5 * hit->transform.scale;
         } else {
             y = hit->transform.pos.y;
@@ -1324,16 +1332,16 @@ void StartSpellHitVisual(SpellSlot* spell, MonsterBattleData* hit) {
 
     burst = gSpellBurstDefs[spell->school] + spell->index;
 
-    if (burst->hit_kind != 0) {
+    if (burst->hit_kind != SPELL_BURST_NONE) {
         actor_base = hit->transform.base.monster;
         size = 2.0 * actor_base->radius * actor_base->modelScale;
         y = hit->transform.pos.y + actor_base->height * actor_base->modelScale;
         switch (burst->hit_kind) {
-        case 1:
-            QueueSparkleBurst(burst->hit_arg, 0x1E, hit->transform.pos.x, y, hit->transform.pos.z, size * 1.2);
+        case SPELL_BURST_STEADY:
+            QueueSparkleBurst(burst->hit_color, 0x1E, hit->transform.pos.x, y, hit->transform.pos.z, size * 1.2);
             break;
-        case 2:
-            SpawnSparkleBurst(burst->hit_arg, hit->transform.pos.x, y, hit->transform.pos.z, size * 0.2);
+        case SPELL_BURST_AT_ONCE:
+            SpawnSparkleBurst(burst->hit_color, hit->transform.pos.x, y, hit->transform.pos.z, size * 0.2);
             break;
         }
     }
@@ -1372,17 +1380,17 @@ void StartSpellLandVisual(SpellSlot* spell, MonsterBattleData* target) {
 
     burst = gSpellBurstDefs[spell->school] + spell->index;
 
-    if (burst->land_kind != 0) {
+    if (burst->land_kind != SPELL_BURST_NONE) {
         actor_base = target->transform.base.monster;
         size = 2.0 * actor_base->radius * target->transform.scale;
         y = target->transform.pos.y + actor_base->height * target->transform.scale;
         switch (burst->land_kind) {
-        case 1:
-            QueueSparkleBurst(burst->land_arg, 0x1E, target->transform.pos.x, y,
+        case SPELL_BURST_STEADY:
+            QueueSparkleBurst(burst->land_color, 0x1E, target->transform.pos.x, y,
                           target->transform.pos.z, size * 1.2);
             break;
-        case 2:
-            SpawnSparkleBurst(burst->land_arg, target->transform.pos.x, y, target->transform.pos.z,
+        case SPELL_BURST_AT_ONCE:
+            SpawnSparkleBurst(burst->land_color, target->transform.pos.x, y, target->transform.pos.z,
                           size * 0.2);
             break;
         }
@@ -1392,6 +1400,7 @@ void StartSpellLandVisual(SpellSlot* spell, MonsterBattleData* target) {
         PlaySound(anim->land_delay, anim->land_sound, 0xFF);
     }
 }
+/* An actor's turn ends: each of its statuses has one turn less, and one that has run out is taken back. */
 void CountDownStatuses(MonsterBattleData* actor) {
     ActorStats* status;
     s32 bit;
@@ -1459,7 +1468,7 @@ s32 RollSpellAccuracy(SpellSlot* spell, MonsterBattleData* hit) {
         if (result != 0) {
             caster = spell->caster;
             if (hit != caster) {
-                if (hit->transform.actorFlags & 1) {
+                if (hit->transform.actorFlags & ACTOR_IS_ENEMY) {
                     result = RollStaffHit(GetEnemyIndex(hit), spell->caster);
                 } else {
                     result = EnemyAgilityCheck(caster);
@@ -1478,7 +1487,7 @@ s32 RollStatus(SpellSlot* spell, MonsterBattleData* caster, s32 effect) {
         result = 1;
     } else if (def = spell->def, def->target_type == SPELL_TARGET_SELF) {
         result = 1;
-    } else if (caster->transform.actorFlags & 1) {
+    } else if (caster->transform.actorFlags & ACTOR_IS_ENEMY) {
         result = getRandomNumber(0x40) < gStatusChances[effect];
     } else {
         result = getRandomNumber((gPlayerState.flags & PLAYER_AT_50(ELEMENT_WIND)) ? 0x1C : 0x20) < gStatusChances[effect];

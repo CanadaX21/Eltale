@@ -4,13 +4,13 @@
 /* The epilogue overlay's data (credits_overlay, game mode 5), built from typed sources: the 2D scene's tables
  * (assets/epilogue_tables.records.inc.c, include/scene2d.h's types), the painting with its colours and its sepia
  * colours, the narration with its 16 colours (PNG images). 20 of its 23 functions are C; Epilogue_Update,
- * Epilogue_PlayScene and func_8020E9C8_E24F88 stay assembly, with equivalent C in the non-matching configuration. */
+ * Epilogue_PlayScene and Epilogue_DrawBackdrop stay assembly, with equivalent C in the non-matching configuration. */
 
 #include "common.h"
 #include "raw_data.h"
 #include "scene2d.h"
 
-/* an entry of the backdrop's picture table (func_8020E9C8_E24F88): the image, its palette, its width in texels, and a
+/* an entry of the backdrop's picture table (Epilogue_DrawBackdrop): the image, its palette, its width in texels, and a
  * fourth word nothing reads */
 typedef struct EpilogueBackdropPicture {
     /* 0x00 */ u8* image;
@@ -35,7 +35,7 @@ extern Scene2DCueList gEpilogueCueLists[];   /* the 8 cue lists */
 extern Scene2DSprite gEpilogueSprites[];   /* the 97 sprites */
 extern RawGfx gEpilogueSpritesEnd[];   /* an end-command word after the sprites (between stored items; no reader: docs/ASSETS.md) */
 extern Scene2DHeader gEpilogueScene;   /* the 2D scene's header */
-extern EpilogueBackdropPicture D_80210800_E26DC0[];   /* the backdrop's picture table: one entry, zeros, which its one call reads past (entries 1 and 2) */
+extern EpilogueBackdropPicture gEpilogueBackdropPictures[];   /* the backdrop's picture table: one entry, zeros, which its one call reads past (entries 1 and 2) */
 extern u16 gEpiloguePaintingPalette[];   /* the painting's 256 colours (33 sprites) */
 extern u8 gEpiloguePainting[];   /* the painting, 304 x 224 CI8 */
 extern u16 gEpiloguePaintingSepiaPalette[];   /* the painting's sepia colours (33 sprites: the picture turns sepia) */

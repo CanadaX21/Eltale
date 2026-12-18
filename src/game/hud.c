@@ -1,3 +1,5 @@
+/* The HUD: gauges, spirits, compass, the enemy's card, status marks, the MISS label. Then the items: the inventory, the
+ * item bar, using one. (docs/INTERFACE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/hud.h"
@@ -19,6 +21,7 @@ BSS_ORDER_PAD(0)
 #include "game/start_menu.h"
 #include "spell_bank.h"
 #include "segment_symbols.h"
+#include "ids.h"
 #include "interface_data.h"
 /* An unreferenced format string: the first item of this file's .rodata, which no code reads. */
 const char D_8006F530[] = "%.4f";
@@ -44,7 +47,7 @@ u16 gMarkerBobPhase;                     /* the object marker icon's bob phase *
 u16 gSignMarkerBobPhase;                 /* the sign marker icon's bob phase */
 u16 gEnemyMarkerBobPhase;                /* the enemy marker's bob phase */
 u16 gItemBarSlide;                       /* the item bar's slide */
-u16 gHudSlideState;                      /* 1 = sliding in, 2 = sliding out */
+u16 gHudSlideState;                      /* HUD_SLIDE_ */
 u16 gHudHpBarWidth;                      /* the HP bar width drawn last (eases toward the stat) */
 u16 gHudMpBarWidth;                      /* the MP bar width drawn last */
 u16 gSpellBannerFade;                    /* spell-name banner fade-in frames */
@@ -64,17 +67,17 @@ s32 D_8008C188[2];                       /* unreferenced (8 bytes: gItemLightRin
 OddVector gItemLightRingSize;            /* the item lights' effect size (UseHealingItem, UseWings) */
 s32 gItemScroll;
 s32 gItemCursor;
-s32 D_8008C1A4;
+s32 gItemStickTravel;                       /* how far the stick has pushed since the item bar last moved (ItemMenu) */
 s32 D_8008C1A8[2];                       /* unreferenced (8 bytes: gVisibleInvItemIDs, 8-aligned, starts after them) */
 u8 gVisibleInvItemIDs[8];
-u8 D_8008C1B8[0x800];                    /* the eight cached item icons, 16 x 16 CI8 (0x100 bytes each) */
-u8 gInventory[151];                      /* the inventory: item ids, 0xFF = empty (Quest gInventory): 150 slots
-                                            the item code walks, and a 151st byte Inventory_Init clears and the
-                                            save copies with them (0x97, SaveData.inventory) */
+u8 gItemIconCache[0x800];                    /* the eight cached item icons, 16 x 16 CI8 (0x100 bytes each) */
+u8 gInventory[INVENTORY_SIZE + 1];          /* the inventory: ITEM_ ids, ITEM_NONE = empty (Quest gInventory): the slots
+                                            the item code walks, and the byte after them, which Inventory_Init
+                                            clears and the save copies with them (SaveData.inventory) */
 
 /* ---- hud.c's .data (0x8004F2C0-0x8004F4D0): the HUD's constants, then the item handler
    tables. Defined in their storage order: IDO 5.3 lays a unit's .data out in source order, every array and byte
-   variable on a 4-byte boundary, and pads the unit to 16 (D_8004F4C0 is the last variable; the 14 zero bytes after it
+   variable on a 4-byte boundary, and pads the unit to 16 (gItemMenuBobPhase is the last variable; the 14 zero bytes after it
    are that pad). The D_ names marked unreferenced are data no code builds an address in. ---- */
 s32 D_8004F2C0 = 0;                      /* unreferenced (the unit's first word: encounter.c's data ends at 0x8004F2C0) */
 u8 gUnlearnedSpellName[] = { 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0xFF };   /* "つかえません" in the HUD font */
@@ -101,7 +104,7 @@ ItemUseHandler gItemUseHandlers[] = {
     (ItemUseHandler) UseNoEffectItem, (ItemUseHandler) UseHealingItem, (ItemUseHandler) UseWings,
     (ItemUseHandler) UseSpellItem,
 };
-u16 D_8004F4C0 = 0;                      /* ItemMenu's (the unit's last variable) */
+u16 gItemMenuBobPhase = 0;                  /* the phase of ItemMenu's bobbing cursor and arrows (the unit's last variable) */
 
 void ResetHUD(void) {
     gFieldFreeze = 0;
@@ -118,36 +121,38 @@ void ResetHUD(void) {
     gSpiritGainFlags = 0;
 }
 
+/* The HUD, over the finished picture: gauges, spirits and compass; in a fight the monster's card and the status
+ * marks; the mark over what is in Brian's reach; the cross of a spell being entered; the window for a new spirit. */
 void DrawHUD(mkst* dyn) {
     s32 n;
     EnemyAction* enemy;
 
-    gSPMatrix(gDisplayListHead++, &D_2000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+    gSPMatrix(gDisplayListHead++, &gSegment2OrthoMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     guTranslate(&dyn->drawMtx[gMatrixHead], -160.0f, -120.0f, 0.0f);
-    gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+    gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
     gMatrixHead++;
     gClipRight = 320;
     gClipBottom = 240;
     gSPDisplayList(gDisplayListHead++, gHudRenderSetup);
-    if ((gGameState & GAME_STATE_MESSAGE) && gHudSlideState != 1) {
-        gHudSlideState = 1;
-    } else if (!(gGameState & GAME_STATE_MESSAGE) && gHudSlideState == 1) {
-        gHudSlideState = 2;
+    if ((gGameState & GAME_STATE_MESSAGE) && gHudSlideState != HUD_SLIDE_OUT) {
+        gHudSlideState = HUD_SLIDE_OUT;
+    } else if (!(gGameState & GAME_STATE_MESSAGE) && gHudSlideState == HUD_SLIDE_OUT) {
+        gHudSlideState = HUD_SLIDE_BACK;
     }
     if (!(gGameState & (GAME_STATE_SAVE_MENU | GAME_STATE_RESPAWN))) {
         DrawHPMPGauge(&gPlayerState.brian.transform);
         DrawSpiritCounters(dyn, gPlayerState.stats);
-        if (gHudSlideState == 1) {
+        if (gHudSlideState == HUD_SLIDE_OUT) {
             if (++gItemBarSlide > 12) {
                 gItemBarSlide = 12;
             }
-        } else if (gHudSlideState == 2) {
+        } else if (gHudSlideState == HUD_SLIDE_BACK) {
             if (--gItemBarSlide == 0) {
-                gHudSlideState = 0;
+                gHudSlideState = HUD_SLIDE_NONE;
             }
         }
     }
-    if ((gMapFlags & (MAP_TOWN | MAP_FIELD | MAP_DUNGEON)) && !(gBattleState & BATTLE_ACTIVE) && !(gSubmapHeader->flags & SUBMAP_NO_EXIT) && !(gGameState & GAME_STATE_MESSAGE)) {
+    if ((gMapFlags & (MAP_IS_TOWN | MAP_IS_FIELD | MAP_IS_DUNGEON)) && !(gBattleState & BATTLE_ACTIVE) && !(gSubmapHeader->flags & SUBMAP_NO_EXIT) && !(gGameState & GAME_STATE_MESSAGE)) {
         DrawCompass(dyn);
     }
     if ((gBattleState & BATTLE_ACTIVE) && gMonsterCardTimer != 0) {
@@ -157,7 +162,7 @@ void DrawHUD(mkst* dyn) {
     gScreenOffsetX = gScreenOffsetY = 0;
     if (gBattleState & BATTLE_ACTIVE) {
         Draw_MISS_Icon();
-        if (!(gBattleState & BATTLE_ENEMY_TURN) && gPlayerState.staffTarget != 0 && !(gPlayerState.brian.transform.stateFlags & ACTOR_BUSY) && !(gSpellLightState & 1)) {
+        if (!(gBattleState & BATTLE_ENEMY_TURN) && gPlayerState.staffTarget != 0 && !(gPlayerState.brian.transform.stateFlags & ACTOR_BUSY) && !(gSpellLightState & SPELL_LIGHT_DARK)) {
             DrawEnemyMarker(gPlayerState.staffTarget - 1);
         }
         if ((gPlayerState.flags & PLAYER_OUTSIDE_CIRCLE) && !(gGameState & GAME_STATE_RESPAWN)) {
@@ -203,7 +208,7 @@ void DrawHPMPGauge(ActorTransform* brian) {
 
     gScreenOffsetX = 28;
     gScreenOffsetY = 24;
-    if (gHudSlideState != 0) {
+    if (gHudSlideState != HUD_SLIDE_NONE) {
         sq = gItemBarSlide * gItemBarSlide;
         gScreenOffsetX -= sq * 150 / 144;
     }
@@ -233,10 +238,10 @@ void DrawHPMPGauge(ActorTransform* brian) {
         DrawTexturePart(&gHudImage, 3, 21, w, 5, 94, 44, 0x400, 0x400);
     }
     LoadHUDTexture(&gHudImage, 32, 29, 128, 10);
-    DrawNumber(3, 12, 0, stats->currHP);
-    DrawNumber(1, 54, 0, stats->maxHP);
-    DrawNumber(3, 12, 27, stats->currMP);
-    DrawNumber(1, 54, 27, stats->maxMP);
+    DrawNumber(NUMBER_BLANKS | NUMBER_5, 12, 0, stats->currHP);
+    DrawNumber(NUMBER_BLANKS, 54, 0, stats->maxHP);
+    DrawNumber(NUMBER_BLANKS | NUMBER_5, 12, 27, stats->currMP);
+    DrawNumber(NUMBER_BLANKS, 54, 27, stats->maxMP);
     DrawClippedTexRect(47, 0, 8, 10, 112, 29, 0x400, 0x400);
     DrawClippedTexRect(47, 27, 8, 10, 112, 29, 0x400, 0x400);
 }
@@ -250,7 +255,7 @@ void DrawSpiritCounters(mkst* dyn, BrianData1* stats) {
 
     gScreenOffsetX = 28;
     gScreenOffsetY = 198;
-    if (gHudSlideState != 0) {
+    if (gHudSlideState != HUD_SLIDE_NONE) {
         i = gItemBarSlide * gItemBarSlide;
         gScreenOffsetX -= i * 200 / 144;
     }
@@ -261,7 +266,7 @@ void DrawSpiritCounters(mkst* dyn, BrianData1* stats) {
     LoadHUDTexture(&gHudImage, 32, 29, 128, 10);
     x = 6;
     for (i = 0; i < 4; i++) {
-        DrawNumber(1, x, 6, stats->spirits[i]);
+        DrawNumber(NUMBER_BLANKS, x, 6, stats->spirits[i]);
         x += 22;
     }
     for (i = 0; i < 4; i++) {
@@ -272,7 +277,7 @@ void DrawSpiritCounters(mkst* dyn, BrianData1* stats) {
             posX = i * 22.0f + 5.0 + (f32)gScreenOffsetX;
             posY = gScreenOffsetY + 5.0f;
             guTranslate(&dyn->drawMtx[gMatrixHead], posX, posY, 0.0f);
-            gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+            gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gMatrixHead++;
             gDPPipeSync(gDisplayListHead++);
             gDPSetEnvColor(gDisplayListHead++, colour[0], colour[1], colour[2], (sins(gSpiritGlowAngle) >> 10) + 0x88);
@@ -285,7 +290,7 @@ void DrawSpiritCounters(mkst* dyn, BrianData1* stats) {
         posX = gSpiritGainElement * 22.0f + 5.0 + (f32)gScreenOffsetX;
         posY = gScreenOffsetY + 5.0f;
         guTranslate(&dyn->drawMtx[gMatrixHead], posX, posY, 0.0f);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gDPPipeSync(gDisplayListHead++);
         gDPSetEnvColor(gDisplayListHead++, colour[0], colour[1], colour[2], gSpiritFlashTimer * 255 / 30);
@@ -307,7 +312,7 @@ void DrawCompass(mkst* dyn) {
     mtx.mf[3][1] = gScreenOffsetY + 17;
     mtx.mf[3][2] = 0.0f;
     guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-    gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     gMatrixHead++;
     gSPDisplayList(gDisplayListHead++, gCompassDialGfx);
     DrawTexturePart(&gHudImage, 13, 10, 11, 14, 147, 0, 0x400, 0x400);
@@ -359,7 +364,7 @@ void DrawSpellCross(mkst* dyn, PlayerState* player) {
     gDPPipeSync(gDisplayListHead++);
     gDPSetTextureFilter(gDisplayListHead++, G_TF_POINT);
     gDPLoadTLUT_pal256(gDisplayListHead++, gInfoWindowPalette);
-    if (gSpellBannerFade && (gSpellCrossFlags & 2)) {
+    if (gSpellBannerFade && (gSpellCrossFlags & SPELL_CROSS_SLIDES_IN)) {
         i = gSpellBannerFade * gSpellBannerFade;
         upX -= i * 20 / 64;
         upY -= i * 10 / 64;
@@ -392,7 +397,7 @@ void DrawSpellCross(mkst* dyn, PlayerState* player) {
     }
     gScreenOffsetX = 105;
     gScreenOffsetY = 50;
-    if (gSpellBannerFade && (gSpellCrossFlags & 2)) {
+    if (gSpellBannerFade && (gSpellCrossFlags & SPELL_CROSS_SLIDES_IN)) {
         i = gSpellBannerFade * gSpellBannerFade;
         winY = i * 40 / 64;
         gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
@@ -418,12 +423,12 @@ void DrawSpellCross(mkst* dyn, PlayerState* player) {
         gDPLoadTLUT_pal256(gDisplayListHead++, gInfoWindowPalette);
         DrawTexturePart(&gInfoWindowImage, 109, 13, 36, 36, 64, 0, 0x400, 0x400);
     }
-    if (gSpellBannerFade && (gSpellCrossFlags & 1)) {
+    if (gSpellBannerFade && (gSpellCrossFlags & SPELL_CROSS_FLASHES)) {
         colour = &gElementColours[player->path[player->spellPresses - 1] * 4];
         x = gSpellCrossFlashPos[player->path[player->spellPresses - 1] * 2] + 109.0f + gScreenOffsetX;
         y = gSpellCrossFlashPos[player->path[player->spellPresses - 1] * 2 + 1] + 13.0f + gScreenOffsetY;
         guTranslate(&dyn->drawMtx[gMatrixHead], x, y, 0.0f);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gDPPipeSync(gDisplayListHead++);
         gDPSetEnvColor(gDisplayListHead++, colour[0], colour[1], colour[2], gSpellBannerFade * 255 / 8);
@@ -444,14 +449,14 @@ void DrawSpellBanner(PlayerState* state) {
 
     gScreenOffsetX = 105;
     gScreenOffsetY = 50;
-    element = (state->spellId >> 8) & 0xF;
-    index = state->spellId & 0xFF;
+    element = SPELL_ELEMENT(state->spellId);
+    index = SPELL_INDEX(state->spellId);
     name = gSpellNames[element][index];
     gDPPipeSync(gDisplayListHead++);
     gDPSetTextureFilter(gDisplayListHead++, G_TF_POINT);
     gDPLoadTLUT_pal256(gDisplayListHead++, gInfoWindowPalette);
     yoff = 0;
-    if (gSpellBannerFade && (gSpellCrossFlags & 2)) {
+    if (gSpellBannerFade && (gSpellCrossFlags & SPELL_CROSS_SLIDES_IN)) {
         t = gSpellBannerFade * gSpellBannerFade;
         yoff = t * 40 / 64;
         gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
@@ -480,7 +485,7 @@ void SpiritGainWindow(mkst* dyn, PlayerState* player) {
     gScreenOffsetY = 72;
     slide = 0;
     if (gSpiritGainGlow != 0) {
-        if (gSpiritGainFlags & 1) {
+        if (gSpiritGainFlags & SPIRIT_GAIN_GIVEN) {
             alpha = gSpiritGainGlow * 255 / 8;
         } else {
             n = gSpiritGainGlow;
@@ -500,16 +505,16 @@ void SpiritGainWindow(mkst* dyn, PlayerState* player) {
     DrawTexturePart(&gInfoWindowImage, 0, slide + 60, 64, 20, 0, 60, 0x400, 0x400);
     LoadHUDTexture(&gHudImage, 32, 29, 128, 10);
     gDPLoadTLUT_pal256(gDisplayListHead++, gNumberPalette);
-    DrawNumber(5, 28, slide + 36, gBrianStats.spirits[0]);
-    DrawNumber(5, 10, slide + 52, gBrianStats.spirits[1]);
-    DrawNumber(5, 28, slide + 67, gBrianStats.spirits[2]);
-    DrawNumber(5, 46, slide + 52, gBrianStats.spirits[3]);
-    if (gSpiritGainGlow != 0 && (gSpiritGainFlags & 1)) {
+    DrawNumber(NUMBER_BLANKS | NUMBER_2, 28, slide + 36, gBrianStats.spirits[0]);
+    DrawNumber(NUMBER_BLANKS | NUMBER_2, 10, slide + 52, gBrianStats.spirits[1]);
+    DrawNumber(NUMBER_BLANKS | NUMBER_2, 28, slide + 67, gBrianStats.spirits[2]);
+    DrawNumber(NUMBER_BLANKS | NUMBER_2, 46, slide + 52, gBrianStats.spirits[3]);
+    if (gSpiritGainGlow != 0 && (gSpiritGainFlags & SPIRIT_GAIN_GIVEN)) {
         colour = &gElementColours[gSpiritGainElement * 4];
         posX = gSpiritGainFlashPos[gSpiritGainElement * 2] + gScreenOffsetX;
         posY = gSpiritGainFlashPos[gSpiritGainElement * 2 + 1] + gScreenOffsetY;
         guTranslate(&dyn->drawMtx[gMatrixHead], posX, posY, 0.0f);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gDPPipeSync(gDisplayListHead++);
         gDPSetEnvColor(gDisplayListHead++, colour[0], colour[1], colour[2], gSpiritGainGlow * 255 / 8);
@@ -537,14 +542,14 @@ void SpiritGainWindow(mkst* dyn, PlayerState* player) {
                 PlaySound(0, SFX_SPIRIT_GAIN, 0xFF);
                 gSpiritFlashTimer = 30;
                 gSpiritGainGlow = 8;
-                gSpiritGainFlags |= 1;
+                gSpiritGainFlags |= SPIRIT_GAIN_GIVEN;
             }
         }
     } else {
         gSpiritGainGlow -= 1;
-        if ((gSpiritGainFlags & 1) && gSpiritGainGlow == 0) {
+        if ((gSpiritGainFlags & SPIRIT_GAIN_GIVEN) && gSpiritGainGlow == 0) {
             gGameState &= ~GAME_STATE_SPIRIT_WINDOW;
-            gSpiritGainFlags ^= 1;
+            gSpiritGainFlags ^= SPIRIT_GAIN_GIVEN;
         }
     }
 }
@@ -630,9 +635,9 @@ void DrawEnemyMarker(u16 enemy) {
 
     phase = &gEnemyMarkerBobPhase;
     m = &gEnemies[enemy].battleData;
-    if (m->transform.base.monster->monsterType == FLYING) {
+    if (m->transform.base.monster->monsterType == BODY_FLYING) {
         y = m->stats->flyY;
-    } else if (m->transform.base.monster->monsterType == MAMMON) {
+    } else if (m->transform.base.monster->monsterType == BODY_LAST_BOSS) {
         y = m->transform.pos.y + 350.0 * m->transform.scale;
     } else {
         y = m->transform.pos.y + m->transform.base.monster->height * m->transform.scale;
@@ -685,10 +690,10 @@ void UpdateStatusVisuals(MonsterBattleData* actor, u16 statusBits, u16 kind, s16
             gHudVector.y = gStatusFxDefs[kind].sizeY;
             gHudVector.scale = 1.0f;
             model = &gStatusFxModels[gStatusFxDefs[kind].model];
-            if (actor->transform.base.monster->monsterType == FLYING) {
-                effectY = (gStatusFxDefs[kind].flags & 0x100) ? actor->stats->flyY : actor->stats->flyY - (actor->transform.base.monster->radius * actor->transform.scale);
+            if (actor->transform.base.monster->monsterType == BODY_FLYING) {
+                effectY = (gStatusFxDefs[kind].flags & EFFECT_AT_MIDDLE) ? actor->stats->flyY : actor->stats->flyY - (actor->transform.base.monster->radius * actor->transform.scale);
             } else {
-                effectY = (gStatusFxDefs[kind].flags & 0x100) ? (f32) (actor->transform.pos.y + (actor->transform.base.monster->height * 0.5 * actor->transform.scale)) : actor->transform.pos.y;
+                effectY = (gStatusFxDefs[kind].flags & EFFECT_AT_MIDDLE) ? (f32) (actor->transform.pos.y + (actor->transform.base.monster->height * 0.5 * actor->transform.scale)) : actor->transform.pos.y;
             }
             data->statusFx[i] = (StatusFxObject*) SpawnEffectObject(gStatusFxDefs[kind].color, gStatusFxDefs[kind].flags, actor->transform.pos.x, effectY,
                                                                 actor->transform.pos.z, 0.0f, model, &gHudVector, &actor->transform);
@@ -714,7 +719,7 @@ void DrawMonsterStatusIcons(MonsterBattleData* actor) {
 
     data = actor->stats;
     if (!(gGameState & GAME_STATE_RESPAWN)) {
-        if (actor->transform.base.monster->monsterType == FLYING) {
+        if (actor->transform.base.monster->monsterType == BODY_FLYING) {
             y = actor->stats->flyY;
         } else {
             y = actor->transform.pos.y + actor->transform.base.monster->height * actor->transform.scale;
@@ -752,29 +757,29 @@ void DrawMonsterStatusIcons(MonsterBattleData* actor) {
             fx = actor->stats->statusFx[i];
             fx->x = actor->transform.pos.x;
             fx->z = actor->transform.pos.z;
-            if (actor->transform.base.monster->monsterType == FLYING) {
-                if (fx->flags & 0x100) {
+            if (actor->transform.base.monster->monsterType == BODY_FLYING) {
+                if (fx->flags & EFFECT_AT_MIDDLE) {
                     fx->y = actor->stats->flyY;
                 } else {
                     fx->y = actor->stats->flyY - actor->transform.base.monster->radius * actor->transform.scale;
                 }
-            } else if (fx->flags & 0x100) {
+            } else if (fx->flags & EFFECT_AT_MIDDLE) {
                 fx->y = actor->transform.pos.y + actor->transform.base.monster->height * 0.5 * actor->transform.scale;
             } else {
                 fx->y = actor->transform.pos.y;
             }
             if (!(gStatusFxBits[i] & data->statusFlags)) {
                 data->statusFx[i] = NULL;
-                if (fx->flags & 1) {
-                    fx->flags &= ~1;
+                if (fx->flags & EFFECT_LOOPS) {
+                    fx->flags &= ~EFFECT_LOOPS;
                     fx->timer = 8;
                 }
             } else if (data->statusFxTimer[i] > 0) {
                 data->statusFxTimer[i]--;
                 if (data->statusFxTimer[i] == 0) {
                     data->statusFx[i] = NULL;
-                    if (fx->flags & 1) {
-                        fx->flags &= ~1;
+                    if (fx->flags & EFFECT_LOOPS) {
+                        fx->flags &= ~EFFECT_LOOPS;
                         fx->timer = 8;
                     }
                 }
@@ -799,20 +804,20 @@ void ClearStatusEffects(MonsterBattleData* actor) {
         if (data->statusFx[i] != NULL) {
             effect = data->statusFx[i];
             effect->timer = 8;
-            effect->flags &= ~1;
+            effect->flags &= ~EFFECT_LOOPS;
             data->statusFx[i] = NULL;
         }
     }
 }
-void func_80023DEC(void) {
+void func_80023DEC(void) {   /* empty in the original; nothing in the ROM calls it */
 }
-void func_80023DF4(void) {
+void func_80023DF4(void) {   /* empty in the original; nothing in the ROM calls it */
 }
-void func_80023DFC(void) {
+void func_80023DFC(void) {   /* empty in the original; nothing in the ROM calls it */
 }
-void func_80023E04(void) {
+void func_80023E04(void) {   /* empty in the original; nothing in the ROM calls it */
 }
-void func_80023E0C(void) {
+void func_80023E0C(void) {   /* empty in the original; nothing in the ROM calls it */
 }
 
 void DrawMonsterCard(void) {
@@ -841,10 +846,10 @@ void DrawMonsterCard(void) {
     LoadHUDTexture(&gHudImage, 32, 29, 128, 10);
     gDPLoadTLUT_pal256(gDisplayListHead++, gNumberPalette);
     if (gCardEnemy->battleData.statsBuf.statusFlags & STATUS_REVEALED) {
-        DrawNumber(3, 16, 28, gCardEnemy->monBaseData->maxHP);
-        DrawNumber(3, 16, 38, gCardEnemy->monBaseData->def);
-        DrawNumber(3, 70, 28, gCardEnemy->monBaseData->atk);
-        DrawNumber(3, 70, 38, gCardEnemy->monBaseData->agi);
+        DrawNumber(NUMBER_BLANKS | NUMBER_5, 16, 28, gCardEnemy->monBaseData->maxHP);
+        DrawNumber(NUMBER_BLANKS | NUMBER_5, 16, 38, gCardEnemy->monBaseData->def);
+        DrawNumber(NUMBER_BLANKS | NUMBER_5, 70, 28, gCardEnemy->monBaseData->atk);
+        DrawNumber(NUMBER_BLANKS | NUMBER_5, 70, 38, gCardEnemy->monBaseData->agi);
         if (gCardEnemy->monBaseData->element != ELEMENT_NONE) {
             DrawTexturePart(&gHudImage, 91, 3, 12, 12, gCardEnemy->monBaseData->element * 12 + 32, 16, 0x400, 0x400);
         }
@@ -872,20 +877,20 @@ void Setup_MISS_Icon(MonsterBattleData* actor) {
     for (i = 7; i != 0 && missIconData->displayTimer != 0; i--, missIconData++) {
         
     }
-    missIconData->displayTimer = 0x2D; //length of time "MISS" appears.
-    missIconData->pos = &actor->transform.pos; //pointer to the position "MISS" should appear.
-    missIconData->offsetZ = 0.0f; //"MISS" location offset
-    missIconData->offsetX = 0.0f; //"MISS" location offset
+    missIconData->displayTimer = 0x2D;   /* how many frames "MISS" shows */
+    missIconData->pos = &actor->transform.pos;   /* where: it follows the actor */
+    missIconData->offsetZ = 0.0f;   /* straight above it */
+    missIconData->offsetX = 0.0f;
     monsterData = actor->transform.base.monster;
-    if (monsterData->monsterType == ON_GROUND) {
+    if (monsterData->monsterType == BODY_ON_GROUND) {
         missIconData->offsetY = monsterData->height * actor->transform.scale;
-    } else if (monsterData->monsterType == FLYING) {
+    } else if (monsterData->monsterType == BODY_FLYING) {
         missIconData->offsetY = actor->stats->flyY - actor->transform.pos.y;
     } else {
         missIconData->offsetY = actor->transform.scale * 600.0;
     }
-    missIconData->texS = 0x23; //xpos on texture for MISS icons
-    missIconData->texT = 0x31; //ypos on texture for MISS icons
+    missIconData->texS = 0x23;   /* the word's place in the picture of the status marks */
+    missIconData->texT = 0x31;
     missIconData->width = 0x29;
     missIconData->height = 0xE;
 }
@@ -933,7 +938,7 @@ void DrawSpellLabel(s32 x, s32 y, u8* path, s32 presses, u16 context) {
     spell = GetSpellFromPath(presses, path);
     flags = GetSpellAvailability(spell, context);
     avail = flags;
-    element = (spell >> 8) & 0xF;
+    element = SPELL_ELEMENT(spell);
     spell &= 0xFF;                  /* RULE-EXCEPTION R30: spell becomes the index; a separate index local loses the match */
     name = gSpellNames[element][spell];
     if (avail & SPELL_LOW_SPIRITS) {
@@ -942,6 +947,7 @@ void DrawSpellLabel(s32 x, s32 y, u8* path, s32 presses, u16 context) {
     x = x - GetHUDTextWidth(name) / 2 + 0x37;
     DrawHUDText(x, y, gSpellLabelColours[avail], name);
 }
+/* Draws a string in the HUD's font. */
 void DrawHUDText(s32 x, s32 y, s32 colour, u8* text) {
     s32 row;
     s32 s;
@@ -998,28 +1004,28 @@ s32 GetHUDTextWidth(u8* text) {
 }
 void DrawNumber(u16 flags, s32 x, s32 y, s32 value)
 {
-  u8 *p;
-  u8 digits[0xC];
-  s32 n;
+    u8 *p;
+    u8 digits[0xC];
+    s32 n;
 
-    
-  p = digits;
-  n = count_digits(value, digits, flags);
-    for (;n != 0; n--, p++)
-    {
-      if (*p != ' ')
-      {
-        DrawClippedTexRect(x, y, 8, 0xA, (*p * 8) + 32, 0x1D, 0x400, 0x400);
-        x += 7;
-      } else
-      if (flags & 6)
-      {
-        x += 7;
 
-      }
-    }
+    p = digits;
+    n = count_digits(value, digits, flags);
+        for (;n != 0; n--, p++)
+        {
+            if (*p != ' ')
+            {
+                DrawClippedTexRect(x, y, 8, 0xA, (*p * 8) + 32, 0x1D, 0x400, 0x400);
+                x += 7;
+            } else
+            if (flags & (NUMBER_5 | NUMBER_2))
+            {
+                x += 7;
+
+            }
+        }
 }
-void func_80024A4C(void) {
+void func_80024A4C(void) {   /* empty in the original; nothing in the ROM calls it */
 }
 
 void LoadHUDTexture(HudImage* tex, s32 s, s32 t, s32 width, s32 height) {
@@ -1066,35 +1072,36 @@ void DrawTexturePart(HudImage* image, s32 ulx, s32 uly, s32 lrx, s32 lry, s32 s,
     LoadHUDTexture(image, s, t, lrx, lry);
     DrawClippedTexRect(ulx, uly, lrx, lry, s, t, dsdx, dtdy);
 }
+/* An empty inventory, and the two palettes of the item icons. */
 void Inventory_Init(void) {
     s32 i;
     u8* slot;
 
 
-    dma_write(item_icon_palettes_ROM_START, gInventoryPalette, 0x400); //load inventory palette into RAM
+    dma_write(item_icon_palettes_ROM_START, gInventoryPalette, 0x400);   /* the icons' two palettes, colour and grey */
     i = 8;
     slot = gVisibleInvItemIDs;
     do {
         i--;
-        *slot++ = 0xFF;
+        *slot++ = ITEM_NONE;
     } while (i != 0);
     
     slot = gInventory;
     
-    i = 151;
+    i = INVENTORY_SIZE + 1;
      while (i != 0){
         i--;
-        *slot++ = 0xFF;
+        *slot++ = ITEM_NONE;
     }
     
     gItemScroll = 0;
     gItemCursor = 0;
-    D_8008C1A4 = 0;
+    gItemStickTravel = 0;
 }
 s32 InventoryHasRoom(void) {
     s32 room;
 
-    if (gInventory[149] != 0xFF) {
+    if (gInventory[INVENTORY_SIZE - 1] != ITEM_NONE) {
         room = 0;
     } else {
         room = 1;
@@ -1107,8 +1114,8 @@ u32 CountItem(u8 itemID) {
     u8* item;
 
     count = 0;
-    i = 150;
-    for (item = gInventory; i != 0 && *item != 0xFF; i--, item++) {
+    i = INVENTORY_SIZE;
+    for (item = gInventory; i != 0 && *item != ITEM_NONE; i--, item++) {
         if (*item == itemID) {
             count++;
         }
@@ -1121,21 +1128,21 @@ u32 CountInventory(void) {
     u8* item;
 
     count = 0;
-    i = 150;
-    for (item = gInventory; i != 0 && *item != 0xFF; i--, item++) count++;
+    i = INVENTORY_SIZE;
+    for (item = gInventory; i != 0 && *item != ITEM_NONE; i--, item++) count++;
     return count;
 }
 void AddItemToInventory(u8 itemID) {
     s32 i = 0;
 
     do {
-        if (gInventory[i] == 0xFF) {
+        if (gInventory[i] == ITEM_NONE) {
             break;
         }
         i++;
-    } while (i < 150);
+    } while (i < INVENTORY_SIZE);
 
-    /* BUG: with all 150 slots taken, i is 150: the item overwrites the 0xFF after the last slot (gInventory[150]),
+    /* BUG: with every slot taken, i is INVENTORY_SIZE: the item overwrites the ITEM_NONE after the last slot,
        which RemoveKeyItem's walk relies on to stop */
     gInventory[i] = itemID;
 }
@@ -1165,6 +1172,7 @@ s32 CheckIfItemUsable(u8 itemIndex) {
 
     return can_use_item;
 }
+/* Uses an item, by the handler of its type (gItemUseHandlers). */
 void UseItem(u8 itemID, MonsterBattleData* brian) {
     gItemUseHandlers[gItemData[itemID].type](brian, &gItemData[itemID], itemID, brian);
 }
@@ -1179,8 +1187,8 @@ s32 RemoveKeyItem(u16 id) {
 
     found = 0;
     item = gInventory;
-    i = 150;
-    while (!found && *item != 0xFF) {
+    i = INVENTORY_SIZE;
+    while (!found && *item != ITEM_NONE) {
         data = &gItemData[*item++];
         if (data->type == ITEM_TYPE_UNUSED_F) {
             found = id == data->itemArg1;
@@ -1194,10 +1202,11 @@ s32 RemoveKeyItem(u16 id) {
             i--;
             item++;
         }
-        *item = 0xFF;
+        *item = ITEM_NONE;
     }
     return found;
 }
+/* The item bar (R): moves its cursor, draws it, and starts the use of the item chosen. */
 void ItemMenu(void) {
     s32 i;                  /* a count down: the rows shown, the cache slots, the icons drawn, the items moved up */
     s32 k;                  /* a search's count down; then the icon's cache slot (RULE-EXCEPTION R30: one stack word for both; a separate slot local moves the frame and takes another register) */
@@ -1213,7 +1222,7 @@ void ItemMenu(void) {
     u8 free[8];             /* the cache slots no shown item uses */
     s32 bob;                /* the cursor's bobbing y; then the arrows' bob offset (RULE-EXCEPTION R30: one stack word for both; a separate local moves the frame) */
 
-    phase = &D_8004F4C0;
+    phase = &gItemMenuBobPhase;
     gSPDisplayList(gDisplayListHead++, gItemMenuSetupGfx);
     DrawItemBox(70, 127, 178, 22);
     DrawItemBox(72, 68, 173, 54);
@@ -1228,33 +1237,33 @@ void ItemMenu(void) {
         x = 0;
     }
     item = &gInventory[gItemScroll];
-    for (i = 8; i != 0 && *item != 0xFF; i--) {
+    for (i = 8; i != 0 && *item != ITEM_NONE; i--) {
         item++;
     }
     shown = 8 - i;
     if (shown != 0) {
         moved = 0;
         if (x != 0) {
-            if (D_8008C1A4 != 0 && (x ^ D_8008C1A4) < 0) {
-                D_8008C1A4 = 0;
+            if (gItemStickTravel != 0 && (x ^ gItemStickTravel) < 0) {
+                gItemStickTravel = 0;
             } else {
-                D_8008C1A4 += x;
-                if (D_8008C1A4 > 250) {
-                    D_8008C1A4 = 0;
+                gItemStickTravel += x;
+                if (gItemStickTravel > 250) {
+                    gItemStickTravel = 0;
                     moved++;
                     gItemCursor++;
                     if (gItemCursor >= shown) {
                         gItemCursor = shown - 1;
-                        if (gItemScroll < 150 - shown) {
+                        if (gItemScroll < INVENTORY_SIZE - shown) {
                             gItemScroll++;
-                            if (gInventory[gItemScroll + shown - 1] == 0xFF) {
+                            if (gInventory[gItemScroll + shown - 1] == ITEM_NONE) {
                                 gItemScroll--;
                                 moved--;
                             }
                         }
                     }
-                } else if (D_8008C1A4 < -250) {
-                    D_8008C1A4 = 0;
+                } else if (gItemStickTravel < -250) {
+                    gItemStickTravel = 0;
                     moved++;
                     gItemCursor--;
                     if (gItemCursor < 0) {
@@ -1271,7 +1280,7 @@ void ItemMenu(void) {
                 }
             }
         } else {
-            D_8008C1A4 = 0;
+            gItemStickTravel = 0;
         }
         item = &gInventory[gItemScroll];
         freeTop = free;
@@ -1290,7 +1299,7 @@ void ItemMenu(void) {
         i = shown;
         gSPDisplayList(gDisplayListHead++, gItemIconGreyGfx);
         lit = FALSE;
-        while (i != 0 && (id = *item) != 0xFF) {
+        while (i != 0 && (id = *item) != ITEM_NONE) {
             k = 8;
             for (cache = gVisibleInvItemIDs; k != 0 && id != *cache; k--) {
                 cache++;
@@ -1298,11 +1307,11 @@ void ItemMenu(void) {
             if (k == 0) {
                 k = *--freeTop;
                 gVisibleInvItemIDs[k] = id;
-                dma_write(item_icon_palettes_ROM_START + (*item << 8) + 0x400, &D_8008C1B8[k << 8], 0x100);
+                dma_write(item_icon_palettes_ROM_START + (*item << 8) + 0x400, &gItemIconCache[k << 8], 0x100);
             } else {
                 k = 8 - k;
             }
-            gDPLoadTextureBlock(gDisplayListHead++, &D_8008C1B8[k << 8], G_IM_FMT_CI, G_IM_SIZ_8b, 16, 16, 0,
+            gDPLoadTextureBlock(gDisplayListHead++, &gItemIconCache[k << 8], G_IM_FMT_CI, G_IM_SIZ_8b, 16, 16, 0,
                                 G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK,
                                 G_TX_NOLOD, G_TX_NOLOD);
             if (gItemCursor == (shown - i)) {
@@ -1336,34 +1345,34 @@ void ItemMenu(void) {
                 gSPTextureRectangle(gDisplayListHead++, (119 - bob) << 2, 146 << 2,
                                     (133 - bob) << 2, 157 << 2, G_TX_RENDERTILE, 119 << 5, 0, 1 << 10, 1 << 10);
             }
-            if (gInventory[gItemScroll + 8] != 0xFF) {
+            if (gInventory[gItemScroll + 8] != ITEM_NONE) {
                 gSPTextureRectangle(gDisplayListHead++, 210 << 2, 148 << 2, 217 << 2, 155 << 2, G_TX_RENDERTILE,
                                     112 << 5, 0, 1 << 10, 1 << 10);
                 gSPTextureRectangle(gDisplayListHead++, (bob + 218) << 2, 146 << 2,
                                     (bob + 232) << 2, 157 << 2, G_TX_RENDERTILE, 133 << 5, 0, 1 << 10, 1 << 10);
             }
         }
-        gSPDisplayList(gDisplayListHead++, D_1000388);
+        gSPDisplayList(gDisplayListHead++, gItemTextSetupDL);
         DrawString(119, 72, gItemNamePtrs[gInventory[gItemScroll + gItemCursor]]);
         DrawString(78, 90, gItemDescriptionPtrs[gInventory[gItemScroll + gItemCursor]]);
         if ((gButtonsPressed & 0xA000) && CheckIfItemUsable(gInventory[gItemScroll + gItemCursor])) {
             item = &gInventory[gItemScroll + gItemCursor];
-            i = 149 - gItemScroll - gItemCursor;
+            i = INVENTORY_SIZE - 1 - gItemScroll - gItemCursor;
             while (i != 0) {
                 *item = item[1];
                 i--;
                 item++;
             }
-            *item = 0xFF;
+            *item = ITEM_NONE;
             gGameState &= ~GAME_STATE_ITEM_MENU;
             StartScreenFade(6, FADE_BRIGHTEN, &gFadeRampBlack16[5]);
-            if (gInventory[gItemScroll + gItemCursor] == 0xFF) {
+            if (gInventory[gItemScroll + gItemCursor] == ITEM_NONE) {
                 if (gItemScroll > 0) {
                     gItemScroll--;
                 } else if (gItemCursor > 0) {
                     gItemCursor--;
                 }
-            } else if (gInventory[gItemScroll + 7] == 0xFF && gItemScroll > 0) {
+            } else if (gInventory[gItemScroll + 7] == ITEM_NONE && gItemScroll > 0) {
                 gItemScroll--;
             }
         }
@@ -1392,7 +1401,7 @@ s32 CheckIfHealingNeeded(ActorTransform* brian, ItemData* item) {
 s32 CheckIfTeleportPossible(ActorTransform* brian, ItemData* item) {
     s32 usable;
 
-    if (((gMapFlags & (MAP_INTERIOR | MAP_DUNGEON)) != 0) || ((gSubmapHeader->flags & SUBMAP_NO_RETURN) != 0)) {
+    if (((gMapFlags & (MAP_IS_INTERIOR | MAP_IS_DUNGEON)) != 0) || ((gSubmapHeader->flags & SUBMAP_NO_RETURN) != 0)) {
         usable = FALSE;
     } else {
         usable = TRUE;
@@ -1424,7 +1433,7 @@ void UseHealingItem(MonsterBattleData* BrianData, ItemData* item)
         }
         
         status->currHP += delta;
-        SpawnDamageNumber(BrianData, 1, delta);
+        SpawnDamageNumber(BrianData, DIGITS_HP, delta);
     }
     if (item->itemArg2 != 0) {
         delta = (status->maxMP - status->currMP);
@@ -1432,7 +1441,7 @@ void UseHealingItem(MonsterBattleData* BrianData, ItemData* item)
             delta = item->itemArg2;
         }
         status->currMP += delta;
-        SpawnDamageNumber(BrianData, 2, delta);
+        SpawnDamageNumber(BrianData, DIGITS_MP, delta);
     }
     gItemLightRingSize.x = gBaseItemLightRingData.healItemLightWidth;
     gItemLightRingSize.y = gBaseItemLightRingData.healItemLightHeight;
@@ -1441,6 +1450,7 @@ void UseHealingItem(MonsterBattleData* BrianData, ItemData* item)
     SpawnEffectObject(gBaseItemLightRingData.healLightColour, gBaseItemLightRingData.healLightFlags, BrianData->transform.pos.x, BrianData->transform.pos.y, BrianData->transform.pos.z, 0.0, temp, &gItemLightRingSize, &BrianData->transform);
     PlaySound(0, SFX_HEAL, 0xFF);
 }
+/* The Wings: takes Brian to their town (gWingData). */
 void UseWings(ActorTransform* brian, ItemData* item) {
     EffectSpawnDef* ring;
 
@@ -1449,9 +1459,9 @@ void UseWings(ActorTransform* brian, ItemData* item) {
     gPendingWarp.map = (s32)gWingData[item->itemArg1].mapID;
     gPendingWarp.submap = (s32)gWingData[item->itemArg1].submapID;
     gPendingWarp.entrance = -1;
-    gBrianSpawnX = gWingData[item->itemArg1].xpos; //xpos after teleporting
-    gBrianSpawnZ = gWingData[item->itemArg1].zpos; //zpos after teleporting
-    gBrianSpawnYaw = gWingData[item->itemArg1].yrot; //rotation after teleporting; all three of these also apply to going through doors.
+    gBrianSpawnX = gWingData[item->itemArg1].xpos;   /* the place itself: entrance -1 says that Brian arrives at none */
+    gBrianSpawnZ = gWingData[item->itemArg1].zpos;
+    gBrianSpawnYaw = gWingData[item->itemArg1].yrot;
     gArrivalFlags = WARP_ARRIVAL;
     gPlayerState.animCue = 0;
     gTransitionStyle = TRANSITION_WHITE;
@@ -1489,7 +1499,7 @@ void DrawItemBox(s32 ulx, s32 uly, s32 width, s32 height) {
 
     gSPDisplayList(gDisplayListHead++, gItemBoxGfx);
 
-    // Needs to be shifted by 2. Multiplying by 4 technically has the same effect, but doesn't match
+    /* two corners by a shift and two by a product: the values are the same, the compiled code is not */
     gSPTextureRectangle(gDisplayListHead++, ((ulx + 1) <<2) ,((uly+1)<<2), ((ulx + width) * 4), ((uly + height) * 4) , G_TX_RENDERTILE, 0, 0, qs510(1), qs510(1));
 
 }

@@ -9,13 +9,13 @@ wall vertices) and points to the page that explains each.
    map 6's door 0 by the Wings' transition, which makes that record, and the game takes him through it to map 27; map
    27's door 0 takes him on to map 5. Then it makes the Return spell's transition to the recorded point, as the spell
    does. He should land in map 6 at map 5's arrival place, (-685, 1325), at height 0, on no floor.
-2. **A floating model's rest moves at each room change** (docs/MAPS.md). `LoadMap` clears the rests, and the next draw
+2. **A water surface's rest moves at each room change** (docs/MAPS.md). `LoadMap` clears the rests, and the next draw
    takes the model's place as its new rest, though the drawing has swayed it. The model sways in both rooms. The probe
    reads its place as each `LoadMap` within the map begins, and its rest once back in the first room: the rest is the
    place it had as Brian left the second, so the model wanders by its sway at each change. A change of map loads the
    record again and puts the rest back (the control).
-3. **A door arrival's unset local** (docs/MOVEMENT.md). `SpawnBrian`'s arrival through a door of kind 3 passes
-   `StartDoorAnimation` a model pointer that only kind 2 sets. The probe reads the argument at that call: the stack word
+3. **A door arrival's unset local** (docs/MOVEMENT.md). `SpawnBrian`'s arrival through a DOOR_SWINGS door passes
+   `StartDoorAnimation` a model pointer that only a DOOR_THROUGH door sets. The probe reads the argument at that call: the stack word
    0xFFFFFFFC, which names no model.
 4. **The frame's model lists overflow** (docs/MAPS.md): 56 models in map 27's translucent list, declared for 44, and 286
    in map 26's first list, sized for 256. Brian stands where they were counted before. The second place is also the
@@ -40,9 +40,9 @@ NAME = 'known_defects'
 CLASS = 'forced'
 CLAIMS = ['docs/GAME_FLOW.md, "Return after the Wings to map 6": out through map 27 into map 5, Return sets Brian down in map '
           '6 at (-685, 1325), at height 0, on no floor',
-          'docs/MAPS.md: every LoadMap resets the floating models\' rests, so each room change within a map moves a '
-          'floating model\'s rest by its sway; a change of map puts it back',
-          'docs/MOVEMENT.md and docs/PORTING.md: a kind-3 arrival passes StartDoorAnimation an unset local, 0xFFFFFFFC',
+          'docs/MAPS.md: every LoadMap resets the water surfaces\' rests, so each room change within a map moves a '
+          'water surface\'s rest by its sway; a change of map puts it back',
+          'docs/MOVEMENT.md and docs/PORTING.md: an arrival by a DOOR_SWINGS door passes StartDoorAnimation an unset local, 0xFFFFFFFC',
           'docs/MAPS.md and docs/PORTING.md: 286 models in map 26\'s first draw list (256 entries), 56 in map 27\'s '
           'translucent list (declared as 44)',
           'docs/VIEW.md: at most 357 matrices in a frame, at map 26\'s densest view',
@@ -52,7 +52,7 @@ CLAIMS = ['docs/GAME_FLOW.md, "Return after the Wings to map 6": out through map
           'through the tour']
 
 RETURN_PLACE = (-685.0, 1325.0)              # GAME_FLOW.md
-FLOATING = (12, 0, 1)                        # MAPS.md: map 12, between its submaps 0 and 1
+WATER = (12, 0, 1)                        # MAPS.md: map 12, between its submaps 0 and 1
 LISTS = [(27, 0, 2850.37, -999.63, 'gTranslucentCount', 44, 56), (26, 0, 1950.37, -5399.63, 'gDrawListCounts', 256, 286)]
 MATRICES = 357                               # VIEW.md
 BLANK = (34, 1, 95)                          # INTERFACE.md: map, submap, frames
@@ -106,7 +106,7 @@ def run(s, b, rep):
     pos, floor_at = brian + T('pos').offset, brian + T('floorFlags').offset
     ret = [b.addr(n) for n in ('gReturnDest', 'gReturnRoom', 'gReturnEntrance')]
     MT, MD = b.layout('ModelTransform'), b.layout('MapModelData')
-    data_at, rests = b.addr('gMapModelData'), b.addr('gFloatingRests')
+    data_at, rests = b.addr('gMapModelData'), b.addr('gWaterRests')
     doors = {}
     for m, sub, i, d in rooms.doors():
         doors[(m, sub, i)] = d
@@ -134,10 +134,10 @@ def run(s, b, rep):
     def cast_return():
         sc.forced.warp(*out['point'])
 
-    # 2. the floating model's rest
+    # 2. the water surface's rest
     float_log = []
 
-    def floating():
+    def water():
         d = r.u32(data_at)
         n = struct.unpack('>H', r.read(d + MD.member('transform_count').offset, 2))[0]
         base = r.u32(d + MD.member('transforms').offset)
@@ -149,8 +149,8 @@ def run(s, b, rep):
         return None
 
     def on_load(stop):
-        if out.get('float') == 'on' and sc.place()[0] == FLOATING[0]:
-            a = floating()
+        if out.get('float') == 'on' and sc.place()[0] == WATER[0]:
+            a = water()
             float_log.append(('leaving', xyz(a) if a else None, a, sc.place()[1]))
         return False
 
@@ -161,7 +161,7 @@ def run(s, b, rep):
                 sc.step_start = t
             if t < sc.step_start + 90:
                 return False
-            float_log.append((what, xyz(rests), floating(), sc.place()[1]))
+            float_log.append((what, xyz(rests), water(), sc.place()[1]))
             return True
         step.why = 'a second and a half in map 12, submap 0: the rest, %s' % what
         return step
@@ -169,9 +169,9 @@ def run(s, b, rep):
     def float_off(sc, t):
         out['float'] = 'off'
         return True
-    float_off.why = 'the floating model done'
+    float_off.why = 'the water surface done'
 
-    # 3. a kind-3 arrival's argument
+    # 3. an arrival by a DOOR_SWINGS door's argument
     door_calls = []
 
     def on_door(stop):
@@ -181,9 +181,9 @@ def run(s, b, rep):
 
     def kind3():
         for (m, sub, i), d in sorted(doors.items()):
-            if (d['flags'] >> 8) & 15 == 3 and not d['flags'] & (rooms.standing | rooms.needs | D('DOOR_REFUSES_KEY')):
+            if (d['flags'] >> 8) & 15 == 3 and not d['flags'] & (rooms.standing | rooms.needs | D('DOOR_REFUSES_ITEM')):
                 return (m, sub, i), d
-        raise RuntimeError('no kind-3 door walks Brian in')
+        raise RuntimeError('no DOOR_SWINGS door walks Brian in')
 
     # 4. the lists, read at each frame's end with the matrices
     fp = FramePools(b)
@@ -288,7 +288,7 @@ def run(s, b, rep):
     sc.breaks[b.addr('StartDoorAnimation')] = on_door
     sc.asleep[fp.site], sc.asleep[play] = on_frame, on_sound
     (m3, s3, i3), d3 = kind3()
-    f_map, f_a, f_b = FLOATING
+    f_map, f_a, f_b = WATER
     to_a = lambda: sc.goto(lambda: sc.forced.warp(f_map, f_a, 0), (f_map, f_a), 'map 12, submap 0')
     to_b = lambda: sc.goto(lambda: sc.forced.warp(f_map, f_b, 0), (f_map, f_b), 'map 12, submap 1')
     lists = []
@@ -328,15 +328,15 @@ def run(s, b, rep):
             if what != 'first' and what != 'after a change of map':
                 trips.append((v, last[0] if last and last[1] == addr else None, last[2] if last else None))
     first, back = seen.get('first'), seen.get('after a change of map')
-    rep.check('a floating model\'s rest becomes the place its sway had reached at each room change (MAPS.md)',
+    rep.check('a water surface\'s rest becomes the place its sway had reached at each room change (MAPS.md)',
               len(trips) == 2 and all(same(v, was) for v, was, _ in trips) and not same(trips[0][0], first),
-              'map 12\'s floating model: rest %s at first; %s' % (show(first), '; '.join(
+              'map 12\'s water: rest %s at first; %s' % (show(first), '; '.join(
                   'after a round trip %s, its place as Brian left submap %s %s' % (show(v), room, show(was))
                   for v, was, room in trips)))
     rep.check('a change of map puts the rest back (the control)', same(back, first), show(back))
 
     spawn = [a for f, a in door_calls if f == 'SpawnBrian']
-    rep.check('a kind-3 arrival passes StartDoorAnimation the unset local 0xFFFFFFFC (MOVEMENT.md)', 0xFFFFFFFC in spawn,
+    rep.check('an arrival by a DOOR_SWINGS door passes StartDoorAnimation the unset local 0xFFFFFFFC (MOVEMENT.md)', 0xFFFFFFFC in spawn,
               'through door %d of map %d, submap %d; the argument at SpawnBrian\'s calls in the run: %s' % (
                   i3, m3, s3, ', '.join('0x%08X' % a for a in spawn) or 'none'))
 

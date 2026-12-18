@@ -1,7 +1,9 @@
 #ifndef SCHED_NNSCHED_H
 #define SCHED_NNSCHED_H
 
-/* The functions of src/sched/nnsched.c, declared once for every file that calls them. */
+/* The scheduler: the SDK's sample scheduler (nnsched), whose three threads answer the retrace and run the graphics and
+ * the audio tasks. (docs/ARCHITECTURE.md)
+ * What src/sched/nnsched.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

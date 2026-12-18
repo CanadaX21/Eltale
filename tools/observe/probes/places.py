@@ -14,7 +14,7 @@ an input prefix).
 
 **The places** come from the build's own data: `gMapTable`'s 36 rows, and in each map's file its submaps. The number
 of submaps is the last byte of the row (`sMapData.unk40`), which the data gives and no code reads; each submap's
-number of entrances is its `unk10` likewise. Every submap has at least one, so entrance 0 is always there.
+number of entrances is its `entranceCount` likewise. Every submap has at least one, so entrance 0 is always there.
 
 **What is forced:** the warps' writes, listed in the report. Brian stands where entrance 0 puts him; a message window
 that opens is read as a player would, and the report lists the places where one did.
@@ -56,7 +56,7 @@ def submap_lists(b):
         n = row[L.member('unk40').offset + 3]
         sec = '.' + b.rom_label(h['romStart'])
         d = b.elf.bytes_at(h['submaps'], S.size * n, section=sec)
-        out.append((m, [struct.unpack_from('>H', d, k * S.size + off['unk10'])[0] for k in range(n)]))
+        out.append((m, [struct.unpack_from('>H', d, k * S.size + off['entranceCount'])[0] for k in range(n)]))
     return out
 
 

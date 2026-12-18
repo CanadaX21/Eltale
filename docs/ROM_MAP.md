@@ -1,7 +1,9 @@
-# ROM map
+# The ROM, block by block
 
-Where things are in the original Japanese ROM of Eltale Monsters, which function loads each part and where it goes in
-RAM: a starting point for reading the code that uses the game's data, or for writing a tool that reads the ROM. It
+[Documentation](README.md) · Storage and memory
+
+This page says where things are in the original Japanese ROM, which function loads each part and where it goes in RAM. It
+is a starting point for reading the code that uses the game's data, or for writing a tool that reads the ROM. It
 describes the ROM this repository builds (SHA-1 `4161b5c100ec82b0241b20ca8f81366e23564ccb`, 16 MB).
 
 Offsets are ROM offsets in hex, ends exclusive; RAM addresses are the CPU's. Block and segment names are those of the
@@ -11,6 +13,9 @@ by the game's own code or data: a DMA call with constant operands, a row of a po
 data's format and content (the cartridge header, fill bytes up to the next block). The exception is 0x70550, where the
 splat configuration ends the `main` segment. "Loaded by" names the function that makes the call, so every row can be
 checked against the C.
+
+**On this page:** [Blocks](#blocks) · [Pointer tables](#pointer-tables) · [Code outside the C](#code-outside-the-c) ·
+[What the code reads](#what-the-code-reads) · [Open questions](#open-questions) · [Limits](#limits)
 
 ## Blocks
 
@@ -38,8 +43,8 @@ checked against the C.
 | 0xD3A8B0-0xD3A930 | 128 | `text_palettes` | text palettes (0x80 bytes) | `loadTextTextureAndPal` (`src/game/text.c`) | 0x80332D30 (`gTextPalettes`) |
 | 0xD3A930-0xD490C0 | 59,280 | `font_sheet` | the font sheet (its palettes are the block before) | `loadTextTextureAndPal` (`src/game/text.c`) | 0x803245A0 (`gFontSheet`) |
 | 0xD490C0-0xD74AC0 | 178,688 | `spell_bank` | spell bank, loaded once at boot | `InitGraphics` (`src/game/main.c`) | 0x800C0000 (`gEffectsBlock`) |
-| 0xD74AC0-0xD86170 | 71,344 | `cutscene_bank` | cutscene bank, resident from boot; it also holds the boss tables (`gBossFiles`, `gBossPlacements`, `gBossBaseData`, `gBossAnimTables`, `gBossNames`, `gBossTalkRadii`) | `InitGraphics` (`src/game/main.c`) | 0x8039ADB0 |
-| 0xD86170-0xD86770 | 1,536 | `sky_palettes` | the maps' three day palettes, 256 colours each (the segment's name is historical), loaded with `gameplay_common` | `LoadMap` (`src/game/map.c`) | 0x800814B0 (`gMapDayPalettes`) |
+| 0xD74AC0-0xD86170 | 71,344 | `cutscene_bank` | the resident bank: HUD and menu art, the items, the scenes of the bosses; it also holds the boss tables (`gBossFiles`, `gBossPlacements`, `gBossBaseData`, `gBossAnimTables`, `gBossNames`, `gBossTalkRadii`) | `InitGraphics` (`src/game/main.c`) | 0x8039ADB0 |
+| 0xD86170-0xD86770 | 1,536 | `day_palettes` | the maps' three day palettes, 256 colours each, loaded with `gameplay_common` | `LoadMap` (`src/game/map.c`) | 0x800814B0 (`gMapDayPalettes`) |
 | 0xD86770-0xD86970 | 512 | `rotating_palette` | the rotating palette (0x200 bytes), loaded with `gameplay_common` | `LoadMap` (`src/game/map.c`) | 0x80081AB0 (`gRotatingPalette`) |
 | 0xD86970-0xDA4570 | 121,856 | `sky_records` | 8 sky records, `sky_0`-`sky_7` (`gSkyRecords`): 0x800 bytes of palettes, then the sky texture | `LoadMap` (`src/game/map.c`) | 0x800808B0 (`gSkyPalettes`), 0x8007C6B0 (`gSkyTexture`) |
 | 0xDA4570-0xDAB5F0 | 28,800 | `pak_menu_module` | Controller Pak manager | `mainproc` (`src/game/main.c`) | 0x80100000 |
@@ -64,7 +69,7 @@ splits the CPU code into the boot entry, the C units and the SDK library.
 
 ## Pointer tables
 
-Tables in the main image (and one in the cutscene bank) that give the ROM range of each file in a block (for the
+Tables in the main image (and one in the resident bank) that give the ROM range of each file in a block (for the
 sky records, its start).
 
 | Table | RAM | ROM | Rows x size | A row holds | Indexes | Read by |
@@ -74,7 +79,7 @@ sky records, its start).
 | `gMonsterSets` | 0x800561A0 | 0x56DA0 | 6 x 0x14 | `MonsterSet`: start, end, then RAM pointers into the set (+0x8 models, +0xC base data, +0x10 names) | monster sets 0-5, by area | `LoadMonsterSet` (`src/game/enemy.c`) |
 | `gRegionBlocks` | 0x80057540 | 0x58140 | 6 x 0xC | start, end, RAM | region blocks 0-5 | `LoadMap` (`src/game/map.c`) |
 | `gBrianAnimRom` | 0x80055F98 | 0x56B98 | 30 x 0x8 | start, end | Brian's animations, by animation ID | `LoadBrianAnimation` (`src/game/player.c`) |
-| `gBossFiles` | 0x803AB390 | 0xD850A0 | 8 x 0x8 | `bossFile`: start, end (the table is in the cutscene bank) | boss files, by boss number | `LoadMapBoss` (`src/game/boss.c`) |
+| `gBossFiles` | 0x803AB390 | 0xD850A0 | 8 x 0x8 | `bossFile`: start, end (the table is in the resident bank) | boss files, by boss number | `LoadMapBoss` (`src/game/boss.c`) |
 | `gMapPageImages` | 0x800614E4 | 0x620E4 | 10 x 0xC | RAM +0x0, start +0x4, end +0x8 | rows 0-5 the region images, 6-9 the word cards | `DrawMapPage` (`src/game/start_menu.c`) |
 | `gSkyRecords` | 0x80060C48 | 0x61848 | 8 x 0x8 | ROM start, then a segment-1 display list whose texture loads give the record's length | sky records 0-7 | `LoadMap` (`src/game/map.c`) |
 
@@ -85,20 +90,20 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 - **Blocks the game loads at run time.** The title, intro and epilogue overlays share the overlay area at 0x8020C0D0
   (`LoadOvl_TitleScreen`, `LoadOvl_Splash_and_Intro` and `LoadOvl_Epilogue` in `src/game/overlay.c` load them; the
   epilogue overlay's segment keeps its historical name, `credits_overlay`), and `src/game/main.c` calls into them
-  through `func_8020C0D0`, the loaded overlay's entry. The three overlays are C units (`src/title_overlay/`,
-  `src/intro_overlay/`, `src/epilogue_overlay/`; the intro's and the epilogue's units each compile `src/scene2d/`),
-  counted apart from the README's main figures; their functions not yet in C are assembly that splat disassembles
+  through `func_8020C0D0`, the loaded overlay's entry. The three overlays are C units (`src/overlays/title/`,
+  `src/overlays/intro/`, `src/overlays/epilogue/`; the intro's and the epilogue's units each compile `src/overlays/scene2d.inc.c`),
+  counted apart from the README's main figures; their functions that are not in C are assembly that splat disassembles
   from your ROM during the build, with every reference by name. The Controller Pak manager loads to 0x80100000,
   where `gameplay_common` goes later, and
-  `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/pak_menu_module/`), one of its 16 functions, that
-  entry, still assembly. The other blocks hold data: the spell and cutscene banks are typed records, images and texts,
-  with a few raw pieces that nothing refers to, and the event blobs hold the ending's and the staff credits' data.
+  `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/overlays/pak_menu/`), one of its 16 functions, that
+  entry, still assembly. The other blocks hold data: the spell bank and the resident bank are typed records, images and
+  texts, with a few raw pieces that nothing refers to, and the event blobs hold the ending's and the staff credits' data.
 - **In the main image,** the RSP microcode text after the CPU code (from 0x4C580), binary data.
 - **In `boot`,** the cartridge's IPL3.
 
 ## What the code reads
 
-- **Maps.** `gMapTable[map]` is the map's 0x44-byte header, `sMapData` in `include/quest_types.h` (the current map's
+- **Maps.** `gMapTable[map]` is the map's 0x44-byte header, `sMapData` in `include/game_types.h` (the current map's
   is `gMapHeader`): the blob's ROM range and RAM address, then pointers into it: geometry, model sets
   (`MapModelData`), submaps (`Submap`), lights (`MapLight`, `LightKey`), prop display lists, cameras, the two wall
   navmeshes (`NavMeshData`), the encounter tables, the NPC list (`NpcRecord`) and the region block's index. `LoadMap`
@@ -113,11 +118,11 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
   (`baseStats`, an array of `MonsterBaseData`) and its names (`namePtr`). `LoadMonsterSet` (`src/game/enemy.c`) loads
   the set for a field submap's area to 0x8020E6F0, the RAM the NPC blobs use. An encounter's enemy type indexes the
   base data; a record's `monsterID` picks its model and name, and `PickEnemyAIOption` chooses among its
-  `aiScriptNumber` AI options (`EnemyAIOption`). A model's table can hold animations the game never plays: no code sets
+  `aiOptionCount` AI options (`EnemyAIOption`). A model's table can hold animations the game never plays: no code sets
   149 of the 440 animations of the monster models, or 2 of the 47 of the bosses' ([BATTLE.md](BATTLE.md), "The
   animations an enemy plays").
 - **Bosses.** The eight placements, `gBossPlacements` (`BossPlacement`: map, submap, boss number, the model's
-  animation table, position and facing), are in the cutscene bank with the bosses' base data, animation tables, names
+  animation table, position and facing), are in the resident bank with the bosses' base data, animation tables, names
   and talk radii. `LoadMapBoss` (`src/game/boss.c`) loads `gBossFiles[bossNumber]`, the boss's model, to 0x802A7BC0.
 - **Sky.** A submap's light record (`MapLight.skyRecord`) picks one of `gSkyRecords`. When it changes, `LoadMap`
   reads a fixed 0x800 bytes of palettes to `gSkyPalettes` and 0x4000 bytes of texture to `gSkyTexture`, so a shorter

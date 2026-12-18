@@ -1,3 +1,4 @@
+/* The sound: its thread, the players of songs and effects, and the scripts that the sound effects are. (docs/AUDIO.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/audio.h"
@@ -1943,7 +1944,7 @@ OSThread gAudioThread;                   /* the audio thread (StartAudioThread) 
 u64 gAudioStack[1024];                   /* the audio thread's stack (8 KB: 0x400 x 8 fill the space) */
 ALHeap gAudioHeap;
 Acmd* gAcmdLists[2];                     /* the two ACMD lists (0x8000 bytes each) */
-void* D_8008F088[2];                     /* (0x40 bytes each) */
+void* D_8008F088[2];                     /* two blocks of 0x40 bytes; no code reads the pointers */
 s16* gAudioBuffers[3];                   /* the three audio output buffers (0x8000 bytes each) */
 OSMesgQueue audDMAMessageQ;              /* audDMAMessageQ */
 OSMesgQueue gAudioDmaQueue;
@@ -2006,6 +2007,8 @@ void InitAudio(void) {
     gSynConfig.params = 0;
     alInit(&gAudioGlobals, &gSynConfig);
 }
+/* The audio library asks for a piece of a sample by its ROM address; this returns where in RAM it is or will be, and
+ * starts the copy where no buffer holds it (docs/AUDIO.md). */
 s32 __amDma(s32 addr, s32 len, void* state) {
     void* foundBuffer;
     s32 delta;
@@ -2355,6 +2358,7 @@ void InitSoundEffects(u8* bankStart, u8* bankEnd, u8* table) {
         }
     }
 }
+/* Plays a sound of the effects' bank, unless it is playing: then it plays on and does not begin again. */
 void StartSound(s32 id) {
     alSndpSetSound(&gSndPlayer, gSoundIds[id]);
     /* Plays only a stopped sound: one asked for again while it plays is left playing, not restarted. BUG, apart from
@@ -2497,6 +2501,7 @@ void PushSoundQueue(s32 sound, s32 volumeScale, s32 pan) {
     gSoundQueueWrite = i & 7;
 }
 
+/* On the audio thread: takes the next sound that was asked for, finds it a slot and starts its script. */
 void ProcessSoundQueue(void) {
     s32 idx = gSoundQueueRead;
     u32 sound;
@@ -2689,14 +2694,14 @@ void StopLoopingSoundSlot4(void) {
 }
 u8 ApplyMusicVolume(u32 BGMVolume)
 {
-  if ((gMusicFadeOutStep != 0) || (gMusicFadeInStep != 0))
-  {
-    return 1;
-  }
-  gMusicVolume.volume = (BGMVolume << 7) + 0x7F;
-  alCSPSetVol(&gMusicSlots[0].player, gMusicVolume.volume);
-  alCSPSetVol(&gMusicSlots[1].player, gMusicVolume.volume);
-  gMusicSlotVolumes[0] = gMusicVolume.volume;
-  gMusicSlotVolumes[1] = gMusicVolume.volume;
-  return 0;
+    if ((gMusicFadeOutStep != 0) || (gMusicFadeInStep != 0))
+    {
+        return 1;
+    }
+    gMusicVolume.volume = (BGMVolume << 7) + 0x7F;
+    alCSPSetVol(&gMusicSlots[0].player, gMusicVolume.volume);
+    alCSPSetVol(&gMusicSlots[1].player, gMusicVolume.volume);
+    gMusicSlotVolumes[0] = gMusicVolume.volume;
+    gMusicSlotVolumes[1] = gMusicVolume.volume;
+    return 0;
 }

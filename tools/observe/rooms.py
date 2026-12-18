@@ -6,7 +6,7 @@ import math
 import struct
 
 STEP, TURN_BACK = 0.4, 50.0        # UpdateNPCs: a walking NPC's step, and how far off it turns for its own place
-FROM_DOOR = {1: (-115.61, 15.746), 0: (-132.831, -120.681)}        # SpawnBrian, a kind-2 door: by its flags' bit 0
+FROM_DOOR = {1: (-115.61, 15.746), 0: (-132.831, -120.681)}        # SpawnBrian, a DOOR_THROUGH door: by its DOOR_PULL
 
 
 class Rooms:
@@ -34,7 +34,7 @@ class Rooms:
                 npcs = [self.rec('NpcRecord', p + i * self.L['NpcRecord'].size, sec) for i in range(n)]
             self.maps.append((h, sec, npcs))
         self.encounters, self.standing = D('SUBMAP_ENCOUNTERS'), D('DOOR_ARRIVE_STANDING')
-        self.wanders, self.needs = D('NPC_KIND_WANDERS'), D('DOOR_NEEDS_KEY')
+        self.wanders, self.needs = D('NPC_KIND_WANDERS'), D('DOOR_NEEDS_ITEM')
 
     def rec(self, name, addr, sec):
         L = self.L[name]
@@ -65,7 +65,7 @@ class Rooms:
 
     def arrival(self, door, scale):
         """Where `door` sets Brian (of model scale `scale`) down in the room behind it, before his first step
-        (SpawnBrian): at the entrance, or for a door of kind 2 at its model, less the offset his animation walks."""
+        (SpawnBrian): at the entrance, or for a DOOR_THROUGH door at its model, less the offset his animation walks."""
         m, s, e = door['dest']
         sm, (h, sec, _) = self.submap(m, s), self.maps[m]
         at = self.rec('MapEntrance', sm['entrances'] + e * self.L['MapEntrance'].size, sec)

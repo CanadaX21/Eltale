@@ -1,7 +1,9 @@
 #ifndef GAME_BOOT_H
 #define GAME_BOOT_H
 
-/* The functions of src/game/boot.c, declared once for every file that calls them. */
+/* Power-on. The boot entry jumps to boot, which sets the system up and starts the idle thread; idle starts the PI
+ * manager and the main thread, mainproc. (docs/ARCHITECTURE.md)
+ * What src/game/boot.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

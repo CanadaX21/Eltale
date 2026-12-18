@@ -1,7 +1,9 @@
 #ifndef GAME_MAP_OBJECTS_H
 #define GAME_MAP_OBJECTS_H
 
-/* The functions of src/game/map_objects.c, declared once for every file that calls them. */
+/* The chests and other things that Brian opens: placing, drawing and opening them, and the message for what was in
+ * them. (docs/MAPS.md)
+ * What src/game/map_objects.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

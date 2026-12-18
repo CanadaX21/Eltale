@@ -27,7 +27,7 @@ written to 1 first.
 root, from which the move's first step is counted), the enemy's place in each frame from then on, each shot started (`SpawnSpell`: both actors' places
 and the caster's heading), each frame of the spells (`UpdateSpells`, armed only while a move or a spell is followed: the spells' places and the two
 actors', since a hit sets its victim moving), each touch (`SetSpellHitMask`, called once when a spell touches a target, before its accuracy is rolled),
-the damage or the dodge, each status given (`ApplyStatusSlot0` to 11) and a battle won (`RollItemDrop`). Frames are counted in calls of
+the damage or the dodge, each status given (the `ApplyStatus_` functions) and a battle won (`RollItemDrop`). Frames are counted in calls of
 `UpdateSpells` from the first shot's start, which is frame 0: the count `tools/combat.py` uses.
 
 **What it cannot show:** how often play brings such a distance about. A fight here is arranged, its moves are the game's."""
@@ -68,8 +68,9 @@ class Fight:
         sc.breaks[b.addr('DamageEnemy')] = self._on_damage
         sc.breaks[b.addr('ShowEnemyMiss')] = lambda s: self._note('enemy missed', None)
         sc.breaks[b.addr('RollItemDrop')] = lambda s: self._note('the battle won', None)
-        for i in range(self.D('STATUS_SLOT_COUNT')):
-            sc.breaks[b.addr('ApplyStatusSlot%d' % i)] = lambda s, i=i: self._on_status(i)
+        n = self.D('STATUS_SLOT_COUNT')
+        for i, handler in enumerate(struct.unpack('>%dI' % n, b.elf.bytes_at(b.addr('gApplyStatusHandlers'), 4 * n))):     # the ApplyStatus_ functions, by slot
+            sc.breaks[handler] = lambda s, i=i: self._on_status(i)
         sc.breaks[b.addr('FlagTurnEnemy')] = self._on_turn
         sc.breaks[b.addr('CommitEnemyAIOption')] = self._on_move
         self.at_turn = None                                                 # what to do as the enemy's next turn begins
@@ -377,7 +378,7 @@ class Fight:
         return self._note('enemy hurt', (g['a1'] & 0xFFFF, g['a3'] & 0xFFFF))
 
     def _on_status(self, slot):
-        """ApplyStatusSlot0 to 11: a status that took: its slot, its level and who has it"""
+        """the ApplyStatus_ functions: a status that took: its slot, its level and who has it"""
         g = self.r.regs()
         return self._note('status', (slot, g['a0'] & 0xFF, 'brian' if g['a1'] == self.bt.brian else 'enemy'))
 

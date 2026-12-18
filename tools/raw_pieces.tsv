@@ -1,0 +1,67 @@
+# The pieces of the ROM that the build copies as they are (`bin` in eltail.jp.yaml) and that are more than zeros or end-command words: what each looks like and why it is
+# not source. tools/check_raw_pieces.py checks this list against the configuration and the ROM.
+#
+# kind   sdk: the console's and the SDK's code and data, which this project does not decompile; fill: the ROM's end; unread: content of the game's that nothing in it reads.
+# What an `unread` piece looks like was found by drawing its bytes as pictures of every plausible format: a description, not a use.
+start	size	kind	looks like	why it stays raw
+0x000040	4032	sdk	the boot code of the cartridge (IPL3), which runs before the game's first instruction	Nintendo's, the same in many games
+0x04C580	560	sdk	RSP microcode: rspboot, then F3DEX 1.23	the SDK's; gspF3DEXTextStart and rspbootTextStart name it
+0x04C7B0	8432	sdk	RSP microcode: F3DEX 1.23 continued, then aspMain	the SDK's; aspMainTextStart names it
+0x0677E0	512	unread	a block of the menu sheet, 512 bytes	no sprite's view names it (gMenuDigitTextures, gMenuSpriteSizes)
+0x0679E8	152	unread	a block of the menu sheet, 152 bytes: palette numbers that only rise, 1 to 0x61	no sprite's view names it
+0x06D920	32	sdk	data of the PI manager	the SDK's library reads it
+0x06D950	6656	sdk	osViModeTable and the library's state after it	the SDK's library reads it
+0x06F360	128	sdk	the running thread and the VI state	the SDK's library reads it
+0x06F400	1136	sdk	the library's tables after the VI state	the SDK's library reads it
+0x070550	336	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x0708E0	16	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x070920	48	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x0709A0	48	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x070B00	32	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x070DB0	112	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x070E40	2784	sdk	the library's constants (.rodata), between its jump tables	the SDK's library reads it
+0x076FA0	6144	unread	two RGBA16 pictures: a tuft of grass, 64 x 32, and water, 32 x 32	no map and no list of the block reads it
+0x07CFA0	2048	unread	an RGBA16 picture, 32 x 32: the surface of water	no map and no list of the block reads it
+0x0955B0	2056	unread	an end-command word, then an RGBA16 picture, 32 x 32: a grey frame or bars	no map and no list of the block reads it
+0x0A0938	4096	unread	an RGBA16 picture, 64 x 32: a carved wooden panel	no map and no list of the block reads it
+0x105980	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x105D80	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x106380	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x140870	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x143270	496	unread	248 colours: the end of such a palette, whose start is gMap01Tex_08's last bytes	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x15CEE0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x161DB0	2056	unread	an RGBA16 picture, 32 x 32: the top of a tree; then a list of one end command	no display list, record or pointer leads to it
+0x18B6F0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x1BCC90	2560	unread	an RGBA16 picture, 32 x 32: a brick wall; then 256 colours, the palette that the texture after them was converted with	no display list, record or pointer leads to it
+0x23C010	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x23EA10	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x23EC90	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x247A20	1808	unread	a list of one end command, then 1,800 bytes of an 8-bit picture 32 wide: a tree	no display list, record or pointer leads to it
+0x25B200	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x25F300	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x273890	2056	unread	an RGBA16 picture, 32 x 32: the top of a tree; then a list of one end command	no display list, record or pointer leads to it
+0x292490	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x294E90	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x2DCAE0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x2DD0E0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x2DD6E0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x32B840	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x32C240	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x38C8E0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x38EAE0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x3928E0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x3BE7E0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x3D92D0	512	unread	256 colours: the palette that the texture after them was converted with	no list loads it: the maps draw with gMapPalette (docs/ASSETS.md, "How the original stored its graphics")
+0x494480	1024	unread	an RGBA16 picture, 32 x 16: the corner of a carpet	no display list, record or pointer leads to it
+0x7D55F0	4096	unread	an RGBA16 picture, 64 x 32: falling water	no display list, record or pointer leads to it
+0x870078	1288	unread	an end-command word, then RGBA16 colours that look like parts of pictures (1,280 bytes)	no display list, record or pointer leads to it
+0x9F8150	384	unread	an RGBA16 picture, 16 x 12: the folds of grey cloth	no display list, record or pointer leads to it
+0x9FB8F0	384	unread	an RGBA16 picture, 16 x 12: the folds of grey cloth	no display list, record or pointer leads to it
+0x9FBB70	384	unread	an RGBA16 picture, 16 x 12: the folds of grey cloth	no display list, record or pointer leads to it
+0xA376F0	384	unread	an RGBA16 picture, 16 x 12: the folds of grey cloth	no display list, record or pointer leads to it
+0xD4D380	1016	unread	all but the first 8 bytes of an I8 picture, 32 x 32: a soft disc of light	no data word, list or address that code builds leads to it. Quest 64's DrawGroundRings loads the same 1,024 bytes as its ring; this game's loads gRingTexture, 8 x 8
+0xD5EB70	256	unread	an 8-bit picture, 16 x 16: a ball	only material 33 of gProjModelDefs names it, as 32 x 32, and no effect uses that material
+0xD7CF20	32	unread	16 colours, 13 of them black	no display list, record or pointer leads to it
+0xE44598	576	unread	a 4-bit picture, 64 x 18: the word "Staff" in the lettering of the credits	no credit image names it
+0xE447E0	32	unread	16 colours: greys, which fit the picture before them	no credit image names it
+0xF74890	571248	fill	0xFF to the end of the 16 MiB	past the last byte the game uses

@@ -11,7 +11,9 @@ does, and nothing is a second definition:
 The ELF's addresses are the original ROM's only when the build is byte-identical: `Build.check_rom(rom)` compares
 the ROM a probe runs with the build's own (`build/eltail.jp.z64`), and every run checks RAM against the ELF's bytes
 too (the positive control in the probes)."""
+import ast
 import hashlib
+import operator
 import json
 import os
 import re
@@ -21,6 +23,10 @@ import sys
 from elf32 import Elf
 
 ORIGINAL_SHA1 = '4161b5c100ec82b0241b20ca8f81366e23564ccb'
+
+# what a constant may be made of (Build.define)
+OPERATORS = {ast.BitOr: operator.or_, ast.BitAnd: operator.and_, ast.Add: operator.add, ast.Sub: operator.sub,
+             ast.LShift: operator.lshift, ast.RShift: operator.rshift, ast.Invert: operator.invert, ast.USub: operator.neg}
 
 
 class Build:
@@ -76,7 +82,9 @@ class Build:
 
     def define(self, name, sdk=()):
         """The integer an object-like `#define` gives `name` in the project's headers (and the SDK headers named),
-        following a define of another name (`#define START_BUTTON CONT_START`). A name defined twice differently
+        following a define of another name (`#define START_BUTTON CONT_START`) and working out one made of others
+        (`#define WARP_ARRIVAL (DOOR_PASSAGE | DOOR_ARRIVE_STANDING)`): numbers, names, | & + - << >> ~ and
+        parentheses, nothing else. A name defined twice differently
         (this reader does not evaluate #if) stops it when it is asked for, never when another name is: the rule of
         tools/c_layout.py for array sizes."""
         key = ('#define',) + tuple(sdk)
@@ -88,25 +96,35 @@ class Build:
                 if not os.path.normpath(dirpath).startswith(os.path.normpath(os.path.join(inc, '2.0I'))):
                     paths += [os.path.join(dirpath, f) for f in sorted(files) if f.endswith('.h')]
             paths += [os.path.join(inc, '2.0I', h) for h in sdk]
-            rx = re.compile(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(0[xX][0-9A-Fa-f]+|\d+|[A-Za-z_]\w*)[uUlL]*'
-                            r'[ \t]*(?:/\*.*|//.*)?$', re.M)   # a comment may run on to the next lines
-            for p in paths:
+            rx = re.compile(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+([^\n]*?)[ \t]*(?:/\*.*|//.*)?$', re.M)
+            for p in paths:                             # a comment may run on to the next lines
                 for m in rx.finditer(open(p, encoding='utf-8', errors='replace').read()):
-                    v = m.group(2)
-                    v = int(v, 0) if v[0].isdigit() else v
+                    v = re.sub(r'\b(0[xX][0-9A-Fa-f]+|\d+)[uUlL]+\b', r'\1', m.group(2))
+                    if not re.fullmatch(r'(?:(?:0[xX][0-9A-Fa-f]+|\d+|[A-Za-z_]\w*)\b|<<|>>|[|&+\-~()\s])+', v):
+                        continue                        # not a whole number: a string, a fraction, a cast, code
                     if found.get(m.group(1), v) != v:
                         v = ValueError('%s: defined twice differently' % m.group(1))
                     found[m.group(1)] = v
             self._layouts[key] = found
-        found, v, seen = self._layouts[key], name, set()
-        while not isinstance(v, int):
-            if isinstance(v, ValueError):
-                raise v
-            if v in seen or v not in found:
-                raise KeyError('%s: no integer #define for it in the headers read' % name)
-            seen.add(v)
-            v = found[v]
-        return v
+        found = self._layouts[key]
+
+        def value(node, seen):
+            if isinstance(node, ast.Constant) and isinstance(node.value, int):
+                return node.value
+            if isinstance(node, ast.Name) and node.id not in seen and node.id in found:
+                v = found[node.id]
+                if isinstance(v, ValueError):
+                    raise v
+                return value(ast.parse(v.strip(), mode='eval').body, seen | {node.id})
+            if isinstance(node, ast.BinOp) and type(node.op) in OPERATORS:
+                return OPERATORS[type(node.op)](value(node.left, seen), value(node.right, seen))
+            if isinstance(node, ast.UnaryOp) and type(node.op) in OPERATORS:
+                return OPERATORS[type(node.op)](value(node.operand, seen))
+            raise KeyError('%s: no integer #define for it in the headers read' % name)
+        try:
+            return value(ast.Name(name), frozenset())
+        except SyntaxError:
+            raise KeyError('%s: no integer #define for it in the headers read' % name) from None
 
     def var_type(self, name):
         """The declared element type of a variable of main that a project header declares (the catalogue's)."""

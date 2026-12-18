@@ -1,3 +1,5 @@
+/* The bosses: loading one, the scene before its fight, what its defeat sets off; and the story flags, which remember
+ * the bosses beaten. (docs/BATTLE.md, docs/GAME_FLOW.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/boss.h"
@@ -40,34 +42,36 @@ void ResetStoryFlags(void) {
     gStoryFlags[0] = 0;
 }
 
+/* The boss of the room just loaded, if it is not beaten yet: loads its file and puts it in its place. */
 void LoadMapBoss(void)
 {
-  s32 fileStart;
-  s32 fileEnd;
-  int i;
-  s32 fileSize;
-  BossPlacement *data;
-  gBossLoaded = 0;
-    
-  for (i = 0; i < ARRAY_COUNT(gBossPlacements); i++)
-  {
-    data = &gBossPlacements[i];
-    if ((gCurrentMap == data->bossMap) && (gCurrentSubmap == data->bossSubmap))
+    s32 fileStart;
+    s32 fileEnd;
+    int i;
+    s32 fileSize;
+    BossPlacement *data;
+    gBossLoaded = 0;
+
+    for (i = 0; i < ARRAY_COUNT(gBossPlacements); i++)
     {
-      if (IsStoryFlagSet(i) == 0)
-      {
-        fileStart = gBossFiles[data->bossNumber].fileStart;
-        fileEnd = gBossFiles[data->bossNumber].fileEnd;
-        fileSize = fileEnd - fileStart;
-        dma_write((u8*)fileStart, &gBossVAddr, fileSize); // load the boss file from the ROM
-        SpawnBoss(i, data->x, data->z, data->yrot, &gBoss);
-        gBossLoaded = i + 1;
-      }
-      return;
+        data = &gBossPlacements[i];
+        if ((gCurrentMap == data->bossMap) && (gCurrentSubmap == data->bossSubmap))
+        {
+            if (IsStoryFlagSet(i) == 0)
+            {
+                fileStart = gBossFiles[data->bossNumber].fileStart;
+                fileEnd = gBossFiles[data->bossNumber].fileEnd;
+                fileSize = fileEnd - fileStart;
+                dma_write((u8*)fileStart, &gBossVAddr, fileSize);   /* the boss's file, from the ROM */
+                SpawnBoss(i, data->x, data->z, data->yrot, &gBoss);
+                gBossLoaded = i + 1;
+            }
+            return;
+        }
     }
-  }
 
 }
+/* Draws the boss that waits in the room, and advances its animation. */
 void DrawBoss(Mtx* mtxList) {
     EnemyAction* boss;
     MonsterBattleData* actor;
@@ -78,9 +82,9 @@ void DrawBoss(Mtx* mtxList) {
         actor = &boss->battleData;
         anims = gBossAnimTables[actor->transform.modelID];
         gDPSetTextureFilter(gDisplayListHead++, G_TF_BILERP);
-        DrawModel(1, &actor->transform, &anims[actor->transform.animID], mtxList);
+        DrawModel(DRAW_WITHOUT_ROOT_XZ, &actor->transform, &anims[actor->transform.animID], mtxList);
         AdvanceAnimation(actor->transform.animFramerate, &actor->transform, &anims[actor->transform.animID]);
-        if (actor->transform.base.monster->monsterType != MAMMON) {
+        if (actor->transform.base.monster->monsterType != BODY_LAST_BOSS) {
             AddShadow(actor->transform.pos.x, actor->transform.pos.y, actor->transform.pos.z, actor->transform.floorNormalX, actor->transform.floorNormalY,
                           actor->transform.floorNormalZ, actor->transform.collisionScale * actor->transform.scale);
         }
@@ -102,6 +106,7 @@ s32 IsNearBoss(void) {
     }
     return boss;
 }
+/* Sets a boss up from its record (gBossBaseData), in its room or as the one enemy of its battle. */
 void SpawnBoss(s32 id, f32 x, f32 z, f32 yrot, EnemyAction* e) {
     MonsterBaseData* base;
     MonsterBattleData* m;
@@ -129,7 +134,7 @@ void SpawnBoss(s32 id, f32 x, f32 z, f32 yrot, EnemyAction* e) {
     m->transform.pos.x = gBossFloorPoll.x;
     m->transform.pos.y = gBossFloorPoll.y;
     m->transform.pos.z = gBossFloorPoll.z;
-    if (base == &D_803AB9A8) {
+    if (base == &gMammonBaseDataAlias) {
         e->flags |= ENEMY_FLAG_SUNK;
         m->transform.pos.y -= 30.0;
     }
@@ -137,10 +142,10 @@ void SpawnBoss(s32 id, f32 x, f32 z, f32 yrot, EnemyAction* e) {
     m->transform.floorNormalX = gBossFloorPoll.sn_x;
     m->transform.floorNormalY = gBossFloorPoll.sn_y;
     m->transform.floorNormalZ = gBossFloorPoll.sn_z;
-    m->transform.actorFlags = 1;
+    m->transform.actorFlags = ACTOR_IS_ENEMY;
     m->transform.stateFlags = 0;
     if (base == &gMammonBaseData) {
-        m->transform.actorFlags |= 4;
+        m->transform.actorFlags |= ACTOR_IS_LAST_BOSS;
     }
 }
 
@@ -150,6 +155,7 @@ u32 IsStoryFlagSet(u32 flag) {
 void SetStoryFlag(u16 flag) {
     gStoryFlags[flag >> 3] |= gBitMasks[flag & 7];
 }
+/* The scene before a boss's battle: its name and its words for the message window, and its camera. */
 void StartBossScene(s32 boss) {
     s32 i;
     u8* src;
@@ -171,8 +177,10 @@ void StartBossScene(s32 boss) {
         gBossSpawnTransform.transform.pos.y = 139.0f;
         gBossSpawnTransform.transform.pos.z = -328.0f;
     }
-    ApplyCameraSetup(gBossCameraSetups[boss], (MonsterBattleData*)&gBossSpawnTransform);
+    ApplyCameraSetup(&gBossCameraSetups[boss], (MonsterBattleData*)&gBossSpawnTransform);
 }
+/* A boss is beaten: Brian's maximum HP and MP rise by its bonus, and both are filled up. After the last boss its
+ * last words show instead, and the way to the ending opens. */
 void OnBossDefeated(s32 boss) {
     u8* src;
     u8* dst;
@@ -195,7 +203,7 @@ void OnBossDefeated(s32 boss) {
             count--;
         } while (count != 0);
 
-        OpenMessageWindow(1);
+        OpenMessageWindow(MESSAGE_WINDOW_UPPER);
         gPlayerState.flags |= PLAYER_MESSAGE_HOLD;
         gGameState |= GAME_STATE_MAP_CHANGE;
         gModeCountdown = 0x40;

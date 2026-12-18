@@ -948,7 +948,7 @@ class Catalogue:
         gv, gx = g
         if gx == SHN_ABS:
             # an absolute name is a fixed address. In a family linked at a nominal address it names the run-time
-            # buffer there, not the bytes the build links there (gInventoryPalette sits at sky_palettes' link address):
+            # buffer there, not the bytes the build links there (gInventoryPalette sits at day_palettes' link address):
             # marked, so that a table or code word through it is no reference of a located asset (scan)
             r = self.target_abs((gv + addend) & 0xFFFFFFFF, name, ref_out)
             return r + ('absolute',) if r[0] == 'holder' else r

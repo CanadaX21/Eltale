@@ -1,14 +1,16 @@
 #ifndef GAME_COLLISION_H
 #define GAME_COLLISION_H
 
-/* The functions of src/game/collision.c, declared once for every file that calls them. */
+/* Floors and walls, as everything that moves or stands asks for them, and the doors: which one Brian has walked into
+ * and where it leads. (docs/MOVEMENT.md)
+ * What src/game/collision.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
 /* PollWorldCollision's flags. The low bits choose the walls the sample is pushed out of first; the whole value is also
-   the face mask (FACE_ in quest_types.h): a face counts if it shares a bit with it. So the movement mask's
+   the face mask (FACE_ in game_types.h): a face counts if it shares a bit with it. So the movement mask's
    COLLISION_ACTOR_WALLS bit also takes the FACE_FOR_MOVEMENT faces, which no other poll sees, and the camera mask's
-   COLLISION_CAMERA_WALLS bit (bit 1) takes any face whose camera setup (FACE_CAMERA_SETUP) is odd. */
+   COLLISION_CAMERA_WALLS bit (bit 1) takes any face whose camera setup (FACE_CAMERA_SETUP_OF) is odd. */
 #define COLLISION_ACTOR_WALLS   0x0001   /* push out of the submap's actor walls (gWallNavmeshActors) */
 #define COLLISION_CAMERA_WALLS  0x0002   /* else push out of its camera walls (gWallNavmeshCamera) */
 #define POLL_MASK_OBJECTS  (FACE_FOR_ACTORS | FACE_FOR_ALL)          /* 0xA00: no walls: placements, shadows,

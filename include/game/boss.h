@@ -1,7 +1,9 @@
 #ifndef GAME_BOSS_H
 #define GAME_BOSS_H
 
-/* The functions of src/game/boss.c, declared once for every file that calls them. */
+/* The bosses: loading one, the scene before its fight, what its defeat sets off; and the story flags, which remember
+ * the bosses beaten. (docs/BATTLE.md, docs/GAME_FLOW.md)
+ * What src/game/boss.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -15,7 +17,7 @@ void SetStoryFlag(u16 flag);
 void StartBossScene(s32 boss);
 void OnBossDefeated(s32 boss);
 
-#define LAST_BOSS  7  /* the last boss's row in gBossPlacements: its defeat leads to the ending (OnBossDefeated:
+#define LAST_BOSS  7  /* BOSS_MAMMON, the last boss's row in gBossPlacements: its defeat leads to the ending (OnBossDefeated:
                          FIELD_MODE_LAST_BOSS). The story flags are the bosses beaten, one bit per placement row: LoadMapBoss
                          tests the row, StepBattleRound sets it (SetStoryFlag(gBattleBoss - 1); gBattleBoss is the row + 1) */
 

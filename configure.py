@@ -1,3 +1,13 @@
+"""configure.py [--non-matching]: writes build.ninja, which says how each file of the ROM is built (docs/BUILDING.md).
+./configure runs it once your ROM is split and your kept changes are back. It does four things:
+  - it lists what there is to build: the C of src/, files of your own in src/mods/, the assembly, and what the split wrote
+    into assets/ (records as C, texts, pictures, sounds);
+  - it gives every kind of file its rule: IDO 5.3 with the flags each C file was compiled with, the assembler, a converter
+    for each format of picture, text and sample, and the checks that the build runs;
+  - it completes the link script that splat wrote (eltail.ld): the places that follow from what lies before them, the RAM
+    layout (tools/memory_layout.tsv), files of your own;
+  - it ends the build with the ROM: compared with the original's SHA-1, or, where it cannot be the original, with its boot
+    checksum written."""
 import ninja_syntax
 import os
 import shlex
@@ -38,10 +48,20 @@ optg0_files = ['title_screen.c', 'title_menu.c', 'title_fade.c', 'brian_model.c'
 c_files = []
 for root, dirs, files in os.walk(dir_path):
     for file in files:
-        # an .inc.c file is source a unit includes (src/scene2d/scene2d.inc.c, which both 2D-scene overlays include),
+        # an .inc.c file is source a unit includes (src/overlays/scene2d.inc.c, which both 2D-scene overlays include),
         # not a unit of its own
         if file.endswith('.c') and not file.endswith('.inc.c'):
             c_files.append(os.path.join(root, file))
+
+# Files of one's own (docs/NEW_FILES.md): src/mods/NAME.c is one more unit of main, src/mods/blocks/NAME.c a block of the
+# ROM of its own. Their place says that they are new: eltail.jp.yaml describes the original ROM and does not list them, so
+# they are linked here (own_files, below).
+MOD_UNITS = sorted(f for f in c_files if os.path.dirname(f) == 'src/mods')
+MOD_BLOCKS = sorted(f for f in c_files if os.path.dirname(f) == 'src/mods/blocks')
+_lost = sorted(f for f in c_files if f.startswith('src/mods/') and f not in MOD_UNITS + MOD_BLOCKS)
+if _lost:
+    raise SystemExit('configure.py: %s: a file of your own goes into src/mods/ (code and data of main) or into '
+                     'src/mods/blocks/ (a block of its own), not into a folder below them (docs/NEW_FILES.md)' % ' '.join(_lost))
 
 # the typed assets splat writes as C (the boss files' and monster sets' display lists, vertices, animation records
 # and data records) are C units of their own. They hold data only and are compiled without debug information
@@ -100,9 +120,9 @@ for root, dirs, files in _walk_assets():
 # beside its records file, `TYPE NAME[] = NAME_PNG;   /* FILE */`, takes its initializer from build/include/png/<name>.h,
 # which tools/png_arrays.py writes from those PNGs; they are not images of their own. A records file a C file includes
 # (`include_in`; its first line says so) is that file's .data, not a unit of its own: its C file reads it, and the
-# compile's depfile (tools/c_deps.py) lists it.
+# compile's depfile (tools/c_deps.py) lists it. A file of one's own may have such arrays too: its header is png/mods/<name>.h.
 png_sources, png_headers, png_inputs = [], [], []
-for f in [c for c in c_files if c.endswith(ASSET_C)]:
+for f in [c for c in c_files if c.endswith(ASSET_C)] + MOD_UNITS + MOD_BLOCKS:
     with open(f, encoding='utf-8') as fh:
         text = fh.read()
     if text.startswith('/* included by src/'):
@@ -110,7 +130,7 @@ for f in [c for c in c_files if c.endswith(ASSET_C)]:
     pngs = PNG_ARRAY.findall(text)
     if pngs:
         png_sources.append(f)
-        png_headers.append('build/include/png/' + os.path.basename(f).split('.')[0] + '.h')
+        png_headers.append('build/include/png/' + ('mods/' if f.startswith('src/mods/') else '') + os.path.basename(f).split('.')[0] + '.h')
         png_inputs.append([os.path.join(os.path.dirname(f), p) for p in pngs])
 png_array_files = {p for ps in png_inputs for p in ps}
 
@@ -322,9 +342,87 @@ _chain = len(_re.findall(r'\n\s*\.(?:map_\d\d|interiors_common) ALIGN\((?:gamepl
 if _chain != 37:
     raise SystemExit('configure.py: %d of the 37 maps and interiors_common are linked where the block below them ends '
                      '(the base chain: each needs follows_vram in eltail.jp.yaml)' % _chain)
-if _n or _n2:
+
+
+def own_files(ld):
+    """splat's linker script with the files of src/mods/ in it (docs/NEW_FILES.md). A unit's four sections follow the
+    last of main's. A block is a section before the ROM's end padding, with the names splat gives a segment. In RAM the
+    blocks stand one behind the other in the room between segment 1 and the spell bank (docs/MEMORY.md, "Unused RAM"),
+    but for one whose file says another place: `/* RAM: with NAME */`, where that block starts, to take turns with it;
+    `/* RAM: after NAME */`, behind a segment of the original, as the maps stand behind gameplay_common;
+    `/* RAM: 0x80...... */`. Without such files the text is as it was"""
+    ld = _re.sub(r' *build/src/mods/\w+\.c\.o\(\.\w+\);\n', '', ld)                             # an earlier run's
+    ld = _re.sub(r' */\* src/mods/blocks \*/\n.*? */\* src/mods/blocks: end \*/\n', '', ld, flags=_re.S)
+    for part, sec in (('TEXT', 'text'), ('DATA', 'data'), ('RODATA', 'rodata'), ('BSS', 'bss')):
+        end = '        main_%s_END = .;\n' % part
+        if MOD_UNITS:
+            if ld.count(end) != 1:
+                raise SystemExit('configure.py: the linker script does not end main\'s .%s where a file of src/mods/ '
+                                 'would follow' % sec)
+            ld = ld.replace(end, ''.join('        build/%s.o(.%s);\n' % (f, sec) for f in MOD_UNITS) + end)
+    if not MOD_BLOCKS:
+        return ld
+    where = {}
+    for f in MOD_BLOCKS:
+        n = os.path.basename(f)[:-2]
+        if not _re.fullmatch(r'[A-Za-z_]\w*', n) or _re.search(r'\b%s_ROM_START\b' % n, ld):
+            raise SystemExit('configure.py: %s: the block\'s name becomes %s_ROM_START and the like: it has to be a C '
+                             'identifier that no segment of eltail.jp.yaml has' % (f, n))
+        with open(f, encoding='utf-8') as h:
+            m = _re.search(r'/\*\s*RAM:\s*(.*?)\s*\*/', h.read())
+        where[n] = (f, m.group(1) if m else '')
+    # a block and those that share its RAM stand together, so that the next block starts behind the longest of them
+    share = {n: _re.sub(r'^with ', '', says) for n, (f, says) in where.items() if says.startswith('with ')}
+    behind = {n: _re.sub(r'^after ', '', says) for n, (f, says) in where.items() if says.startswith('after ')}
+    for n, (f, says) in where.items():
+        if n in share:
+            good = share[n] in where and share[n] not in share
+        elif n in behind:
+            good = _re.search(r'\b%s_VRAM_END = ' % _re.escape(behind[n]), ld)
+        else:
+            good = not says or _re.fullmatch(r'0x8[0-9A-Fa-f]{6}[08]', says)
+        if not good:
+            raise SystemExit('configure.py: %s: "RAM: %s" is neither "with" another block of src/mods/blocks/ that has a '
+                             'place of its own, nor "after" a segment of eltail.jp.yaml, nor an address of RAM on 8 '
+                             'bytes (docs/NEW_FILES.md)' % (f, says))
+    out = ['    /* src/mods/blocks */\n']
+    end = 'ALIGN(main_VRAM_END, 16) + segment1_gfx_ROM_END - segment1_gfx_ROM_START'
+    for first in sorted(n for n in where if n not in share):
+        group = [first] + sorted(n for n in share if share[n] == first)
+        for n in group:
+            f, says = where[n]
+            if n != first:
+                at = '%s_VRAM' % first
+            elif n in behind:
+                at = 'ALIGN(%s_VRAM_END, 16)' % behind[n]
+            else:
+                at = says or 'ALIGN(%s, 16)' % end
+            out.append('    {n}_ROM_START = __romPos;\n    {n}_VRAM = ADDR(.{n});\n'
+                       '    .{n} {at} : AT({n}_ROM_START) SUBALIGN(16)\n    {{\n'.format(n=n, at=at)
+                       + ''.join('        build/%s.o(.%s);\n' % (f, s) for s in ('text', 'data', 'rodata', 'bss'))
+                       + '    }}\n    __romPos += SIZEOF(.{n});\n    __romPos = ALIGN(__romPos, 16);\n'
+                         '    {n}_ROM_END = __romPos;\n    {n}_VRAM_END = .;\n'.format(n=n))
+            limit = None
+            if not where[first][1]:
+                limit = ('0x800C0000', 'no room left below the spell bank, 0x800C0000')
+            elif behind.get(first) in ('gameplay_common', 'interiors_common'):           # a map's place (docs/MAPS.md)
+                limit = ('0x801C0000', 'a map ends before the ending\'s data, gEventBlob, 0x801C0000')
+            if limit:
+                out.append('    ASSERT(%s_VRAM_END <= %s, "%s: %s (docs/NEW_FILES.md)")\n' % (n, limit[0], f, limit[1]))
+        if not where[first][1]:
+            end = '%s_VRAM_END' % first
+            for n in group[1:]:
+                end = 'MAX(%s, %s_VRAM_END)' % (end, n)
+    pad = '    rom_padding_ROM_START = __romPos;\n'
+    if ld.count(pad) != 1:
+        raise SystemExit('configure.py: the linker script has no end padding for a block of src/mods/blocks/ to stand before')
+    return ld.replace(pad, ''.join(out) + '    /* src/mods/blocks: end */\n' + pad)
+
+
+_own = own_files(_ld)
+if _n or _n2 or _own != _ld:
     with open('eltail.ld', 'w', encoding='utf-8') as _f:
-        _f.write(_ld)
+        _f.write(_own)
 # the RAM layout: the definition tools/memory_layout.tsv (docs/MEMORY.md) places its managed regions:
 # here each occupant of a region that follows a segment is linked at that segment's RAM end rounded to 16; ninja
 # then writes the fragment memory_layout.ld (the regions' names and asserts, last on the link line) and checks every
@@ -334,11 +432,18 @@ _sp.run([sys.executable, 'tools/memory_layout.py', 'rewrite', 'eltail.ld'], chec
 
 # the original ROM's SHA-1; when the ROM differs, tools/bss_order.py check says whether a C unit's .bss left the
 # original layout (a header or declaration change: `python3 tools/bss_order.py fix` rewrites the BSS_ORDER_PAD
-# values; docs/DECLARATIONS.md). A modified build differs on purpose and fails this step as before.
+# values; docs/DECLARATIONS.md). A modified build differs on purpose and fails this step as before. One with files of its
+# own cannot be the original, so there is nothing to compare: the step writes the boot checksum, after the same check of
+# the original units' .bss, which a header of one's own can move too.
 if NON_MATCHING:
     ninja_file.rule('make_z64',
         command = '($OBJCOPY -O binary $in $out) && $PYTHON tools/n64crc.py $out',
         description = 'Making z64 (the non-matching configuration: its boot checksum written)')
+elif MOD_UNITS or MOD_BLOCKS:
+    ninja_file.rule('make_z64',
+        command = '($OBJCOPY -O binary $in $out) && { $PYTHON tools/bss_order.py check > $out.bss_order; s=$$?; '
+                  'grep -E "^(FAIL|bss_order)" $out.bss_order; [ $$s = 0 ]; } && $PYTHON tools/n64crc.py $out',
+        description = 'Making z64 (a build with files of its own, src/mods/: its boot checksum written)')
 else:
     ninja_file.rule('make_z64',
         command = '($OBJCOPY -O binary $in $out) && (sha1sum -c eltail.jp.sha1 || '
@@ -453,18 +558,18 @@ for s_file in s_files:
 for f, h in zip(dialogue_files, dialogue_headers):
     ninja_file.build("build/" + append_extension(f), "dialogue_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
-                               'include/quest_types.h'],      # MESSAGE_TEXT_SIZE: text_build.py checks it
+                               'include/game_types.h'],      # MESSAGE_TEXT_SIZE: text_build.py checks it
                      implicit_outputs=[h], variables={'hdr': h})
 for f, h in zip(strings_files, strings_headers):
     ninja_file.build(h, "strings_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
-                               'include/quest_types.h'])     # the copies' limits (COPY_LIMITS) it checks
+                               'include/game_types.h'])     # the copies' limits (COPY_LIMITS) it checks
 for f, h, pngs in zip(png_sources, png_headers, png_inputs):
     ninja_file.build(h, "png_arrays", f, implicit=pngs + ['tools/png_arrays.py', 'tools/image_converter.py'])
 for f in npcnames_files:
     ninja_file.build("build/" + append_extension(f), "npcnames_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
-                               'include/quest_types.h'])     # SPEAKER_NAME_SIZE: text_build.py checks it
+                               'include/game_types.h'])     # SPEAKER_NAME_SIZE: text_build.py checks it
 for bin_file in bin_files:
     ninja_file.build("build/" + append_extension(bin_file), "bin_file", bin_file)
     
@@ -500,7 +605,7 @@ for f in sorted(os.listdir("asm/data")):
         storage_inputs.append(os.path.join("asm/data", f))
 ninja_file.build("build/check_storage.ok", "check_storage", [], implicit=storage_inputs)
 save_format_inputs = ["tools/save_format.py", "tools/c_layout.py", "tools/save_format.json",
-                      "include/game/save_format.h", "include/quest_types.h", "undefined_syms.jp.txt"] + c_files
+                      "include/game/save_format.h", "include/game_types.h", "undefined_syms.jp.txt"] + c_files
 # (the note's name and extension templates are src/game/controller.c's .data, among c_files)
 ninja_file.build("build/check_save_format.ok", "check_save_format", [], implicit=save_format_inputs)
 ninja_file.rule("memory_layout_ld", command="$PYTHON tools/memory_layout.py ld $out",
@@ -520,15 +625,15 @@ ninja_file.rule("check_signs", command="$PYTHON tools/check_signs.py build/eltai
                 description="Checking the signs")
 ninja_file.build("build/check_signs.ok", "check_signs", "build/eltail.jp.elf",
                  implicit=["tools/check_signs.py", "tools/text_codec.py", "tools/c_layout.py", "tools/asset_catalogue.py",
-                           "text/encoding.json", "include/structs.h", "include/quest_types.h"])
+                           "text/encoding.json", "include/structs.h", "include/game_types.h"])
 ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf",
                  implicit=["build/memory_layout.ok", "build/check_signs.ok"])
-if not NON_MATCHING:
+if not (NON_MATCHING or MOD_UNITS or MOD_BLOCKS):
     ninja_file.build("build/eltail.jp.ok", "make_expected ", "build/eltail.jp.z64")
 # plain `ninja` builds the ROM, checks it against eltail.jp.sha1 and keeps the matching build in expected/
 # (tools/make_expected.py); the objdiff targets added below are built only when asked for. In the
 # non-matching configuration plain `ninja` builds its ROM, which is not the original and is not checked
-ninja_file.default("build/eltail.jp.z64" if NON_MATCHING else "build/eltail.jp.ok")
+ninja_file.default("build/eltail.jp.z64" if NON_MATCHING or MOD_UNITS or MOD_BLOCKS else "build/eltail.jp.ok")
 
 
 print ("build.ninja generated")

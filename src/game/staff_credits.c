@@ -1,3 +1,5 @@
+/* The staff credits: fourteen scenes of the world, the camera's paths through them, the pictures of the names.
+ * (docs/PRESENTATION.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/staff_credits.h"
@@ -60,7 +62,7 @@ void StartSequenceScene(void) {
     gMessageWindowsOpen = 0;
     gPendingWarp.entrance = -1;
     LoadMap();
-    if (scene->flags & 1) {
+    if (scene->flags & SCENE_SHOWS_BRIAN) {
         gBrianSpawnX = scene->brianX;
         gBrianSpawnZ = scene->brianZ;
         gBrianSpawnYaw = scene->brianYaw;

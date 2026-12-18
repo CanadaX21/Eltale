@@ -1,7 +1,9 @@
 #ifndef GAME_LIGHTING_H
 #define GAME_LIGHTING_H
 
-/* The functions of src/game/lighting.c, declared once for every file that calls them. */
+/* The time of day, the lights and their animations, and the fading of the map's palette through the day.
+ * (docs/VIEW.md)
+ * What src/game/lighting.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

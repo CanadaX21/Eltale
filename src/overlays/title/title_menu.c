@@ -1,3 +1,9 @@
+/*
+ * The title screen's drawing, the second of the overlay's three source files (title_screen.c describes the overlay):
+ * TitleScreen_DrawMenu (the background, the logo, the menu and its cursor, the messages of each menu state) and its
+ * data: the display lists, the menu words' rectangles, the cursor and the drawing's state. The .bss is not cleared
+ * by the loader (title_screen.c).
+ */
 #include "common.h"
 #include "game/title.h"
 #include "game/audio.h"
@@ -9,16 +15,8 @@
 #include "interface_data.h"
 #include "title_data.h"
 
-/*
- * The title screen's drawing, the second of the overlay's three source files (title_screen.c describes the overlay):
- * TitleScreen_DrawMenu (the background, the logo, the menu and its cursor, the messages of each menu state) and its
- * data: the display lists, the menu words' rectangles, the cursor and the drawing's state. The .bss is not cleared
- * by the loader (title_screen.c).
- */
-
-
 /* ---- .data ---- */
-s32 D_8020F200_DAE720 = 0; /* TitleScreen_DrawMenu's first-call flag */
+s32 gTitleMenuStarted = 0; /* 0 until TitleScreen_DrawMenu first runs, which then sets its state up */
 
 /* the screen's set-up */
 Gfx gTitleSetupDL[] = {
@@ -112,7 +110,8 @@ s32 gTitleBlinkAlpha;   /* the text's pulsing alpha (TitleScreen_UpdateMenu sets
 
 /* The title screen's frame (TitleScreen_Update calls it with gTitleMenuState): the background (CI8, in 37 strips of
  * 6 rows and a last one of 2), the logo (7 strips of 10 rows and a last one of 6) and the copyright line; the stick read
- * into this frame's steps (a direction counts once, on the frame it is first pushed); then, by the menu state:
+ * into this frame's steps (a direction counts once, on the frame it is first pushed); then, by the menu state
+ * (gTitleMenuState, TITLE_MENU_ in title.h):
  *   0, 1    PUSH START (gTitlePushStartDL);
  *   2       the menu: the stick moves the cursor over the three words (gTitleChoice's high nibble, TITLE_CHOICE_; the
  *           cursor sound on a move) and a row no other code reads (sRow);
@@ -122,7 +121,7 @@ s32 gTitleBlinkAlpha;   /* the text's pulsing alpha (TitleScreen_UpdateMenu sets
  *   6 to 14 a message window over them: the Controller Pak's messages (6 full, 7 damaged, 8 no pak, 9 insert, 10
  *           repair; 11 to 14 keep the last), with the choice (Yes, No) and its pointer in 7, 8 and 11 to 14, the pointer
  *           drawn at gTitleBlinkAlpha in 11 to 14. The game never enters 6 to 14 (title_data.h).
- * The tests inside the cases (menuState < 2, == 2, != 6) are the original's: the code compiles them. Its state is its
+ * The tests inside the cases (whether it is one of the states the case names) are the original's: the code compiles them. Its state is its
  * own statics, after the file's other .data and .bss as the original holds them. */
 void TitleScreen_DrawMenu(s32 menuState) {
     static s32 sCursorFrame = 0;   /* 0x8020F4D0: the cursors' blink, 0 to 31 */
@@ -141,7 +140,7 @@ void TitleScreen_DrawMenu(s32 menuState) {
     s8 pad[3];   /* unused: frame space no value of the code holds (3 to 6 bytes here match) */
 #endif
 
-    if (D_8020F200_DAE720 == 0) {
+    if (gTitleMenuStarted == 0) {
         sCursorFrame = 0;
         gTitleOptionCursor = 0;
         if (gTitleChoice & TITLE_CHOICE_MASK) {
@@ -150,7 +149,7 @@ void TitleScreen_DrawMenu(s32 menuState) {
             sWord = 0;
         }
         sMessage = gTitlePakFullText;
-        D_8020F200_DAE720 = 1;
+        gTitleMenuStarted = 1;
     }
 
     gSPDisplayList(gDisplayListHead++, gTitleOpaqueModeDL);
@@ -222,14 +221,14 @@ void TitleScreen_DrawMenu(s32 menuState) {
     }
 
     switch (menuState) {
-        case 0:
-        case 1:
-            if (menuState < 2) {
+        case TITLE_MENU_PUSH_START:
+        case TITLE_MENU_STARTED:
+            if (menuState < TITLE_MENU_CHOOSING) {
                 gSPDisplayList(gDisplayListHead++, gTitlePushStartDL);
             }
             break;
-        case 2:
-            if (menuState == 2) {
+        case TITLE_MENU_CHOOSING:
+            if (menuState == TITLE_MENU_CHOOSING) {
                 sRow += sStepY;
                 if (sRow < 0) {
                     sRow = 0;
@@ -251,10 +250,10 @@ void TitleScreen_DrawMenu(s32 menuState) {
                 gTitleChoice &= 0xF;
                 gTitleChoice |= (sWord + 1) << 4;
             }
-        case 6:
-        case 7:
-        case 8:
-            if (menuState != 6) {
+        case TITLE_MENU_PAK_FULL:
+        case TITLE_MENU_PAK_DAMAGED:
+        case TITLE_MENU_NO_PAK:
+            if (menuState != TITLE_MENU_PAK_FULL) {
                 gTitleOptionCursor += sStepY;
                 if (sStepY != 0) {
                     PushSoundQueue(SFX_CURSOR, 0xFF, 0x40);
@@ -265,23 +264,23 @@ void TitleScreen_DrawMenu(s32 menuState) {
                     gTitleOptionCursor = 1;
                 }
             }
-        case 3:
-        case 4:
-        case 5:
-        case 9:
-        case 10:
-        case 11:
-        case 12:
-        case 13:
-        case 14:
-        case 15:
+        case TITLE_MENU_CHOSEN:
+        case TITLE_MENU_BACK:
+        case TITLE_MENU_CHOICE_SHOWN:
+        case TITLE_MENU_INSERT_PAK:
+        case TITLE_MENU_PAK_REPAIR:
+        case TITLE_MENU_NO_PAK_YES:
+        case TITLE_MENU_NO_PAK_NO:
+        case TITLE_MENU_PAK_DAMAGED_YES:
+        case TITLE_MENU_PAK_DAMAGED_NO:
+        case TITLE_MENU_DONE:
             gSPDisplayList(gDisplayListHead++, gTitleTranslucentModeDL);
             gDPPipeSync(gDisplayListHead++);
             gDPLoadTLUT_pal16(gDisplayListHead++, 0, gTitleMenuWordsPalette);
             gSPDisplayList(gDisplayListHead++, gTitleMenuWord0DL);
             gSPDisplayList(gDisplayListHead++, gTitleMenuWord1DL);
             gSPDisplayList(gDisplayListHead++, gTitleMenuWord2DL);
-            if (menuState == 3 || menuState == 5) {
+            if (menuState == TITLE_MENU_CHOSEN || menuState == TITLE_MENU_CHOICE_SHOWN) {
                 gDPPipeSync(gDisplayListHead++);
                 gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
                 gSPDisplayList(gDisplayListHead++, gTitleEnvAlphaModeDL);
@@ -301,21 +300,21 @@ void TitleScreen_DrawMenu(s32 menuState) {
             gSPTextureRectangle(gDisplayListHead++, sWordCursor[sWord][0] << 2, sWordCursor[sWord][1] << 2,
                                 (sWordCursor[sWord][0] + 11) << 2, (sWordCursor[sWord][1] + 11) << 2,
                                 G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
-            if (menuState == 6 || menuState == 7 || menuState == 8 || menuState == 9 || menuState == 10 ||
-                menuState == 11 || menuState == 12 || menuState == 13 || menuState == 14) {
-                if (menuState == 6) {
+            if (menuState == TITLE_MENU_PAK_FULL || menuState == TITLE_MENU_PAK_DAMAGED || menuState == TITLE_MENU_NO_PAK || menuState == TITLE_MENU_INSERT_PAK || menuState == TITLE_MENU_PAK_REPAIR ||
+                menuState == TITLE_MENU_NO_PAK_YES || menuState == TITLE_MENU_NO_PAK_NO || menuState == TITLE_MENU_PAK_DAMAGED_YES || menuState == TITLE_MENU_PAK_DAMAGED_NO) {
+                if (menuState == TITLE_MENU_PAK_FULL) {
                     sMessage = gTitlePakFullText;
-                } else if (menuState == 7) {
+                } else if (menuState == TITLE_MENU_PAK_DAMAGED) {
                     sMessage = gTitlePakDamagedText;
-                } else if (menuState == 8) {
+                } else if (menuState == TITLE_MENU_NO_PAK) {
                     sMessage = gTitleNoPakText;
-                } else if (menuState == 9) {
+                } else if (menuState == TITLE_MENU_INSERT_PAK) {
                     sMessage = gTitleInsertPakText;
-                } else if (menuState == 10) {
+                } else if (menuState == TITLE_MENU_PAK_REPAIR) {
                     sMessage = gTitlePakRepairText;
                 }
                 gDPPipeSync(gDisplayListHead++);
-                gDPLoadTLUT_pal256(gDisplayListHead++, gQuillPalette);
+                gDPLoadTLUT_pal256(gDisplayListHead++, gBoxPalette);
                 gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, 255);
                 DrawBoxTexture(0, 0x3E, 0x28, 0xC4, 0x67);
                 DrawBoxTexture(3, 0x102, 0x2A, 2, 0x67);
@@ -352,11 +351,11 @@ void TitleScreen_DrawMenu(s32 menuState) {
                 gDPPipeSync(gDisplayListHead++);
                 gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, 255);
                 DrawString(0x44, 0x2E, sMessage);
-                if (menuState == 8 || menuState == 7 || menuState == 11 || menuState == 12 || menuState == 13 ||
-                    menuState == 14) {
+                if (menuState == TITLE_MENU_NO_PAK || menuState == TITLE_MENU_PAK_DAMAGED || menuState == TITLE_MENU_NO_PAK_YES || menuState == TITLE_MENU_NO_PAK_NO || menuState == TITLE_MENU_PAK_DAMAGED_YES ||
+                    menuState == TITLE_MENU_PAK_DAMAGED_NO) {
                     DrawString(0x94, 0x73, gTitleYesText);
                     DrawString(0x94, 0x80, gTitleNoText);
-                    if (menuState == 11 || menuState == 12 || menuState == 13 || menuState == 14) {
+                    if (menuState == TITLE_MENU_NO_PAK_YES || menuState == TITLE_MENU_NO_PAK_NO || menuState == TITLE_MENU_PAK_DAMAGED_YES || menuState == TITLE_MENU_PAK_DAMAGED_NO) {
                         gDPPipeSync(gDisplayListHead++);
                         gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
                         gSPDisplayList(gDisplayListHead++, gTitleEnvAlphaModeDL);

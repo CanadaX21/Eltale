@@ -1,7 +1,8 @@
 #ifndef GAME_SHADOW_H
 #define GAME_SHADOW_H
 
-/* The functions of src/game/shadow.c, declared once for every file that calls them. */
+/* The shadows under everything that stands. (docs/EFFECTS.md)
+ * What src/game/shadow.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

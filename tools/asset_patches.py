@@ -22,7 +22,8 @@ its number of hunks:
   - made against this very text: each hunk must match exactly at the line it names;
   - made against another text (the generator or its definitions have changed since): each hunk's context must occur
     exactly once after the previous hunk, wherever that is, and the step reports that it applied it by context;
-  - otherwise ./configure stops and names the patch. Remake it from the current file with `save`.
+  - otherwise ./configure stops and names the patch, and leaves it as it is. Make the change again in the current
+    file, and keep that with `save` (docs/ASSETS.md, "When a kept change no longer fits").
 
 An image is kept whole (an edited PNG; its size may change too, with the display list that loads it). Its .base file
 names the image it replaces by a SHA-1 of the extracted image's content (size, format, palette and pixel rows, so not
@@ -229,8 +230,8 @@ def apply(pristine, patch, name='patch', notes=None):
             # another text: the context must occur exactly once after the previous hunk, wherever it is
             cands = [j for j in range(pos, len(src) - len(old) + 1) if src[j:j + len(old)] == old]
             if len(cands) != 1:
-                raise PatchError('%s: hunk %d (line %d) matches %s; remake the patch from the current file with '
-                                 '`asset_patches.py save`' % (name, k + 1, old_start,
+                raise PatchError('%s: hunk %d (line %d) matches %s; make the change again in the current file and keep '
+                                 'it with `save` (docs/ASSETS.md, "When a kept change no longer fits")' % (name, k + 1, old_start,
                                                               'nowhere' if not cands else '%d places' % len(cands)))
             at = cands[0]
             if at != want:

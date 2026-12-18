@@ -1,3 +1,6 @@
+/* What the game asks of the sound (songs by place, effects with a delay). Its data holds many of the game's main
+ * tables: the maps, the monster sets, the people's files, Brian's animations, experience, the new game's numbers, the
+ * inns, the skies. (docs/AUDIO.md, docs/MAPS.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/sound.h"
@@ -6,6 +9,7 @@ BSS_ORDER_PAD(0)
 #include "segment_symbols.h"
 #include "monster_sets.h"
 #include "maps.h"
+#include "ids.h"
 #include "brian.h"
 /* The music and sound requests (InitializeSoundData to SetBGMVolume), and after the code main's game tables (this
    file's .data). The Start menu that followed the sound code in this unit is its own file, start_menu.c: this file's
@@ -14,7 +18,7 @@ BSS_ORDER_PAD(0)
 /* ---- this file's .bss (0x8008FAF0-0x8008FB27), in address order; the object pads it to 0x8008FB30 ---- */
 s8 gMusicPlaying;                 /* the music playing, -1 = none */
 s8 gNextMusic;                    /* the music to play next (RequestMusic) */
-u16 gMusicChangeFlags;            /* 1 change requested, 2 stop the current, 4 start the next */
+u16 gMusicChangeFlags;            /* MUSIC_CHANGE_ */
 u8 gSoundVolume;
 u16 gMusicChangeDelay;
 DelayedSound gDelayedSounds[16];  /* sounds waiting for their delay (PlaySound) */
@@ -37,84 +41,88 @@ void InitializeSoundData(void) {
         i--;
     }
 }
+/* The sound's part of the game's frame: changes the song, a step a frame, and sends off the delayed sounds that are
+ * due. */
 void UpdateSound(void)
 {
-  DelayedSound *slot;
-  s32 i;
-  
-  if ((gMusicChangeFlags & 1) != 0)
-  {
-    if (gMusicChangeDelay == 0)
+    DelayedSound *slot;
+    s32 i;
+
+    if ((gMusicChangeFlags & MUSIC_CHANGE_ASKED) != 0)
     {
-      if (gMusicPlaying != (-1))
-      {
-        gMusicChangeFlags = gMusicChangeFlags | 2;
-      }
-      else
-      {
-        gMusicChangeFlags = gMusicChangeFlags | 4;
-      }
-      gMusicChangeFlags = gMusicChangeFlags & (~0x1);
+        if (gMusicChangeDelay == 0)
+        {
+            if (gMusicPlaying != (-1))
+            {
+                gMusicChangeFlags = gMusicChangeFlags | MUSIC_CHANGE_STOP;
+            }
+            else
+            {
+                gMusicChangeFlags = gMusicChangeFlags | MUSIC_CHANGE_START;
+            }
+            gMusicChangeFlags = gMusicChangeFlags & (~MUSIC_CHANGE_ASKED);
+        }
+        else
+        {
+            gMusicChangeDelay--;
+        }
+    }
+    if (gMusicChangeFlags & MUSIC_CHANGE_STOP)
+    {
+        gMusicChangeFlags = gMusicChangeFlags & (0xFFFF ^ MUSIC_CHANGE_STOP);
+        gMusicChangeFlags = gMusicChangeFlags | MUSIC_CHANGE_START;
+        StopMusicSlot(0);
     }
     else
+        if ((gMusicChangeFlags & MUSIC_CHANGE_START) && (!GetMusicSlotState(0)))
     {
-      gMusicChangeDelay--;
+        gMusicChangeFlags &= ~MUSIC_CHANGE_START;
+        gMusicPlaying = gNextMusic;
+        if (gMusicPlaying != -1)
+        {
+            LoadSequence(0, gMusicPlaying);
+            SetBGMVolume();
+            StartSequence(0);
+        }
     }
-  }
-  if (gMusicChangeFlags & 2)
-  {
-    gMusicChangeFlags = gMusicChangeFlags & 0xFFFD;
-    gMusicChangeFlags = gMusicChangeFlags | 4;
-    StopMusicSlot(0);
-  }
-  else
-    if ((gMusicChangeFlags & 4) && (!GetMusicSlotState(0)))
-  {
-    gMusicChangeFlags &= ~0x4;
-    gMusicPlaying = gNextMusic;
-    if (gMusicPlaying != -1)
-    {
-      LoadSequence(0, gMusicPlaying);
-      SetBGMVolume();
-      StartSequence(0);
-    }
-  }
 
-  i = 16;
-  slot = gDelayedSounds;
-  for (i; i > 0; i--)
-  {
-    if (slot->delay != 0)
+    i = 16;
+    slot = gDelayedSounds;
+    for (i; i > 0; i--)
     {
-      slot->delay--;
-      if (!slot->delay)
-      {
-        PushSoundQueue(slot->id, slot->volume, 64);
-      }
+        if (slot->delay != 0)
+        {
+            slot->delay--;
+            if (!slot->delay)
+            {
+                PushSoundQueue(slot->id, slot->volume, 64);
+            }
+        }
+        slot++;
     }
-    slot++;
-  }
 }
+/* Asks for a song, unless it is the one that plays. */
 void RequestMusic(s8 song) {
     if (song != gMusicPlaying) {
         gNextMusic = song;
-        gMusicChangeFlags |= 1;
+        gMusicChangeFlags |= MUSIC_CHANGE_ASKED;
     }
 }
 void UpdateBGMDelay(s8 song, u16 fade) {
     if (song != gMusicPlaying) {
         gNextMusic = song;
-        gMusicChangeFlags |= 1;
+        gMusicChangeFlags |= MUSIC_CHANGE_ASKED;
         gMusicChangeDelay = fade;
     }
 }
+/* Asks for the song of a room, the first row of gMapBgmTable that fits it, after so many frames. */
 void FindMapBGM(s32 map, s32 room, u16 fade) {
     BgmEntry* entry = gMapBgmTable;
     s32 i;
     s8 song;
 
     for (i = ARRAY_COUNT(gMapBgmTable); i != 0; i--, entry++) {
-        if (map == entry->map && (room == entry->room || entry->room == -1)) {
+        if (map == entry->map && (room == entry->room || entry->room == BGM_ANY_ROOM)) {
             break;
         }
     }
@@ -122,11 +130,12 @@ void FindMapBGM(s32 map, s32 room, u16 fade) {
         song = entry->song;
         if (song != gMusicPlaying) {
             gNextMusic = song;
-            gMusicChangeFlags |= 1;
+            gMusicChangeFlags |= MUSIC_CHANGE_ASKED;
             gMusicChangeDelay = fade;
         }
     }
 }
+/* Asks for a sound effect, at a volume, now or after some frames. */
 void PlaySound(u8 delay, s8 id, u8 level) {
     s32 i;
     s32 volume;
@@ -171,79 +180,79 @@ void SetBGMVolume(void) {
    assets/opening_speech.textrecords.inc.c): the pictures are PNGs, the speech is source text. */
 
 /* -- the sound tables: this file's own (FindMapBGM, SetBGMVolume, PlaySound) -- */
-BgmEntry gMapBgmTable[] = {      /* map, room (-1 = any room of the map), song */
-    { 0, 2, SONG_MAP34, 0 },
-    { 0, 3, SONG_MAP34, 0 },
-    { 0, 4, SONG_MAP34, 0 },
-    { 11, 4, SONG_NONE, 0 },
-    { 11, 3, SONG_NONE, 0 },
-    { 11, 5, SONG_NONE, 0 },
-    { 11, 7, SONG_NONE, 0 },
-    { 11, 6, SONG_NONE, 0 },
-    { 0, -1, SONG_MAP00, 0 },
-    { 1, -1, SONG_MAP01, 0 },
-    { 2, -1, SONG_MAP02, 0 },
-    { 3, -1, SONG_MAP02, 0 },
-    { 4, -1, SONG_MAP04, 0 },
-    { 5, -1, SONG_MAP02, 0 },
-    { 6, -1, SONG_MAP06, 0 },
-    { 7, -1, SONG_MAP02, 0 },
-    { 8, -1, SONG_MAP08, 0 },
-    { 9, -1, SONG_MAP09, 0 },
-    { 10, -1, SONG_MAP10, 0 },
-    { 11, -1, SONG_MAP11, 0 },
-    { 12, -1, SONG_MAP12, 0 },
-    { 14, 13, SONG_MAP34, 0 },
-    { 15, 13, SONG_MAP34, 0 },
-    { 22, 0, SONG_MAP31, 0 },
-    { 22, 1, SONG_MAP31, 0 },
-    { 22, 24, SONG_MAP34, 0 },
-    { 22, 25, SONG_MAP34, 0 },
-    { 23, 0, SONG_MAP15, 0 },
-    { 23, 1, SONG_MAP15, 0 },
-    { 23, 2, SONG_MAP15, 0 },
-    { 23, 3, SONG_MAP15, 0 },
-    { 23, 4, SONG_MAP15, 0 },
-    { 23, 5, SONG_MAP15, 0 },
-    { 23, 19, SONG_MAP15, 0 },
-    { 23, 20, SONG_MAP15, 0 },
-    { 23, 21, SONG_MAP15, 0 },
-    { 25, 6, SONG_MAP34, 0 },
-    { 25, 7, SONG_MAP34, 0 },
-    { 13, -1, SONG_MAP13, 0 },
-    { 14, -1, SONG_MAP14, 0 },
-    { 15, -1, SONG_MAP15, 0 },
-    { 16, -1, SONG_MAP15, 0 },
-    { 17, -1, SONG_MAP15, 0 },
-    { 18, -1, SONG_MAP15, 0 },
-    { 19, -1, SONG_MAP15, 0 },
-    { 20, -1, SONG_MAP15, 0 },
-    { 21, -1, SONG_MAP21, 0 },
-    { 22, -1, SONG_MAP15, 0 },
-    { 23, -1, SONG_MAP11, 0 },
-    { 24, -1, SONG_MAP10, 0 },
-    { 25, -1, SONG_MAP25, 0 },
-    { 26, 2, SONG_MAP26_ROOM2, 0 },
-    { 26, 3, SONG_MAP26_ROOM3, 0 },
-    { 26, 4, SONG_MAP26_ROOM3, 0 },
-    { 30, 6, SONG_NONE, 0 },
-    { 31, 1, SONG_MAP31_ROOM1, 0 },
-    { 31, 2, SONG_MAP32, 0 },
-    { 32, 1, SONG_MAP31, 0 },
-    { 32, 2, SONG_MAP31, 0 },
-    { 33, 1, SONG_MAP31, 0 },
-    { 33, 2, SONG_MAP31, 0 },
-    { 34, 1, SONG_ENDING, 0 },
-    { 26, -1, SONG_MAP26, 0 },
-    { 27, -1, SONG_MAP27, 0 },
-    { 28, -1, SONG_MAP28, 0 },
-    { 29, -1, SONG_MAP29, 0 },
-    { 30, -1, SONG_MAP30, 0 },
-    { 31, -1, SONG_MAP31, 0 },
-    { 32, -1, SONG_MAP32, 0 },
-    { 33, -1, SONG_MAP32, 0 },
-    { 34, -1, SONG_MAP34, 0 },
-    { 35, -1, SONG_MAP35, 0 },
+BgmEntry gMapBgmTable[] = {      /* map, room, song: FindMapBGM takes the first row that fits */
+    { MAP_MELRODE, 2, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_MELRODE, 3, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_MELRODE, 4, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_BRANNOCH_AND_MOOR, 4, SONG_NONE, 0 },
+    { MAP_BRANNOCH_AND_MOOR, 3, SONG_NONE, 0 },
+    { MAP_BRANNOCH_AND_MOOR, 5, SONG_NONE, 0 },
+    { MAP_BRANNOCH_AND_MOOR, 7, SONG_NONE, 0 },
+    { MAP_BRANNOCH_AND_MOOR, 6, SONG_NONE, 0 },
+    { MAP_MELRODE, BGM_ANY_ROOM, SONG_MELRODE, 0 },
+    { MAP_DONDORAN, BGM_ANY_ROOM, SONG_DONDORAN, 0 },
+    { MAP_HOLY_PLAINS, BGM_ANY_ROOM, SONG_FIELDS, 0 },
+    { MAP_DONDORAN_FLATS, BGM_ANY_ROOM, SONG_FIELDS, 0 },
+    { MAP_LARAPOOL, BGM_ANY_ROOM, SONG_LARAPOOL, 0 },
+    { MAP_WEST_CARMAGH, BGM_ANY_ROOM, SONG_FIELDS, 0 },
+    { MAP_NORMOON, BGM_ANY_ROOM, SONG_NORMOON, 0 },
+    { MAP_EAST_LIMELIN, BGM_ANY_ROOM, SONG_FIELDS, 0 },
+    { MAP_LIMELIN, BGM_ANY_ROOM, SONG_LIMELIN, 0 },
+    { MAP_DINDOM_DRIES, BGM_ANY_ROOM, SONG_DINDOM_DRIES, 0 },
+    { MAP_SHAMWOOD, BGM_ANY_ROOM, SONG_SHAMWOOD, 0 },
+    { MAP_BRANNOCH_AND_MOOR, BGM_ANY_ROOM, SONG_BRANNOCH_AND_MOOR, 0 },
+    { MAP_ISLE_OF_SKYE, BGM_ANY_ROOM, SONG_ISLE_OF_SKYE, 0 },
+    { MAP_DONDORAN_CASTLE, 13, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_MELRODE_HOUSES, 13, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_LIMELIN_HOUSES, 0, SONG_CONNOR_FOREST, 0 },
+    { MAP_LIMELIN_HOUSES, 1, SONG_CONNOR_FOREST, 0 },
+    { MAP_LIMELIN_HOUSES, 24, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_LIMELIN_HOUSES, 25, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 0, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 1, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 2, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 3, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 4, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 5, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 19, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 20, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 21, SONG_HOUSES, 0 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 6, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 7, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_MELRODE_MONASTERY, BGM_ANY_ROOM, SONG_MELRODE_MONASTERY, 0 },
+    { MAP_DONDORAN_CASTLE, BGM_ANY_ROOM, SONG_DONDORAN_CASTLE, 0 },
+    { MAP_MELRODE_HOUSES, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_DONDORAN_HOUSES, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_LARAPOOL_INN, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_LARAPOOL_HOUSES, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_NORMOON_ROOMS, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_NORMOON_HOUSES, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_LIMELIN_CASTLE, BGM_ANY_ROOM, SONG_LIMELIN_CASTLE, 0 },
+    { MAP_LIMELIN_HOUSES, BGM_ANY_ROOM, SONG_HOUSES, 0 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, BGM_ANY_ROOM, SONG_BRANNOCH_AND_MOOR, 0 },
+    { MAP_SHAMWOOD_ROOMS, BGM_ANY_ROOM, SONG_SHAMWOOD, 0 },
+    { MAP_SKYE_AND_SHIP_ROOMS, BGM_ANY_ROOM, SONG_SKYE_AND_SHIP_ROOMS, 0 },
+    { MAP_BLUE_CAVE, 2, SONG_CRYSTAL_VALLEY, 0 },
+    { MAP_BLUE_CAVE, 3, SONG_BLUE_CAVE_2, 0 },
+    { MAP_BLUE_CAVE, 4, SONG_BLUE_CAVE_2, 0 },
+    { MAP_BRANNOCH_CASTLE, 6, SONG_NONE, 0 },
+    { MAP_CONNOR_FOREST, 1, SONG_CONNOR_FORTRESS, 0 },
+    { MAP_CONNOR_FOREST, 2, SONG_GLENCOE_FOREST, 0 },
+    { MAP_GLENCOE_FOREST, 1, SONG_CONNOR_FOREST, 0 },
+    { MAP_GLENCOE_FOREST, 2, SONG_CONNOR_FOREST, 0 },
+    { MAP_WINDWARD_FOREST, 1, SONG_CONNOR_FOREST, 0 },
+    { MAP_WINDWARD_FOREST, 2, SONG_CONNOR_FOREST, 0 },
+    { MAP_WORLD_OF_MAMMON, 1, SONG_ENDING, 0 },
+    { MAP_BLUE_CAVE, BGM_ANY_ROOM, SONG_BLUE_CAVE, 0 },
+    { MAP_CULL_HAZARD, BGM_ANY_ROOM, SONG_CULL_HAZARD, 0 },
+    { MAP_BARAGOON_TUNNEL, BGM_ANY_ROOM, SONG_BARAGOON_TUNNEL, 0 },
+    { MAP_BOIL_HOLE, BGM_ANY_ROOM, SONG_BOIL_HOLE, 0 },
+    { MAP_BRANNOCH_CASTLE, BGM_ANY_ROOM, SONG_BRANNOCH_CASTLE, 0 },
+    { MAP_CONNOR_FOREST, BGM_ANY_ROOM, SONG_CONNOR_FOREST, 0 },
+    { MAP_GLENCOE_FOREST, BGM_ANY_ROOM, SONG_GLENCOE_FOREST, 0 },
+    { MAP_WINDWARD_FOREST, BGM_ANY_ROOM, SONG_GLENCOE_FOREST, 0 },
+    { MAP_WORLD_OF_MAMMON, BGM_ANY_ROOM, SONG_WORLD_OF_MAMMON, 0 },
+    { MAP_NEPTYS_LAIR, BGM_ANY_ROOM, SONG_NEPTYS_LAIR, 0 },
 };
 u8 gMusicVolumeLevels[5] = { 0, 120, 180, 220, 255 };   /* the music volume per setting (SetBGMVolume) */
 u8 gSoundVolumes[72] = {             /* each sound's volume, by sound id (PlaySound) */
@@ -260,7 +269,7 @@ AnimEntry* gBrianAnims[1] = {        /* his animation table by model (one model)
     gBrianModelAnims,
 };
 BrianData1 gNewGameStats = {         /* his stats at a new game (InitBrian copies them to gBrianStats) */
-    0, 0,                          /* unk0, unk2 */
+    BODY_ON_GROUND, 0,                  /* monsterType, modelID */
     50, 50, 15, 15, 5, 4,          /* HP, max HP, MP, max MP, agility, defence */
     0, 500,                          /* exp, stone */
     50.0f, 160.0f, 0.07f,         /* radius, height, model scale */
@@ -323,23 +332,23 @@ RomRange gBrianAnimRom[30] = {       /* his animations in ROM, by animation (Loa
 };
 RespawnLocation gRespawnLocationTbl[17] = {   /* where Brian wakes up, by the room of the save (RespawnAtSavePoint): map, submap, x, z, yaw. Room 20 of
                                                map 23 has no inn, and the inn in its room 19 has no row (docs/SAVE.md) */
-    { 15, 5, -2.36f, 1.23f, 1.5793f },
-    { 16, 7, -2.36f, 1.23f, 1.5793f },
-    { 16, 15, -2.36f, 1.23f, 1.5793f },
-    { 18, 6, 13.31f, 16.56f, 2.43f },
-    { 17, 0, -7.9f, -40.5f, -1.51f },
-    { 18, 7, -14.4f, 18.41f, 2.46f },
-    { 20, 5, -2.36f, 1.23f, 1.5793f },
-    { 22, 22, 9.93f, 17.45f, 2.2467f },
-    { 22, 14, -2.36f, 1.23f, 1.5793f },
-    { 23, 0, -2.36f, 1.23f, 1.5793f },
-    { 23, 20, -3.65f, -8.81f, 2.4174f },
-    { 23, 22, 2.45f, 14.41f, 2.4171f },
-    { 23, 8, -2.36f, 1.23f, 1.5793f },
-    { 26, 3, 14.15f, 0.67f, 1.97f },
-    { 25, 3, 2.96f, 0.12f, -0.9817f },
-    { 30, 15, 1.4f, -89.5f, -0.2801f },
-    { 15, 13, 11.0f, 15.98f, 2.2914f },
+    { MAP_MELRODE_HOUSES, 5, -2.36f, 1.23f, 1.5793f },
+    { MAP_DONDORAN_HOUSES, 7, -2.36f, 1.23f, 1.5793f },
+    { MAP_DONDORAN_HOUSES, 15, -2.36f, 1.23f, 1.5793f },
+    { MAP_LARAPOOL_HOUSES, 6, 13.31f, 16.56f, 2.43f },
+    { MAP_LARAPOOL_INN, 0, -7.9f, -40.5f, -1.51f },
+    { MAP_LARAPOOL_HOUSES, 7, -14.4f, 18.41f, 2.46f },
+    { MAP_NORMOON_HOUSES, 5, -2.36f, 1.23f, 1.5793f },
+    { MAP_LIMELIN_HOUSES, 22, 9.93f, 17.45f, 2.2467f },
+    { MAP_LIMELIN_HOUSES, 14, -2.36f, 1.23f, 1.5793f },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 0, -2.36f, 1.23f, 1.5793f },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 20, -3.65f, -8.81f, 2.4174f },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 22, 2.45f, 14.41f, 2.4171f },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 8, -2.36f, 1.23f, 1.5793f },
+    { MAP_BLUE_CAVE, 3, 14.15f, 0.67f, 1.97f },
+    { MAP_SKYE_AND_SHIP_ROOMS, 3, 2.96f, 0.12f, -0.9817f },
+    { MAP_BRANNOCH_CASTLE, 15, 1.4f, -89.5f, -0.2801f },
+    { MAP_MELRODE_HOUSES, 13, 11.0f, 15.98f, 2.2914f },
 };
 /* Zero bytes no code reads. Brian's tables end at 0x80056198 and the enemies' start on the next 16-byte boundary, as a
    separate object's .data would; kept as a definition because this file holds both blocks. */
@@ -355,82 +364,82 @@ MonsterSet gMonsterSets[6] = {       /* each monster area's file in ROM; its tab
     { monsters_4_ROM_START, monsters_4_ROM_END, gMonSet4AnimTables, gMonSet4BaseData, gMonSet4NameTable },
     { monsters_5_ROM_START, monsters_5_ROM_END, gMonSet5AnimTables, gMonSet5BaseData, gMonSet5NameTable },
 };
-/* the boss effect scripts, in gBossEffectScripts' order: frame, stage (in gEnemySpellEffects), flags (1 = last entry), x, y, z, angle */
+/* the boss effect scripts, in gBossEffectScripts' order: frame, stage (a row of gEnemySpellEffects), flags (BOSS_FX_), x, y, z, angle */
 static BossFxEntry sBossFxScript00[6] = {
-    { 25, 0, 0x0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
-    { 26, 0, 0x8, { 0, 0 }, 0.0f, 0.0f, -2.0f, 0.0f },
-    { 29, 1, 0x0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
-    { 33, 1, 0x0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
-    { 37, 1, 0x0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
-    { 41, 1, 0x1, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
+    { 25, 0, 0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
+    { 26, 0, BOSS_FX_PUSH, { 0, 0 }, 0.0f, 0.0f, -2.0f, 0.0f },
+    { 29, 1, 0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
+    { 33, 1, 0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
+    { 37, 1, 0, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
+    { 41, 1, BOSS_FX_LAST, { 0, 0 }, 0.0f, 190.0f, 200.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript01[1] = {
-    { 32, 2, 0x5, { 0, 0 }, 0.0f, 0.0f, 200.0f, 0.0f },
+    { 32, 2, BOSS_FX_SHAKE | BOSS_FX_LAST, { 0, 0 }, 0.0f, 0.0f, 200.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript02[5] = {
-    { 30, 16, 0x0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
-    { 34, 16, 0x0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
-    { 38, 16, 0x0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
-    { 42, 16, 0x0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
-    { 46, 16, 0x1, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
+    { 30, 16, 0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
+    { 34, 16, 0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
+    { 38, 16, 0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
+    { 42, 16, 0, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
+    { 46, 16, BOSS_FX_LAST, { 0, 0 }, 0.0f, 110.0f, 40.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript03[1] = {
-    { 25, 17, 0x1, { 0, 0 }, 0.0f, 200.0f, 0.0f, 0.0f },
+    { 25, 17, BOSS_FX_LAST, { 0, 0 }, 0.0f, 200.0f, 0.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript05[6] = {
-    { 1, 4, 0x0, { 0, 0 }, 0.0f, 130.0f, 0.0f, 0.0f },
-    { 2, 5, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 8, 5, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 14, 5, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 20, 5, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 26, 5, 0x1, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 1, 4, 0, { 0, 0 }, 0.0f, 130.0f, 0.0f, 0.0f },
+    { 2, 5, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 8, 5, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 14, 5, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 20, 5, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 26, 5, BOSS_FX_LAST, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript07[1] = {
-    { 23, 14, 0x1, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 23, 14, BOSS_FX_LAST, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript08[5] = {
-    { 18, 6, 0x0, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
-    { 19, 0, 0x8, { 0, 0 }, 0.0f, 0.0f, -1.0f, 0.0f },
-    { 20, 7, 0x0, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
-    { 26, 7, 0x0, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
-    { 32, 7, 0x1, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
+    { 18, 6, 0, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
+    { 19, 0, BOSS_FX_PUSH, { 0, 0 }, 0.0f, 0.0f, -1.0f, 0.0f },
+    { 20, 7, 0, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
+    { 26, 7, 0, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
+    { 32, 7, BOSS_FX_LAST, { 0, 0 }, 0.0f, 160.0f, 160.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript10[6] = {
-    { 25, 8, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 32, 9, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 38, 9, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 44, 9, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 50, 9, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 56, 9, 0x1, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 25, 8, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 32, 9, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 38, 9, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 44, 9, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 50, 9, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 56, 9, BOSS_FX_LAST, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript11[4] = {
-    { 0, 10, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 4, 10, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 8, 10, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 31, 15, 0x3, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 0, 10, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 4, 10, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 8, 10, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 31, 15, BOSS_FX_AT_BRIAN | BOSS_FX_LAST, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript12[4] = {
-    { 1, 11, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 9, 11, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.7853982f },
-    { 17, 11, 0x0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 15.707963f },
-    { 25, 11, 0x1, { 0, 0 }, 0.0f, 0.0f, 0.0f, 3.1415927f },
+    { 1, 11, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 9, 11, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 0.7853982f },
+    { 17, 11, 0, { 0, 0 }, 0.0f, 0.0f, 0.0f, 15.707963f },
+    { 25, 11, BOSS_FX_LAST, { 0, 0 }, 0.0f, 0.0f, 0.0f, 3.1415927f },
 };
 static BossFxEntry sBossFxScript13[5] = {
-    { 35, 12, 0x0, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
-    { 36, 0, 0x8, { 0, 0 }, 0.0f, 0.0f, -2.0f, 0.0f },
-    { 41, 13, 0x0, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
-    { 47, 13, 0x0, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
-    { 53, 13, 0x1, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
+    { 35, 12, 0, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
+    { 36, 0, BOSS_FX_PUSH, { 0, 0 }, 0.0f, 0.0f, -2.0f, 0.0f },
+    { 41, 13, 0, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
+    { 47, 13, 0, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
+    { 53, 13, BOSS_FX_LAST, { 0, 0 }, 0.0f, 150.0f, 150.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript14[2] = {
-    { 50, 18, 0x0, { 0, 0 }, 0.0f, 800.0f, 0.0f, 0.0f },
-    { 51, 19, 0x1, { 0, 0 }, 0.0f, 800.0f, 0.0f, 0.0f },
+    { 50, 18, 0, { 0, 0 }, 0.0f, 800.0f, 0.0f, 0.0f },
+    { 51, 19, BOSS_FX_LAST, { 0, 0 }, 0.0f, 800.0f, 0.0f, 0.0f },
 };
 static BossFxEntry sBossFxScript16[4] = {
-    { 38, 21, 0x0, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
-    { 42, 21, 0x0, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
-    { 46, 21, 0x0, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
-    { 50, 21, 0x1, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
+    { 38, 21, 0, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
+    { 42, 21, 0, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
+    { 46, 21, 0, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
+    { 50, 21, BOSS_FX_LAST, { 0, 0 }, 0.0f, 380.0f, 350.0f, 0.0f },
 };
 BossFxEntry* gBossEffectScripts[20] = {  /* by a boss action's low tag byte (StartBossEffectScript) */
     sBossFxScript00, sBossFxScript01, sBossFxScript02, sBossFxScript03,
@@ -443,28 +452,28 @@ BossFxEntry* gBossEffectScripts[20] = {  /* by a boss action's low tag byte (Sta
    effect scripts count them flat (BossFxEntry.stage); stages 18-21 and the 8 bytes after them have the layout of one
    SpellAnimDef, the landing burst, of which SpawnEnemyLandingBurst reads the landing stage, 20, alone. */
 SpellAnimStage gEnemySpellEffects[22] = {
-    { 70, 0x7, 10, 0, 1.1f, 1.1f },   /* 0 */
-    { 71, 0x37, 2, 0, 1.0f, 1.0f },   /* 1 */
-    { 72, 0x7, 2, 0, 11.0f, 11.0f },   /* 2 */
-    { 73, 0x7, 0, 0, 4.0f, 4.0f },   /* 3 */
-    { 79, 0x7, 130, 0, 4.0f, 4.0f },   /* 4 */
-    { 80, 0x7, 2, 0, 6.0f, 6.0f },   /* 5 */
-    { 85, 0x6, 2, 0, 0.6f, 0.6f },   /* 6 */
-    { 86, 0x32, 2, 0, 1.2f, 1.2f },   /* 7 */
-    { 88, 0x7, 2, 0, 2.0f, 2.0f },   /* 8 */
-    { 89, 0x7, 0, 0, 2.0f, 2.0f },   /* 9 */
-    { 91, 0x7, 2, 0, 1.0f, 1.0f },   /* 10 */
-    { 93, 0x2C, 2, 0, 1.0f, 1.0f },   /* 11 */
-    { 94, 0x4, 10, 0, 2.0f, 2.0f },   /* 12 */
-    { 95, 0x38, 2, 0, 1.0f, 1.0f },   /* 13 */
-    { 84, 0x7, 2, 0, 1.0f, 1.0f },   /* 14 */
-    { 90, 0x7, 0, 0, 1.0f, 1.0f },   /* 15 */
-    { 75, 0x2A, 2, 0, 1.0f, 1.0f },   /* 16 */
-    { 76, 0x36, 0, 0, 6.0f, 6.0f },   /* 17 */
-    { 96, 0x4, 128, 0, 1.0f, 1.0f },   /* 18 */
-    { 97, 0x35, 128, 0, 1.0f, 1.0f },   /* 19 */
-    { 66, 0x2, 0, 0, 1.0f, 1.0f },   /* 20 */
-    { 71, 0x37, 2, 0, 0.5f, 0.5f },   /* 21 */
+    /*  0 */ { 70, 7, EFFECT_FLICKERS | EFFECT_CULLS_BACK, 0, 1.1f, 1.1f },
+    /*  1 */ { 71, 55, EFFECT_FLICKERS, 0, 1.0f, 1.0f },
+    /*  2 */ { 72, 7, EFFECT_FLICKERS, 0, 11.0f, 11.0f },
+    /*  3 */ { 73, 7, 0, 0, 4.0f, 4.0f },
+    /*  4 */ { 79, 7, EFFECT_FLICKERS | EFFECT_FADES_IN, 0, 4.0f, 4.0f },
+    /*  5 */ { 80, 7, EFFECT_FLICKERS, 0, 6.0f, 6.0f },
+    /*  6 */ { 85, 6, EFFECT_FLICKERS, 0, 0.6f, 0.6f },
+    /*  7 */ { 86, 50, EFFECT_FLICKERS, 0, 1.2f, 1.2f },
+    /*  8 */ { 88, 7, EFFECT_FLICKERS, 0, 2.0f, 2.0f },
+    /*  9 */ { 89, 7, 0, 0, 2.0f, 2.0f },
+    /* 10 */ { 91, 7, EFFECT_FLICKERS, 0, 1.0f, 1.0f },
+    /* 11 */ { 93, 44, EFFECT_FLICKERS, 0, 1.0f, 1.0f },
+    /* 12 */ { 94, 4, EFFECT_FLICKERS | EFFECT_CULLS_BACK, 0, 2.0f, 2.0f },
+    /* 13 */ { 95, 56, EFFECT_FLICKERS, 0, 1.0f, 1.0f },
+    /* 14 */ { 84, 7, EFFECT_FLICKERS, 0, 1.0f, 1.0f },
+    /* 15 */ { 90, 7, 0, 0, 1.0f, 1.0f },
+    /* 16 */ { 75, 42, EFFECT_FLICKERS, 0, 1.0f, 1.0f },
+    /* 17 */ { 76, 54, 0, 0, 6.0f, 6.0f },
+    /* 18 */ { 96, 4, EFFECT_FADES_IN, 0, 1.0f, 1.0f },
+    /* 19 */ { 97, 53, EFFECT_FADES_IN, 0, 1.0f, 1.0f },
+    /* 20 */ { 66, 2, 0, 0, 1.0f, 1.0f },
+    /* 21 */ { 71, 55, EFFECT_FLICKERS, 0, 0.5f, 0.5f },
 };
 static s8 sLandingBurstSounds[8] = {  /* the landing burst's sounds and delays, its SpellAnimDef's bytes 0x40-0x47: all 0, and no code reads them */
     0, 0, 0, 0, 0, 0, 0, 0,
@@ -485,159 +494,186 @@ RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' m
 #include "assets/opening_speech.textrecords.inc.c"
 
 
-/* -- the maps' tables (read by map.c) -- */
-/* map 15, built from typed sources: its load address (the segment's link address) and the records gMapTable names */
+/* -- the maps' table, which LoadMap reads (src/game/map.c) -- */
 #include "map_format.h"
-/* maps 12 and 32, built from typed sources (the encounter tables are s32 fields in sMapData: their names cast) */
-/* maps 4, 8, 9, 18, 19, 20, 26, 31, 33, 35, built from typed sources */
-/* maps 23, 25, built from typed sources */
-/* maps 10, 13, 14, 16, 24, built from typed sources */
-/* maps 17, 21, 22, built from typed sources */
-/* maps 0, 1, 3, 5, 6, 7, 30, built from typed sources */
-/* maps 2, 11, 27, 28, 29, built from typed sources */
-/* maps 34, built from typed sources */
 sMapData gMapTable[] = {   /* flags, ROM block, load address, then pointers into the map as loaded, encounters, encounterSets, NPC list, region block, unk40 */
-    /*  0 */ { MAP_TOWN | MAP_FOG_SKY, { 0, 0 }, map_00_ROM_START, map_00_ROM_END, map_00_VRAM,   /* Melrode: typed sources */
+    /*  0 MAP_MELRODE */
+    { MAP_IS_TOWN | MAP_FOG_SKY, { 0, 0 }, map_00_ROM_START, map_00_ROM_END, map_00_VRAM,
              gMap00Geometry, gMap00ModelSets, gMap00Submaps, gMap00Lights,
              gMap00PropGfx, gMap00Cameras, gMap00CameraNavmesh, gMap00ActorNavmesh,
              0x0, 0x0, gMap00NpcList, 0, { 0, 0, 0, 5 } },
-    /*  1 */ { MAP_TOWN, { 0, 0 }, map_01_ROM_START, map_01_ROM_END, map_01_VRAM,   /* Dondoran: typed sources */
+    /*  1 MAP_DONDORAN */
+    { MAP_IS_TOWN, { 0, 0 }, map_01_ROM_START, map_01_ROM_END, map_01_VRAM,
              gMap01Geometry, gMap01ModelSets, gMap01Submaps, gMap01Lights,
              gMap01PropGfx, gMap01Cameras, gMap01CameraNavmesh, gMap01ActorNavmesh,
              0x0, 0x0, gMap01NpcList, 1, { 0, 0, 0, 1 } },
-    /*  2 */ { MAP_FIELD, { 0, 0 }, map_02_ROM_START, map_02_ROM_END, map_02_VRAM,   /* Holy Plains: typed sources */
+    /*  2 MAP_HOLY_PLAINS */
+    { MAP_IS_FIELD, { 0, 0 }, map_02_ROM_START, map_02_ROM_END, map_02_VRAM,
              gMap02Geometry, gMap02ModelSets, gMap02Submaps, gMap02Lights,
              gMap02PropGfx, gMap02Cameras, gMap02CameraNavmesh, gMap02ActorNavmesh,
              gMap02EncounterZones, gMap02EncounterSets, NULL, 1, { 0, 0, 0, 1 } },
-    /*  3 */ { MAP_FIELD, { 0, 0 }, map_03_ROM_START, map_03_ROM_END, map_03_VRAM,   /* Dondoran Flats: typed sources */
+    /*  3 MAP_DONDORAN_FLATS */
+    { MAP_IS_FIELD, { 0, 0 }, map_03_ROM_START, map_03_ROM_END, map_03_VRAM,
              gMap03Geometry, gMap03ModelSets, gMap03Submaps, gMap03Lights,
              gMap03PropGfx, gMap03Cameras, gMap03CameraNavmesh, gMap03ActorNavmesh,
              gMap03EncounterZones, gMap03EncounterSets, gMap03NpcList, 1, { 0, 0, 0, 2 } },
-    /*  4 */ { MAP_TOWN, { 0, 0 }, map_04_ROM_START, map_04_ROM_END, map_04_VRAM,   /* Larapool: typed sources */
+    /*  4 MAP_LARAPOOL */
+    { MAP_IS_TOWN, { 0, 0 }, map_04_ROM_START, map_04_ROM_END, map_04_VRAM,
              gMap04Geometry, gMap04ModelSets, gMap04Submaps, gMap04Lights,
              gMap04PropGfx, gMap04Cameras, gMap04CameraNavmesh, gMap04ActorNavmesh,
              0x0, 0x0, gMap04NpcList, 2, { 0, 0, 0, 3 } },
-    /*  5 */ { MAP_FIELD, { 0, 0 }, map_05_ROM_START, map_05_ROM_END, map_05_VRAM,   /* West Carmagh: typed sources */
+    /*  5 MAP_WEST_CARMAGH */
+    { MAP_IS_FIELD, { 0, 0 }, map_05_ROM_START, map_05_ROM_END, map_05_VRAM,
              gMap05Geometry, gMap05ModelSets, gMap05Submaps, gMap05Lights,
              gMap05PropGfx, gMap05Cameras, gMap05CameraNavmesh, gMap05ActorNavmesh,
              gMap05EncounterZones, gMap05EncounterSets, gMap05NpcList, 2, { 0, 0, 0, 2 } },
-    /*  6 */ { MAP_TOWN, { 0, 0 }, map_06_ROM_START, map_06_ROM_END, map_06_VRAM,   /* Normoon: typed sources */
+    /*  6 MAP_NORMOON */
+    { MAP_IS_TOWN, { 0, 0 }, map_06_ROM_START, map_06_ROM_END, map_06_VRAM,
              gMap06Geometry, gMap06ModelSets, gMap06Submaps, gMap06Lights,
              gMap06PropGfx, gMap06Cameras, gMap06CameraNavmesh, gMap06ActorNavmesh,
              0x0, 0x0, gMap06NpcList, 2, { 0, 0, 0, 1 } },
-    /*  7 */ { MAP_FIELD, { 0, 0 }, map_07_ROM_START, map_07_ROM_END, map_07_VRAM,   /* East Limelin: typed sources */
+    /*  7 MAP_EAST_LIMELIN */
+    { MAP_IS_FIELD, { 0, 0 }, map_07_ROM_START, map_07_ROM_END, map_07_VRAM,
              gMap07Geometry, gMap07ModelSets, gMap07Submaps, gMap07Lights,
              gMap07PropGfx, gMap07Cameras, gMap07CameraNavmesh, gMap07ActorNavmesh,
              gMap07EncounterZones, gMap07EncounterSets, gMap07NpcList, 3, { 0, 0, 0, 2 } },
-    /*  8 */ { MAP_TOWN, { 0, 0 }, map_08_ROM_START, map_08_ROM_END, map_08_VRAM,   /* Limelin: typed sources */
+    /*  8 MAP_LIMELIN */
+    { MAP_IS_TOWN, { 0, 0 }, map_08_ROM_START, map_08_ROM_END, map_08_VRAM,
              gMap08Geometry, gMap08ModelSets, gMap08Submaps, gMap08Lights,
              gMap08PropGfx, gMap08Cameras, gMap08CameraNavmesh, gMap08ActorNavmesh,
              0x0, 0x0, gMap08NpcList, 3, { 0, 0, 0, 2 } },
-    /*  9 */ { MAP_FIELD, { 0, 0 }, map_09_ROM_START, map_09_ROM_END, map_09_VRAM,   /* Dindom Dries: typed sources */
+    /*  9 MAP_DINDOM_DRIES */
+    { MAP_IS_FIELD, { 0, 0 }, map_09_ROM_START, map_09_ROM_END, map_09_VRAM,
              gMap09Geometry, gMap09ModelSets, gMap09Submaps, gMap09Lights,
              gMap09PropGfx, gMap09Cameras, gMap09CameraNavmesh, gMap09ActorNavmesh,
              gMap09EncounterZones, gMap09EncounterSets, NULL, 4, { 0, 0, 0, 1 } },
-    /* 10 */ { MAP_FIELD, { 0, 0 }, map_10_ROM_START, map_10_ROM_END, map_10_VRAM,   /* Shamwood: typed sources */
+    /* 10 MAP_SHAMWOOD */
+    { MAP_IS_FIELD, { 0, 0 }, map_10_ROM_START, map_10_ROM_END, map_10_VRAM,
              gMap10Geometry, gMap10ModelSets, gMap10Submaps, gMap10Lights,
              gMap10PropGfx, gMap10Cameras, gMap10CameraNavmesh, gMap10ActorNavmesh,
              0x0, 0x0, NULL, 4, { 0, 0, 0, 2 } },
-    /* 11 */ { MAP_FIELD, { 0, 0 }, map_11_ROM_START, map_11_ROM_END, map_11_VRAM,   /* Baragoon Moor: typed sources */
+    /* 11 MAP_BRANNOCH_AND_MOOR */
+    { MAP_IS_FIELD, { 0, 0 }, map_11_ROM_START, map_11_ROM_END, map_11_VRAM,
              gMap11Geometry, gMap11ModelSets, gMap11Submaps, gMap11Lights,
              NULL, gMap11Cameras, gMap11CameraNavmesh, gMap11ActorNavmesh,
              gMap11EncounterZones, gMap11EncounterSets, gMap11NpcList, 4, { 0, 0, 0, 8 } },
-    /* 12 */ { MAP_FIELD, { 0, 0 }, map_12_ROM_START, map_12_ROM_END, map_12_VRAM,   /* Isle of Skye: typed sources */
+    /* 12 MAP_ISLE_OF_SKYE */
+    { MAP_IS_FIELD, { 0, 0 }, map_12_ROM_START, map_12_ROM_END, map_12_VRAM,
              gMap12Geometry, gMap12ModelSets, gMap12Submaps, gMap12Lights,
              gMap12PropGfx, gMap12Cameras, gMap12CameraNavmesh, gMap12ActorNavmesh,
              gMap12EncounterZones, gMap12EncounterSets, gMap12NpcList, 5, { 0, 0, 0, 3 } },
-    /* 13 */ { MAP_INTERIOR, { 0, 0 }, map_13_ROM_START, map_13_ROM_END, map_13_VRAM,   /* Melrode Monastery: typed sources */
+    /* 13 MAP_MELRODE_MONASTERY */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_13_ROM_START, map_13_ROM_END, map_13_VRAM,
              gMap13Geometry, gMap13ModelSets, gMap13Submaps, gMap13Lights,
              gMap13PropGfx, gMap13Cameras, gMap13CameraNavmesh, gMap13ActorNavmesh,
              0x0, 0x0, gMap13NpcList, 0, { 0, 0, 0, 18 } },
-    /* 14 */ { MAP_INTERIOR, { 0, 0 }, map_14_ROM_START, map_14_ROM_END, map_14_VRAM,   /* Dondoran Castle: typed sources */
+    /* 14 MAP_DONDORAN_CASTLE */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_14_ROM_START, map_14_ROM_END, map_14_VRAM,
              gMap14Geometry, gMap14ModelSets, gMap14Submaps, gMap14Lights,
              NULL, gMap14Cameras, gMap14CameraNavmesh, gMap14ActorNavmesh,
              0x0, 0x0, gMap14NpcList, 1, { 0, 0, 0, 16 } },
-    /* 15 */ { MAP_INTERIOR, { 0, 0 }, map_15_ROM_START, map_15_ROM_END, map_15_VRAM,   /* Melrode buildings: typed sources */
+    /* 15 MAP_MELRODE_HOUSES */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_15_ROM_START, map_15_ROM_END, map_15_VRAM,
              gMap15Geometry, gMap15ModelSets, gMap15Submaps, gMap15Lights,
              gMap15PropGfx, gMap15Cameras, gMap15CameraNavmesh, gMap15ActorNavmesh,
              0x0, 0x0, gMap15NpcList, 0, { 0, 0, 0, 14 } },
-    /* 16 */ { MAP_INTERIOR, { 0, 0 }, map_16_ROM_START, map_16_ROM_END, map_16_VRAM,   /* Dondoran buildings: typed sources */
+    /* 16 MAP_DONDORAN_HOUSES */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_16_ROM_START, map_16_ROM_END, map_16_VRAM,
              gMap16Geometry, gMap16ModelSets, gMap16Submaps, gMap16Lights,
              gMap16PropGfx, gMap16Cameras, gMap16CameraNavmesh, gMap16ActorNavmesh,
              0x0, 0x0, gMap16NpcList, 1, { 0, 0, 0, 22 } },
-    /* 17 */ { MAP_INTERIOR, { 0, 0 }, map_17_ROM_START, map_17_ROM_END, map_17_VRAM,   /* Larapool inn: typed sources */
+    /* 17 MAP_LARAPOOL_INN */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_17_ROM_START, map_17_ROM_END, map_17_VRAM,
              gMap17Geometry, gMap17ModelSets, gMap17Submaps, gMap17Lights,
              gMap17PropGfx, gMap17Cameras, gMap17CameraNavmesh, gMap17ActorNavmesh,
              0x0, 0x0, gMap17NpcList, 2, { 0, 0, 0, 8 } },
-    /* 18 */ { MAP_INTERIOR, { 0, 0 }, map_18_ROM_START, map_18_ROM_END, map_18_VRAM,   /* Larapool's buildings (rooms 0-4), three houses on West Carmagh's open land (5-7; 6 and 7 are inns): typed sources */
+    /* 18 MAP_LARAPOOL_HOUSES */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_18_ROM_START, map_18_ROM_END, map_18_VRAM,
              gMap18Geometry, gMap18ModelSets, gMap18Submaps, gMap18Lights,
              NULL, gMap18Cameras, gMap18CameraNavmesh, gMap18ActorNavmesh,
              0x0, 0x0, gMap18NpcList, 2, { 0, 0, 0, 8 } },
-    /* 19 */ { MAP_INTERIOR, { 0, 0 }, map_19_ROM_START, map_19_ROM_END, map_19_VRAM,   /* rooms off Normoon (every exit leads to map 6): typed sources */
+    /* 19 MAP_NORMOON_ROOMS */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_19_ROM_START, map_19_ROM_END, map_19_VRAM,
              gMap19Geometry, gMap19ModelSets, gMap19Submaps, gMap19Lights,
              NULL, gMap19Cameras, gMap19CameraNavmesh, gMap19ActorNavmesh,
              0x0, 0x0, NULL, 2, { 0, 0, 0, 4 } },
-    /* 20 */ { MAP_INTERIOR, { 0, 0 }, map_20_ROM_START, map_20_ROM_END, map_20_VRAM,   /* Normoon buildings: typed sources */
+    /* 20 MAP_NORMOON_HOUSES */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_20_ROM_START, map_20_ROM_END, map_20_VRAM,
              gMap20Geometry, gMap20ModelSets, gMap20Submaps, gMap20Lights,
              gMap20PropGfx, gMap20Cameras, gMap20CameraNavmesh, gMap20ActorNavmesh,
              0x0, 0x0, gMap20NpcList, 2, { 0, 0, 0, 12 } },
-    /* 21 */ { MAP_INTERIOR, { 0, 0 }, map_21_ROM_START, map_21_ROM_END, map_21_VRAM,   /* Limelin Castle: typed sources */
+    /* 21 MAP_LIMELIN_CASTLE */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_21_ROM_START, map_21_ROM_END, map_21_VRAM,
              gMap21Geometry, gMap21ModelSets, gMap21Submaps, gMap21Lights,
              NULL, gMap21Cameras, gMap21CameraNavmesh, gMap21ActorNavmesh,
              0x0, 0x0, gMap21NpcList, 3, { 0, 0, 0, 13 } },
-    /* 22 */ { MAP_INTERIOR, { 0, 0 }, map_22_ROM_START, map_22_ROM_END, map_22_VRAM,   /* Limelin buildings: typed sources */
+    /* 22 MAP_LIMELIN_HOUSES */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_22_ROM_START, map_22_ROM_END, map_22_VRAM,
              gMap22Geometry, gMap22ModelSets, gMap22Submaps, gMap22Lights,
              gMap22PropGfx, gMap22Cameras, gMap22CameraNavmesh, gMap22ActorNavmesh,
              0x0, 0x0, gMap22NpcList, 3, { 0, 0, 0, 26 } },
-    /* 23 */ { MAP_INTERIOR, { 0, 0 }, map_23_ROM_START, map_23_ROM_END, map_23_VRAM,   /* Highland buildings: typed sources */
+    /* 23 MAP_GREENOCH_BRANNOCH_HOUSES */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_23_ROM_START, map_23_ROM_END, map_23_VRAM,
              gMap23Geometry, gMap23ModelSets, gMap23Submaps, gMap23Lights,
              gMap23PropGfx, gMap23Cameras, gMap23CameraNavmesh, gMap23ActorNavmesh,
              0x0, 0x0, gMap23NpcList, 4, { 0, 0, 0, 26 } },
-    /* 24 */ { MAP_INTERIOR, { 0, 0 }, map_24_ROM_START, map_24_ROM_END, map_24_VRAM,   /* Shamwood (Lavaar): typed sources */
+    /* 24 MAP_SHAMWOOD_ROOMS */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_24_ROM_START, map_24_ROM_END, map_24_VRAM,
              gMap24Geometry, gMap24ModelSets, gMap24Submaps, gMap24Lights,
              NULL, gMap24Cameras, gMap24CameraNavmesh, gMap24ActorNavmesh,
              0x0, 0x0, gMap24NpcList, 4, { 0, 0, 0, 3 } },
-    /* 25 */ { MAP_INTERIOR, { 0, 0 }, map_25_ROM_START, map_25_ROM_END, map_25_VRAM,   /* Colleen's Cottage (rooms 0-1) and the ship's rooms: interiors entered from the Isle of Skye (2-4), cabins entered from three ports (5, 8, 9), two rooms entered from the World of Mammon (6-7): typed sources */
+    /* 25 MAP_SKYE_AND_SHIP_ROOMS */
+    { MAP_IS_INTERIOR, { 0, 0 }, map_25_ROM_START, map_25_ROM_END, map_25_VRAM,
              gMap25Geometry, gMap25ModelSets, gMap25Submaps, gMap25Lights,
              gMap25PropGfx, gMap25Cameras, gMap25CameraNavmesh, gMap25ActorNavmesh,
              0x0, 0x0, gMap25NpcList, 5, { 0, 0, 0, 10 } },
-    /* 26 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_26_ROM_START, map_26_ROM_END, map_26_VRAM,   /* Blue Cave (room 2 Crystal Valley, 3-4 Epona's Cottage: typed sources */
+    /* 26 MAP_BLUE_CAVE */
+    { MAP_IS_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_26_ROM_START, map_26_ROM_END, map_26_VRAM,
              gMap26Geometry, gMap26ModelSets, gMap26Submaps, gMap26Lights,
              NULL, gMap26Cameras, gMap26CameraNavmesh, gMap26ActorNavmesh,
              gMap26EncounterZones, gMap26EncounterSets, gMap26NpcList, 0, { 0, 0, 0, 5 } },
-    /* 27 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_27_ROM_START, map_27_ROM_END, map_27_VRAM,   /* Cull Hazard: typed sources */
+    /* 27 MAP_CULL_HAZARD */
+    { MAP_IS_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_27_ROM_START, map_27_ROM_END, map_27_VRAM,
              gMap27Geometry, gMap27ModelSets, gMap27Submaps, gMap27Lights,
              NULL, gMap27Cameras, gMap27CameraNavmesh, gMap27ActorNavmesh,
              gMap27EncounterZones, gMap27EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
-    /* 28 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_28_ROM_START, map_28_ROM_END, map_28_VRAM,   /* Baragoon Tunnel (Shilf): typed sources */
+    /* 28 MAP_BARAGOON_TUNNEL */
+    { MAP_IS_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_28_ROM_START, map_28_ROM_END, map_28_VRAM,
              gMap28Geometry, gMap28ModelSets, gMap28Submaps, gMap28Lights,
              NULL, gMap28Cameras, gMap28CameraNavmesh, gMap28ActorNavmesh,
              gMap28EncounterZones, gMap28EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
-    /* 29 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_29_ROM_START, map_29_ROM_END, map_29_VRAM,   /* Boil Hole (Fargo): typed sources */
+    /* 29 MAP_BOIL_HOLE */
+    { MAP_IS_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_29_ROM_START, map_29_ROM_END, map_29_VRAM,
              gMap29Geometry, gMap29ModelSets, gMap29Submaps, gMap29Lights,
              NULL, gMap29Cameras, gMap29CameraNavmesh, gMap29ActorNavmesh,
              gMap29EncounterZones, gMap29EncounterSets, NULL, 0, { 0, 0, 0, 1 } },
-    /* 30 */ { MAP_DUNGEON, { 0, 0 }, map_30_ROM_START, map_30_ROM_END, map_30_VRAM,   /* Brannoch Castle: typed sources */
+    /* 30 MAP_BRANNOCH_CASTLE */
+    { MAP_IS_DUNGEON, { 0, 0 }, map_30_ROM_START, map_30_ROM_END, map_30_VRAM,
              gMap30Geometry, gMap30ModelSets, gMap30Submaps, gMap30Lights,
              NULL, gMap30Cameras, gMap30CameraNavmesh, gMap30ActorNavmesh,
              gMap30EncounterZones, gMap30EncounterSets, gMap30NpcList, 0, { 0, 0, 0, 16 } },
-    /* 31 */ { MAP_DUNGEON, { 0, 0 }, map_31_ROM_START, map_31_ROM_END, map_31_VRAM,   /* Connor Forest: typed sources */
+    /* 31 MAP_CONNOR_FOREST */
+    { MAP_IS_DUNGEON, { 0, 0 }, map_31_ROM_START, map_31_ROM_END, map_31_VRAM,
              gMap31Geometry, gMap31ModelSets, gMap31Submaps, gMap31Lights,
              NULL, gMap31Cameras, gMap31CameraNavmesh, gMap31ActorNavmesh,
              gMap31EncounterZones, gMap31EncounterSets, NULL, 0, { 0, 0, 0, 3 } },
-    /* 32 */ { MAP_DUNGEON, { 0, 0 }, map_32_ROM_START, map_32_ROM_END, map_32_VRAM,   /* Glencoe Forest: typed sources */
+    /* 32 MAP_GLENCOE_FOREST */
+    { MAP_IS_DUNGEON, { 0, 0 }, map_32_ROM_START, map_32_ROM_END, map_32_VRAM,
              gMap32Geometry, gMap32ModelSets, gMap32Submaps, gMap32Lights,
              NULL, gMap32Cameras, gMap32CameraNavmesh, gMap32ActorNavmesh,
              gMap32EncounterZones, gMap32EncounterSets, gMap32NpcList, 0, { 0, 0, 0, 3 } },
-    /* 33 */ { MAP_DUNGEON, { 0, 0 }, map_33_ROM_START, map_33_ROM_END, map_33_VRAM,   /* Windward Forest: typed sources */
+    /* 33 MAP_WINDWARD_FOREST */
+    { MAP_IS_DUNGEON, { 0, 0 }, map_33_ROM_START, map_33_ROM_END, map_33_VRAM,
              gMap33Geometry, gMap33ModelSets, gMap33Submaps, gMap33Lights,
              NULL, gMap33Cameras, gMap33CameraNavmesh, gMap33ActorNavmesh,
              gMap33EncounterZones, gMap33EncounterSets, NULL, 0, { 0, 0, 0, 3 } },
-    /* 34 */ { MAP_DUNGEON, { 0, 0 }, map_34_ROM_START, map_34_ROM_END, map_34_VRAM,   /* World of Mammon: typed sources */
+    /* 34 MAP_WORLD_OF_MAMMON */
+    { MAP_IS_DUNGEON, { 0, 0 }, map_34_ROM_START, map_34_ROM_END, map_34_VRAM,
              gMap34Geometry, gMap34ModelSets, gMap34Submaps, gMap34Lights,
              NULL, gMap34Cameras, gMap34CameraNavmesh, gMap34ActorNavmesh,
              gMap34EncounterZones, gMap34EncounterSets, gMap34NpcList, 0, { 0, 0, 0, 11 } },
-    /* 35 */ { MAP_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_35_ROM_START, map_35_ROM_END, map_35_VRAM,   /* Nepty's lair (underwater: typed sources */
+    /* 35 MAP_NEPTYS_LAIR */
+    { MAP_IS_DUNGEON | MAP_FOG_SKY, { 0, 0 }, map_35_ROM_START, map_35_ROM_END, map_35_VRAM,
              gMap35Geometry, gMap35ModelSets, gMap35Submaps, gMap35Lights,
              NULL, gMap35Cameras, gMap35CameraNavmesh, gMap35ActorNavmesh,
              0x0, 0x0, NULL, 0, { 0, 0, 0, 1 } },
@@ -692,7 +728,7 @@ s8 gTileOffsets4[42] = {
     1, 2,
 };
 /* the doors' animations (StartDoorAnimation): each part's keys, then the part */
-static ModelKeyFrame sDoorKeys[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sDoorKeysPush[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 13 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 22 },
@@ -705,7 +741,7 @@ static ModelKeyFrame sDoorKeys[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, s
     { 0.0f, 128.5f, 0.0f, -45.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 69 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 81 },
 };
-ModelPart gDoorAnimTable = { sDoorKeys, 11, 81, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* door kinds 2 and 3 */
+ModelPart gDoorAnimPush = { sDoorKeysPush, 11, 81, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* DOOR_THROUGH, pushed, and DOOR_SWINGS: the leaf opens away from Brian */
 static ModelKeyFrame sDoorKeysUnused[15] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 7 },
@@ -724,7 +760,7 @@ static ModelKeyFrame sDoorKeysUnused[15] = {   /* x, y, z, yrot, xrot, zrot, sx,
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 110 },
 };
 ModelPart D_80057D24 = { sDoorKeysUnused, 15, 110, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* unreferenced: a part of the same kind */
-static ModelKeyFrame sDoorKeysAlt[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
+static ModelKeyFrame sDoorKeysPull[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 1.0f, 0, 21 },
     { 0.0f, 128.5f, 0.0f, -28.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 30 },
@@ -737,12 +773,12 @@ static ModelKeyFrame sDoorKeysAlt[11] = {   /* x, y, z, yrot, xrot, zrot, sx, sy
     { 0.0f, 128.5f, 0.0f, -54.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 1.0f, 1.0f, 0.0f, 0, 78 },
     { 0.0f, 128.5f, 0.0f, 0.0f, 0.0f, 0.0f, 14.2857f, 14.2857f, 14.2857f, 0.0f, 0.0f, 0.0f, 0, 100 },
 };
-ModelPart gDoorAnimAlt = { sDoorKeysAlt, 11, 100, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* door kinds 2 and 3 when the door's flags' bit 0 is set */
-static ModelKeyFrame sDoorKeys4[2] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
+ModelPart gDoorAnimPull = { sDoorKeysPull, 11, 100, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* the same with DOOR_PULL: it opens toward him */
+static ModelKeyFrame sDoorKeysSlide[2] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0, 0 },
     { 12.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0, 30 },
 };
-ModelPart gDoorAnim4 = { sDoorKeys4, 2, 30, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* kind 4 */
+ModelPart gDoorAnimSlide = { sDoorKeysSlide, 2, 30, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } };   /* DOOR_SLIDES */
 static ModelKeyFrame sMapModelPathKeys0[3] = {   /* x, y, z, yrot, xrot, zrot, sx, sy, sz, tension, continuity, bias, linear, frame */
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 0 },
     { 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, 30 },
@@ -789,7 +825,7 @@ static Vtx sFlameQuad1[4] = {
     { { { 8, 0, 0 }, 0, { 960, 1984 }, { 0, 0, 0, 0 } } },
     { { { -8, 0, 0 }, 0, { 0, 1984 }, { 0, 0, 0, 0 } } },
 };
-static Gfx sFlameSetup0[13] = {   /* flame kind 0x11: its palette */
+static Gfx sFlameSetup0[13] = {   /* MODEL_KIND_FLAME_0: its palette */
     gsDPPipeSync(),
     gsSPClearGeometryMode(G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_SHADING_SMOOTH),
     gsSPSetGeometryMode(G_ZBUFFER | G_SHADE),
@@ -799,7 +835,7 @@ static Gfx sFlameSetup0[13] = {   /* flame kind 0x11: its palette */
     gsDPLoadTLUT_pal256(gFlame0Palette0),
     gsSPEndDisplayList(),
 };
-static Gfx sFlameSetup1[13] = {   /* flame kind 0x12 */
+static Gfx sFlameSetup1[13] = {   /* MODEL_KIND_FLAME_1 */
     gsDPPipeSync(),
     gsSPClearGeometryMode(G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_SHADING_SMOOTH),
     gsSPSetGeometryMode(G_ZBUFFER | G_SHADE),
@@ -881,7 +917,7 @@ SkyRecord gSkyRecords[8] = {   /* the skies: the ROM block LoadMap reads (0x800 
     { sky_6_ROM_START, gSegment1DL_03630 },
     { sky_7_ROM_START, gSegment1DL_03630 },
 };
-u8 gPropAlpha[] = {   /* per map: the opacity of the see-through and floating models and the scrolling textures (DrawMapTranslucent), not of the props; enemies drawn after them find it too */
+u8 gPropAlpha[] = {   /* per map: the opacity of the see-through models and the water and the scrolling textures (DrawMapTranslucent), not of the props; enemies drawn after them find it too */
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200,
     200, 200, 120, 120, 120, 120, 120, 150, 150, 150, 120, 120,

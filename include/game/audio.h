@@ -1,7 +1,8 @@
 #ifndef GAME_AUDIO_H
 #define GAME_AUDIO_H
 
-/* The functions of src/game/audio.c, declared once for every file that calls them. */
+/* The sound: its thread, the players of songs and effects, and the scripts that the sound effects are. (docs/AUDIO.md)
+ * What src/game/audio.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 #include "game/sound_ids.h"
@@ -65,7 +66,7 @@ extern OSThread gAudioThread;   /* the audio thread (StartAudioThread) */
 extern u64 gAudioStack[1024];   /* the audio thread's stack (8 KB: 0x400 x 8 fill the space) */
 extern ALHeap gAudioHeap;
 extern Acmd* gAcmdLists[2];   /* the two ACMD lists (0x8000 bytes each) */
-extern void* D_8008F088[2];   /* (0x40 bytes each) */
+extern void* D_8008F088[2];   /* two blocks of 0x40 bytes InitAudio allocates (the size of an OSTask); no code reads the pointers */
 extern s16* gAudioBuffers[3];   /* the three audio output buffers (0x8000 bytes each) */
 extern OSMesgQueue audDMAMessageQ;   /* audDMAMessageQ */
 extern OSMesgQueue gAudioDmaQueue;

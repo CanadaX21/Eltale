@@ -1,18 +1,29 @@
-# The world's index: every room and every character
+# The world's index: every room and character
 
-Every room of the 36 maps with what is placed in it, then every character by name. [WORLD.md](WORLD.md) explains the words
-and the numbers used here, and how the story opens the way. `tools/world.py docs` writes these tables from the build.
+[Documentation](README.md) · World and combat data
+
+Every room of the 36 maps with what is placed in it, then every character by name. [WORLD.md](WORLD.md) explains the
+words and the numbers used here, and how the story opens the way. `tools/world.py docs` writes these tables from the
+build.
 
 In the room tables:
-- **Doors to** lists the room's doors in their order, door 0 first, by the room each leads to. *Needs* and *refuses* name the
-  item a door tests.
-- **Connected from step N** is the story step ([WORLD.md](WORLD.md#the-order-this-makes)) at which a chain of doors first leads
-  there. A room without such a note is connected from the start, or is one that no chain leads to, which is said.
-- **No way back to the start**: once Brian is there, no chain of doors leads out again ([WORLD.md](WORLD.md#the-order-this-makes)).
-- **Walls part its doors: {0, 3} {1}**: inside the room, doors 0 and 3 are in one part and door 1 in another, with no way between
-  the parts. The numbers are the doors' places in the list.
+- **Doors to** lists the room's doors in their order, door 0 first, by the room each leads to. *Needs* and *refuses*
+  name the item a door tests.
+- **Connected from step N** is the story step ([WORLD.md](WORLD.md#the-order-this-makes)) at which a chain of doors
+  first leads there. A room without such a note is connected from the start, or is one that no chain leads to, which is
+  said.
+- **No way back to the start**: once Brian is there, no chain of doors leads out again
+  ([WORLD.md](WORLD.md#the-order-this-makes)).
+- **Walls part its doors: {0, 3} {1}**: inside the room, doors 0 and 3 are in one part and door 1 in another, with no
+  way between the parts. The numbers are the doors' places in the list.
 - **Random fights, monster set N**: fights can start in the room, with monsters of that set (`assets/monsters_N/`).
 - **Saves as**: an inn, and the name a save made there is listed under.
+
+**On this page:** [The rooms](#the-rooms), by map: [0](#map-0) [1](#map-1) [2](#map-2) [3](#map-3) [4](#map-4)
+[5](#map-5) [6](#map-6) [7](#map-7) [8](#map-8) [9](#map-9) [10](#map-10) [11](#map-11) [12](#map-12) [13](#map-13)
+[14](#map-14) [15](#map-15) [16](#map-16) [17](#map-17) [18](#map-18) [19](#map-19) [20](#map-20) [21](#map-21)
+[22](#map-22) [23](#map-23) [24](#map-24) [25](#map-25) [26](#map-26) [27](#map-27) [28](#map-28) [29](#map-29)
+[30](#map-30) [31](#map-31) [32](#map-32) [33](#map-33) [34](#map-34) [35](#map-35) · [The characters](#the-characters)
 
 ## The rooms
 
@@ -41,7 +52,7 @@ In the room tables:
 <!-- world.py: map 2 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ホーリープレイン / Holy Plan |  |  | 2 | 0.0, 1.0, 31.0, 16.5, 16.21 | random fights, monster set 0; 2 signs |
+| 0 | ホーリープレイン / Holy Plains |  |  | 2 | 0.0, 1.0, 31.0, 16.5, 16.21 | random fights, monster set 0; 2 signs |
 <!-- end -->
 
 ### Map 3
@@ -59,7 +70,7 @@ In the room tables:
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
 | 0 | ララプール / Larapool | レオーネ / Leonitis; ラソーレ / Russel; イリス / Ellis |  |  | 17.0, 18.4, 18.0, 18.1, 18.2, 18.3, 5.0 | connected from step 1 |
-| 1 | ララプール / Larapool |  |  |  | 17.1, 17.1, 26.0 (never triggers), 17.7 (needs item 21) | connected from step 1; walls part its doors: {0, 3} {1} |
+| 1 | ララプール / Larapool |  |  |  | 17.1, 17.1, 26.0 (never triggers), 17.7 (needs `ITEM_WIND_JADE`) | connected from step 1; walls part its doors: {0, 3} {1} |
 | 2 | ララプール / Larapool |  |  | 3 | 17.1, 17.1, 26.0, 17.7 | connected from step 2 |
 <!-- end -->
 
@@ -68,8 +79,8 @@ In the room tables:
 <!-- world.py: map 5 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ウエストアングルス / West Carmagh |  |  | 3 | 4.0, 33.0 (needs item 21), 27.0, 18.5, 18.6, 18.7, 5.1 | random fights, monster set 0; connected from step 1; 3 signs |
-| 1 | [a ferry landing], ウエストアングルス / West Carmagh | モラーグ / Morague |  |  | 25.8 (needs item 22), 5.0 | connected from step 1 |
+| 0 | ウエストアングルス / West Carmagh |  |  | 3 | 4.0, 33.0 (needs `ITEM_WIND_JADE`), 27.0, 18.5, 18.6, 18.7, 5.1 | random fights, monster set 0; connected from step 1; 3 signs |
+| 1 | [a ferry landing], ウエストアングルス / West Carmagh | モラーグ / Morague |  |  | 25.8 (needs `ITEM_WATER_JEWEL`), 5.0 | connected from step 1 |
 <!-- end -->
 
 ### Map 6
@@ -103,7 +114,7 @@ In the room tables:
 <!-- world.py: map 9 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ディンガム砂漠 / Dindom Dries |  | Replica | 6 | 28.0, 27.0 (needs item 23), 29.0, 23.5, 23.0, 23.19, 23.20, 10.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0 | random fights, monster set 3; connected from step 4 |
+| 0 | ディンガム砂漠 / Dindom Dries |  | Replica Doll | 6 | 28.0, 27.0 (needs `ITEM_FIRE_RUBY`), 29.0, 23.5, 23.0, 23.19, 23.20, 10.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0 | random fights, monster set 3; connected from step 4 |
 <!-- end -->
 
 ### Map 10
@@ -124,10 +135,10 @@ In the room tables:
 | 1 | ブラニックの城 / Brannoch Castle |  |  | 1 | 30.0, 11.0 | random fights, monster set 3; connected from step 5; 1 sign |
 | 2 | ヴェラグーンムーア / Baragoon Moor |  |  | 4 | 11.0, 29.0, 23.22 | random fights, monster set 3; connected from step 5 |
 | 3 | ブラニックの城 / Brannoch Castle |  |  |  | 30.6, 11.4 | connected from step 7; no way back to the start |
-| 4 | ブラニックの城 / Brannoch Castle | シャノン / Shannon (gives Eletale's Book) |  |  | 11.3, 11.5, 11.5, 11.6 | connected from step 7; no way back to the start; walls part its doors: {0, 1} {2, 3} |
+| 4 | ブラニックの城 / Brannoch Castle | シャノン / Shannon (gives Eletale Book) |  |  | 11.3, 11.5, 11.5, 11.6 | connected from step 7; no way back to the start; walls part its doors: {0, 1} {2, 3} |
 | 5 | ブラニックの城 / Brannoch Castle |  |  |  | 11.4, 11.4 | connected from step 7; no way back to the start |
 | 6 | ブラニックの城 / Brannoch Castle |  |  |  | 11.4, 11.7 | connected from step 7; no way back to the start |
-| 7 | ブラニックの城 / Brannoch Castle |  |  |  | 11.6, 0.2 (needs item 24) | connected from step 7; no way back to the start |
+| 7 | ブラニックの城 / Brannoch Castle |  |  |  | 11.6, 0.2 (needs `ITEM_ELETALE_BOOK`) | connected from step 7; no way back to the start |
 <!-- end -->
 
 ### Map 12
@@ -162,7 +173,7 @@ In the room tables:
 | 14 | メルロード精霊院 / Melrode Monastery |  |  |  | 13.15, 13.17 |  |
 | 15 | メルロード精霊院 / Melrode Monastery | アッシ / Gelis |  |  | 13.14, 13.12 | 3 signs |
 | 16 | メルロード精霊院 / Melrode Monastery |  |  |  | 13.13, 13.14 | no way in from the start |
-| 17 | メルロード精霊院 / Melrode Monastery | 精霊王 / Grand Abbott |  |  | 13.14 | a new game starts here |
+| 17 | メルロード精霊院 / Melrode Monastery | 精霊王 / Grand Abbot |  |  | 13.14 | a new game starts here |
 <!-- end -->
 
 ### Map 14
@@ -171,7 +182,7 @@ In the room tables:
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
 | 0 | ダーラム城 / Dondoran Castle | マルモア / Cristole; グラント / Grant; カークス / Hew |  |  | 1.0, 14.1, 14.5, 14.6 |  |
-| 1 | ダーラム城 / Dondoran Castle | スコットフォルト / Scottfort; フェルゼン / Felzen |  |  | 14.0, 14.12 (needs item 20), 14.10 |  |
+| 1 | ダーラム城 / Dondoran Castle | スコットフォルト / Scottfort; フェルゼン / Felzen |  |  | 14.0, 14.12 (needs `ITEM_EARTH_ORB`), 14.10 |  |
 | 2 | ダーラム城 / Dondoran Castle | パサルト / Pasart |  |  | 14.6 |  |
 | 3 | ダーラム城 / Dondoran Castle | ギプスン / Gibson |  |  | 14.6 |  |
 | 4 | ダーラム城 / Dondoran Castle |  |  |  | 14.6 |  |
@@ -179,11 +190,11 @@ In the room tables:
 | 6 | ダーラム城 / Dondoran Castle |  |  |  | 14.3, 14.7, 14.4, 14.0, 14.2, 14.7 | walls part its doors: {0, 1, 2} {3, 4, 5} |
 | 7 | ダーラム城 / Dondoran Castle |  |  |  | 14.5, 14.6, 14.5, 14.6, 14.12, 14.15 | walls part its doors: {0, 1, 2, 3} {4, 5} |
 | 8 | ダーラム城 / Dondoran Castle |  |  |  | 14.5 |  |
-| 9 | ダーラム城 / Dondoran Castle |  |  |  | 14.5, 14.15 (needs item 21) | 3 signs |
+| 9 | ダーラム城 / Dondoran Castle |  |  |  | 14.5, 14.15 (needs `ITEM_WIND_JADE`) | 3 signs |
 | 10 | ダーラム城 / Dondoran Castle |  | Fresh Bread, Fresh Bread, Dew Drop |  | 14.1 |  |
 | 11 | ダーラム城 / Dondoran Castle | ケイト / Kate |  |  | 14.5, 14.14 |  |
-| 12 | ダーラム城 / Dondoran Castle |  | Healing Potion, Replica, Heroes Drink | 1 | 14.1, 14.7 (needs item 21) | connected from step 1 |
-| 13 | ダーラム城 / Dondoran Castle |  |  |  | 34.7 | connected from step 8; no way back to the start |
+| 12 | ダーラム城 / Dondoran Castle |  | Healing Potion, Replica Doll, Heroes Drink | 1 | 14.1, 14.7 (needs `ITEM_WIND_JADE`) | connected from step 1 |
+| 13 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 34.7 | connected from step 8; no way back to the start |
 | 14 | ダーラム城 / Dondoran Castle | フローラ / Flora | Dew Drop, Dew Drop, Fresh Bread |  | 14.11 |  |
 | 15 | ダーラム城 / Dondoran Castle |  |  | 1 | 14.7, 14.9 | connected from step 2 |
 <!-- end -->
@@ -219,7 +230,7 @@ In the room tables:
 | 2 | ダーラム / Dondoran |  |  |  | 1.0 |  |
 | 3 | ダーラム / Dondoran | ペトラ / Annabell |  |  | 1.0 |  |
 | 4 | ダーラム / Dondoran | コール / Walter |  |  | 1.0 |  |
-| 5 | [a house], ホーリープレイン / Holy Plan | クルクス / Curtis |  |  | 2.0 |  |
+| 5 | [a house], ホーリープレイン / Holy Plains | クルクス / Curtis |  |  | 2.0 |  |
 | 6 | ダーラム / Dondoran | クレイ / Clay |  |  | 1.0 |  |
 | 7 | ダーラムの宿屋 / Dondoran Inn | シャノン / Shannon; グラーバ / Gilbert (inn) |  |  | 1.0, 16.8 | saves as ダーラムの宿屋 |
 | 8 | ダーラム / Dondoran |  |  |  | 16.7, 16.9, 16.10, 16.11, 16.12 |  |
@@ -235,7 +246,7 @@ In the room tables:
 | 18 | [a house], ダーラムフラット / Dondoran Flats |  |  |  | 16.16 | connected from step 1 |
 | 19 | [a house], ダーラムフラット / Dondoran Flats | アーカート / Arkart |  |  | 16.16 | connected from step 1 |
 | 20 | [a house], ダーラムフラット / Dondoran Flats |  |  |  | 16.16 | connected from step 1 |
-| 21 | [a house], ホーリープレイン / Holy Plan | マルガ / Marion |  | 1 | 2.0 |  |
+| 21 | [a house], ホーリープレイン / Holy Plains | マルガ / Marion |  | 1 | 2.0 |  |
 <!-- end -->
 
 ### Map 17
@@ -243,7 +254,7 @@ In the room tables:
 <!-- world.py: map 17 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ララプールの宿屋 / Larapool Inn | シャノン / Shannon; バナバン / Donovan; パブル / Alexandir (inn); ガリータ / Galita (gives Mint Leaves) |  |  | 4.0, 17.6 (refuses item 22), 17.1 | saves as ララプールの宿屋; connected from step 1 |
+| 0 | ララプールの宿屋 / Larapool Inn | シャノン / Shannon; バナバン / Donovan; パブル / Alexandir (inn); ガリータ / Galita (gives Mint Leaves) |  |  | 4.0, 17.6 (refuses `ITEM_WATER_JEWEL`), 17.1 | saves as ララプールの宿屋; connected from step 1 |
 | 1 | ララプール / Larapool |  |  |  | 17.0, 4.1, 4.1, 17.2, 17.3, 17.4, 17.5 | connected from step 1 |
 | 2 | ララプール / Larapool |  |  |  | 17.1 | connected from step 1 |
 | 3 | ララプール / Larapool | ナルチーゾ / Naltese |  |  | 17.1 | connected from step 1 |
@@ -315,7 +326,7 @@ In the room tables:
 | 9 | リディーン城 / Limelin Castle |  |  |  | 21.1 | connected from step 3 |
 | 10 | リディーン城 / Limelin Castle |  |  |  | 21.1 | connected from step 3 |
 | 11 | リディーン城 / Limelin Castle | ビリアム / William |  |  | 21.1 | connected from step 3 |
-| 12 | リディーン城 / Limelin Castle |  | Healing Potion, Silver Amulet, Celine's Bell |  | 21.5 | connected from step 3 |
+| 12 | リディーン城 / Limelin Castle |  | Healing Potion, Silver Amulet, Siren's Bell |  | 21.5 | connected from step 3 |
 <!-- end -->
 
 ### Map 22
@@ -381,7 +392,7 @@ In the room tables:
 | 22 | ヴェラグーンムーアの家 / Baragoon Moor House | パシオン / Bation (inn) |  |  | 11.2, 23.23 | saves as ヴェラグーンムーアの家; connected from step 5 |
 | 23 | [a house], ヴェラグーンムーア / Baragoon Moor |  |  | 1 | 23.22, 23.24, 23.25 | connected from step 5 |
 | 24 | [a house], ヴェラグーンムーア / Baragoon Moor |  | Spirit Light, Silver Amulet, Giant's Shoes |  | 23.23 | connected from step 5 |
-| 25 | [a house], ヴェラグーンムーア / Baragoon Moor |  | Dragon's Potion, Replica, Celine's Bell |  | 23.23 | connected from step 5 |
+| 25 | [a house], ヴェラグーンムーア / Baragoon Moor |  | Dragon's Potion, Replica Doll, Siren's Bell |  | 23.23 | connected from step 5 |
 <!-- end -->
 
 ### Map 24
@@ -391,7 +402,7 @@ In the room tables:
 |---|---|---|---|---|---|---|
 | 0 | シェルウッド / Shamwood | ラルヴァ / Lavaar | Golden Amulet | 4 | 10.1 | connected from step 4 |
 | 1 | シェルウッド / Shamwood |  |  |  | 10.0, 24.2 | connected from step 4 |
-| 2 | シェルウッド / Shamwood |  | Silent Flute, Dragon's Potion, Celine's Bell, Spirit Light, Replica, Healing Potion, Giant's Shoes, Dew Drop, Silver Amulet | 2 | 24.1, 10.1, 10.1 | connected from step 4 |
+| 2 | シェルウッド / Shamwood |  | Silent Flute, Dragon's Potion, Siren's Bell, Spirit Light, Replica Doll, Healing Potion, Giant's Shoes, Dew Drop, Silver Amulet | 2 | 24.1, 10.1, 10.1 | connected from step 4 |
 <!-- end -->
 
 ### Map 25
@@ -399,10 +410,10 @@ In the room tables:
 <!-- world.py: map 25 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | [Colleen's house], アクア島 / Isle of Skye | コロン / Colleen; キリアク / Kiliac |  |  | 12.0, 25.1 (needs item 22) | connected from step 2 |
+| 0 | [Colleen's house], アクア島 / Isle of Skye | コロン / Colleen; キリアク / Kiliac |  |  | 12.0, 25.1 (needs `ITEM_WATER_JEWEL`) | connected from step 2 |
 | 1 | [Colleen's house, back room], アクア島 / Isle of Skye |  |  | 1 | 25.0, 26.4 | connected from step 3 |
 | 2 | [the pirate ship, below deck], レノス湖 / Loch Kilderey |  |  |  | 12.1, 25.3, 12.2, 25.3 | connected from step 2; walls part its doors: {0, 1} {2, 3} |
-| 3 | 海賊船 / Seagoing Ship | ビヨルン / Boren (inn) |  |  | 25.2, 25.4 | saves as 海賊船; connected from step 2 |
+| 3 | 海賊船 / Pirate Ship | ビヨルン / Boren (inn) |  |  | 25.2, 25.4 | saves as 海賊船; connected from step 2 |
 | 4 | [the pirate ship, inner cabin], レノス湖 / Loch Kilderey | マッカラン / Macren | Dragon's Potion | 1 | 25.3 | connected from step 2 |
 | 5 | [ferry cabin, to West Carmagh], レノス湖 / Loch Kilderey |  |  |  | 5.1 | connected from step 1 |
 | 6 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 34.4, 25.7 | connected from step 8; no way back to the start |
@@ -416,11 +427,11 @@ In the room tables:
 <!-- world.py: map 26 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ブルーケイプ / Blue Cave |  | Dew Drop, Healing Potion, Heroes Drink, Healing Potion, Mint Leaves | 6 | 4.2, 32.0 (needs item 22), 26.1, 26.1 (never triggers), 26.1 (never triggers), 26.1, 26.1, 26.1, 26.2 | random fights, monster set 2; connected from step 2; walls part its doors: {0, 1, 2} {5, 6} {7, 8} |
+| 0 | ブルーケイプ / Blue Cave |  | Dew Drop, Healing Potion, Heroes Drink, Healing Potion, Mint Leaves | 6 | 4.2, 32.0 (needs `ITEM_WATER_JEWEL`), 26.1, 26.1 (never triggers), 26.1 (never triggers), 26.1, 26.1, 26.1, 26.2 | random fights, monster set 2; connected from step 2; walls part its doors: {0, 1, 2} {5, 6} {7, 8} |
 | 1 | ブルーケイプ / Blue Cave |  |  |  | 26.0, 26.0 (never triggers), 26.0 (never triggers), 26.0, 26.0, 26.0 | connected from step 2; walls part its doors: {0, 3} {4, 5} |
-| 2 | クリスタルバレー / Crystal Valley |  |  | 1 | 26.0, 26.3, 4.0 (needs item 22) | connected from step 2 |
+| 2 | クリスタルバレー / Crystal Valley |  |  | 1 | 26.0, 26.3, 4.0 (needs `ITEM_WATER_JEWEL`) | connected from step 2 |
 | 3 | エポナの家 / Epona's Cottage | エポナ / Epona; チャッピー / Chappy (inn) |  |  | 26.2, 26.4 | saves as エポナの家; connected from step 2 |
-| 4 | ブルーケイプ / Blue Cave |  |  |  | 26.3, 12.2 (refuses item 22), 25.1 (needs item 22) | connected from step 2 |
+| 4 | ブルーケイプ / Blue Cave |  |  |  | 26.3, 12.2 (refuses `ITEM_WATER_JEWEL`), 25.1 (needs `ITEM_WATER_JEWEL`) | connected from step 2 |
 <!-- end -->
 
 ### Map 27
@@ -428,7 +439,7 @@ In the room tables:
 <!-- world.py: map 27 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | タスクハザード / Cull Hazard |  | Healing Potion, Heroes Drink, Honey Bread, Healing Potion, Silent Flute | 2 | 5.0, 6.0, 9.0 (needs item 23) | random fights, monster set 2; connected from step 1 |
+| 0 | タスクハザード / Cull Hazard |  | Healing Potion, Heroes Drink, Honey Bread, Healing Potion, Silent Flute | 2 | 5.0, 6.0, 9.0 (needs `ITEM_FIRE_RUBY`) | random fights, monster set 2; connected from step 1 |
 <!-- end -->
 
 ### Map 28
@@ -436,7 +447,7 @@ In the room tables:
 <!-- world.py: map 28 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ヴェラグーントンネル / Baragoon Tunnel |  | Healing Potion, Heroes Drink, Healing Potion, Replica, Dew Drop, Silver Amulet, Healing Potion | 5 | 7.0, 9.0 | boss 3, Shilf; random fights, monster set 4; connected from step 3; 1 sign |
+| 0 | ヴェラグーントンネル / Baragoon Tunnel |  | Healing Potion, Heroes Drink, Healing Potion, Replica Doll, Dew Drop, Silver Amulet, Healing Potion | 5 | 7.0, 9.0 | boss 3, Sylph; random fights, monster set 4; connected from step 3; 1 sign |
 <!-- end -->
 
 ### Map 29
@@ -444,7 +455,7 @@ In the room tables:
 <!-- world.py: map 29 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ボイルドホール / Boil Hole |  | Spirit Light, Healing Potion, Giant's Shoes, Replica, Dragon's Potion | 2 | 9.0, 11.2 | boss 4, Fargo; random fights, monster set 3; connected from step 4 |
+| 0 | ボイルドホール / Boil Hole |  | Spirit Light, Healing Potion, Giant's Shoes, Replica Doll, Dragon's Potion | 2 | 9.0, 11.2 | boss 4, Fargo; random fights, monster set 3; connected from step 4 |
 <!-- end -->
 
 ### Map 30
@@ -467,7 +478,7 @@ In the room tables:
 | 12 | ブラニック城 / Brannoch Castle |  | Healing Potion, Heroes Drink |  | 30.3, 30.4 | connected from step 6 |
 | 13 | ブラニック城 / Brannoch Castle | シャノン / Shannon; バート / Bart | Spirit Light, Golden Amulet |  | 30.5 | connected from step 6; no way back to the start |
 | 14 | ブラニック城 / Brannoch Castle |  |  |  | 30.6 | boss 6, Beigis; connected from step 6; no way back to the start |
-| 15 | ブラニック城 / Brannoch Castle | リオン / Leonardo (inn) | Dragon's Potion, Celine's Bell, Spirit Light, Silver Amulet, Healing Potion | 1 | 30.4 | saves as ブラニック城; connected from step 6 |
+| 15 | ブラニック城 / Brannoch Castle | リオン / Leonardo (inn) | Dragon's Potion, Siren's Bell, Spirit Light, Silver Amulet, Healing Potion | 1 | 30.4 | saves as ブラニック城; connected from step 6 |
 <!-- end -->
 
 ### Map 31
@@ -475,8 +486,8 @@ In the room tables:
 <!-- world.py: map 31 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ジャンバットの森 / Connor Forest |  | Dew Drop | 4 | 2.0, 3.0 (needs item 20), 31.2, 31.1 | random fights, monster set 1; 3 signs |
-| 1 | ジャンバットの砦 / Connor Fortress (translation) |  | Honey Bread, Mint Leaves |  | 31.0 | boss 0, Solvaring |
+| 0 | ジャンバットの森 / Connor Forest |  | Dew Drop | 4 | 2.0, 3.0 (needs `ITEM_EARTH_ORB`), 31.2, 31.1 | random fights, monster set 1; 3 signs |
+| 1 | ジャンバットの砦 / Connor Fortress |  | Honey Bread, Mint Leaves |  | 31.0 | boss 0, Solvaring |
 | 2 | ジャンバットの森 / Connor Forest |  | Giant's Shoes | 1 | 31.0 |  |
 <!-- end -->
 
@@ -485,7 +496,7 @@ In the room tables:
 <!-- world.py: map 32 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | グレンゴーの森 / Glencoe Forest |  |  | 6 | 3.0, 26.0 (needs item 22), 32.1 | random fights, monster set 1; connected from step 1 |
+| 0 | グレンゴーの森 / Glencoe Forest |  |  | 6 | 3.0, 26.0 (needs `ITEM_WATER_JEWEL`), 32.1 | random fights, monster set 1; connected from step 1 |
 | 1 | グレンゴーの森 / Glencoe Forest | ベルダ / Kelly | Silent Flute |  | 32.0, 32.2 | connected from step 1 |
 | 2 | グレンゴーの森 / Glencoe Forest |  |  |  | 32.1 | connected from step 1 |
 <!-- end -->
@@ -495,7 +506,7 @@ In the room tables:
 <!-- world.py: map 33 -->
 | Room | Where | Characters | Chests | Spirits | Doors to | Notes |
 |---|---|---|---|---|---|---|
-| 0 | ウィンドワードの森 / Windward Forest |  | Healing Potion | 3 | 6.0, 5.0 (needs item 21), 33.1 | boss 1, Zelse; random fights, monster set 4; connected from step 1; 1 sign |
+| 0 | ウィンドワードの森 / Windward Forest |  | Healing Potion | 3 | 6.0, 5.0 (needs `ITEM_WIND_JADE`), 33.1 | boss 1, Zelse; random fights, monster set 4; connected from step 1; 1 sign |
 | 1 | ウィンドワードの森 / Windward Forest |  |  | 1 | 33.0, 33.2 | connected from step 1 |
 | 2 | ウィンドワードの森 / Windward Forest |  | Honey Bread |  | 33.1 | connected from step 1 |
 <!-- end -->
@@ -508,7 +519,7 @@ In the room tables:
 | 0 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 34.6 | random fights, monster set 5; connected from step 8; no way back to the start |
 | 1 | 浮かぶ精霊院 / The World of Mammon | シャノン / Shannon |  |  |  | only past the last boss, whose defeat starts the ending |
 | 2 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 34.0, 34.5 | random fights, monster set 5; connected from step 8; no way back to the start |
-| 3 | 浮かぶ精霊院 / The World of Mammon | シャノン / Shannon (gives Dark Gaol Key) |  |  | 25.7, 34.10 (needs item 25) | connected from step 8; no way back to the start |
+| 3 | 浮かぶ精霊院 / The World of Mammon | シャノン / Shannon (gives Dark Gaol Key) |  |  | 25.7, 34.10 (needs `ITEM_DARK_GAOL_KEY`) | connected from step 8; no way back to the start |
 | 4 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 22.24 | random fights, monster set 5; connected from step 8; no way back to the start |
 | 5 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 25.6 | random fights, monster set 5; connected from step 8; no way back to the start |
 | 6 | 浮かぶ精霊院 / The World of Mammon |  |  |  | 14.13 | marked for fights, none can start; connected from step 8; no way back to the start |
@@ -528,11 +539,11 @@ In the room tables:
 
 ## The characters
 
-By name, in the order of the maps. The name is the one the message window shows. *Other words after boss N* means that the
-character says something else once that boss is beaten.
+By name, in the order of the maps. The name is the one the message window shows. *Other words after boss N* means that
+the character says something else once that boss is beaten.
 
 <!-- world.py: characters -->
-| Name | Quest 64 | Placed in | What talking does |
+| Name | In English | Placed in | What talking does |
 |---|---|---|---|
 | エドガー | Edgar | 0.0 | speaks |
 | カイン | Kain | 0.0 | speaks |
@@ -560,14 +571,14 @@ character says something else once that boss is beaten.
 | シェルタ | Sheldon | 8.0 | other words after boss 4 |
 | エル | Elgin | 8.0 | other words after boss 4 |
 | ルビ | Roy | 8.0 | other words after boss 4 |
-| シャノン | Shannon | 11.4, 15.5, 16.7, 16.15, 17.0, 20.5, 22.14, 23.0, 23.8, 30.13, 34.3, 34.1 | gives Eletale's Book; other words after boss 0; speaks; other words after boss 2; other words after boss 1; gives Dark Gaol Key |
+| シャノン | Shannon | 11.4, 15.5, 16.7, 16.15, 17.0, 20.5, 22.14, 23.0, 23.8, 30.13, 34.3, 34.1 | gives Eletale Book; other words after boss 0; speaks; other words after boss 2; other words after boss 1; gives Dark Gaol Key |
 | キリアク | Kiliac | 12.2, 25.0 | speaks; other words after boss 2 |
 | アウデン | Auden | 13.10 | speaks |
 | コンプタ | Gylmyne | 13.10 | speaks |
 | アラケル | Marmaduke | 13.0 | speaks |
 | プルーデ | Pat | 13.7 | gives Mint Leaves |
 | セリウス | Cerius | 13.8 | speaks |
-| 精霊王 | Grand Abbott | 13.17 | other words after boss 0 |
+| 精霊王 | Grand Abbot (Quest 64: Grand Abbott) | 13.17 | other words after boss 0 |
 | アッシ | Gelis | 13.15 | speaks |
 | ヴェネル | Fergus | 13.6 | speaks |
 | マルモア | Cristole | 14.0 | speaks |

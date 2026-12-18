@@ -1,0 +1,322 @@
+# What each whole number in the game's typed records is, and how the extraction writes it (tools/splat_ext/anim.py).
+#
+# One row for every integer field of every record type that ./configure writes as C, so that a number in assets/ never has to be guessed at: a field
+# without a row here stops the extraction. Read by tools/splat_ext/columns.py, which also has the rules of the fields marked `depends`. A few fractional
+# fields have a row too: the angles, which some records hold in radians and others in degrees.
+#
+# kind     amount   a quantity: a size, a place, an angle, a time, a count, a chance, a strength. Written as the number.
+#          angle    a fractional angle. `note` starts with its unit, which is written after the field's name over each table.
+#          switch   1 or 0: yes or no, to what `note` says.
+#          sound    a sound's number, -1 for none. Only the sounds that code plays have names (include/game/sound_ids.h); docs/AUDIO.md lists them all.
+#          row      the number of a row in one of `tables`. Written as the number.
+#          name     one of `names`.
+#          bits     some of `names`, joined by |.
+#          depends  what it is depends on another field, or on where the record stands: `note` says how.
+#          own      a number that is its own identity: a flag's place in the save.
+#          state    where a value that the game keeps in the record itself starts.
+#          unread   no code of the game reads it. Written as the number.
+# names    identifiers of the headers that tools/splat_ext/columns.py lists. NAME:SHIFT:WIDTH is a field inside the number, written NAME(value);
+#          NAME,NAME@MASK a field inside it that holds one of the names, or 0. @maps, @items, @spells, @monsters and @bosses are the lists of
+#          include/ids.h, @songs the SONG_ names of include/game/sound_ids.h.
+# tables   the tables whose rows the number counts: a record type, or a pattern of record names. Over the rows of a generated table their numbers stand in
+#          comments. To find a table, search assets/, src/ and include/ for its name followed by [.
+# left     the values, or the bits, of a named field that stay numbers; `note` says why. Any other value without a name stops the extraction.
+# note     what else there is to know of it. "Otherwise unread" means that the record may hold a number there all the same, which nothing uses.
+type	field	kind	names	tables	left	note
+AnimEntry	count	amount
+AnimEntry	frames	amount
+BaseItemLightRingData	healLightModel	row		gItemEffectModels
+BaseItemLightRingData	healLightColour	row		gParticleColours
+BaseItemLightRingData	healLightFlags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+BaseItemLightRingData	unk6	unread
+BaseItemLightRingData	wingLightModel	row		gItemEffectModels
+BaseItemLightRingData	wingLightColour	row		gParticleColours
+BaseItemLightRingData	wingLightFlags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+BaseItemLightRingData	unk16	unread
+CameraPath	keyCount	amount
+CameraPath	frames	amount
+CameraSetup	type	name	CAMERA_FOLLOW CAMERA_FIXED CAMERA_FOLLOW_BEHIND
+CameraSetup	min_angle_x	angle				radians
+CameraSetup	max_angle_x	angle				radians
+CameraSetup	min_angle_y	angle				radians
+CameraSetup	max_angle_y	angle				radians
+CameraSetup	fieldOfView	angle				degrees
+CreditImage	start	amount
+CreditImage	duration	amount
+CreditImage	x	amount
+CreditImage	y	amount
+CreditImage	width	amount
+CreditImage	height	amount
+EffectSpawnDef	sizeModeX	name	EFFECT_SIZE_BY_RADIUS EFFECT_SIZE_BY_HEIGHT EFFECT_SIZE_AS_IS EFFECT_SIZE_BY_BASE
+EffectSpawnDef	sizeModeY	name	EFFECT_SIZE_BY_RADIUS EFFECT_SIZE_BY_HEIGHT EFFECT_SIZE_AS_IS EFFECT_SIZE_BY_BASE
+EffectSpawnDef	gfx	row		gProjGfx		the first of as many rows as the animation's parts name (ModelPart.dlist)
+EffectSpawnDef	texture	row		gProjModelDefs
+EffectSpawnDef	anim	row		gProjAnims
+EncounterCircle	x	amount
+EncounterCircle	z	amount
+EncounterPack	num_enemy_types	amount
+EncounterPack	position_index	row		gMap*Room*Positions
+EncounterSet	circle_count	amount
+EncounterZone	x	amount
+EncounterZone	z	amount
+EncounterZone	width	amount
+EncounterZone	depth	amount
+EncounterZone	encounters	row		EncounterPack		the first is how many follow; then packs of the room's list
+EncounterZoneList	count	amount
+EndingScene	cameraPitch	angle				degrees
+EndingScene	cameraYaw	angle				degrees
+EndingScene	fieldOfView	angle				degrees
+EndingScene	brianYaw	angle				radians; Brian stands there, hidden without SCENE_SHOWS_BRIAN
+EndingScene	map	name	@maps
+EndingScene	submap	row		Submap MapCameras NavMeshData MapObjList EncounterZoneList EncounterSet
+EndingScene	npcCount	amount
+EndingScene	textPageCount	amount
+EndingScene	flags	bits	SCENE_SHOWS_BRIAN
+EndingScene	music	name	@songs
+EnemyAIOption	action_tag	depends	AI_ACTION_SPELL AI_ACTION_MELEE @spells			AI_ACTION_SPELL with a spell, or AI_ACTION_MELEE. In a boss's battle the spell's number within its table, or 0, is also the row of gBossEffectScripts that starts with the move
+EnemyAIOption	move_flags	bits	MOVE_WITH_ANIM_WINDUP MOVE_WITH_ANIM_AFTER		0x1 0x4	no code reads the two
+EnemyAIOption	cast_delay	amount
+EnemyAIOption	hold	amount				a blow: the frames in which it can land. A spell: the frames before recover_anim, where next_anim is not -1; otherwise unread
+EnemyAIOption	anim	row		AnimEntry
+EnemyAIOption	next_anim	row		AnimEntry		-1 for none
+EnemyAIOption	recover_anim	row		AnimEntry		-1 for none
+EnemyAIOption	unkE	unread
+EnemySpawnData	enemy_type	depends	@monsters			a monster of the set that the area of the rooms it can be met in loads (Submap.area)
+EnemySpawnData	base_count	amount
+EnemySpawnData	count_variance	amount
+EpilogueBackdropPicture	width	amount
+EpilogueBackdropPicture	unkC	unread
+FogRange	near	amount
+FogRange	far	amount
+FontMetrics	width	amount
+FontMetrics	height	amount
+FontMetrics	advance	amount
+FontMetrics	lineHeight	amount
+GeometryFace	a	row		GeometryVertex
+GeometryFace	b	row		GeometryVertex
+GeometryFace	c	row		GeometryVertex
+GeometryFace	flags	bits	FACE_FOR_ALL FACE_FOR_ACTORS FACE_FOR_CAMERA FACE_FOR_MOVEMENT FACE_CAMERA_SETUP:1:3 FACE_FLOOR_KIND:6:3
+GeometryVertex	x	amount
+GeometryVertex	y	amount
+GeometryVertex	z	amount
+GeometryVertex	unk6	unread
+HudImage	ci4	switch				the image has 16 colours, not 256
+HudImage	unk6	unread
+HudImage	width	amount
+HudImage	height	unread
+IconRect	s	amount
+IconRect	t	amount
+IconRect	w	amount
+IconRect	h	amount
+ItemData	canBeUsed	bits	ITEM_USE_FIELD ITEM_USE_BATTLE ITEM_NOT_BOSS		0x4	on items 20 to 24; no code reads it
+ItemData	type	name	ITEM_TYPE_NONE ITEM_TYPE_HEAL ITEM_TYPE_WINGS ITEM_TYPE_SPELL
+ItemData	itemArg1	depends	@spells	WingDest		by type: ITEM_TYPE_SPELL the spell it casts, ITEM_TYPE_WINGS the destination (a row), ITEM_TYPE_HEAL the HP it gives (9999: all)
+ItemData	itemArg2	amount				ITEM_TYPE_HEAL: the MP it gives (9999: all); otherwise unread
+ItemData	unk8	unread
+ItemData	unkA	unread
+LightKey	time	amount
+MapCameras	count	amount
+MapDoor	angle	angle				radians
+MapDoor	flags	bits	DOOR_PASSAGE,DOOR_THROUGH,DOOR_SWINGS,DOOR_SLIDES@0xF00 DOOR_PULL DOOR_ANY_FACING DOOR_LEAVE_STANDING DOOR_ARRIVE_STANDING DOOR_NEEDS_ITEM DOOR_REFUSES_ITEM
+MapDoor	keyItem	depends	@items			the item, where the flags have DOOR_NEEDS_ITEM or DOOR_REFUSES_ITEM; otherwise unread
+MapDoor	unk18	unread
+MapDoor	model	row		ModelTransform		the model that opens: DOOR_THROUGH, DOOR_SWINGS and DOOR_SLIDES; otherwise unread
+MapDoor	unk1C	unread
+MapDoor	dest	depends	@maps	Submap MapCameras NavMeshData MapObjList EncounterZoneList EncounterSet MapEntrance		a map, a room of it and an entrance of that room (the last two are rows)
+MapEntrance	yrot	angle				radians
+MapEntrance	unkC	unread
+MapEntrance	doorModel	row		ModelTransform		where he comes in by a DOOR_THROUGH door; otherwise unread
+MapEntrance	unk10	unread
+MapLight	count	amount
+MapLight	hasDirection	switch				the record sets the direction
+MapLight	direction	amount
+MapLight	flags	bits	LIGHT_CYCLE LIGHT_WORLD_CLOCK LIGHT_SKY
+MapLight	unk1A	unread
+MapLight	skyRecord	row		gSkyRecords
+MapModelData	transform_count	amount
+MapModelData	model_count	amount
+MapModelData	tile_columns	amount
+MapModelData	tile_rows	amount
+MapModelData	tileRange	name	TILES_NONE TILES_157 TILES_89 TILES_9 TILES_21
+MapModelData	unk2A	unread
+MapObjList	count	amount
+MapObjRec	yrot	angle				radians
+MapObjRec	useYaw	angle				radians
+MapObjRec	openedFlagId	own
+MapObjRec	item	name	@items
+MapObjRec	unk22	unread
+MenuBox	x	amount
+MenuBox	y	amount
+MenuBox	w	amount
+MenuBox	h	amount
+ModelGeometry	x_min	amount
+ModelGeometry	x_max	amount
+ModelGeometry	y_min	unread
+ModelGeometry	y_max	unread
+ModelGeometry	z_min	amount
+ModelGeometry	z_max	amount
+ModelGeometry	unkC	unread
+ModelGeometry	face_count	amount
+ModelGeometry	unk1A	unread
+ModelKeyFrame	yrot	angle				degrees
+ModelKeyFrame	xrot	angle				degrees
+ModelKeyFrame	zrot	angle				degrees
+ModelKeyFrame	linear	switch				a straight way into this key; 0 in all
+ModelKeyFrame	frame	amount
+ModelPart	keyCount	amount
+ModelPart	frames	amount
+ModelPart	parent	row		ModelPart		the parent's row plus one; 0 for a root
+ModelPart	dlist	row		g*DLists gProjGfx		-1 for none. A row of the list its AnimEntry names; for an effect, counted from the row its EffectSpawnDef.gfx names
+ModelPart	flags	bits	PART_FACES_CAMERA PART_RECORDS_PLACE
+ModelPart	unk17	unread
+ModelPart	dlistFrameCount	amount
+ModelPart	unk1E	unread
+ModelTransform	angle	angle				degrees; a MODEL_KIND_DUST_PUFFS model's, of which there is none, radians
+ModelTransform	index	depends		ModelGeometry MapPropGfx		by the kind in flags: a row of ModelGeometry, of MapPropGfx for MODEL_KIND_PROP; for a flame or a dust emitter a counter the game keeps there; for a source of smoke unread
+ModelTransform	flags	depends	MODEL_KIND_DRAWN MODEL_KIND_WATER MODEL_KIND_WATER_2 MODEL_KIND_WATER_3 MODEL_KIND_DRAWN_8 MODEL_KIND_PROP MODEL_KIND_FLAME_0 MODEL_KIND_FLAME_1 MODEL_KIND_SCROLLING MODEL_KIND_SCROLLING_1 MODEL_KIND_SCROLLING_2 MODEL_KIND_SCROLLING_3 MODEL_KIND_SCROLLING_4 MODEL_KIND_TRANSLUCENT MODEL_KIND_TRANSLUCENT_80 MODEL_KIND_SMOKE MODEL_KIND_SPINNING MODEL_KIND_DUST_PUFFS MODEL_KIND_DUST_TIMER MODEL_ON_PATH MODEL_SOUND_SOURCE MODEL_DOOR MODEL_LATE MODEL_ON_FLOOR		0x400	a kind and its roles; bits 8 to 11 are the path's or the sound's number where it has one. 0x400 is on 113 models, the houses, towers, halls and ships with a doorway cut in them; no code reads it
+MonsterBaseData	monsterType	name	BODY_ON_GROUND BODY_FLYING BODY_LAST_BOSS
+MonsterBaseData	monsterID	depends	@monsters @bosses			the record's own number: a monster of its set, or a boss
+MonsterBaseData	currHP	unread				a battle starts it at maxHP
+MonsterBaseData	maxHP	amount
+MonsterBaseData	currMP	unread				a battle starts it at maxHP, not at maxMP (SpawnEnemy, SpawnBoss)
+MonsterBaseData	maxMP	amount				the most it keeps once it has taken MP from Brian (SpellEffect_DrainMP); 0 in all
+MonsterBaseData	agi	amount
+MonsterBaseData	def	amount
+MonsterBaseData	expValue	amount
+MonsterBaseData	stone	amount
+MonsterBaseData	aiFlags	bits	MONSTER_AI_RANDOM		0x1	on 38 of the monsters; no code reads it
+MonsterBaseData	element	name	ELEMENT_FIRE ELEMENT_EARTH ELEMENT_WATER ELEMENT_WIND ELEMENT_NONE
+MonsterBaseData	hitAnim	row		AnimEntry
+MonsterBaseData	atk	amount
+MonsterBaseData	aiOptionCount	amount
+MonsterBaseData	unk2E	unread
+MonsterBaseData	itemDrop	name	@items
+MonsterBaseData	unk35	unread
+MonsterBaseData	unk36	unread
+NavMeshData	group_count	amount
+NpcRecord	yrot	angle				radians
+NpcRecord	submap	row		Submap MapCameras NavMeshData MapObjList EncounterZoneList EncounterSet
+NpcRecord	talkType	name	NPC_TALK_MESSAGE NPC_TALK_ITEM NPC_TALK_BOSS_FLAG NPC_TALK_INN
+NpcRecord	kind	name	NPC_KIND_WANDERS		0 1 3	no code tells them apart: the person stays where they stand
+NpcRecord	flags	bits	NPC_REC_WIDE_TALK NPC_REC_NO_TURN
+NpcRecord	talkParam	depends	@items @bosses			by talkType: NPC_TALK_ITEM the item, NPC_TALK_BOSS_FLAG the boss; otherwise unread
+NpcRecord	message	depends				the string, by its name (DLG_NPC_, include/dialogue.h)
+NpcRecord	altMessage	depends				the same, for NPC_TALK_ITEM and NPC_TALK_BOSS_FLAG; otherwise unread
+NpcRecord	unkC	unread
+NpcRecord	talkAnim	row		AnimEntry
+NpcRecord	unk1A	unread
+PakSprite	x	amount
+PakSprite	y	amount
+PakSprite	w	amount
+PakSprite	h	amount
+PakSprite	pad	unread
+ProjModelDef	flags	bits	PROJ_TEX_16 PROJ_TEX_GREY PROJ_TEX_FRAMES PROJ_TEX_FRAMES_REPEAT PROJ_TEX_MIRROR PROJ_TEX_REFLECTS PROJ_TEX_GREY_OPACITY
+ProjModelDef	frameMask	amount
+ProjModelDef	frameShift	amount
+ProjModelDef	palette	row		gProjPalettes
+ProjModelDef	s	amount
+ProjModelDef	t	amount
+ProjModelDef	ds	amount
+ProjModelDef	dt	amount
+Rgb32	r	amount
+Rgb32	g	amount
+Rgb32	b	amount
+Scene2DCue	flags	bits	SCENE2D_CUE_FADE_IN SCENE2D_CUE_FADE_OUT SCENE2D_CUE_LIGHT_IN SCENE2D_CUE_LIGHT_OUT SCENE2D_CUE_GROW_X SCENE2D_CUE_SHRINK_X SCENE2D_CUE_MOVE SCENE2D_CUE_HOLD SCENE2D_CUE_MOVE_X SCENE2D_CUE_MOVE_Y SCENE2D_CUE_BACKGROUND SCENE2D_CUE_HOLD_HIDDEN SCENE2D_CUE_GROW SCENE2D_CUE_SHRINK
+Scene2DCue	x	amount
+Scene2DCue	y	amount
+Scene2DCue	frames	amount
+Scene2DCueList	count	amount
+Scene2DHeader	listCount	amount
+Scene2DHeader	cueListCount	unread				how many cue lists there are
+Scene2DSprite	cueList	row		Scene2DCueList
+Scene2DSprite	delay	amount
+Scene2DSprite	flags	bits	SCENE2D_CI8 SCENE2D_CI4 SCENE2D_FLIP_S SCENE2D_FLIP_T
+Scene2DSprite	x	amount
+Scene2DSprite	y	amount
+Scene2DSprite	w	amount
+Scene2DSprite	h	amount
+Scene2DSprite	s	amount
+Scene2DSprite	t	amount
+Scene2DSprite	imageWidth	amount
+Scene2DSprite	imageHeight	unread				copied into its slot, where nothing uses it
+Scene2DSprite	cue	state				the first cue
+Scene2DSprite	slot	state				-1: not shown yet
+Scene2DSprite	anchor	state
+Scene2DSprite	unk26	unread
+Scene2DSpriteList	count	amount
+SceneEntry	brianYaw	angle				radians; with SCENE_SHOWS_BRIAN, as brianX and brianZ; otherwise unread, as in all 14 scenes
+SceneEntry	map	name	@maps
+SceneEntry	submap	row		Submap MapCameras NavMeshData MapObjList EncounterZoneList EncounterSet
+SceneEntry	flags	bits	SCENE_SHOWS_BRIAN
+sMapList	count	amount
+SpellAnimDef	model	row		gEffectModels		-1 for none
+SpellAnimDef	color	row		gParticleColours
+SpellAnimDef	flags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+SpellAnimDef	unk6	unread
+SpellAnimDef	trail_model	row		gEffectModels		-1 for none
+SpellAnimDef	trail_rate	depends	SPELL_TRAIL	gParticleColours		where the spell has a trail: the frames between two pieces, and their colour (a row)
+SpellAnimDef	trail_flags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+SpellAnimDef	unk16	unread
+SpellAnimDef	land_model	row		gEffectModels		-1 for none
+SpellAnimDef	land_color	row		gParticleColours
+SpellAnimDef	land_flags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+SpellAnimDef	unk26	unread
+SpellAnimDef	hit_model	row		gEffectModels		-1 for none
+SpellAnimDef	hit_color	row		gParticleColours		the low byte; one record has 0x3C above it, which no code reads
+SpellAnimDef	hit_flags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+SpellAnimDef	unk36	unread
+SpellAnimDef	sound	sound
+SpellAnimDef	delay	amount
+SpellAnimDef	hit_sound	sound
+SpellAnimDef	hit_delay	amount
+SpellAnimDef	land_sound	sound
+SpellAnimDef	land_delay	amount
+SpellAnimDef	trail_sound	sound
+SpellAnimDef	trail_delay	amount
+SpellBurstDef	kind	name	SPELL_BURST_NONE SPELL_BURST_STEADY SPELL_BURST_AT_ONCE
+SpellBurstDef	color	row		gParticleColours		where the kind is SPELL_BURST_NONE, unread
+SpellBurstDef	land_kind	name	SPELL_BURST_NONE SPELL_BURST_STEADY SPELL_BURST_AT_ONCE
+SpellBurstDef	land_color	row		gParticleColours		where the kind is SPELL_BURST_NONE, unread
+SpellBurstDef	hit_kind	name	SPELL_BURST_NONE SPELL_BURST_STEADY SPELL_BURST_AT_ONCE
+SpellBurstDef	hit_color	row		gParticleColours		where the kind is SPELL_BURST_NONE, unread
+SpellDef	minSpirits	amount
+SpellDef	flags	bits	SPELL_IN_BATTLE SPELL_IN_FIELD SPELL_PIERCES SPELL_AIM_ALONG		0x10 0x20	on 13 and on 7 spells; no code reads them
+SpellDef	presses	amount
+SpellDef	path	depends	SPELL_DIR_UP SPELL_DIR_LEFT SPELL_DIR_DOWN SPELL_DIR_RIGHT			the buttons, as many as `presses`; the first is the spell's element too (SPELL_DIR_UP fire, _LEFT earth, _DOWN water, _RIGHT wind). What follows them is 0 and unread, and so are the bosses' spells' own, which no buttons cast
+SpellDef	unk9	unread
+SpellDef	lifetime	amount
+SpellDef	power	amount
+SpellDef	hit_rate	amount
+SpellDef	spell_type	name	SPELL_EFFECT_DAMAGE SPELL_EFFECT_HEAL SPELL_EFFECT_DRAIN_MP SPELL_EFFECT_ESCAPE SPELL_EFFECT_RETURN SPELL_EFFECT_STATUS_ONLY SPELL_EFFECT_EXIT SPELL_EFFECT_INSTANT_KILL SPELL_EFFECT_CURE SPELL_EFFECT_DAMAGE_CURE
+SpellDef	projectile_type	name	SPELL_MOVE_FLIES SPELL_MOVE_STAYS SPELL_MOVE_STAYS_2
+SpellDef	groundMode	name	SPELL_GROUND_NONE SPELL_GROUND_LANDS SPELL_GROUND_FOLLOWS
+SpellDef	touchMode	name	SPELL_TOUCH_NEAR SPELL_TOUCH_SURE SPELL_TOUCH_LANDED
+SpellDef	target_type	name	SPELL_TARGET_FACING SPELL_TARGET_FIRST_ENEMY SPELL_TARGET_SELF
+SpellDef	unk1A	unread
+SpellDef	shots	amount
+SpellDef	shot_gap	amount
+SpellDef	delay	amount
+SpellDef	originType	name	SPELL_ORIGIN_FEET SPELL_ORIGIN_MIDDLE SPELL_ORIGIN_ABOVE SPELL_ORIGIN_FRONT_MIDDLE SPELL_ORIGIN_FRONT_ABOVE SPELL_ORIGIN_BEHIND_ABOVE SPELL_ORIGIN_TARGET_FEET SPELL_ORIGIN_RANDOM_ABOVE SPELL_ORIGIN_AHEAD_RIGHT SPELL_ORIGIN_HIGH_AHEAD
+SpellDef	homing	row		gSpellHomingStrength		with SPELL_MOVE_FLIES; otherwise unread
+SpellDef	gravity	bits	SPELL_FALLS SPELL_STARTS_LEVEL
+SpellDef	launchDirection	row		gSpellLaunchDirections		the first shot's, and the next ones' follow it; with SPELL_MOVE_FLIES; otherwise unread
+SpellDef	speed	row		gSpellSpeeds		with SPELL_MOVE_FLIES; otherwise unread
+SpellDef	launchSpeed	row		gSpellLaunchSpeeds		with SPELL_MOVE_FLIES; otherwise unread
+SpellDef	effects	depends	STATUS_ON ATTACK_UP_X1_5 ATTACK_UP_X2 IMMOBILE_BOUND IMMOBILE_FROZEN MOVE_SCALE_X0_5 MOVE_SCALE_X2 AGILITY_SCALE_X2 AGILITY_SCALE_X4 AGILITY_SCALE_X0_5 DEFENCE_SCALE_X0_5 DEFENCE_SCALE_X0_75 DEFENCE_SCALE_X1_5 DEFENCE_SCALE_X2			by the status slot that its place is (STATUS_, gApplyStatusHandlers): 0 for nothing, or a level of that status
+SpellDef	unk3E	unread
+SpiritSpot	flag	own
+StatusFxDef	model	row		gStatusFxModels
+StatusFxDef	color	row		gParticleColours
+StatusFxDef	flags	bits	EFFECT_LOOPS EFFECT_FLICKERS EFFECT_ALONG_VELOCITY EFFECT_CULLS_BACK EFFECT_TURNS EFFECT_LIT EFFECT_ON_CASTER EFFECT_FADES_IN EFFECT_AT_MIDDLE
+Submap	modelSet	row		MapModelData
+Submap	light	row		MapLight
+Submap	doorCount	amount
+Submap	entranceCount	unread				the data gives it, and no door is checked against it
+Submap	area	depends		gMonsterSets gNpcBlobs		with SUBMAP_ENCOUNTERS a row of gMonsterSets (the room has no people then), otherwise of gNpcBlobs
+Submap	flags	bits	SUBMAP_ENCOUNTERS SUBMAP_FLOOR_CAMERAS SUBMAP_NO_RETURN SUBMAP_NO_EXIT
+TimedTextPage	window	name	MESSAGE_WINDOW_LOWER MESSAGE_WINDOW_UPPER
+VertexGroup	index	row		gMap*NavIndices
+VertexGroup	count	amount
+WingDest	yrot	angle				radians
+WingDest	mapID	name	@maps
+WingDest	submapID	row		Submap MapCameras NavMeshData MapObjList EncounterZoneList EncounterSet

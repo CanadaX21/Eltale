@@ -9,7 +9,7 @@ A string's bytes mean nothing without knowing which of the two draws it.
 
 One implementation of each encoding for every tool that reads or writes the game's text: the dialogue bank's splat
 type (tools/splat_ext/dialogue.py) decodes it at extraction, tools/text_build.py encodes it at build time, and the
-project's ROM map (a research tool outside this repository) reads the original's strings through it;
+ROM walk (docs/METHODOLOGY.md) read the original's strings through it;
 tools/test_hud_text.py checks every HUD string against the HUD font's. Each definition (byte kinds, codes, the
 glyph table) is data, in text/; this module holds only what a
 definition cannot: the source text's syntax and, for the dialogue font, the rule that places the row selects.

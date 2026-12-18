@@ -18,7 +18,7 @@ tool says each of them cannot touch from any distance, from beside the enemy and
   `UpdateBrianGrowth`, raises his MP and his maximum by one each, so a rise of the maximum is reckoned with);
 - its power as `DamageEnemy` gets it is what `CalcSpellPower` gives for those spirits (tools/combat.py's own sum);
 - what it is said to do happened at least once where it touched: the statuses it gives, with their levels, to the enemy or to Brian
-  (`ApplyStatusSlot0` to 11); the HP or MP it gives; the battle it ends;
+  (the `ApplyStatus_` functions); the HP or MP it gives; the battle it ends;
 - a hit carries the Goblin as the root of its hit animation does, in every frame of it (the casts with a single touch).
 A status is a roll, so a cast whose status did not take is tried again.
 
@@ -154,7 +154,7 @@ def run(s, b, rep):
         v = C.spells[k]
         return (v['reach'][0][1] + min([a for a, _ in v['reach'][1:]] + [v['reach_boosted'][0][1], 170.0])) / 2
 
-    every = [k for k, v in C.spells.items() if k[0] < 4 and v['stored']['on_hit'] & D('SPELL_IN_BATTLE')]
+    every = [k for k, v in C.spells.items() if k[0] < 4 and v['stored']['flags'] & D('SPELL_IN_BATTLE')]
     first = [dict(spell=k, far=far, at=ref) for k in every if k not in LAST for far in places(k)] + [dict(spell=k, far=far, at=ref) for k, far in CARRIED]
     boosted = [dict(spell=k, at=ref, far=between(k)) for k in BOOSTED]
     plan = [scenario.new_game, powered(f, bt, ROOM, AREA, SPIRITS, MP), f.start(MIDDLE), casts(first)]

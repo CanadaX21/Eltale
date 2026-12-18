@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-
+"""first_diff.py [-c COUNT]: where the ROM that was built begins to differ from the original, by name (docs/BUILDING.md,
+"When it does not match"). Run it from the repository's root after `ninja`. It compares build/eltail.jp.z64 with
+baserom.jp.z64 and names the first difference and the first COUNT places (5) where an instruction differs, by the symbols
+of the build's link map. When much differs, it says before which symbol things began to move, by the map of the last
+matching build (expected/build/eltail.jp.map)."""
 import os.path
 import argparse
-from subprocess import check_call
 
 parser = argparse.ArgumentParser(
     description="Find the first difference(s) between the built ROM and the base ROM."
@@ -14,25 +17,9 @@ parser.add_argument(
     default=5,
     help="find up to this many instruction difference(s)",
 )
-parser.add_argument(
-    "-d",
-    "--diff",
-    dest="diff_args",
-    nargs="?",
-    action="store",
-    default=False,
-    const="prompt",
-    help="run diff.py on the result with the provided arguments"
-)
-parser.add_argument(
-    "-m", "--make", help="run make before finding difference(s)", action="store_true"
-)
 args = parser.parse_args()
 
 diff_count = args.count
-
-if args.make:
-    check_call(["make"])
 
 baseimg = f"baserom.jp.z64"
 basemap = f"expected/build/eltail.jp.map"
@@ -50,13 +37,12 @@ if not os.path.isfile(myimg) or not os.path.isfile(mymap):
 mybin = open(myimg, "rb").read()
 basebin = open(baseimg, "rb").read()
 
-# if len(mybin) != len(basebin):
-#     print("Modified ROM has different size...")
-#     exit(1)
-
 if mybin == basebin:
     print("No differences!")
     exit(0)
+
+if len(mybin) != len(basebin):
+    print(f"The built ROM has 0x{len(mybin):X} bytes, the original 0x{len(basebin):X}; compared up to the shorter one's end.")
 
 
 def search_rom_address(target_addr):
@@ -185,7 +171,7 @@ found_instr_diff = []
 map_search_diff = []
 diffs = 0
 shift_cap = 1000
-for i in range(24, len(mybin), 4):
+for i in range(24, min(len(mybin), len(basebin)) - 3, 4):
     # (mybin[i:i+4] != basebin[i:i+4], but that's slightly slower in CPython...)
     if diffs <= shift_cap and (
         mybin[i] != basebin[i]
@@ -208,7 +194,7 @@ for i in range(24, len(mybin), 4):
         map_search_diff.append(search_rom_address(i))
 
 if diffs == 0:
-    print("No differences but ROMs differ?")
+    print("No difference in the part that both have.")
     exit()
 
 if len(found_instr_diff) > 0:
@@ -232,24 +218,3 @@ if diffs > 100:
         )
     elif not map_diff():
         print(f"No ROM shift{' (!?)' if definite_shift else ''}")
-
-if args.diff_args:
-    if len(found_instr_diff) < 1:
-        print(f"No instruction difference to run diff.py on")
-        exit()
-
-    diff_sym = search_rom_address(found_instr_diff[0]).split()[0]
-    if args.diff_args == "prompt":
-        diff_args = input("Call diff.py with which arguments? ") or "--"
-    else:
-        diff_args = args.diff_args
-    if diff_args[0] != "-":
-        diff_args = "-" + diff_args
-    check_call(
-        [
-            "python3",
-            "diff.py",
-            diff_args,
-            diff_sym,
-        ]
-    )

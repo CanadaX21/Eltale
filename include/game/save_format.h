@@ -3,7 +3,7 @@
 #include "common.h"
 /* The game's save format: what a save is, where it lives on the Controller Pak, and which game state each part
    holds. Its two record types are defined here: SaveSlot, the save list's record, and SaveData, the save
-   data (BrianData1, Brian's stats in a record, is a type the game shares: include/quest_types.h).
+   data (BrianData1, Brian's stats in a record, is a type the game shares: include/game_types.h).
 
    A save is one Controller Pak note: company code SAVE_NOTE_COMPANY_CODE ("9C"), game code SAVE_NOTE_GAME_CODE
    ("NETJ"), the note name gSaveNoteName (the pak's character set: 53 78 62 51 78, the katakana for "Eltale", then
@@ -45,11 +45,13 @@
 /* the gGameState bits the save system sets and reads, GAME_STATE_SAVE_MENU and GAME_STATE_CLEARED, are with the
    others in include/variables.h */
 
-/* ---- the save data block (save_menu.c: WriteSaveRecord fills it from the game state, ReadSaveRecord copies it back) ---- */
+/* ---- the save data block (save_menu.c: WriteSaveRecord fills it from the game state, ReadSaveRecord copies it back) ----
+ * The inventory's length here is a number, not INVENTORY_SIZE + 1: storyFlags stand right behind it, so a longer one
+ * would move them and read every old save wrongly (docs/SAVE.md, "To save more"). */
 typedef struct {
     u8 objectsOpened[0x20];               /* 0x00: gObjectsOpened, a bit per map object opened */
     u8 spiritsFound[0x10];                 /* 0x20: gSpiritsFound, a bit per spirit found */
-    u8 inventory[0x97];                 /* 0x30: gInventory, all 151 bytes (the 150 slots and the byte after them) */
+    u8 inventory[0x97];                 /* 0x30: gInventory, its 150 slots and the byte after them (the length is the format's own) */
     u8 storyFlags;                       /* 0xC7: gStoryFlags[0], the bosses beaten (bytes 1-3 are not saved) */
 } SaveData;                     /* 0xC8: a save note holds it at 0x80, in 0xE0 bytes (the 0x18 after it are not read back) */
 

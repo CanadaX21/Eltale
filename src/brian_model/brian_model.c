@@ -1,12 +1,11 @@
+/* Brian's model: the tables at its beginning, which name his display lists and his animations. (docs/PLAYER.md)
+ * They are the model's first 0x3B0 bytes, as InitBrian loads them to brian_model_VRAM (0x80206000 in the original).
+ * The rest of the model (textures, vertex runs, display lists) is written from the ROM at extraction
+ * (assets/brian_model/), and each animation's keys and part table are in its own file (assets/brian_anim_NN/), which
+ * LoadBrianAnimation loads to the animation buffer while that animation plays: an entry here points into its file as
+ * loaded there. Generated once from the original ROM, by the ROM walk (docs/METHODOLOGY.md) of the model and each file. */
 #include "common.h"
 #include "brian.h"
-
-/* Brian's model: its first 0x3B0 bytes, as InitBrian loads them to brian_model_VRAM (0x80206000 in the original).
- * The rest of the model (textures, vertex runs, display lists) is written from the ROM at extraction
- * (assets/brian_model/), and each animation's keys and part table are in its own file (assets/brian_anim_NN/),
- * loaded by LoadBrianAnimation to the animation buffer while that animation plays: an entry here points into
- * its file as loaded there. Generated once from the original ROM (a walk of the model and each
- * file). */
 
 /* +0x000: the display lists by index (a part's dlist, the per-frame table's values) */
 Gfx* gBrianModelDLists[25] = {
@@ -44,13 +43,13 @@ AnimEntry gBrianModelAnims[30] = {
     { ARRAY_COUNT(gBrianAnim17Parts),  27, gBrianAnim17Parts, gBrianModelDLists },   /* 17 BRIAN_ANIM_BATTLE_STAND: standing in battle (gBrianIdleAnim) */
     { ARRAY_COUNT(gBrianAnim18Parts),  35, gBrianAnim18Parts, gBrianModelDLists },   /* 18 BRIAN_ANIM_BATTLE_START: a battle's start (SetupBrianForBattle) */
     { ARRAY_COUNT(gBrianAnim19Parts),  20, gBrianAnim19Parts, gBrianModelDLists },   /* 19 structurally verified, no normal-game playback path identified (no code sets it) */
-    { ARRAY_COUNT(gBrianAnim20Parts),  90, gBrianAnim20Parts, gBrianModelDLists },   /* 20 BRIAN_ANIM_DOOR: through a door model whose door's flags have bit 0 clear (animCue; root motion) */
-    { ARRAY_COUNT(gBrianAnim21Parts), 105, gBrianAnim21Parts, gBrianModelDLists },   /* 21 BRIAN_ANIM_DOOR_FLAG1: through a door model whose door's flags have bit 0 set (animCue; root motion) */
+    { ARRAY_COUNT(gBrianAnim20Parts),  90, gBrianAnim20Parts, gBrianModelDLists },   /* 20 BRIAN_ANIM_DOOR_PUSH: through a DOOR_THROUGH door, pushing it (animCue; root motion) */
+    { ARRAY_COUNT(gBrianAnim21Parts), 105, gBrianAnim21Parts, gBrianModelDLists },   /* 21 BRIAN_ANIM_DOOR_PULL: through one with DOOR_PULL, pulling it (animCue; root motion) */
     { ARRAY_COUNT(gBrianAnim22Parts),  10, gBrianAnim22Parts, gBrianModelDLists },   /* 22 BRIAN_ANIM_USE_LOOP: using an item or a spell on himself, after 23 */
     { ARRAY_COUNT(gBrianAnim23Parts),  18, gBrianAnim23Parts, gBrianModelDLists },   /* 23 BRIAN_ANIM_USE_START: using an item or a spell on himself, then 22 (StartBrianUseItem, BrianStartCast) */
     { ARRAY_COUNT(gBrianAnim24Parts),  24, gBrianAnim24Parts, gBrianModelDLists },   /* 24 BRIAN_ANIM_USE_END: after an item or a spell on himself (BrianState_UseItem, BrianState_Cast) */
     { ARRAY_COUNT(gBrianAnim25Parts),  24, gBrianAnim25Parts, gBrianModelDLists },   /* 25 BRIAN_ANIM_STAND_LOW_HP: standing with HP under a third (gBrianIdleAnim) */
-    { ARRAY_COUNT(gBrianAnim26Parts),  53, gBrianAnim26Parts, gBrianModelDLists },   /* 26 BRIAN_ANIM_DOOR_KIND3: leaving through a door of kind 3, 75 frames (BrianWalkThroughDoor) */
+    { ARRAY_COUNT(gBrianAnim26Parts),  53, gBrianAnim26Parts, gBrianModelDLists },   /* 26 BRIAN_ANIM_DOOR_SWINGS: pushing a DOOR_SWINGS door open and staying before it, 75 frames (BrianWalkThroughDoor) */
     { ARRAY_COUNT(gBrianAnim27Parts),  40, gBrianAnim27Parts, gBrianModelDLists },   /* 27 BRIAN_ANIM_NO_TARGET: A with nothing to act on, or a sign whose record has flag 2 (UpdateBrian) */
     { ARRAY_COUNT(gBrianAnim28Parts),  41, gBrianAnim28Parts, gBrianModelDLists },   /* 28 BRIAN_ANIM_PICK_UP: taking an item from a map object, then 29 (StartBrianPickUp; root motion) */
     { ARRAY_COUNT(gBrianAnim29Parts),  50, gBrianAnim29Parts, gBrianModelDLists },   /* 29 BRIAN_ANIM_PICK_UP_END: after 28 */

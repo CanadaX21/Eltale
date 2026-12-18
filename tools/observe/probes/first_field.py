@@ -1,11 +1,11 @@
 """first_field: a new game walked by the stick to its first fights: do the enemies' turns reach a Brian who stands still where tools/combat.py says?
 Class: input (the controller alone: nothing is written).
 
-**The question** is `first_turns`', asked of the game as anyone starts it. The first field outside Melrode, the Holy Plain, has six monsters. For
+**The question** is `first_turns`', asked of the game as anyone starts it. The first field outside Melrode, the Holy Plains, has six monsters. For
 four of them, the Were Hare, the Hell Hound, the Big Mouth and the Bumbershoot, docs/MONSTERS.md gives distances at which a fight can put them and
 from which their turn cannot touch a Brian who stays where he is. Do such turns happen there, and do they miss?
 
-**What it does.** From the first room of a new game Brian walks through the eight doors to the Holy Plain, along the paths `story_route` works out.
+**What it does.** From the first room of a new game Brian walks through the eight doors to the Holy Plains, along the paths `story_route` works out.
 There he walks round a point near a fight spot until a random battle begins, by the game's own rolls. In the battle he stands still: on each of
 his turns A passes it (or swings the staff, if an enemy has come within its reach). When every enemy has had its first turn he walks out of the
 battle's circle, which is how the game lets a player leave, and goes on to the next fight. A game ends after a number of fights, or when his HP
@@ -46,7 +46,7 @@ CLASS = 'input'
 CLAIMS = ['docs/MONSTERS.md, "What an enemy\'s first turn can do": in the first field of a new game, the distances from which a monster\'s turn '
           'cannot touch a Brian who stands still']
 
-FIELD = (2, 0)              # the Holy Plain
+FIELD = (2, 0)              # the Holy Plains
 FIGHTS = 16
 ROUNDS = 1                  # turns each enemy has before he leaves: a later one starts nearer to him
 GAMES, MOST = 3, 8          # new games: so many, and more, up to MOST, while fewer than LEAST such turns have come
@@ -167,7 +167,7 @@ def play(s, b, rep, C, wait):
                 sc.press(sc.A, 'A: the turn passed, on the way out')
                 st.update(at=None, still=0)
         return False
-    fights.why = 'the fights in the Holy Plain'
+    fights.why = 'the fights in the Holy Plains'
 
     sc.run([scenario.new_game, doors(sc, bt, C.W, legs[:-1]), stand, doors(sc, bt, C.W, legs[-1:]), fights], LIMIT)
     sc.release()

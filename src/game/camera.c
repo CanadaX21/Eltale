@@ -1,3 +1,4 @@
+/* The camera: its modes in the field, at fixed places and in battle, the rooms' setups, its shake. (docs/VIEW.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/camera.h"
@@ -10,6 +11,7 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "game/map.h"
 #include "game/player.h"
+#include "ids.h"
 #include "map_format.h"
 /* camera state, 0x88 (Quest tempstruct1) */
 Camera gSavedCamera;                 /* the camera saved while a timed override runs (SnapSpellCamera), put back when it ends (Quest D_80086B00) */
@@ -40,13 +42,12 @@ CameraSetup* gCameraSetups;                /* the map's camera setups */
 CameraTransition gCameraTransition;
 f32 gBattleCameraYawOffset;                         /* battle camera yaw offset, +45 deg per press (Quest D_80086EFC) */
 u16 gPerspNorm;
-/* names from vbhayden's Quest 64 scratches */
 
 /* the camera setups of a map without its own table (InitRoomCamera) */
 CameraSetup gDefaultCameraSetups[] = {
-    { 0, 0.0f, 0.0f, 0.0f, 11.0f, 15.0f, 65.0f, 0.0f, 0.0f, 0.0f, 0.0f, { 25.0f, 15.0f, 2500.0f } },
-    { 0, 0.0f, 0.0f, 0.0f, 11.0f, 72.0f, 144.0f, 0.0f, 0.0f, 0.0f, 0.0f, { 25.0f, 15.0f, 2500.0f } },
-    { 0, 0.0f, 0.0f, 0.0f, 11.0f, 20.0f, 55.0f, 0.0f, 0.0f, 0.0f, 0.0f, { 25.0f, 15.0f, 2500.0f } },
+    { CAMERA_FOLLOW, 0.0f, 0.0f, 0.0f, 11.0f, 15.0f, 65.0f, 0.0f, 0.0f, 0.0f, 0.0f, 25.0f, 15.0f, 2500.0f },
+    { CAMERA_FOLLOW, 0.0f, 0.0f, 0.0f, 11.0f, 72.0f, 144.0f, 0.0f, 0.0f, 0.0f, 0.0f, 25.0f, 15.0f, 2500.0f },
+    { CAMERA_FOLLOW, 0.0f, 0.0f, 0.0f, 11.0f, 20.0f, 55.0f, 0.0f, 0.0f, 0.0f, 0.0f, 25.0f, 15.0f, 2500.0f },
 };
 /* the camera mode handlers, by mode (UpdateCamera): every handler takes the Camera */
 void (*gCameraModeHandlers[])(Camera*) = {
@@ -54,10 +55,13 @@ void (*gCameraModeHandlers[])(Camera*) = {
 };
 /* the submaps whose camera starts with gCameraBob set (InitRoomCamera) */
 MapRef gCameraBobRooms[] = {
-    { 25, 2 }, { 25, 3 }, { 25, 4 }, { 25, 5 }, { 25, 8 }, { 25, 9 }, { 12, 2 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 2 }, { MAP_SKYE_AND_SHIP_ROOMS, 3 }, { MAP_SKYE_AND_SHIP_ROOMS, 4 }, { MAP_SKYE_AND_SHIP_ROOMS, 5 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 8 }, { MAP_SKYE_AND_SHIP_ROOMS, 9 }, { MAP_ISLE_OF_SKYE, 2 },
 };
 f32 gCameraShakeOffsets[] = { 0.0f, -0.1f, 0.0f, -0.05f, 0.1f, -0.1f, -0.05f, 0.08f };   /* pairs of floats (StartCameraShake) */
 
+/* The camera of the room just loaded: the set-up that the floor under Brian asks for, from the room's own list, or
+ * the default one on a map that has no lists. */
 void InitRoomCamera(void) {
     Camera* cam;
     ActorTransform* brian;
@@ -73,12 +77,12 @@ void InitRoomCamera(void) {
     if (gPendingWarp.entrance < 0) {
         cam->arrivalYaw = 3.1415927f;
     }
-    gCameraSetupIndex = FACE_CAMERA_SETUP(gPlayerState.brian.transform.floorFlags);
+    gCameraSetupIndex = FACE_CAMERA_SETUP_OF(gPlayerState.brian.transform.floorFlags);
     map = gMapHeader;
     cams = map->cameras;
     if (cams != NULL) {
         gCameraSetups = cams[gCurrentSubmap].setups;
-        gCameraSetupCount = ((MapCameras*)map->cameras)[gCurrentSubmap].count;
+        gCameraSetupCount = map->cameras[gCurrentSubmap].count;
     } else {
         gCameraSetups = gDefaultCameraSetups;
         gCameraSetupCount = 1;
@@ -130,9 +134,9 @@ void InitRoomCamera(void) {
     cam->orbit_drag = 0.8f;
     gCameraShakeTimer = 0;
     gCameraFloorFlags = 0;
-    gFieldOfView = setup->view.x;
-    gNearPlane = setup->view.y;
-    gFarPlane = setup->view.z;
+    gFieldOfView = setup->fieldOfView;
+    gNearPlane = setup->nearPlane;
+    gFarPlane = setup->farPlane;
     gBattleCameraYawOffset = 0.0f;
     gCameraBob = 0;
     for (i = 0; i < 7; i++) {
@@ -154,7 +158,7 @@ void UpdateCamera(FrameDynamic* dyn) {
 
     cam = &gCamera;
     if ((gSubmapHeader->flags & SUBMAP_FLOOR_CAMERAS) && !(gBattleState & BATTLE_ACTIVE) && cam->mode != CAMERA_SCRIPTED) {
-        next = FACE_CAMERA_SETUP(gPlayerState.brian.transform.floorFlags);
+        next = FACE_CAMERA_SETUP_OF(gPlayerState.brian.transform.floorFlags);
         if (next != gCameraSetupIndex) {
             LoadCameraSetup(next);
         }
@@ -183,15 +187,15 @@ void UpdateCamera(FrameDynamic* dyn) {
         gCameraShakeTimer--;
         gCameraShakeX *= -0.8;
         gCameraShakeY *= -0.8;
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
         gMatrixHead++;
-        gSPMatrix(gDisplayListHead++, D_2000000, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+        gSPMatrix(gDisplayListHead++, gSegment2Matrices, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
     } else {
-        gSPMatrix(gDisplayListHead++, D_2000000, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+        gSPMatrix(gDisplayListHead++, gSegment2Matrices, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     }
-    gSPMatrix(gDisplayListHead++, &D_2000080, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
-    gSPLookAtX(gDisplayListHead++, &D_2008A40);
-    gSPLookAtY(gDisplayListHead++, &D_2008A50);
+    gSPMatrix(gDisplayListHead++, &gSegment2ViewMtx, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+    gSPLookAtX(gDisplayListHead++, &gSegment2LookAtX);
+    gSPLookAtY(gDisplayListHead++, &gSegment2LookAtY);
     gSPPerspNormalize(gDisplayListHead++, gPerspNorm);
     half = gFieldOfView * 0.017453292519943295 / 2;
     gTanHalfFieldOfView = sinf(half) / cosf(half);
@@ -457,14 +461,14 @@ void CameraMode_AfterBattle(Camera* cam) {
     }
     CameraMode_Field(cam);
 }
-void func_80015B88(Camera* cam) {
+void func_80015B88(Camera* cam) {   /* empty in the original; CameraMode_Field and CameraMode_Fixed call it */
 }
 void CameraFollowHeight(Camera* cam, MonsterBattleData* target) {
     f32 y;
 
     cam->focus_x = target->transform.pos.x;
     cam->focus_z = target->transform.pos.z;
-    if (target->transform.base.monster->monsterType == FLYING) {
+    if (target->transform.base.monster->monsterType == BODY_FLYING) {
         y = target->stats->flyY;
     } else {
         y = target->transform.pos.y;
@@ -526,9 +530,9 @@ void LoadCameraSetup(s32 index) {
     cam->max_angle_y = gCameraSetups[index].max_angle_y;
     cam->min_angle_x = gCameraSetups[index].min_angle_x;
     cam->max_angle_x = gCameraSetups[index].max_angle_x;
-    gFieldOfView = gCameraSetups[index].view.x;
-    gNearPlane = gCameraSetups[index].view.y;
-    gFarPlane = gCameraSetups[index].view.z;
+    gFieldOfView = gCameraSetups[index].fieldOfView;
+    gNearPlane = gCameraSetups[index].nearPlane;
+    gFarPlane = gCameraSetups[index].farPlane;
     cam->cam_speed_x = cam->cam_speed_y = cam->cam_speed_z = 0.0f;
     cam->orbit_speed = 0.0f;
 }
@@ -545,9 +549,9 @@ void SnapSpellCamera(s32 duration, MonsterBattleData* caster) {
         gSpellCameraTarget.pos.x = caster->transform.pos.x;
         gSpellCameraTarget.pos.z = caster->transform.pos.z;
 
-        if (caster->transform.actorFlags & 4) {
+        if (caster->transform.actorFlags & ACTOR_IS_LAST_BOSS) {
             gSpellCameraTarget.pos.y = gPlayerState.brian.transform.pos.y;
-        } else if (caster->transform.base.monster->monsterType == FLYING) {
+        } else if (caster->transform.base.monster->monsterType == BODY_FLYING) {
             gSpellCameraTarget.pos.y = caster->stats->flyY;
         } else {
             gSpellCameraTarget.pos.y = caster->transform.pos.y;
@@ -557,7 +561,7 @@ void SnapSpellCamera(s32 duration, MonsterBattleData* caster) {
         gSpellCameraTarget.monster = caster->transform.base.monster;
         gSpellCameraTarget.stats = caster->stats;
 
-        if (caster->transform.actorFlags & 4) {
+        if (caster->transform.actorFlags & ACTOR_IS_LAST_BOSS) {
             cam_dist = caster->transform.base.monster->height * caster->transform.scale + 40.0;
         } else {
             caster_attrs = caster->transform.base.monster;
@@ -573,7 +577,7 @@ void SnapSpellCamera(s32 duration, MonsterBattleData* caster) {
         gCamera.flags |= CAMERA_OVERRIDE;
         gCamera.target_transform = &gSpellCameraTarget;
 
-        gCamera.local_camera_height = (caster->transform.actorFlags & 4) ? 20.0 : 15.0;
+        gCamera.local_camera_height = (caster->transform.actorFlags & ACTOR_IS_LAST_BOSS) ? 20.0 : 15.0;
         gCamera.cam_speed_x = gCamera.cam_speed_y = gCamera.cam_speed_z = 0.0f;
         gCamera.ideal_planar_distance = cam_dist;
         gCamera.timer = duration;
@@ -605,7 +609,7 @@ void StartAfterBattleCamera(s32 index) {
     gCamera.orbit_yaw = gCameraTransition.orbitYaw;
     
 }
-void ApplyCameraSetup(CameraValues* setup, MonsterBattleData* target) {
+void ApplyCameraSetup(CameraSetup* setup, MonsterBattleData* target) {
     gCamera.mode = setup->type;
     gCamera.flags = CAMERA_OVERRIDE;
 

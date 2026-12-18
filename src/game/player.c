@@ -1,3 +1,5 @@
+/* Brian: setting him up, his states, how he moves in the field and in battle, the staff, damage to him, growth,
+ * entering a spell, finding someone to talk to. (docs/MOVEMENT.md, docs/BATTLE.md, docs/PLAYER.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/player.h"
@@ -27,6 +29,7 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "spell_bank.h"
 #include "segment_symbols.h"
+#include "ids.h"
 #include "interface_data.h"
 
 
@@ -66,7 +69,7 @@ u16 gSavedSubmap;                         /* saved submap */
 u16 gSavedEntrance;
 s32 gBattleExp;
 s32 gBattleStone;
-s32 gDroppedItem;                         /* the item dropped (0xFF: none) */
+s32 gDroppedItem;                         /* the item dropped: an ITEM_ id, or ITEM_NONE */
 s32 gTalkTarget;                         /* the NPC Brian can talk to, 1-based (0 = none; FindTalkTarget) */
 Spirit* gSpiritTarget;                   /* the spirit Brian can pick up (CheckSpiritPickup) */
 MapObject* gObjectTarget;                /* the map object in front of Brian (FindMapObjectInFront) */
@@ -80,6 +83,7 @@ s32 D_8007AB58;                         /* unreferenced */
 s32 D_8007AB5C;                         /* unreferenced */
 s32 gActorLightAnim;                      /* the brightened light animator for Brian, NPCs, enemies, effects */
 
+/* Brian for a new game: his model loaded, his numbers set to the beginning's (gNewGameStats). */
 void InitBrian(void) {
     PlayerState* state;
 
@@ -101,13 +105,16 @@ void InitBrian(void) {
     state->brian.transform.actorFlags = 0;
     state->brian.transform.stateFlags = 0;
     gArrivalFlags = WARP_ARRIVAL;
-    gSavedMap = 0xD;
-    gSavedSubmap = 0x11;
+    gSavedMap = MAP_MELRODE_MONASTERY;
+    gSavedSubmap = 17;
     gSavedEntrance = 0;
     gBattleAgilityDistance = 0.0f;
     D_8007A8F4 = D_8007A8F8 = 0.0f;
     gAgilityWalk = gAgilityWalkSafe = 0.0f;
 }
+/* Puts Brian down in the room just loaded, at gBrianSpawnX, gBrianSpawnZ and gBrianSpawnYaw (LoadMap has set them
+ * from the entrance, unless the warp names none: -1), and starts the arrival that the door's flags ask for
+ * (gArrivalFlags). */
 void SpawnBrian(void) {
     s32 sound;
     PlayerState* state;
@@ -147,8 +154,8 @@ void SpawnBrian(void) {
         brian->stateFlags = ACTOR_BUSY;
     } else {
         switch ((gArrivalFlags >> 8) & 7) {
-            case 1:
-            case 4:
+            case DOOR_KIND_OF(DOOR_PASSAGE):
+            case DOOR_KIND_OF(DOOR_SLIDES):
                 state->state = BRIAN_STATE_WALK_IN;
                 state->timer = 15;
                 gBrianMovement.x = 0.0f;
@@ -160,11 +167,11 @@ void SpawnBrian(void) {
                 PlaySound(5, SFX_FOOTSTEP, 0xFF);
                 PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
                 break;
-            case 2:
+            case DOOR_KIND_OF(DOOR_THROUGH):
                 state->state = BRIAN_STATE_THROUGH_DOOR;
                 door = &gMapModels[gEntranceDoorModel];
                 state->endYaw = brian->yrot = door->angle * 0.017453292519943295;
-                if (gArrivalFlags & 1) {
+                if (gArrivalFlags & DOOR_PULL) {
                     state->timer = 0x15;
                     brian->animFrame = 0x55;
                     gBrianMovement.x = -115.61f;
@@ -187,7 +194,7 @@ void SpawnBrian(void) {
                 StartDoorAnimation(1, brian->animFrame, gArrivalFlags, door);
                 PlaySound(sound, SFX_DOOR_OPEN, 0xFF);
                 break;
-            case 3:
+            case DOOR_KIND_OF(DOOR_SWINGS):
                 state->state = BRIAN_STATE_WALK_IN;
                 state->timer = 15;
                 gBrianMovement.x = 0.0f;
@@ -200,7 +207,7 @@ void SpawnBrian(void) {
                 ApplyRootMotion(brian, &anims[brian->animID], brian->scale);
                 StartDoorAnimation(1, brian->animFrame, gArrivalFlags, door);   /* BUG: door unset on this path: it
                    is the stack word SetupMapSpirits' frame left there, mainproc's -4 (0xFFFFFFFC) in this build, so it
-                   names no model: the arrival's gate never moves and the call spends a door slot */
+                   names no model: the door he arrives by never moves and the call spends a door slot */
                 PlaySound(5, SFX_FOOTSTEP, 0xFF);
                 PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
                 break;
@@ -218,7 +225,7 @@ void SpawnBrian(void) {
     state->brian.stats->statusFlags = 0;
     gBrianStepDistance = gBrianStepPhase = 0.0f;
     gRunFootstepTimer = 0;
-    gDroppedItem = 0xFF;
+    gDroppedItem = ITEM_NONE;
     gTalkTarget = 0;
     gSpiritTarget = 0;
     gObjectTarget = 0;
@@ -239,6 +246,8 @@ void SpawnBrian(void) {
         state->flags |= PLAYER_ALL_AT_50;
     }
 }
+/* After a load or a defeat: the next room is the one last saved in, and Brian's place in it the one that
+ * gRespawnLocationTbl has for it (entrance 0 for a room that is not there). */
 void RespawnAtSavePoint(void) {
     int i;
 
@@ -258,6 +267,9 @@ void RespawnAtSavePoint(void) {
     gCurrentMap = -1;
     gCurrentSubmap = -1;
 }
+/* Brian's frame: finds what is in his reach (a person, a spirit, a chest, a sign, a boss; in a fight an enemy), acts
+ * on the buttons, collects what a won battle gives, and runs the handler of the state he is in
+ * (gBrianStateHandlers). */
 void UpdateBrian(void) {
     PlayerState* state;
     ActorTransform* brian;
@@ -318,7 +330,7 @@ void UpdateBrian(void) {
                     brian->xrot = brian->zrot = brian->xspeed = brian->zspeed = 0.0f;
                     SetAnimation(brian, gBrianIdleAnim, 1, gBrianIdleAnim, 1, 1);
                     StartNPCTalk(gTalkTarget);
-                    OpenMessageWindow(gMarkerScreenY < 0x46 ? 0 : 1);
+                    OpenMessageWindow(gMarkerScreenY < 0x46 ? MESSAGE_WINDOW_LOWER : MESSAGE_WINDOW_UPPER);
                     gGameState |= GAME_STATE_MESSAGE;
                 } else if (gSpiritTarget != NULL) {
                     spirits = state->stats->spirits;
@@ -394,8 +406,8 @@ void UpdateBrian(void) {
         gBattleState &= ~BATTLE_WON;
         brian->base.player->exp += gBattleExp;
         brian->base.player->stone += gBattleStone;
-        if (gDroppedItem != 0xFF && (CountItem(gDroppedItem) >= 3 || CountInventory() >= 0x8D)) {
-            gDroppedItem = 0xFF;
+        if (gDroppedItem != ITEM_NONE && (CountItem(gDroppedItem) >= DROP_SAME_ITEM_LIMIT || CountInventory() >= DROP_INVENTORY_LIMIT)) {
+            gDroppedItem = ITEM_NONE;
         }
         ClearStatusEffects(&state->brian);
         state->brian.statsBuf.statusFlags = 0;
@@ -425,12 +437,12 @@ void DrawBrian(Mtx* mtx) {
     ActorTransform* brian;
     AnimEntry* anims;
 
-    gSPDisplayList(gDisplayListHead++, D_10000A0);
+    gSPDisplayList(gDisplayListHead++, gBrianSetupDL);
     StepLightAnim(gActorLightAnim, &gDisplayListHead);
     state = &gPlayerState;
     brian = &state->brian.transform;
     if (state->state == BRIAN_STATE_THROUGH_DOOR || state->state == BRIAN_STATE_PICK_UP) {
-        flags = 1;
+        flags = DRAW_WITHOUT_ROOT_XZ;
     } else {
         flags = 0;
     }
@@ -494,6 +506,8 @@ void SetupBrianForBattle(void) {
     }
     SetAnimation(&state->brian.transform, BRIAN_ANIM_BATTLE_START, 1, gBrianIdleAnim, 1, 1);
 }
+/* Standing, walking and running (states 0 to 2), in the field and in his own turn: turns the stick into a step. It
+ * also starts a boss's battle once the scene before it has closed, and runs his growth. */
 void BrianFieldMovement(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
     f32 x;
     f32 y;
@@ -531,7 +545,7 @@ void BrianFieldMovement(ActorTransform* brian, PlayerState* state, AnimEntry* an
     if (state->flags & PLAYER_BOSS_SCENE) {
         if (gTextBoxDelay != 0) {
             if (--gTextBoxDelay == 0) {
-                OpenMessageWindow(0);
+                OpenMessageWindow(MESSAGE_WINDOW_LOWER);
             }
         } else if (gMessageWindowsOpen == 0) {
             state->flags &= ~PLAYER_BOSS_SCENE;
@@ -606,6 +620,8 @@ void BrianState_Slide(ActorTransform* brian, PlayerState* state, AnimEntry* anim
         brian->stateFlags &= ~ACTOR_BUSY;
     }
 }
+/* BRIAN_STATE_HIT: Brian reels from a hit. At its end he stands again, or, at 0 HP, is defeated and on his way to
+ * the save point. */
 void BrianState_KnockedDown(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
     BrianData1* stats;
 
@@ -635,7 +651,7 @@ void BrianState_KnockedDown(ActorTransform* brian, PlayerState* state, AnimEntry
             gBrianSpawnYaw = 0.0f;
             gArrivalFlags = WARP_ARRIVAL;
             gPlayerState.animCue = 0;
-            gHudSlideState = 1;
+            gHudSlideState = HUD_SLIDE_OUT;
             gItemBarSlide = 0xC;
             return;
         }
@@ -711,7 +727,7 @@ void BrianState_StaffSwing(MonsterBattleData* brian, PlayerState* state, AnimEnt
                 flags = HIT_PHYSICAL | HIT_CRITICAL | HIT_NO_MELEE;
                 state->flags &= ~PLAYER_STAFF_CRITICAL;
             }
-            dmg = DamageEnemy(state->staffTarget - 1, dmg, (state->spellId >> 8) & 0xF, flags, brian);
+            dmg = DamageEnemy(state->staffTarget - 1, dmg, SPELL_ELEMENT(state->spellId), flags, brian);
             if (dmg != 0) {
                 brian->transform.base.player->currMP++;
                 if (brian->transform.base.player->currMP > brian->transform.base.player->maxMP) {
@@ -723,7 +739,7 @@ void BrianState_StaffSwing(MonsterBattleData* brian, PlayerState* state, AnimEnt
                     if (brian->transform.base.player->currHP > brian->transform.base.player->maxHP) {
                         brian->transform.base.player->currHP = brian->transform.base.player->maxHP;
                     }
-                    SpawnDamageNumber(brian, 1, dmg);
+                    SpawnDamageNumber(brian, DIGITS_HP, dmg);
                     UpdateStatusVisuals(brian, STATUS_DRAIN, 1, 0x1E);
                 }
                 gBrianMovement.x = 0.0f;
@@ -840,7 +856,7 @@ void BrianState_PickUpItem(ActorTransform* brian, PlayerState* state, AnimEntry*
         MoveBrian(POLL_MASK_OBJECTS, brian, state);
         if (state->timer == 0x20) {
             BuildPickupMessage(state->itemId);
-            OpenMessageWindow(1);
+            OpenMessageWindow(MESSAGE_WINDOW_UPPER);
             AddItemToInventory(state->itemId);
             gGameState |= GAME_STATE_MESSAGE;
             PlaySound(0, SFX_ITEM_GET, 0xFF);
@@ -930,7 +946,7 @@ void BrianState_FaceAndMessage(ActorTransform* brian, PlayerState* state, AnimEn
     if (state->timer != 0) {
         state->timer--;
         if (!state->timer) {
-            OpenMessageWindow(1);
+            OpenMessageWindow(MESSAGE_WINDOW_UPPER);
             gGameState |= GAME_STATE_MESSAGE;
         }
     } else if (gMessageWindowsOpen == 0) {
@@ -1151,8 +1167,10 @@ void ApplyBrianMovement(ActorTransform* brian, AnimEntry* anims, Coordinates2D* 
     offset->y = brian->rootMoveZ;
     rotateCoordinatesByAngle(brian->yrot, offset);
 }
-void func_80006A50(void) {
+void func_80006A50(void) {   /* empty in the original; nothing in the ROM calls it */
 }
+/* Makes Brian's step: held inside his ring and the battle's circle in a fight, kept out of whoever stands in the
+ * way, then through the walls and onto the floor (docs/MOVEMENT.md). */
 void MoveBrian(u16 mask, ActorTransform* brian, PlayerState* state) {
     f32 dx;
     f32 dz;
@@ -1236,6 +1254,7 @@ s32 FindTalkTarget(PlayerState* state, ActorTransform* brian) {
     }
     return found;
 }
+/* Keeps Brian's step out of the first enemy, person or prop that it would run into. */
 void PushBrianOutOfEnemies(f32* dx, f32* dz, ActorTransform* brian) {
     f32 ddx;
     f32 ddz;
@@ -1322,7 +1341,7 @@ void ApplyFloorEffect(PlayerState* state, ActorTransform* brian) {
     f32 dz;
     u16 floor;
 
-    floor = FACE_FLOOR_KIND(brian->floorFlags);
+    floor = FACE_FLOOR_KIND_OF(brian->floorFlags);
     switch (floor) {
         case FLOOR_KIND_NONE:
             break;
@@ -1353,7 +1372,7 @@ void StartBrianDeparture(void) {
 
     state = &gPlayerState;
     brian = &state->brian;
-    kind = (gPendingWarp.doorFlags >> 8) & 0xF;
+    kind = DOOR_KIND_OF(gPendingWarp.doorFlags);
     gArrivalFlags = gPendingWarp.doorFlags;
     if (gPendingWarp.doorFlags & DOOR_LEAVE_STANDING) {
         state->state = BRIAN_STATE_WAIT;
@@ -1365,7 +1384,7 @@ void StartBrianDeparture(void) {
         return;
     }
     switch (kind) {
-        case 1:                         /* walks on, facing the door's angle (gPendingWarp.yaw): Walk with a stick
+        case DOOR_KIND_OF(DOOR_PASSAGE):   /* walks on, facing the door's angle (gPendingWarp.yaw): Walk with a stick
                                            of length 40 that way (a target of 1.0) until the room changes, 19
                                            frames on (gModeCountdown): about 19 units */
             state->state = BRIAN_STATE_WALK_IN;
@@ -1384,19 +1403,19 @@ void StartBrianDeparture(void) {
             PlaySound(0xF, SFX_FOOTSTEP, 0xFF);
             gModeCountdown = 0x13;
             break;
-        case 2:
-        case 3:                         /* through the door model (BrianWalkThroughDoor): kind 2 walks through it,
-                                           kind 3 stands while it moves; the room changes 50 frames on, before
-                                           either state's timer runs out */
+        case DOOR_KIND_OF(DOOR_THROUGH):
+        case DOOR_KIND_OF(DOOR_SWINGS):  /* BrianWalkThroughDoor: he walks through the one and stays before the other while it
+                                           opens; the room changes 50 frames on, before either state's timer runs
+                                           out */
             BrianWalkThroughDoor(state, &brian->transform);
-            if (gPendingWarp.doorFlags & 1) {  /* both arms store 50 (the bytes have the test) */
+            if (gPendingWarp.doorFlags & DOOR_PULL) {  /* both arms store 50 (the bytes have the test) */
                 gModeCountdown = 50;
             } else {
                 gModeCountdown = 50;
             }
             brian->transform.stateFlags |= ACTOR_BUSY;
             break;
-        case 4:
+        case DOOR_KIND_OF(DOOR_SLIDES):
             door = &gMapModels[gPendingWarp.door];
             StartDoorAnimation(1, 0, gPendingWarp.doorFlags, door);
             state->state = BRIAN_STATE_WAIT;
@@ -1409,9 +1428,9 @@ void StartBrianDeparture(void) {
     }
 }
 void BrianWalkThroughDoor(PlayerState* state, ActorTransform* brian) {
-    /* Brian walks out of a door: StartDoorAnimation starts the door's animation; door kind 3 (bits 8-11 of the door's
-       flags) = BRIAN_STATE_WAIT with a 75-frame timer (the room changes first, 50 frames on: StartBrianDeparture's
-       gModeCountdown), BRIAN_ANIM_DOOR_KIND3, sound 0x1E; otherwise BRIAN_STATE_ENTER_DOOR
+    /* Brian leaves by a door whose model opens: StartDoorAnimation starts it. At a DOOR_SWINGS door he stays before it:
+       BRIAN_STATE_WAIT with a 75-frame timer (the room changes first, 50 frames on: StartBrianDeparture's
+       gModeCountdown), BRIAN_ANIM_DOOR_SWINGS, sound 0x1E. Through a DOOR_THROUGH door he goes: BRIAN_STATE_ENTER_DOOR
        for 8 frames, sliding to the door's
        offset point (gBrianMovement holds three floats here: x / z offset and a yaw offset in degrees) rotated by the
        door's angle, with the per-frame step in stepX / stepZ and the yaw to end on in savedYRot */
@@ -1425,10 +1444,10 @@ void BrianWalkThroughDoor(PlayerState* state, ActorTransform* brian) {
     warp = &gPendingWarp;
     door = &gMapModels[warp->door];
     StartDoorAnimation(0, 0, warp->doorFlags, door);
-    kind = (warp->doorFlags >> 8) & 0xF;
-    if (kind == 3) {
+    kind = DOOR_KIND_OF(warp->doorFlags);
+    if (kind == DOOR_KIND_OF(DOOR_SWINGS)) {
         state->animCue = 0;
-        SetAnimation(brian, BRIAN_ANIM_DOOR_KIND3, 1, BRIAN_ANIM_WALK, 0xA, 1);
+        SetAnimation(brian, BRIAN_ANIM_DOOR_SWINGS, 1, BRIAN_ANIM_WALK, 0xA, 1);
         state->state = BRIAN_STATE_WAIT;
         state->timer = 0x4B;
         brian->xrot = 0.0f;
@@ -1440,13 +1459,13 @@ void BrianWalkThroughDoor(PlayerState* state, ActorTransform* brian) {
         state->state = BRIAN_STATE_ENTER_DOOR;
         state->timer = 8;
         SetAnimation(brian, BRIAN_ANIM_WALK, 0xA, BRIAN_ANIM_WALK, 0xA, 1);
-        if (warp->doorFlags & 1) {
-            cue = BRIAN_ANIM_DOOR_FLAG1;
+        if (warp->doorFlags & DOOR_PULL) {
+            cue = BRIAN_ANIM_DOOR_PULL;
             ((Vec3f*)&gBrianMovement)->x = -133.0f;
             ((Vec3f*)&gBrianMovement)->y = -92.0f;
             ((Vec3f*)&gBrianMovement)->z = 4.0f;
         } else {
-            cue = BRIAN_ANIM_DOOR;
+            cue = BRIAN_ANIM_DOOR_PUSH;
             ((Vec3f*)&gBrianMovement)->x = -119.0f;
             ((Vec3f*)&gBrianMovement)->y = 125.0f;
             ((Vec3f*)&gBrianMovement)->z = 162.0f;
@@ -1525,10 +1544,10 @@ s32 FindStaffTarget(ActorTransform* brian) {
                     gBrianMovement.x = dx;
                     gBrianMovement.y = dz;
                     base = m->transform.base.monster;
-                    if (base->monsterType == FLYING) {
+                    if (base->monsterType == BODY_FLYING) {
                         dx = m->stats->flyY - brian->pos.y;
                         dz = 2.0 * base->radius;
-                    } else if (base->monsterType == MAMMON) {
+                    } else if (base->monsterType == BODY_LAST_BOSS) {
                         dz = 0.0f;
                         dx = 0.0f;
                     } else {
@@ -1569,6 +1588,7 @@ void StartBrianStaffSwing(PlayerState* state, ActorTransform* brian, AnimEntry* 
     brian->yrot = Atan2(dx, dz);
     SnapSpellCamera(0x23, (MonsterBattleData*)brian);
 }
+/* Whether a swing of Brian's staff hits: a roll on the agility of the two. */
 s32 RollStaffHit(s32 enemy, MonsterBattleData* actor) {
     s16 chance;
     s32 agi;
@@ -1613,6 +1633,8 @@ u16 CalcStaffPower(PlayerState* state) {
     }
     return damage;
 }
+/* Brian is hit: works out what the spell or the blow takes off him (its power, half as much again from behind for a
+ * blow, his defence, a little chance), takes it, and puts him into his hit state. Returns the damage. */
 u16 DamageBrian(u16 power, u16 flags, MonsterBattleData* attacker) {
     PlayerState* state;
     f32 angle;
@@ -1660,7 +1682,7 @@ u16 DamageBrian(u16 power, u16 flags, MonsterBattleData* attacker) {
             }
             state->stats->HPXP++;
             state->stats->defXP++;
-            SpawnDamageNumber(actor, (flags & HIT_CRITICAL) ? 0x8003 : 0, power);
+            SpawnDamageNumber(actor, (flags & HIT_CRITICAL) ? DIGITS_LARGE | DIGITS_CRITICAL : DIGITS_DAMAGE, power);
         }
         state->state = BRIAN_STATE_HIT;
         state->timer = anims[BRIAN_ANIM_HIT].frames;
@@ -1699,6 +1721,7 @@ void StartBrianDodge(void) {
         PlaySound(0, SFX_SWISH, 0xFF);
     }
 }
+/* Whether Brian may do something now. In a battle: in his own turn, after its delay, with no spell in the air. */
 s32 CanBrianAct(PlayerState* state, ActorTransform* brian) {
     s32 ret = 0;
 
@@ -1713,6 +1736,8 @@ s32 CanBrianAct(PlayerState* state, ActorTransform* brian) {
     }
     return ret;
 }
+/* The C buttons spell a spell, up to three presses; B takes one back, and A or Z casts. Returns 1 when a spell is to
+ * be cast. */
 s32 BrianSpellInput(PlayerState* state) {
     s32 dir;
     s32 sound;
@@ -1747,11 +1772,11 @@ s32 BrianSpellInput(PlayerState* state) {
         PlaySound(0, sound, 0xFF);
         if (prev != state->spellPresses) {
             gSpellBannerFade = 8;
-            gSpellCrossFlags |= 1;
+            gSpellCrossFlags |= SPELL_CROSS_FLASHES;
             if (state->spellPresses == 1) {
-                gSpellCrossFlags |= 2;
+                gSpellCrossFlags |= SPELL_CROSS_SLIDES_IN;
             } else {
-                gSpellCrossFlags &= ~2;
+                gSpellCrossFlags &= ~SPELL_CROSS_SLIDES_IN;
             }
         }
     } else if (state->spellPresses != 0 && (gButtonsPressed & (A_BUTTON | Z_TRIG))) {
@@ -1764,7 +1789,7 @@ s32 BrianSpellInput(PlayerState* state) {
         if (state->spellPresses) {
             state->spellPresses--;
             gSpellBannerFade = 8;
-            gSpellCrossFlags &= ~1;
+            gSpellCrossFlags &= ~SPELL_CROSS_FLASHES;
         }
         if (!state->spellPresses) {
             gGameState &= ~GAME_STATE_SPELL_INPUT;
@@ -1774,6 +1799,7 @@ s32 BrianSpellInput(PlayerState* state) {
     return ret;
 }
 
+/* Brian begins to cast the spell he has entered: pays its MP, and starts the animation and the camera. */
 void BrianStartCast(PlayerState* state, ActorTransform* brian, AnimEntry* anims) {
     BrianData1* stats;
     SpellDef* spell;
@@ -1783,7 +1809,7 @@ void BrianStartCast(PlayerState* state, ActorTransform* brian, AnimEntry* anims)
 
     stats = brian->base.player;
     stats->currMP -= gSpellMpCosts[state->spellPresses - 1];
-    spell = gSpellDefs[(state->spellId >> 8) & 0xF] + (state->spellId & 0xFF);
+    spell = gSpellDefs[SPELL_ELEMENT(state->spellId)] + SPELL_INDEX(state->spellId);
 
     if (spell->target_type == SPELL_TARGET_SELF) {
         anim = BRIAN_ANIM_USE_START;
@@ -1823,6 +1849,8 @@ void CountBattleAgility(PlayerState* player) {
         }
     }
 }
+/* Brian's growth, while he stands, walks or runs: what experience has filled up becomes a point of HP, MP, agility
+ * or defence, or opens the window for a new spirit. The item that a won battle gives is handed over here too. */
 void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian) {
     u16 need;
     s32 count;
@@ -1932,11 +1960,11 @@ void UpdateBrianGrowth(PlayerState* state, ActorTransform* brian) {
     if (count != 0) {
         PlaySound(4, SFX_STAT_GROWTH, 0xFF);
     }
-    if (!(gGameState & (GAME_STATE_MESSAGE | GAME_STATE_SPIRIT_WINDOW)) && gDroppedItem != 0xFF) {
+    if (!(gGameState & (GAME_STATE_MESSAGE | GAME_STATE_SPIRIT_WINDOW)) && gDroppedItem != ITEM_NONE) {
         BuildPickupMessage(gDroppedItem);
-        OpenMessageWindow(1);
+        OpenMessageWindow(MESSAGE_WINDOW_UPPER);
         AddItemToInventory(gDroppedItem);
-        gDroppedItem = 0xFF;
+        gDroppedItem = ITEM_NONE;
         state->flags |= PLAYER_PICKUP_MESSAGE;
         gGameState |= GAME_STATE_MESSAGE;
         PlaySound(0, SFX_ITEM_GET, 0xFF);

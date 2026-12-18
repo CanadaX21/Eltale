@@ -13,8 +13,9 @@ given back), a block without an identity, a table row where no symbol of the bui
 is not the registry's, a pointer the build does not relocate, an address held as a number in an integer member, a place
 resolved through another block than the one that defines it, a type the headers define that cannot be laid out
 (reached only through pointers), a region whose first occupant is linked elsewhere, a parallel table that is not in the
-build, a variable's size by its first bound alone (an array of arrays: gFadeRamp), a table's size by its first bound
-alone with the registry agreeing (an array of arrays: gBossCameraSetups), an array declared without a length
+build, a variable's size by its first bound alone (an array of arrays: gFadeRamp), a table declared too short with the
+registry agreeing (gBossCameraSetups; and, the one case without a fault, the same table declared as an array of arrays,
+which must give no problem: every bound counts), an array declared without a length
 whose element type is not laid out (gSigns, its record without a count). Last, the
 compiler's check: the layouts' C unit with one member's offset changed must not compile (`ninja -f catalogue.ninja
 build/catalogue_layouts.o`; the unit and its object are rebuilt afterwards, as they were).
@@ -163,7 +164,7 @@ def main():
 
     def no_member():
         # the window frame's size table named by a member its struct does not have
-        rc.PARALLEL_TABLES[:] = [(p, s.replace('.e', '.f') if s.startswith('D_800616E4') else s, w, h, f, b, why)
+        rc.PARALLEL_TABLES[:] = [(p, s.replace('.e', '.f') if s.startswith('gBoxTextures') else s, w, h, f, b, why)
                                  for p, s, w, h, f, b, why in rc.PARALLEL_TABLES]
     fault('a parallel table named by a struct member that is no array', run(cat, rows, mark, patch=no_member),
           'is no array of a laid-out struct')
@@ -202,21 +203,25 @@ def main():
     fault('a variable\'s size by its first bound alone', run(cat, rows, mark, patch=first_bound_only),
           'gFadeRamp: 0x100 bytes by its declaration')
 
-    def table_first_bound_only():
-        # gBossCameraSetups (CameraValues [8][2]) counted by its first bound alone, as the tables were before every
-        # bound counted, with its registry row at that extent and its hash (as the row was): only the build's
-        # symbol, 0x1C0 bytes, can see the half table
-        def d(texts):
-            out = decl_orig(texts)
-            h, base, bounds, elem = out['gBossCameraSetups']
-            out['gBossCameraSetups'] = (h, base, bounds[:1], elem)
-            return out
-        rc.declarations = d
+    def bounds_of_the_camera_table(bounds):
+        # gBossCameraSetups (CameraSetup [8]) declared with other bounds
+        def patch():
+            def d(texts):
+                out = decl_orig(texts)
+                h, base, _, elem = out['gBossCameraSetups']
+                out['gBossCameraSetups'] = (h, base, bounds, elem)
+                return out
+            rc.declarations = d
+        return patch
+    # half its length, with its registry row at that extent and its hash: only the build's symbol, 0x1C0 bytes, can see the half table
     r2 = copy.deepcopy(rows)
     half = next(x for x in r2 if x['id'] == 'record-00189')
     half['size'], half['sha1'] = 0xE0, '847bb9ef8a8a0dcc5feb960cd2e2d545d49e7efb'
-    fault('a table\'s size by its first bound alone, the registry agreeing',
-          run(cat, r2, mark, patch=table_first_bound_only), 'gBossCameraSetups is 0xE0 bytes by its declaration')
+    fault('a table declared too short, the registry agreeing',
+          run(cat, r2, mark, patch=bounds_of_the_camera_table(['4'])), 'gBossCameraSetups is 0xE0 bytes by its declaration')
+    # the same eight as an array of arrays: every bound counts, so nothing may be wrong. A count by the first bound alone would be half
+    problems = run(cat, rows, mark, patch=bounds_of_the_camera_table(['4', '2']))
+    fault('(no fault) a table declared as an array of arrays counts every bound', ['none'] if not problems else problems, 'none')
 
     def unsized_not_laid_out():
         # SignObject left out of the layouts, as before main's arrays declared without a length had theirs

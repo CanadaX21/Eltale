@@ -17,19 +17,22 @@ battle is left by the Escape spell's bit, and he walks into the next.
 - a turn that began where all the enemy can begin is a spell on itself is one from which the tool says that it cannot touch him;
 - every move begun is one the rules allow from where it is begun (`Combat.choices`, `Combat.starting_places`);
 - each walk ends where the tool has it end for the way the enemy faced as its turn began and for what stood about it in each frame (`Combat.walk`):
-  an enemy that walks into another, or into a prop, is stopped by it or goes round (`PushEnemyOut`);
+  an enemy that walks into another, or into a prop, is stopped by it or goes round (`PushEnemyOut`), and the room's walls hold it (`PushOutOfWalls`);
 - as each move begins, the root of the enemy's animation is where the tool says it can be, and in every frame of the move the enemy is where the tool
-  has it from there (`Combat.path`), with what stood in its way;
+  has it from there (`Combat.path_in_fight`), past what stood in its way and off the room's walls.
+  For both the run gives the tool how the walk or the move began (where the enemy and Brian stood, and which way it faced or where the root was) and
+  where the others and the props were in each frame, and not where the enemy itself went. The walls are the build's;
 - each blow and each spell that does not ask for the ground (`SPELL_GROUND_NONE`) touches him or not as the tool has it, both from its own places and from
   those the game had, for the heights the two stood at.
 
 **What it records:** how many first turns started where the tool says the enemy can touch him, and what came of those; for each kind of enemy,
-its turns; the same comparison for the spells that land or roll; how many walks ended elsewhere than they would have with nothing in the way; and a
-walk the tool does not have, if there is one, frame by frame.
+its turns; the same comparison for the spells that land or roll; how many moves the tool has to the last bit in every frame; how many walks ended
+elsewhere than they would have with nothing in the way; and a walk the tool does not have, if there is one, frame by frame.
 
 **What it does not show:** how likely each distance is when someone plays. Brian walks round one point of each room here, and players also walk
 during a turn."""
 import collections
+import itertools
 import json
 import math
 import struct
@@ -51,6 +54,7 @@ LEAST = 5                   # turns that must have started where the tool says t
 MARGIN = reach.EDGE
 LIMIT = 7200                # seconds of emulated time
 ACT = 100                   # frames of a move that are followed: its last shot has left by then, or its swing is over
+IN_ITS_WAY = 'an enemy', 'a prop', 'a wall'     # what can keep an enemy from where its walk would take it
 
 
 def points(C, place):
@@ -300,13 +304,8 @@ def began(x):
     return math.hypot(bx - ex, bz - ez), math.remainder(x['yaw'] - way, 2 * math.pi), (ex, ez, way)
 
 
-def lost(C, x):
-    """what the game's sums can lose at the edge of the enemy's ring, where the fight was (Combat.lost)"""
-    return C.lost(*began(x)[2][:2], C.enemies[x['who']]['bound'])
-
-
-def about(x, kinds):
-    """what stood about the enemy in each frame of its walk, of these kinds, as Combat.walk takes it: Brian at 0, 0, the enemy at 0, -far as it began,
+def about(x, kinds=IN_ITS_WAY):
+    """what stood about the enemy in each frame of its walk, of these kinds but for the walls, as Combat.walk takes it: Brian at 0, 0, the enemy at 0, -far as it began,
     each body with the two radii together"""
     mine, (far, _, at) = next((v[3] for v in x['here'] if v[0] == x['number']), 0.0), began(x)
 
@@ -318,23 +317,26 @@ def about(x, kinds):
     return (lambda i: frames[min(i, len(frames)) - 1]) if any(frames) else ()
 
 
+def told(C, x, kinds=IN_ITS_WAY):
+    """what Combat.walk is told of a turn besides how its walk began: what of these kinds was in the enemy's way, and what the game's sums can lose at the edge of its ring there (Combat.lost)"""
+    e, at = C.enemies[x['who']], began(x)[2][:2]
+    return dict(others=about(x, kinds), edge=C.lost(*at, e['bound']), poll=C.wall_poll(e, at, x['brian'], C.W.walls(*x['where'])) if 'a wall' in kinds else None)
+
+
 def acted(x):
     """the turn's move as reach.strayed takes it: what it began with, and the enemy's place in each frame"""
     return dict(x['act'], places=[next((v[1:3] for v in f if v[0] == x['number']), (1e9, 1e9)) for f in x['act']['bodies']])
 
 
 def in_its_way(x):
-    """what stood about the enemy in each frame of its move, as Combat.path takes it: the enemy at 0, 0 as it began it, Brian straight ahead. The enemies move one
-    after another, so those before it in gEnemies have moved in the frame already, and those after it stand where the last frame left them"""
+    """what stood about the enemy in each frame of its move, as Combat.path_in_fight takes it: the other enemies, then the props, each as (x, z, its radius). The enemies
+    move one after another, so those before it in gEnemies have moved in the frame already, and those after it stand where the last frame left them"""
     a = x['act']
-    mine, (ex, ez), (bx, bz) = next((v[3] for v in a['bodies'][0] if v[0] == x['number']), 0.0) if a['bodies'] else 0.0, a['at'], a['brian']
-    start = ex, ez, math.atan2(bx - ex, bz - ez)
-    seen = lambda px, pz, r: (*fight.turned(start, px, pz), r + mine)
 
     def others(i):
         now, last = a['bodies'][min(i, len(a['bodies']) - 1)], a['bodies'][min(i, len(a['bodies'])) - 1]
         there = sorted([v for v in now if v[0] < x['number']] + [v for v in last if v[0] > x['number']])
-        return [seen(*v[1:]) for v in there] + [seen(*p) for p in a['props'][min(i, len(a['props']) - 1)]]
+        return [v[1:] for v in there] + a['props'][min(i, len(a['props']) - 1)]
     return others if a['bodies'] else ()
 
 
@@ -345,7 +347,7 @@ def way_of(C, x):
     seen = [fight.turned(at, *v[1:3]) for f in x['walk'] for v in f if v[0] == x['number']][1:]         # (a frame's place is seen as the next begins)
     for stand in e['stands']:
         paths = []
-        C.walk(e, far, stand, yaw, about(x, ('an enemy', 'a prop')), True, paths, lost(C, x))
+        C.walk(e, far, stand, yaw, fine=True, paths=paths, **told(C, x))
         for way, first, until in paths:
             gaps = [math.dist((s, a - far), w) for (s, a), w in zip(seen, way)]
             how = '' if not first or first > len(seen) else 'to the end' if until >= len(seen) else 'not at all' if until == first else 'for a while'
@@ -402,8 +404,8 @@ def judge(C, turns, rep, least=LEAST, seen=''):
             off = None
             if x['start'] - at > reach.EDGE or (n, 'at once') not in C.choices(x['who'], x['start']):       # it walked first
                 far, yaw, _ = began(x)
-                by = lambda *kinds: reach.off_by(C, x['who'], far, n, at, yaw, about(x, kinds), edge=lost(C, x))
-                off, alone, there = by('an enemy', 'a prop'), by(), lambda v: v is not None and v <= reach.NEAR
+                by = lambda *kinds: reach.off_by(C, x['who'], far, n, at, yaw, **told(C, x, kinds))
+                off, alone, there = by(*IN_ITS_WAY), by(), lambda v: v is not None and v <= reach.NEAR
                 walks.append((off, abs(math.degrees(yaw)), alone))
                 moved = max(moved, math.dist(x['at'], began(x)[2][:2]))
                 if x['walk']:
@@ -412,7 +414,7 @@ def judge(C, turns, rep, least=LEAST, seen=''):
                     walks[-1][1], 'where the tool has no end' if off is None else '%.2f units from the tool\'s end' % off)
                 if there(off) and not there(alone):
                     then += ', with %s in its way: alone it would have ended %s' % (
-                        'an enemy' if there(by('an enemy')) else 'a prop' if there(by('a prop')) else 'an enemy and a prop',
+                        next(' and '.join(k) for i in (1, 2, 3) for k in itertools.combinations(IN_ITS_WAY, i) if there(by(*k))),
                         'elsewhere' if alone is None else '%.1f units from there' % alone)
                 if not there(off):
                     astray.append('%s from %.1f to %.1f%s%s' % (name, x['start'], at, then, '; off the tool\'s way from frame %d of %d, by %.1f units at the most' % (
@@ -421,7 +423,8 @@ def judge(C, turns, rep, least=LEAST, seen=''):
             if not reach.allowed(C, x['who'], x['start'], n, at) and (off is None or off > reach.NEAR):
                 odd.append('%s at %.1f: %s' % (name, x['start'], what))
             walked = off is not None or x['start'] - at > reach.EDGE
-            (gap, frame), whole = reach.strayed(C, x['who'], m, acted(x), in_its_way(x))
+            walls = C.W.walls(*x['where'])
+            (gap, frame), whole = reach.strayed(C, x['who'], m, acted(x), in_its_way(x), walls)
             strays.append((gap, '%s, %s, frame %d' % (name, what, frame)))
             if gap > reach.CLOSE or not whole:
                 off_way.append('%s, %s: %s' % (name, what, '%.2f units off in frame %d' % (gap, frame) if whole else 'not followed to its end'))
@@ -431,7 +434,7 @@ def judge(C, turns, rep, least=LEAST, seen=''):
             want, got, up = as_they_stood(C, x, m, at)
             if want is not None:
                 higher = [(s['target'][3] - C.actor('brian').y) - (s['caster'][3] - C.actor(x['who']).y) for s in x['shots']]
-                mine, level = (reach.reckoned(C, x['who'], m, x['act'], o, u) for o, u in ((in_its_way(x), higher), ((), [0.0] * len(x['shots']))))
+                mine, level = (reach.reckoned(C, x['who'], m, x['act'], o, u, walls) for o, u in ((in_its_way(x), higher), (None, [0.0] * len(x['shots']))))
                 land = bool(m['spell'] and C.spells[m['spell']]['stored']['groundMode'])
                 stood[land] += 1
                 then += '; %s: %s' % ('from there' if m['spell'] is None else 'as they stood, Brian %.1f units %s' % (abs(up), 'higher' if up > 0 else 'lower'),
@@ -442,7 +445,7 @@ def judge(C, turns, rep, least=LEAST, seen=''):
                 why = '' if not mine or mine != got else 'the slope or what stood in its way' if not level else (
                     'what stood in the way of its walk' if off is not None and there(off) and not there(alone) else '')
         elif not inside(e['idle'], x['start'], -MARGIN) and None not in {k for k, *_ in C.begins(
-                x['who'], began(x)[0], (began(x)[1],), about(x, ('an enemy', 'a prop')), none=True, edge=lost(C, x))}:
+                x['who'], began(x)[0], (began(x)[1],), none=True, **told(C, x))}:
             odd.append('%s at %.1f: no move' % (name, x['start']))
         rep.detail('%d.%d %-18s starts %5.1f: %-34s %s%s%s' % (
             *x['where'], name, x['start'], what, 'touches him' if touched else 'on itself' if own else 'does not touch him',
@@ -474,6 +477,7 @@ def judge(C, turns, rep, least=LEAST, seen=''):
               reach.some(off_way) or '%d moves, never more than %.3f units off (%s); %d of them moved by what stood in its way' % (len(strays) - 1, *max(strays), pushed))
     rep.check('each blow, and each spell that does not ask for the ground, touches him or not as the tool has it, from its own places and from where the two stood',
               bool(stood[0]) and not differ[0], reach.some(differ[0]) or '%d turns' % stood[0])
+    rep.record('moves the tool has to the last bit in every frame', '%d of %d' % (sum(gap == 0.0 for gap, _ in strays[1:]), len(strays) - 1))
     rep.record('from where the tool says it can', '%d turns: %d touched him, %d were a spell on the enemy itself, %d did not touch him' % (
         can[0], can[1], can[2], can[0] - can[1] - can[2]))
     rep.record('the spells that land or roll, as the two stood', '%d of %d as the tool has it; the others: %s' % (

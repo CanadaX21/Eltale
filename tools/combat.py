@@ -5,8 +5,10 @@ where it can touch, and from where each enemy chooses each of its moves.
 
     python3 tools/combat.py json [OUT]              everything as JSON (default build/eltail.jp.combat.json)
     python3 tools/combat.py docs                    write the tables of docs/SPELLS.md and docs/MONSTERS.md
-    python3 tools/combat.py check                   the pages' tables are right for this build, and the rule for the edge of an enemy's ring
-                                                    has the walk seen in the game and no walk it cannot make (exit 1 if not)
+    python3 tools/combat.py check                   the pages' tables are right for this build; the rule for the edge of an enemy's ring has
+                                                    the walk seen in the game and no walk it cannot make; the rules for enemies pressed
+                                                    together, and for one that a wall holds on its walk, have them where they stood in the
+                                                    game (exit 1 if not)
     python3 tools/combat.py flight SPELL [CASTER] [DISTANCE...]
                                                     step a spell's flight: SPELL is element.index (0.0), CASTER a monster (set.number),
                                                     a boss (boss.number) or brian (the default)
@@ -18,13 +20,16 @@ library only.
 **Stored and worked out.** A record's values are read from the build through the project's own types. What they do together is worked
 out by the rules of the code, restated here with the function that has each (src/game/spells.c unless named). If one of them is changed in
 the source, change it here:
-- how a spell starts, moves and touches (`Flight`: SpawnSpell, the SpellOrigin_ functions, SpellMovement0 and 1, SpellCollision0 to 2,
+- how a spell starts, moves and touches (`Flight`: SpawnSpell, the SpellOrigin_ functions, the SpellMove_ and the SpellTouch_ ones,
   UpdateSpells), step by step in the same arithmetic (single precision where the C's is);
 - a spell's power for a level (`power`: CalcSpellPower);
 - from where an enemy chooses a move, and its whole turn when it has to walk first (`Combat.starting_places`, `choices`, `begins`, `walk`: EnemyIdle,
-  PickEnemyAIOption, SelectEnemyAction, MoveEnemy, PushEnemyOut, src/game/enemy.c);
+  PickEnemyAIOption, SelectEnemyAction, MoveEnemy, PushEnemyOut, src/game/enemy.c), off a room's walls where it is given them (`wall_poll`);
 - how its animations carry it, in the wind-up and for as long as its shots leave or its swing can hit (`act`, `path`, `roots`: EnemyCastAttack,
   EnemyMeleeAttack, UpdateBossEffectScript; `Animation`: AdvanceAnimation, ApplyRootMotion, src/game/model.c, and SampleSpline);
+- where the same move takes the enemy in a fight on the map, past what stands about it and off the room's walls, sum for sum as the game has it
+  (`path_in_fight`: CommitEnemyAIOption, GetRootMotionOffset, MoveEnemy, PushEnemyOut; `atan2`: Atan2, src/game/math.c; `sinf`, `cosf`: the SDK's;
+  `off_walls`: PushOutOfWalls, src/game/collision.c);
 - where a random fight puts its enemies, seen from Brian, how often, and which way they face (`read_fights`, `from_him`, `headings`:
   RollRandomEncounter, IsInEncounterCircle, CreateEncounter, src/game/encounter.c);
 - the sizes of a battle's actors (DrawEnemies: a flying enemy's height; InitBrian, SpawnEnemy, SpawnBoss).
@@ -32,8 +37,8 @@ the source, change it here:
 **What the distances are, and are not.** They are the distances between the two actors' centres at which a spell, cast straight at a
 target that stands still on level ground, touches it; for an enemy's move, the distance at which the enemy begins it. Touching is not yet a
 hit: the spell then rolls its accuracy (docs/BATTLE.md). A target that walks, a slope, or another enemy in the way changes the outcome. The
-tables leave those out. (`walk` and `path` can be told what stands in the way, and `Actor.raised` how high the two stand: the observation
-kit's probes do so, to compare them with the game.)"""
+tables leave those out. (`walk` and `path_in_fight` can be told what stands in the way, the room's walls included, and `Actor.raised` how high the
+two stand: the observation kit's probes do so, to compare them with the game.)"""
 import collections
 import itertools
 import json
@@ -56,13 +61,80 @@ SHORT = 0.1                     # a move whose range is longer than its reach by
 FARTHEST = 200                  # and the farthest for Brian's spells: two places in a random battle's circle are no farther apart
 REFERENCE = (1, 0)              # the enemy Brian's spells are measured against: set 1, number 0, a middling one
 SCHOOLS = ELEMENTS + ('boss',)
-GROUND, FLYING, MAMMON = 0, 1, 2
+BODY_ON_GROUND, BODY_FLYING, BODY_LAST_BOSS = 0, 1, 2
 _pack, _unpack = struct.Struct('>f').pack, struct.Struct('>f').unpack
 
 
 def F(x):
     """x in single precision"""
     return _unpack(_pack(x))[0]
+
+
+# the doubles of the SDK's sinf and cosf, as the ROM has them: the sine's series, one over pi, and pi in two parts
+S3, S5, S7, S9, PER_PI, PI_HIGH, PI_LOW = struct.unpack('>7d', bytes.fromhex(
+    'bfc55554bc83656d 3f8110ed3804c2a0 bf29f6ffeea56814 3ec5dbdf0e314bfe 3fd45f306dc9c883 400921fb50000000 3e6110b4611a6263'))
+
+
+def _sine(x):
+    q = x * x
+    return F(x * q * (((S9 * q + S7) * q + S5) * q + S3) + x)
+
+
+def sinf(x):
+    """the SDK's sinf, to the last bit, for an angle within a turn"""
+    if abs(x) < 1.5:
+        return _sine(x) if abs(x) >= 2.0 ** -12 else x
+    n = int(x * PER_PI + math.copysign(0.5, x))
+    return _sine(x - n * PI_HIGH - n * PI_LOW) * (-1.0 if n & 1 else 1.0)
+
+
+def cosf(x):
+    """the SDK's cosf, likewise"""
+    n = int(abs(x) * PER_PI + 0.5 + 0.5)
+    return _sine(abs(x) - (n - 0.5) * PI_HIGH - (n - 0.5) * PI_LOW) * (-1.0 if n & 1 else 1.0)
+
+
+def atan2(x, z):
+    """Atan2 (src/game/math.c): the direction of x, z in radians from +z, its arc tangent worked out as a continued fraction of twelve steps"""
+    if z == 0.0:
+        return F(math.pi / 2 if x >= 0.0 else -math.pi / 2)
+    t, a = F(x / z), 0.0
+    v = F(1.0 / t) if abs(t) > 1.0 else t
+    for k in range(12, 0, -1):
+        a = F(F(F(k * k * v) * v) / F(2 * k + 1 + a))
+    a = F(v / F(1.0 + a))
+    if abs(t) > 1.0:
+        a = F(math.copysign(math.pi / 2, t) - a)
+    return a if z > 0.0 else F(a - math.pi) if x <= 0.0 else F(a + math.pi)
+
+
+def off_walls(walls, x, z, r):
+    """PushOutOfWalls (src/game/collision.c): where the walls, each given as its two ends, put a mover of radius r that comes to x, z. One after another, each that is nearer than r
+    puts it a tenth of a unit farther off than that: from its line, or past an end from the end. (Past the second end it is moved away from the first, as the original's code has it)"""
+    for (ax, az), (bx, bz) in walls:
+        x0, x1, z0, z1 = min(ax, bx), max(ax, bx), min(az, bz), max(az, bz)
+        if x < F(x0 - r) or F(x1 + r) < x or z < F(z0 - r) or F(z1 + r) < z:
+            continue
+        if ax == bx:
+            off, cx, cz = abs(F(x - ax)), ax, z
+        elif az == bz:
+            off, cx, cz = abs(F(z - az)), x, az
+        else:                                                                               # the line a * x + z + c = 0, and the one across it through the mover
+            a = F(-F(bz - az) / F(bx - ax))
+            c, b = F(F(-a * ax) - az), F(-1.0 / a)
+            d, n = F(F(-b * x) - z), F(a - b)
+            off = F(abs(F(F(F(a * x) + z) + c)) / F(math.sqrt(F(F(a * a) + 1.0))))
+            cx, cz = F(F(d - c) / n), F(F(F(b * c) - F(a * d)) / n)
+        if not off < r:
+            continue
+        if cx < x0 or x1 < cx or cz < z0 or z1 < cz:
+            ends = [F(math.sqrt(F(F(F(px - x) * F(px - x)) + F(F(pz - z) * F(pz - z))))) for px, pz in ((ax, az), (bx, bz))]
+            off, cx, cz = next((v for v in ends if v < r), None), ax, az
+        dx, dz = F(cx - x), F(cz - z)
+        if off and (dx or dz):
+            f = F((r + 0.1 - off) / F(math.sqrt(F(F(dx * dx) + F(dz * dz)))))
+            x, z = F(x - F(dx * f)), F(z - F(dz * f))
+    return x, z
 
 
 def lost(x, z, ring):
@@ -86,12 +158,12 @@ class Actor:
     stands lower, by 30 (ENEMY_FLAG_SUNK)."""
     busy = False                            # ACTOR_BUSY, for a target followed from frame to frame
 
-    def __init__(self, x, z, radius, height, scale, kind=GROUND, enemy=True):
-        self.x, self.y, self.z = F(x), -30.0 if kind == MAMMON else 0.0, F(z)
+    def __init__(self, x, z, radius, height, scale, kind=BODY_ON_GROUND, enemy=True):
+        self.x, self.y, self.z = F(x), -30.0 if kind == BODY_LAST_BOSS else 0.0, F(z)
         self.radius, self.height, self.scale, self.kind, self.enemy = radius, height, scale, kind, enemy
         self.r, self.h = F(radius * scale), F(height * scale)
-        self.fly = self.h if kind == FLYING else 0.0                        # DrawEnemies: flyY, over level ground
-        self.middle = self.fly if kind == FLYING else self.y + self.h * 0.5  # a double in the C, rounded where it is used
+        self.fly = self.h if kind == BODY_FLYING else 0.0                        # DrawEnemies: flyY, over level ground
+        self.middle = self.fly if kind == BODY_FLYING else self.y + self.h * 0.5  # a double in the C, rounded where it is used
 
     def at(self, x, z):
         return Actor(x, z, self.radius, self.height, self.scale, self.kind, self.enemy)
@@ -100,7 +172,7 @@ class Actor:
         """the same on ground `by` higher than the level the flight is reckoned from. A flying enemy hovers its height above its own ground or above
         Brian's, whichever is the higher (DrawEnemies); `brian` is how high his is, when the enemy is the caster"""
         self.y, self.middle = self.y + by, self.middle + by
-        if self.kind == FLYING:
+        if self.kind == BODY_FLYING:
             self.fly = self.middle = F(self.h + max(by, brian))
         return self
 
@@ -112,15 +184,15 @@ class Shot:
 class Flight:
     """The spells' rules with this build's own tables. The caster faces +z, where rotateCoordinatesByAngle turns (x, y) to (-x, y)."""
 
-    def __init__(self, offsets, radii, homing, speeds):
-        self.offsets, self.radii, self.homing, self.speeds = offsets, radii, homing, speeds
+    def __init__(self, offsets, launch, homing, speeds):
+        self.offsets, self.launch, self.homing, self.speeds = offsets, launch, homing, speeds
 
     @staticmethod
     def origin(d, s, c, target, rnd):
         """the SpellOrigin_ functions, by originType"""
         k, R = d['originType'], d['radius']
-        above = lambda: F(F(c.fly + c.r) + R) if c.kind == FLYING else F(c.y + 2.0 * c.height * c.scale + R)
-        feet = lambda a: F(a.fly - a.r) if a.kind == FLYING else a.y
+        above = lambda: F(F(c.fly + c.r) + R) if c.kind == BODY_FLYING else F(c.y + 2.0 * c.height * c.scale + R)
+        feet = lambda a: F(a.fly - a.r) if a.kind == BODY_FLYING else a.y
         s.x, s.z = c.x, c.z
         if k == 0:
             s.y = feet(c)
@@ -133,7 +205,7 @@ class Flight:
         elif k == 5:
             s.z, s.y = F(c.z + F(-c.r + R)), above()
         elif k == 6:
-            s.x, s.z, s.y = target.x, target.z, F(target.y + F(100.0 * target.scale)) if target.kind == MAMMON else feet(target)
+            s.x, s.z, s.y = target.x, target.z, F(target.y + F(100.0 * target.scale)) if target.kind == BODY_LAST_BOSS else feet(target)
         elif k == 7:
             n, a = rnd                              # getRandomNumber(20), getRandomNumber(16)
             a = F(a * math.pi / 8 - math.pi)
@@ -152,7 +224,7 @@ class Flight:
         s.life, s.delay, s.landed, s.target = d['lifetime'], d['delay'], False, caster if d['target_type'] == 2 else target
         s.vx = s.vy = s.vz = 0.0
         if d['projectile_type'] == 0:
-            o, r = self.offsets[(d['spawn_pattern'] + k) & 7], self.radii[d['spawn_radius']]
+            o, r = self.offsets[(d['launchDirection'] + k) & 7], self.launch[d['launchSpeed']]
             s.vx, s.vy, s.vz = -F(o[0] * r), 0.0 if d['gravity'] & 2 else F(o[1] * r), F(o[2] * r)
             if boosted:
                 s.life += s.life >> 1
@@ -187,7 +259,7 @@ class Flight:
         if d['groundMode'] == 1 and s.y < 0.0:
             s.landed, s.life, s.vx, s.vy, s.vz = True, 8, 0.0, 0.0, 0.0
             if d['projectile_type']:
-                s.y = 0.0                           # SpellMovement1 puts it on the ground; SpellMovement0 leaves it where it fell to
+                s.y = 0.0                           # SpellMove_Stays puts it on the ground; SpellMove_Flies leaves it where it fell to
         elif d['groundMode'] == 2 and d['projectile_type'] == 0:
             s.y = 0.0
         if d['projectile_type'] and d['target_type'] == 0 and not t.busy:
@@ -195,9 +267,9 @@ class Flight:
 
     @staticmethod
     def gap(d, s, a, sqrt=math.sqrt):
-        """SpellCollision0's test: how far the shot is from touching a (the height between them counts half)"""
+        """SpellTouch_Near's test: how far the shot is from touching a (the height between them counts half)"""
         dx, dz = F(a.x - s.x), F(a.z - s.z)
-        dy = 0.0 if a.kind == MAMMON else F((a.middle - s.y) * 0.5)
+        dy = 0.0 if a.kind == BODY_LAST_BOSS else F((a.middle - s.y) * 0.5)
         return F(sqrt(F(F(F(dx * dx) + F(dy * dy)) + F(dz * dz)))) - F(d['radius'] + a.r)
 
     def fly(self, d, k, caster, target, boosted=False, rnd=(0, 0), path=None, moves=None):
@@ -215,9 +287,9 @@ class Flight:
                 self.move(d, s)
                 if path is not None:
                     path.append((f, s.x, s.y, s.z))
-                if d['auto_hit'] == 1:
+                if d['touchMode'] == 1:
                     return f, f, 0.0
-                if d['auto_hit'] == 0 or s.landed:
+                if d['touchMode'] == 0 or s.landed:
                     g = self.gap(d, s, s.target)
                     best = g if best is None or g < best else best
                     if g < 0 or g == 0 and not s.target.enemy:
@@ -262,25 +334,28 @@ class Animation:
                                           for k in keys]
         return self.parts[i]
 
-    def at(self, i, frame):
-        """(x, y, z) of animation i's root at a frame"""
+    def at(self, i, frame, R=float):
+        """(x, y, z) of animation i's root at a frame. `R`: how each sum is rounded. Not at all for the tables; `F` gives the game's own bits"""
         n, keys = self.root(i)
         if len(keys) == 1:
             return keys[0][1]
         f = frame % n if n else 0
         j = next(j for j in range(1, len(keys)) if keys[j][0] >= f)
         p, q = keys[j - 1], keys[j]
-        span, t = q[0] - p[0], (f - p[0]) / (q[0] - p[0])
+        span, t = q[0] - p[0], R((f - p[0]) / (q[0] - p[0]))
         if q[5]:
-            return tuple(a + t * (b - a) for a, b in zip(p[1], q[1]))
-        a, b = (1 - p[2]) * (1 + p[3]) * (1 + p[4]), (1 - p[2]) * (1 - p[3]) * (1 - p[4])
-        c, d = (1 - q[2]) * (1 - q[3]) * (1 + q[4]), (1 - q[2]) * (1 + q[3]) * (1 - q[4])
-        t2, t3, out = t * t, t * t * t, []
+            return tuple(R(a + R(t * R(b - a))) for a, b in zip(p[1], q[1]))
+        a, b = R((1 - p[2]) * (1 + p[3]) * (1 + p[4])), R((1 - p[2]) * (1 - p[3]) * (1 - p[4]))
+        c, d = R((1 - q[2]) * (1 - q[3]) * (1 + q[4])), R((1 - q[2]) * (1 + q[3]) * (1 - q[4]))
+        t2 = R(t * t)
+        t3 = R(t * t2)
+        h2, h4 = R(t2 * 3.0 - t3 - t3), R(t3 - t2)                                          # HermiteBasis
+        h1, h3, out = R(1.0 - h2), R(R(h4 - t2) + t), []
         for x in range(3):
-            delta = q[1][x] - p[1][x]
-            i_ = (a + b) * 0.5 * delta if p[0] == 0 else ((p[1][x] - keys[j - 2][1][x]) * a + b * delta) * span / (q[0] - keys[j - 2][0])
-            o_ = (c + d) * 0.5 * delta if q[0] == n else ((keys[j + 1][1][x] - q[1][x]) * d + c * delta) * span / (keys[j + 1][0] - p[0])
-            out.append(p[1][x] * (1 - 3 * t2 + 2 * t3) + q[1][x] * (3 * t2 - 2 * t3) + i_ * (t3 - 2 * t2 + t) + o_ * (t3 - t2))
+            delta = R(q[1][x] - p[1][x])
+            i_ = R(R(a + b) * 0.5 * delta) if p[0] == 0 else R(R(R(R(p[1][x] - keys[j - 2][1][x]) * a) + R(b * delta)) * R(span / (q[0] - keys[j - 2][0])))
+            o_ = R(R(c + d) * 0.5 * delta) if q[0] == n else R(R(R(R(keys[j + 1][1][x] - q[1][x]) * d) + R(c * delta)) * R(span / (keys[j + 1][0] - p[0])))
+            out.append(R(R(R(R(p[1][x] * h1) + R(q[1][x] * h2)) + R(i_ * h3)) + R(o_ * h4)))
         return tuple(out)
 
     def stride(self, i):
@@ -333,8 +408,8 @@ class Combat:
                     name = self.W.hud_string(struct.unpack('>I', b.elf.bytes_at(names[g] + 4 * i, 4, section=sec))[0], sec)
                 self.spells[(g, i)] = dict(school=g, index=i, name=name, stored=d, by=[], items=[])
         self.costs = struct.unpack('>3H', b.elf.bytes_at(b.addr('gSpellMpCosts', sec), 6, section=sec))
-        off = self.floats('gSpellSpawnOffsets', 24, sec)
-        self.flight = Flight([off[i:i + 3] for i in range(0, 24, 3)], self.floats('gSpellSpawnRadii', 5), self.floats('gSpellHomingStrength', 5),
+        off = self.floats('gSpellLaunchDirections', 24, sec)
+        self.flight = Flight([off[i:i + 3] for i in range(0, 24, 3)], self.floats('gSpellLaunchSpeeds', 5), self.floats('gSpellHomingStrength', 5),
                              self.floats('gSpellSpeeds', 5))
         self.brian = self.rec('BrianData1', b.addr('gNewGameStats'))
 
@@ -359,7 +434,7 @@ class Combat:
 
     def actor(self, who, x=0.0, z=0.0):
         s = self.brian if who == 'brian' else self.enemies[who]['stored']
-        return Actor(x, z, s['radius'], s['height'], s['modelScale'], GROUND if who == 'brian' else s['monsterType'], who != 'brian')
+        return Actor(x, z, s['radius'], s['height'], s['modelScale'], BODY_ON_GROUND if who == 'brian' else s['monsterType'], who != 'brian')
 
     def read_moves(self):
         """every enemy's moves: from where each is chosen and what it does from there"""
@@ -370,7 +445,7 @@ class Combat:
             e['contact'] = r + near_brian                                                   # PushEnemyOut keeps them this far apart
             e['bound'] = math.sqrt(s['agi']) * 3.846 + 17.838 if e['boss'] else s['agi'] * 0.2857 + 17.0  # SpawnBoss, SpawnEnemy
             e['cycle'] = 0.4 * a.length(1) if e['boss'] else a.stride(1) * k                              # one walk cycle (SelectEnemyAction)
-            for o in self.recs('EnemyAIOption', s['aiOptions'], s['aiScriptNumber'], e['sec']):
+            for o in self.recs('EnemyAIOption', s['aiOptions'], s['aiOptionCount'], e['sec']):
                 spell = o['action_tag'] & self.D['AI_ACTION_SPELL']
                 m = dict(stored=o, spell=((o['action_tag'] >> 8) & 0xF, o['action_tag'] & 0xFF) if spell else None, windup=max(o['cast_delay'], 1),
                          within=o['max_range'] * k + near_brian)
@@ -417,7 +492,7 @@ class Combat:
 
     lost = staticmethod(lost)
 
-    def walk(self, e, far, stand, yaw=0.0, others=(), fine=False, paths=None, edge=EDGE):
+    def walk(self, e, far, stand, yaw=0.0, others=(), fine=False, paths=None, edge=EDGE, poll=None):
         """The ways an enemy's walk toward a Brian who stands still `far` units off can go, each as [(how far from him it is, has it met the edge of its
         ring)] as each of its walk cycles ends, up to the fourth or to the first that ends after it has met the edge: there its walk is over
         (SelectEnemyAction). Frame by frame: it turns to him by a twentieth of the angle (TurnActorToward) and takes the animation's step; but where the
@@ -430,8 +505,10 @@ class Combat:
         held to the end, not at all, and for a while.
         `yaw`: which way it faces at first, from the way to him. `others`: what else PushEnemyOut keeps it off, each (x, z, the two radii together) with
         Brian at 0, 0 and the enemy at 0, -far: the other enemies in the order they are drawn, then the props; a frame deals with the first it runs into.
-        The others sway as they wait, so it may also be a function that gives them for frame 1 and on. `paths`: a list that gets, for each way, its
-        places, the frame in which it met the edge (0: never) and the last one it was held for."""
+        The others sway as they wait, so it may also be a function that gives them for frame 1 and on. `poll`: where the room's walls then put it
+        (`wall_poll`). They have the last word in a frame, so an enemy that comes up against another one beside a wall cannot go round it on that side:
+        it creeps along between the two. `paths`: a list that gets, for each way, its places, the frame in which it met the edge (0: never) and the
+        last one it was held for."""
         steps, per, bound, contact, sin, cos, ways = e['steps'], e['per_cycle'], e['bound'], e['contact'], math.sin, math.cos, []
         turns, moves_back, NEVER = e['aside'] or yaw, e['back'], len(steps) + 1
         todo = [(0, 0.0, -far, 0.0, 0.0, yaw, 0, 0, [], [])]        # from frame, at x, z, its speed, its heading, the edge met in frame, held up to frame
@@ -469,6 +546,8 @@ class Combat:
                             vx, vz = ox + dx * r / d - x, oz + dz * r / d - z
                             break
                 x, z = x + vx, z + vz
+                if poll:
+                    x, z = poll(x, z)
                 if paths is not None:
                     path.append((x, z))
                 if i % per == 0:
@@ -480,12 +559,34 @@ class Combat:
                 paths.append((path, first, until))
         return ways
 
-    def walks(self, e, far, turned=None, others=(), edge=EDGE):
+    def wall_poll(self, e, at, brian, walls):
+        """What a room's walls do to this enemy on a walk, as `walk` takes it (`poll`): a function from a place of the walk (Brian at 0, 0, the enemy at 0, -far as it
+        began) to where `off_walls` puts it, in the same axes. `at` and `brian`: where the two stood on the map as the walk began; `walls`: the room's (`World.walls`). Those
+        farther off than the battle's circle is wide are left out. None for an enemy that no wall holds: MoveEnemy polls them for BODY_ON_GROUND alone"""
+        if e['stored']['monsterType'] != BODY_ON_GROUND:
+            return None
+        (ex, ez), (dx, dz), r = at, (brian[0] - at[0], brian[1] - at[1]), F(e['stored']['radius'] * e['stored']['modelScale'])
+        far, out = math.hypot(dx, dz), FARTHEST + r
+        sin, cos, near = dx / far, dz / far, []
+        for (ax, az), (bx, bz) in walls:
+            x0, x1, z0, z1 = min(ax, bx), max(ax, bx), min(az, bz), max(az, bz)
+            if x0 - out < ex < x1 + out and z0 - out < ez < z1 + out:
+                near.append((F(x0 - r), F(x1 + r), F(z0 - r), F(z1 + r), ((ax, az), (bx, bz))))
+
+        def poll(x, z):
+            mx, mz = F(ex + x * cos + (z + far) * sin), F(ez - x * sin + (z + far) * cos)
+            if not any(x0 <= mx <= x1 and z0 <= mz <= z1 for x0, x1, z0, z1, _ in near):
+                return x, z
+            px, pz = off_walls([w for *_, w in near], mx, mz, r)
+            return (x, z) if (px, pz) == (mx, mz) else ((px - ex) * cos - (pz - ez) * sin, (px - ex) * sin + (pz - ez) * cos - far)
+        return poll
+
+    def walks(self, e, far, turned=None, others=(), edge=EDGE, poll=None):
         """every way of `walk` for each of the enemy's `stands` and each way it may face: `headings`, worked out at every quarter of a unit and moved to
         the distance asked for, but where it faces past him, at every tenth: an enemy that comes to the edge of its ring at a slant slides along it,
-        and where it ends then changes by units with a small change of where it began; or those of `turned`, past `others`, in full"""
+        and where it ends then changes by units with a small change of where it began; or those of `turned`, past `others` and off the walls (`poll`), in full"""
         if turned is not None:
-            return self.walks_from(e, far, turned, others, True, edge)
+            return self.walks_from(e, far, turned, others, True, edge, poll)
         out = []
         for parts, past in ((4, False), (10, True)):
             key = round(far * parts), parts
@@ -495,11 +596,11 @@ class Combat:
             out += [[(at + far - key[0] / parts, met) for at, met in w] for w in e['ends'][key]]
         return out
 
-    def walks_from(self, e, far, turned, others=(), fine=False, edge=EDGE):
+    def walks_from(self, e, far, turned, others=(), fine=False, edge=EDGE, poll=None):
         out = []
         for yaw in turned:
             if yaw or others or fine or e['aside'] or far < e['contact'] + e['bound'] + 5.0:
-                out += [w for v in e['stands'] for w in self.walk(e, far, v, yaw, others, fine, None, edge)]
+                out += [w for v in e['stands'] for w in self.walk(e, far, v, yaw, others, fine, None, edge, poll)]
             else:                                                                           # straight on and out of his reach: the same from anywhere
                 if 'straight' not in e['ends']:
                     e['ends']['straight'] = [w for v in e['stands'] for w in self.walk(e, 1000.0, v)]
@@ -564,17 +665,17 @@ class Combat:
             out = [(i, out[0][1] if out else 'at once') for i in range(len(order))]
         return out
 
-    def begins(self, who, far, turned=None, others=(), none=False, edge=EDGE):
+    def begins(self, who, far, turned=None, others=(), none=False, edge=EDGE, poll=None):
         """What an enemy that starts its turn `far` units from a Brian who stands still can begin, and from where: [(the move's number, the
         distance, 'at once' or 'walk')], more than one where a roll, the moment its walk begins or the way it faces (`headings`, or those of
-        `turned`) decides; empty when its turn ends without a move. EnemyIdle and SelectEnemyAction, walk cycle by walk cycle. `others`: as `walk`
-        has them, and `edge`, with `turned`. With `none`, a walk that ends the turn without a move is in the list too, as (None, the distance, 'walk')"""
+        `turned`) decides; empty when its turn ends without a move. EnemyIdle and SelectEnemyAction, walk cycle by walk cycle. `others`, `edge` and
+        `poll`: as `walk` has them, with `turned`. With `none`, a walk that ends the turn without a move is in the list too, as (None, the distance, 'walk')"""
         e, out = self.enemies[who], []
         for k, how in self.choices(who, far) or [(None, 'walk')]:
             if how != 'walk':
                 out.append((k, far, how))
                 continue
-            for ends in self.walks(e, far, turned, others, edge):
+            for ends in self.walks(e, far, turned, others, edge, poll):
                 for i, (at, met) in enumerate(ends):
                     last = met or i == 3                                            # the edge of its ring, or four cycles
                     if k is None:
@@ -659,8 +760,8 @@ class Combat:
         d = s['stored']
         if d['target_type'] == 2:
             return 'self'
-        if d['auto_hit'] == 1:
-            return 'strikes all' if d['on_hit'] & self.D['SPELL_PIERCES'] and d['lifetime'] > 1 and s['school'] < 4 else 'strikes'
+        if d['touchMode'] == 1:
+            return 'strikes all' if d['flags'] & self.D['SPELL_PIERCES'] and d['lifetime'] > 1 and s['school'] < 4 else 'strikes'
         if d['projectile_type'] == 0:
             return ('flies', 'lobbed', 'rolls')[d['groundMode']]
         return 'clings' if d['projectile_type'] == 2 else 'rains' if d['groundMode'] == 1 else 'stands'
@@ -677,20 +778,21 @@ class Combat:
             at, i = 0 if x['flags'] & 1 else at + self.L['BossFxEntry'].size, i + 1
         return out
 
-    def act(self, e, m):
+    def act(self, e, m, R=float):
         """How a move carries the enemy that makes it: (its step (aside, forward) in each frame after the one it is begun in, or None where the game does not
-        move it (MoveEnemy), up to the last in which a shot leaves or the swing can hit; which of them is the first to be counted from where the root stood as the move began, or None).
+        move it (MoveEnemy), up to the last in which a shot leaves or the swing can hit; which of them is the first to be counted from where the root stood as the move began, or None;
+        in which of them the move is over, infinite if it is not by then). `R`: how each sum is rounded (`Animation.at`).
         EnemyCastAttack and EnemyMeleeAttack run frame by frame, and with them the animation (SetAnimation, AdvanceAnimation) and its root
         (ApplyRootMotion): the root carries the enemy in the wind-up if move_flags has 0x2, after it if it has 0x2 or 0x8, and always once the move
         is over and the enemy stands again (EnemyIdle). **The animation can be over before the move is.** The next one then runs, the standing one
         as a rule, and carries the enemy on. A boss is also pushed by his effect script."""
-        if 'act' in m:
-            return m['act']
+        if R in m.setdefault('acts', {}):
+            return m['acts'][R]
         o, a, k, spell = m['stored'], e['anims'], e['stored']['modelScale'], m['spell'] is not None
         pushes = self.script(o['action_tag'] & 0xFF) if e['boss'] else {}
         wind, after = o['move_flags'] & 2, o['move_flags'] & 0xA
         anim, then, frame, looped, changed, root, push = o['anim'], max(o['next_anim'], 0), 0, False, False, (0.0, 0.0), pushes.get(0, (0.0, 0.0))
-        steps, first, phase, timer = [], None, 0, m['windup']
+        steps, first, over, phase, timer = [], None, math.inf, 0, m['windup']
         for i in range(m['windup'] + (shots(self.spells[m['spell']]['stored'])[-1] if spell else o['hold'])):
             frame += 1                                                                      # AdvanceAnimation, as the frame before was drawn
             looped = changed = False
@@ -698,12 +800,9 @@ class Combat:
                 looped, changed = anim == then, anim != then
                 anim, frame = then, frame - a.length(anim) if looped else 0
             if (wind, after, after, True)[phase]:                                           # MoveEnemy by GetRootMotionOffset's step
-                x, z = (a.at(anim, frame)[j] * k for j in (0, 2))
-                if changed:
-                    step = 0.0, 0.0
-                else:
-                    turn = [a.root(anim)[1][-1][1][j] * k if looped else 0.0 for j in (0, 2)]
-                    step = x + turn[0] - root[0], z + turn[1] - root[1]
+                at, whole = a.at(anim, frame, R), a.root(anim)[1][-1][1] if looped else (0.0, 0.0, 0.0)
+                x, z = R(at[0] * k), R(at[2] * k)
+                step = (0.0, 0.0) if changed else (R(R(R(at[0] + whole[0]) * k) - root[0]), R(R(R(at[2] + whole[2]) * k) - root[1]))
                 first, root = (i if not changed else -1) if first is None else first, (x, z)
                 steps.append((step[0] + push[0], step[1] + push[1]))
                 push = push[0] * 0.9, push[1] * 0.9
@@ -717,16 +816,16 @@ class Combat:
                 phase, timer = 1, a.length(o['recover_anim'])
                 anim, then, frame, looped, changed = o['recover_anim'], 0, 0, False, True
             elif timer == 0 and phase == 1:
-                phase, push = 3, (0.0, 0.0) if spell else push
+                phase, push, over = 3, (0.0, 0.0) if spell else push, i + 1
             push = pushes.get(i + 1, push)
-        m['act'] = steps, first if first != -1 else None
-        return m['act']
+        m['acts'][R] = steps, first if first != -1 else None, over
+        return m['acts'][R]
 
-    def path(self, e, m, far, root=(0.0, 0.0), others=()):
+    def path(self, e, m, far, root=(0.0, 0.0)):
         """Where the enemy is in each frame of its move, begun at 0, 0 and facing a Brian who stands at 0, `far`: [(x, z)], the first for the frame after it
-        is begun in. `root`: where the animation before it had the root as the move began (`roots`). As it moves it is kept off Brian, and off what
-        else stands in its way (PushEnemyOut), which the tables leave out: `others`, as `walk` has them, but with the enemy at 0, 0 and Brian at 0, `far`"""
-        (steps, first), x, z, out = self.act(e, m), 0.0, 0.0, []
+        is begun in. `root`: where the animation before it had the root as the move began (`roots`). As it moves it is kept off Brian (PushEnemyOut); the
+        tables leave out whatever else could stand in its way, which `path_in_fight` has"""
+        (steps, first, _), x, z, out = self.act(e, m), 0.0, 0.0, []
         for i, step in enumerate(steps):
             if step is None:
                 out.append((x, z))
@@ -736,12 +835,39 @@ class Combat:
             near = math.hypot(x, far - z)
             if 0.0 < near < e['contact']:
                 x, z = x * e['contact'] / near, far - (far - z) * e['contact'] / near
-            elif others:
-                for ox, oz, r in others(i + 1) if callable(others) else others:
-                    d = math.hypot(x - ox, z - oz)
+            out.append((x, z))
+        return out
+
+    def path_in_fight(self, e, m, at, brian, root, others=(), walls=()):
+        """The same for a move in a fight, on the map: begun at `at`, facing a Brian who stands at `brian`, with the root at `root`. `others`: what else PushEnemyOut keeps the
+        enemy off, each (x, z, its radius): the other enemies in the order they are drawn, then the props; or a function that gives them for frame 1 and on. `walls`: the
+        room's, each as its two ends (`World.walls`); they hold an enemy on the ground until its move is over (MoveEnemy, PollWorldCollision). The battle's own circle is left out:
+        it is 100 units about the fight's middle, and an enemy's place in its pack, its ring and its move come to 86 together at the most.
+        **Every sum is the game's own,** in single precision and in its order, since which of two enemies pushes a third can hang on the last bit. A frame deals with the first body
+        the enemy touches, and puts it at the two radii from that one, the limit itself. If it then takes no step, the rounding of the same sums decides in the next frame whether it
+        still touches it, and while it does the other is not asked: between two that both reach it, it stays where the first has put it, or goes to where the second does. So the
+        tool starts from where the move began and needs nothing of where the enemy went. A boss's push is the exception: its sums are not followed to the last bit"""
+        (steps, first, over), (x, z), out = self.act(e, m, F), at, []
+        yaw, mine, him = atan2(F(brian[0] - x), F(brian[1] - z)), F(e['stored']['radius'] * e['stored']['modelScale']), (*brian, self.actor('brian').r)
+        sin, cos = sinf(yaw), cosf(yaw)
+        for i, step in enumerate(steps):
+            if step is None:
+                out.append((x, z))
+                continue
+            mx, mz = (F(step[0] - root[0]), F(step[1] - root[1])) if i == first else step
+            dx, dz = F(F(mz * sin) + F(mx * cos)), F(F(mz * cos) - F(mx * sin))             # rotateCoordinatesByAngle
+            px, pz = F(dx + x), F(dz + z)
+            for ox, oz, r in (him, *(others(i + 1) if callable(others) else others)):
+                ux, uz, r = F(px - ox), F(pz - oz), F(mine + F(r))
+                if abs(ux) < r and abs(uz) < r:
+                    d = F(math.sqrt(F(F(ux * ux) + F(uz * uz))))
                     if 0.0 < d < r:
-                        x, z = ox + (x - ox) * r / d, oz + (z - oz) * r / d
+                        f = F(r / d)
+                        dx, dz = F(F(ox + F(ux * f)) - x), F(F(oz + F(uz * f)) - z)
                         break
+            x, z = F(x + dx), F(z + dz)
+            if i < over and e['stored']['monsterType'] == BODY_ON_GROUND:
+                x, z = off_walls(walls, x, z, mine)
             out.append((x, z))
         return out
 
@@ -851,7 +977,7 @@ class Combat:
             for m in e['moves']:
                 d = m['spell'] and self.spells[m['spell']]['stored']
                 m.update(touches=None, at_times=None, share=None, short=None, misses_by=None, after_walk=None, once=[], after=[])
-                if d and (d['target_type'] == 2 or d['auto_hit'] == 1):
+                if d and (d['target_type'] == 2 or d['touchMode'] == 1):
                     m['outcome'], m['class'] = 'self' if d['target_type'] == 2 else 'sure', 'any distance'
                     continue
                 m['once'] = self.stretches(who, m, 'at once', [m['at_once']] if m['at_once'] else [])
@@ -902,7 +1028,7 @@ class Combat:
         me = self.actor('brian')
         for s in self.spells.values():
             d, s['delivery'] = s['stored'], self.delivery(s)
-            if s['school'] == 4 or d['target_type'] == 2 or d['auto_hit'] == 1:
+            if s['school'] == 4 or d['target_type'] == 2 or d['touchMode'] == 1:
                 continue
             for key, boosted in (('reach', False), ('reach_boosted', True)):
                 first = {}
@@ -932,16 +1058,16 @@ class Combat:
 
     # -- words ------------------------------------------------------------------------------------------------------------------
     def spell_name(self, k, both=True):
-        """a spell as the pages name it: its own Japanese name and the official English one; a bosses' spell, which has none, by our label"""
+        """a spell as the pages name it: its own Japanese name and the English one; a bosses' spell, which has none, by our label"""
         i = '%d.%d' % k
-        ja, en = self.spells[k]['name'], self.W.name('spell', i, 'quest64')
+        ja, en = self.spells[k]['name'], self.W.english('spell', i)
         if ja is None:
             return '[%s]' % (self.W.name('spell', i, 'editorial') or '?')
         return '%s / %s' % (ja, en or '?') if both else en or ja
 
     def enemy_name(self, who, both=True):
         kind, i = ('boss', who[5:]) if who.startswith('boss.') else ('monster', who)
-        en = self.W.name(kind, i, 'quest64')
+        en = self.W.english(kind, i)
         return '%s / %s' % (self.enemies[who]['name'], en or '?') if both else en or self.enemies[who]['name']
 
     def effect_words(self, s):
@@ -956,7 +1082,7 @@ class Combat:
         if w in ('self', 'strikes', 'strikes all', 'clings', 'rains', 'stands'):
             return w
         turn = ('straight', 'turning slightly', 'turning', 'turning hard', 'turning hard')[d['homing']] if w == 'flies' else ''
-        return '%s%s%s' % (w, ', ' + turn if turn else '', ', touches only once landed' if d['auto_hit'] == 2 else '')
+        return '%s%s%s' % (w, ', ' + turn if turn else '', ', touches only once landed' if d['touchMode'] == 2 else '')
 
     @staticmethod
     def from_words(touches, at_times, random=False):
@@ -982,7 +1108,7 @@ class Combat:
                 if school != g:
                     continue
                 d = s['stored']
-                use = [w for w, k in (('battle', 'SPELL_IN_BATTLE'), ('field', 'SPELL_IN_FIELD')) if d['on_hit'] & self.D[k]]
+                use = [w for w, k in (('battle', 'SPELL_IN_BATTLE'), ('field', 'SPELL_IN_FIELD')) if d['flags'] & self.D[k]]
                 strong = '%d%%' % d['power'] if d['spell_type'] == 1 else ''
                 if d['spell_type'] in (0, 9):
                     strong = '%d (%d, %d)' % (d['power'], power(d['power'], d['minSpirits']), power(d['power'], 50))
@@ -1095,9 +1221,9 @@ class Combat:
                             'Rooms')
         for k, e in mine:
             s, a = e['stored'], self.actor(k)
-            size = '%s, %s%s' % (num(a.r), num(a.h), ' (flies)' if s['monsterType'] == FLYING else '')
+            size = '%s, %s%s' % (num(a.r), num(a.h), ' (flies)' if s['monsterType'] == BODY_FLYING else '')
             drops = W.item_name(s['itemDrop']) if s['itemDrop'] < len(W.items) else 'nothing'
-            t.append(row(k[5:] if e['boss'] else k, self.enemy_name(k), s['maxHP'], s['atk'], s['agi'], s['def'],
+            t.append(row(k[5:] if e['boss'] else k, self.enemy_name(k) + self.W.others(*(('boss', k[5:]) if e['boss'] else ('monster', k)), sources=('quest64',)), s['maxHP'], s['atk'], s['agi'], s['def'],
                          (ELEMENTS + ('none',))[s['element']], size, s['expValue'], drops, num(min(e['bound'], 4 * e['cycle'])),
                          ', '.join(rid(*x) for x in e['rooms'])))
         return t
@@ -1136,7 +1262,7 @@ class Combat:
         def enemy(k, e):
             a = self.actor(k)
             return Dict(id=k, name=e['name'], names=src('boss' if e['boss'] else 'monster', k.replace('boss.', '')), boss=e['boss'],
-                        stored=e['stored'], shape=dict(radius=round(a.r, 3), height=round(a.h, 3), flies=a.kind == FLYING),
+                        stored=e['stored'], shape=dict(radius=round(a.r, 3), height=round(a.h, 3), flies=a.kind == BODY_FLYING),
                         contact=cut(e['contact']), turn_limit=cut(e['bound']), walk_cycle=cut(e['cycle']), rooms=[rid(*x) for x in e['rooms']],
                         first_turn=dict(starts=e['starts'], misses=e['misses'], itself=e['itself'], idle=e['idle'], share=e['first']),
                         moves=[move(m) for m in e['moves']])
@@ -1252,6 +1378,61 @@ def check_edge(C):
     return ok
 
 
+# three Ghosts of a fight of the original game (map 28 room 0), pressed together so that each touches both the others. Each cast its Weakness from here in its turn, and in every
+# frame until the spell left it stood at the same place to the last bit (seen with tools/observe's instruments; the pack was made three of them)
+HEAP = dict(who='4.1', move=1, brian=(-3887.6396484375, -538.5877075195312), places=(
+    (-3839.189453125, -495.0149841308594), (-3848.8359375, -485.6566467285156), (-3838.206787109375, -481.6109619140625)))
+
+
+def check_heap(C):
+    """Is `path_in_fight` right about an enemy that touches two others? It must have each Ghost of HEAP stay where it stood. And that must hang on the order the others are asked in, as
+    it does in PushEnemyOut: asked the other way round, at least one of the three must be pushed elsewhere"""
+    e, r, stays, turned = C.enemies[HEAP['who']], C.actor(HEAP['who']).r, 0.0, 0.0
+    for i, at in enumerate(HEAP['places']):
+        others = [(*p, r) for p in HEAP['places'][:i] + HEAP['places'][i + 1:]]
+        off = [max(math.dist(p, at) for p in C.path_in_fight(e, e['moves'][HEAP['move']], at, HEAP['brian'], (0.0, 0.0), v)) for v in (others, others[::-1])]
+        stays, turned = max(stays, off[0]), max(turned, off[1])
+    ok = stays == 0.0 and turned > 1.0
+    print('enemies pressed together: three Ghosts that stood still in the game are %s by the tool; with the others asked the other way round, one goes %.2f units: %s' % (
+        'where they stood, to the last bit,' if stays == 0.0 else 'up to %.5f units off' % stays, turned, 'OK' if ok else 'WRONG'))
+    return ok
+
+
+# a walk of the original game (seen with tools/observe's first_turns): a Nightmare that came up against a Magma Fish beside a wall. It could not go round, crept along the wall through
+# the four cycles of its walk and pushed the fish before it. Which way it faced at first, Brian's place, and the places of the two as its turn began and after each 16 frames: the last is
+# the 96th, as the Nightmare began its move, with the fish where it was a frame earlier
+HELD = dict(who='3.2', other='3.10', room=(29, 0), heading=-3.05, brian=(-432.920, -91.738), every=16, places=(
+    ((-441.765, -14.472), (-436.533, -36.588)), ((-442.067, -16.927), (-436.279, -37.550)), ((-442.184, -17.864), (-436.039, -38.383)), ((-442.313, -18.898), (-435.748, -39.287)),
+    ((-442.542, -19.944), (-435.468, -40.163)), ((-442.577, -21.008), (-435.127, -41.091)), ((-442.749, -22.382), (-434.711, -42.145))))
+
+
+def check_wall(C):
+    """Is `walk` right about a wall? Told where the other enemy stood (between the places of HELD it is drawn straight) and given the room's walls, it must have the Nightmare where it was. Without the
+    walls it must not: there it has it go round the fish and on"""
+    e, places, n = C.enemies[HELD['who']], HELD['places'], HELD['every']
+    (x0, z0), (bx, bz), r = places[0][0], HELD['brian'], C.actor(HELD['who']).r + C.actor(HELD['other']).r
+    way, far = math.atan2(bx - x0, bz - z0), math.hypot(bx - x0, bz - z0)
+
+    def seen(x, z):                                                                     # as `walk` has places: Brian at 0, 0, the enemy at 0, -far as it began
+        return (x - x0) * math.cos(way) - (z - z0) * math.sin(way), (x - x0) * math.sin(way) + (z - z0) * math.cos(way) - far
+
+    def others(i):
+        k, t = divmod(min(i - 1, n * (len(places) - 1) - 1), n)
+        (ax, az), (cx, cz) = places[k][1], places[k + 1][1]
+        return [(*seen(ax + (cx - ax) * t / n, az + (cz - az) * t / n), r)]
+
+    def off(poll):
+        """(how far the walk ever is from the places seen, how far at its end), by the nearest of the tool's ways"""
+        paths = []
+        C.walk(e, far, e['stands'][0], math.remainder(HELD['heading'] - way, 2 * math.pi), others, True, paths, lost(x0, z0, e['bound']), poll)
+        return min((max(gaps), gaps[-1]) for gaps in ([math.dist(path[n * k - 1], seen(*places[k][0])) for k in range(1, len(places)) if n * k <= len(path)] for path, _, _ in paths))
+    (held, _), (_, free) = off(C.wall_poll(e, (x0, z0), (bx, bz), C.W.walls(*HELD['room']))), off(None)
+    ok = held < 0.2 and free > 20.0
+    print('a walk beside a wall: a Nightmare that a wall kept from going round a Magma Fish is never more than %.2f units from where it was seen; without the walls the tool has it end %.1f units from there: %s' % (
+        held, free, 'OK' if ok else 'WRONG'))
+    return ok
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd not in ('json', 'docs', 'check', 'flight') or cmd == 'flight' and len(sys.argv) < 3:
@@ -1278,7 +1459,7 @@ def main():
             raise SystemExit('this build is not the original ROM: the pages describe the original, so their tables are left as they are')
         print('not the original ROM: the pages were not compared\nRESULT: OK')
         return 0
-    if cmd == 'check' and not check_edge(C):
+    if cmd == 'check' and not all([check_edge(C), check_heap(C), check_wall(C)]):
         print('RESULT: FAILED')
         return 1
     return world.report_pages(C, cmd == 'docs', PAGES, 'combat.py')

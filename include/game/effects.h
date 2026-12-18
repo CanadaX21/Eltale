@@ -1,7 +1,9 @@
 #ifndef GAME_EFFECTS_H
 #define GAME_EFFECTS_H
 
-/* The functions of src/game/effects.c, declared once for every file that calls them. */
+/* The effects that keep slots of their own: running dust, smoke, sparkles, damage numbers, the staff's hits, the rings
+ * on the ground, the spells' models, the glow of a level gained. (docs/EFFECTS.md)
+ * What src/game/effects.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 #include "proj_material.h"
@@ -10,7 +12,7 @@ typedef struct {
     s32 timer;                      /* counts down; a puff on odd frames */
     ActorTransform* actor;              /* the puff starts at its feet */
 } DustEmitter;                      /* a running-dust emitter */
-/* env object timers walked by UpdatePuffTimers (0x18 each; Quest D_80087250/D_80087310) */
+/* smoke sources' timers walked by UpdateSmokeTimers (0x18 each; Quest D_80087250/D_80087310) */
 typedef struct {
     s32 timer;
     f32 x;
@@ -18,13 +20,13 @@ typedef struct {
     f32 z;
     f32 size;
     ModelTransform* model;
-} EnvTimer;
+} SmokeTimer;
 typedef struct {
     u16 timer;              /* frames left */
     u16 period;             /* 0x02: its start, to loop (flags 1) */
     u16 age;                /* 0x04: frames so far */
     u16 colour;             /* 0x06: into gParticleColours */
-    u16 flags;              /* 0x08: 1 = loops, 2 = flickers, 4 = faces its velocity, 8 = culls backfaces, 0x20 = lit, 0x80 = fades in */
+    u16 flags;              /* 0x08: EFFECT_ (game_types.h) */
     u16 unkA;
     f32 x;
     f32 y;
@@ -86,9 +88,9 @@ void ResetDustEmitters(void);
 void StartDustEmitter(ActorTransform* actor);
 void SpawnRunningDust(void);
 void UpdateRunDust(Dust* dust);
-void ResetPuffTimers(void);
-void UpdateEnvironmentObjects(f32 x, f32 y, f32 z, ModelTransform* model);
-void UpdatePuffTimers(void);
+void ResetSmokeTimers(void);
+void UpdateSmokeSource(f32 x, f32 y, f32 z, ModelTransform* model);
+void UpdateSmokeTimers(void);
 void UpdateLevelUpPuff(Dust* dust);
 void SpawnSparkle(f32 x, f32 y, f32 z);
 void UpdateFramedPuff(Dust* dust);
@@ -119,13 +121,13 @@ void StartLevelUpEffect(s32 stat);   /* level-up effect */
 
 /* The state src/game/effects.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
-extern s32 gEnvTimersAdded;   /* env timers added this frame (UpdateEnvironmentObjects; main.c resets it) */
+extern s32 gSmokeTimersAdded;   /* smoke sources given a timer this frame (UpdateSmokeSource; main.c resets it) */
 extern u16 gProjFrameCounter;   /* the projectiles' frame counter (DrawProjectiles: lhu / sh only) */
-extern s32 gEnvTimersLast;   /* and the count UpdatePuffTimers walks */
+extern s32 gSmokeTimersLast;   /* and the count UpdateSmokeTimers walks */
 extern s32 D_800863FC;   /* unreferenced */
 extern DustEmitter gDustEmitters[8];
-extern EnvTimer gEnvTimers1[8];   /* the env object timers: two banks, swapped by gCurrentFrame */
-extern EnvTimer gEnvTimers0[8];
+extern SmokeTimer gSmokeTimers1[8];   /* the smoke sources' timers: two banks, swapped by gCurrentFrame */
+extern SmokeTimer gSmokeTimers0[8];
 extern DamageDigs gDamageNumbers[10];   /* damage numbers */
 extern SparkleBurst gSparkleBursts[8];
 extern ProjSlot gProjSlots[32];   /* projectile slots */

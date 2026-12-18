@@ -6,7 +6,7 @@
 /*
  * The 2D scene format of the splash-and-intro overlay (game mode 4) and the epilogue overlay (game mode 5): both hold the
  * same three tables, read by the same code: 18 functions the two overlays hold word for word, apart from addresses, one
- * source (src/scene2d/scene2d.inc.c) each overlay compiles as its own. The intro's: 108 cues in 36 lists, 459 sprites,
+ * source (src/overlays/scene2d.inc.c) each overlay compiles as its own. The intro's: 108 cues in 36 lists, 459 sprites,
  * the header; the epilogue's: 24 cues in 8 lists, 97 sprites, the header. The structures and their counts are verified
  * by how the tables chain in the ROM; a field's meaning is read from the code where its comment says so.
  */
@@ -33,7 +33,7 @@
 #define SCENE2D_CUE_MOVE_X     0x00004000  /* StepMoveX */
 #define SCENE2D_CUE_MOVE_Y     0x00008000  /* StepMoveY */
 #define SCENE2D_CUE_BACKGROUND 0x00800000  /* drawn in the background pass */
-#define SCENE2D_CUE_HOLD2      0x10000000  /* StepHold with the slot hidden: while it runs the drawing skips the slot */
+#define SCENE2D_CUE_HOLD_HIDDEN      0x10000000  /* StepHold with the slot hidden: while it runs the drawing skips the slot */
 #define SCENE2D_CUE_GROW       0x20000000  /* StepGrow (cleared with SCENE2D_CUE_GROW_X) */
 #define SCENE2D_CUE_SHRINK     0x40000000  /* StepShrink (cleared with SCENE2D_CUE_SHRINK_X) */
 
@@ -52,7 +52,7 @@
  * and x and y are a move's target (SetSlotMove). A group member (a sprite with a delay of 0) moves to the target plus
  * its offset from its group's leader (its anchor), so the group keeps its spacing. A hold's frames are counted on the
  * slot (holdFrame): spawning the slot and starting a cue with SCENE2D_CUE_HOLD clear the count, and StepHold never
- * does (a fade or a move keeps a count of its own), so a SCENE2D_CUE_HOLD2 cue that follows a hold, with any cues
+ * does (a fade or a move keeps a count of its own), so a SCENE2D_CUE_HOLD_HIDDEN cue that follows a hold, with any cues
  * between, counts on from where that hold stopped and ends on its first step if that count has reached its frames
  * (the epilogue's last cue: a 300-frame hidden hold after a 390-frame hold and a 180-frame fade-out, it lasts one
  * frame; the intro's hidden holds each start their list and run in full). */

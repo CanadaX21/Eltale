@@ -11,7 +11,7 @@
 # in the original ROM, which join the row to the asset's definition (the start of its piece in eltail.jp.yaml, or of
 # its bytes inside another piece); sha1: of those bytes in the original ROM; batch: the mint run that gave it; note:
 # why a row changed (a retired identity names its successor).
-# highest identity given: asset-03487
+# highest identity given: asset-03491
 id	kind	status	rom	size	sha1	batch	note
 asset-00001	palette	active	0x5901C	0x200	ff3aa5d655b825d9d3ef0ad0dc66dd27bcb0e03e	1	
 asset-00002	palette	active	0x5C01C	0x200	ff3aa5d655b825d9d3ef0ad0dc66dd27bcb0e03e	1	
@@ -3500,3 +3500,7 @@ asset-03484	texture	active	0xD82FF0	0xF00	a035fc3d1af218799264b4da5745c2b70353dd
 asset-03485	texture	active	0x767A0	0x800	8cd4f25bf8f01c316eef67107d08c8896963e891	7	
 asset-03486	texture	active	0xCC490	0x1000	5348a39d742701377f49b8c3597207d16ebda607	7	
 asset-03487	texture	active	0xE8180	0x1000	67fe7d6b0d8cc1afa73489786dd83425dd4ca101	7	
+asset-03488	texture	active	0x629E8	0x10	11e6f240650a1190bb4c927b2ced662678ed0105	8	
+asset-03489	palette	active	0xD86370	0x200	1f90bae031cb60755dc8ff75d3d9935691f4f706	8	
+asset-03490	palette	active	0xD86570	0x200	423c4912b2bb0224462fa2ee0cdcd8523f315100	8	
+asset-03491	palette	active	0xD86770	0x200	97ac8ce0fa1e3e3c17eab2ace8f2391292e554d2	8	

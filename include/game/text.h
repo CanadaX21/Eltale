@@ -1,7 +1,8 @@
 #ifndef GAME_TEXT_H
 #define GAME_TEXT_H
 
-/* The functions of src/game/text.c, declared once for every file that calls them. */
+/* Drawing text in the dialogue font. (docs/TEXT.md)
+ * What src/game/text.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -15,7 +16,7 @@
 #define TEXT_PALETTE  0xA0  /* 0xA0-0xBF: a palette (gTextPalettes) */
 #define TEXT_FONT     0xC0  /* 0xC0-0xCF: the font; 0xD0-0xDF the spacing */
 #define TEXT_NEWLINE  0xE0  /* a new line (a window's row ends) */
-#define TEXT_SPEED(n) (0xE0 + (n))   /* n 1-8: the typing delay becomes D_80061660[n & 7] times gMessageSpeed */
+#define TEXT_SPEED(n) (0xE0 + (n))   /* n 1-8: the typing delay becomes gTextSpeedFactors[n & 7] times gMessageSpeed */
 #define TEXT_PAGE     0xF0  /* the end of a window's page, once a glyph is on it: it waits for A or Z */
 #define TEXT_CHOICE   0xF2  /* a question: a choice box opens in front of the window with the lines gMessageLines
                                holds (the inns' Yes / No), and the window closes after the answer */

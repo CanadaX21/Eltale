@@ -78,7 +78,7 @@ record-00066	block	active	0xC99EF0	0x28390	24abd9c94af7bdfae38167e88e57483d04e9f
 record-00067	block	active	0xCC2280	0xAEF0	a6be486669ae88b02b78661731418a3d612214a0	1	boss_nepty
 record-00068	block	active	0xCCD170	0xC2D0	40717fb988584f9848879da1f04afd4cd8b3219e	1	boss_solvaring
 record-00069	block	active	0xCD9440	0x9CB0	212369cde92325f47171700173c4fa42c0fd83a0	1	boss_zelse
-record-00070	block	active	0xCE30F0	0xD630	0d24afb125fef110847f396383aa9d95c326af63	1	boss_shilf
+record-00070	block	active	0xCE30F0	0xD630	0d24afb125fef110847f396383aa9d95c326af63	1	boss_sylph
 record-00071	block	active	0xCF0720	0xDCA0	22faa91668beaa9a5ac46e792d8bd08f6be31b06	1	boss_fargo
 record-00072	block	active	0xCFE3C0	0xF830	056af44731b716378de803501c3e6108e2444309	1	boss_guilty
 record-00073	block	active	0xD0DBF0	0x13910	e9c81af898f9c23ec7e5d07f21624c68fdaea185	1	boss_mammon
@@ -121,7 +121,7 @@ record-00109	block	active	0xD3A8B0	0x80	63d55fc05e3e0f9e5ba8ad60119e0caeee60dd87
 record-00110	block	active	0xD3A930	0xE790	d0fd977a28a3cb3d053870cea26ace850957c5cc	1	font_sheet
 record-00111	block	active	0xD490C0	0x2BA00	c85456d4453370998d6ac4606a09261d69d6f3ed	1	spell_bank
 record-00112	block	active	0xD74AC0	0x116B0	cc74c3ff0a2ba3e57642da3d8f7dbe140ed05631	1	cutscene_bank
-record-00113	block	active	0xD86170	0x600	6c573e9470c1e87502fb3441a44f051e31a04e0a	1	sky_palettes
+record-00113	block	active	0xD86170	0x600	6c573e9470c1e87502fb3441a44f051e31a04e0a	1	day_palettes
 record-00114	block	active	0xD86770	0x200	97ac8ce0fa1e3e3c17eab2ace8f2391292e554d2	1	rotating_palette
 record-00115	block	active	0xD86970	0x4800	0c70290e4ad71cc7ab529dbbc176d362fbeb9b87	1	sky_0
 record-00116	block	active	0xD8B170	0x4800	b1d959e27acd7e8cc49cebc8ed2aaf2fd0b37b92	1	sky_1
@@ -197,6 +197,6 @@ record-00185	table	active	0xD850E0	0xC0	85253bd279929600777c56052b607ff8c13ff02f
 record-00186	table	active	0xD85530	0x1C0	90a75ce172e8b21f5839091c8e9b551610a532f0	13	bosses: the bosses' base records (gBossBaseData)
 record-00187	table	active	0xD85768	0x20	afc959546349431abe2b9a346067583d19e56758	14	bosses: each boss's animation table (gBossAnimTables)
 record-00188	table	active	0xD851A0	0x20	6b360a3acaa92ea31ede7df47052b17574defa90	15	bosses: each boss's talk radius (gBossTalkRadii)
-record-00189	table	active	0xD851C0	0x1C0	9b475f32edb54734cb624b3dddb65153c8832fbd	16	bosses: each boss's two camera setups (gBossCameraSetups; was 0xD851C0, 0xE0 bytes)
+record-00189	table	active	0xD851C0	0x1C0	9b475f32edb54734cb624b3dddb65153c8832fbd	16	bosses: the camera of each boss's scene (gBossCameraSetups; was 0xD851C0, 0xE0 bytes)
 record-00190	table	active	0x56B98	0xF0	7f3112ce9531af51843a810e1562e78d05d65cc0	17	player: Brian's animation files in ROM (gBrianAnimRom)
 record-00191	table	active	0x56940	0x4	02b2a107454b65ce1a9d1ed7b7301022d251bca2	18	player: Brian's animation table (gBrianAnims)

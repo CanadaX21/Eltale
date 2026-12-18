@@ -59,8 +59,8 @@ SDK_DIR = os.path.join('include', '2.0I')
 PARALLEL_TABLES = [
     ('gMenuDigitTextures', 'gMenuSpriteSizes', 'w', 'h', 'CI', 8, 'src/game/start_menu.c: the menu sprite drawing loads '
      'gMenuDigitTextures[sprite] as CI 8-bit, gMenuSpriteSizes[sprite].w wide and .h high'),
-    ('D_800616D0.tex', 'D_800616E4.e', 'width', 'height', 'CI', 8, 'src/game/message.c: DrawBoxTexture copies both structs to '
-     'the stack and loads D_800616D0.tex[i] as a CI 8-bit tile, D_800616E4.e[i].width wide and .height high'),
+    ('gBoxTextureImages.tex', 'gBoxTextures.e', 'width', 'height', 'CI', 8, 'src/game/message.c: DrawBoxTexture copies both structs to '
+     'the stack and loads gBoxTextureImages.tex[i] as a CI 8-bit tile, gBoxTextures.e[i].width wide and .height high'),
 ]
 # The records that select their texture at run time: a variable of a record type whose texture pointer
 # member the code loads in a shape the same record's fields give, by the function cited. The catalogue reads the fields
@@ -73,7 +73,7 @@ DUST_FORMATS = {0: ('RGBA', 16), 1: ('RGBA', 32), 2: ('I', 8), 3: ('IA', 8), 4: 
 _dust = lambda f: DUST_FORMATS.get(f['texFmt'], (None, None)) + (f['texWidth'], f['texHeight'])
 _material_side = lambda f: 16 if f['flags'] & 1 else 32
 _pak = lambda f: ('CI', 4, f['w'], f['h'])
-_PAK_WHY = ('src/pak_menu_module/pak_menu.c: PakMenu_DrawSprites draws each record with PakMenu_DrawImage mode 2: its '
+_PAK_WHY = ('src/overlays/pak_menu/pak_menu.c: PakMenu_DrawSprites draws each record with PakMenu_DrawImage mode 2: its '
             'image as 4-bit pixels, two a byte, w wide and h high, on its palette (colour 0 left out)')
 SELECTED_TEXTURES = [
     ('gProjModelDefs', 'ProjModelDef', 'texture',
@@ -92,7 +92,7 @@ SELECTED_TEXTURES = [
     ('gDustEmitterTemplate', 'Dust', 'dustTexture', _dust,
      "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: TickDustEmitter spawns it as it is"),
     ('gFadingPuffTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: UpdatePuffTimers spawns it, its texture as it is"),
+     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: UpdateSmokeTimers spawns it, its texture as it is"),
     # the Controller Pak menu's sprite records: PakMenu_DrawSprites draws each with PakMenu_DrawImage's mode 2
     ('gPakMenuScreenSprites', 'PakSprite', 'image', _pak, _PAK_WHY),
     ('gPakMenuDialogWindow', 'PakSprite', 'image', _pak, _PAK_WHY),
@@ -667,8 +667,8 @@ def tables(build, rows, decls, consts, layouts, blist, problem):
             problem('%s: %s has no extern declaration in a header' % (r['id'], name))
             continue
         header, base, bounds = d[:3]
-        # every bound counts: `count` is the elements of the type the table holds (an array of arrays:
-        # `CameraValues gBossCameraSetups[8][2]` holds 16), so count x element_size is its extent
+        # every bound counts: `count` is the elements of the type the table holds (an array of arrays
+        # [8][2] holds 16), so count x element_size is its extent
         count = 1
         for b in bounds:
             v = eval_bound(b, consts) if b.strip() else None

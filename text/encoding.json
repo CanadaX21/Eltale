@@ -1,5 +1,5 @@
 {
- "about": "The dialogue font's text encoding: what each byte of a string drawn through DrawString and the message window does, and which character each cell of the font sheet draws (the HUD font's strings, the monsters', bosses' and spells' names, have their own encoding: text/hud_font.json). One definition for every tool: tools/text_codec.py reads it (the dialogue bank's extraction and build, and the project's ROM map, a research tool outside this repository). Written from the matched C and the original ROM.",
+ "about": "The dialogue font's text encoding: what each byte of a string drawn through DrawString and the message window does, and which character each cell of the font sheet draws (the HUD font's strings, the monsters', bosses' and spells' names, have their own encoding: text/hud_font.json). One definition for every tool: tools/text_codec.py reads it (the dialogue bank's extraction and build, and the project's ROM map, a separate research tool). Written from the matched C and the original ROM.",
  "font": {
   "rom": "0xD3A930",
   "symbol": "gFontSheet",
@@ -69,7 +69,7 @@
    "bytes": "0xE1-0xE8",
    "kind": "speed",
    "source text": "{speed N}",
-   "evidence": "DrawDialogueBox: the typing delay becomes D_80061660[byte & 7] times the message speed"
+   "evidence": "DrawDialogueBox: the typing delay becomes gTextSpeedFactors[byte & 7] times the message speed"
   },
   {
    "bytes": "0xF0",
@@ -146,7 +146,7 @@
      "name": "signs",
      "rom": "0xD37700",
      "size": "0xDB0",
-     "base": "D_D37700",
+     "base": "gDialogueSignsRom",
      "label": "gDialogueSigns",
      "prefix": "DLG_SIGN",
      "limit": "0x200",

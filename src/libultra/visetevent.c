@@ -1,3 +1,4 @@
+/* The SDK's library, built as C: osViSetEvent. (docs/PLATFORM.md) */
 #include "common.h"
 extern __OSViContext *__osViNext;
 

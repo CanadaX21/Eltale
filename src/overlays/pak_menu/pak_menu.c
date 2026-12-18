@@ -1,3 +1,6 @@
+/* The Controller Pak manager, a program that runs at every power-on, before the game. It shows itself when Start is
+ * held then, or when the pak is damaged: the list of the notes, deleting one, repairing the pak, and what went wrong.
+ * (docs/SAVE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/pak_menu.h"
@@ -197,7 +200,7 @@ void PakMenu_DrawNoteRow(s32 row) {
     s16 y;
 
     gPakMenuLastGlyph = 0x94;
-    if (row == gPakMenuNoteRow && gPakMenuState >= 2 && gPakMenuState < 5) {
+    if (row == gPakMenuNoteRow && gPakMenuState >= PAK_MENU_NOTES && gPakMenuState < PAK_MENU_DAMAGED) {
         PakMenu_SetPalette(3);
     } else {
         PakMenu_SetPalette(1);
@@ -318,21 +321,21 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
     osContStartReadData(siQueue);
     osRecvMesg(siQueue, &gPakMenuRetraceMesg, 1);
     osContGetReadData(pads);
-    if (!(gContStatus[gControllerChannel].status & 1)) {
+    if (!(gContStatus[gControllerChannel].status & CONT_CARD_ON)) {
         return 0;
     }
     ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
-    if (ret == 10) {
+    if (ret == PFS_ERR_ID_FATAL) {
         ret2 = osMotorInit(siQueue, &pfs2, gControllerChannel);
     } else {
-        ret2 = 11;
+        ret2 = PFS_ERR_DEVICE;
     }
-    if ((ret == 10) && (ret2 == 11)) {
+    if ((ret == PFS_ERR_ID_FATAL) && (ret2 == PFS_ERR_DEVICE)) {
         ret3 = osGbpakInit(siQueue, &pfs2, gControllerChannel);
     } else {
-        ret3 = 11;
+        ret3 = PFS_ERR_DEVICE;
     }
-    if ((ret != 0) && (ret != 10)) {
+    if ((ret != 0) && (ret != PFS_ERR_ID_FATAL)) {
         return 0;
     }
     if (ret2 == 0) {
@@ -342,11 +345,11 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
         return 0;
     }
     if (ret == 0) {
-        gPakMenuState = 0;
+        gPakMenuState = PAK_MENU_SCAN;
     } else {
-        gPakMenuState = 5;
+        gPakMenuState = PAK_MENU_DAMAGED;
     }
-    if (!(pads[gControllerChannel].button & 0x1000) && (gPakMenuState != 5)) {
+    if (!(pads[gControllerChannel].button & START_BUTTON) && (gPakMenuState != PAK_MENU_DAMAGED)) {
         return 2;
     }
     for (p = (u32*) 0x80200000; p != (u32*) 0x8024B000; p++) {
@@ -365,7 +368,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
     while (TRUE) {
         ret2 = gPakMenuNoteRow + gPakMenuScrollAmt;
         switch (gPakMenuState) {
-            case 0:
+            case PAK_MENU_SCAN:
                 if (sub == 0) {
                     count = 0;
                     ret = osPfsNumFiles(&pfs, &maxFiles, &count);
@@ -378,17 +381,17 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     switch (ret) {
                         case 0:
                             gPakMenuChoice = 1;
-                            gPakMenuState = 1;
+                            gPakMenuState = PAK_MENU_TOP_ROW;
                             gPakMenuFreePages >>= 8;
                             break;
-                        case 1:
-                            gPakMenuState = 8;
+                        case PFS_ERR_NOPACK:
+                            gPakMenuState = PAK_MENU_NO_PAK;
                             break;
-                        case 2:
+                        case PFS_ERR_NEW_PACK:
                             sub = 1;
                             break;
-                        case 10:
-                            gPakMenuState = 5;
+                        case PFS_ERR_ID_FATAL:
+                            gPakMenuState = PAK_MENU_DAMAGED;
                             break;
                         default:
                             return 0;
@@ -397,13 +400,13 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                 if (sub != 0) {
                     ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
                     if (ret == 0) {
-                        gPakMenuState = 0;
-                    } else if (ret == 1) {
-                        gPakMenuState = 8;
-                    } else if (ret == 2) {
-                        gPakMenuState = 0;
-                    } else if (ret == 10) {
-                        gPakMenuState = 5;
+                        gPakMenuState = PAK_MENU_SCAN;
+                    } else if (ret == PFS_ERR_NOPACK) {
+                        gPakMenuState = PAK_MENU_NO_PAK;
+                    } else if (ret == PFS_ERR_NEW_PACK) {
+                        gPakMenuState = PAK_MENU_SCAN;
+                    } else if (ret == PFS_ERR_ID_FATAL) {
+                        gPakMenuState = PAK_MENU_DAMAGED;
                     } else {
                         return 0;
                     }
@@ -411,7 +414,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                 gPakMenuDrawnRow = gPakMenuNoteRow = gPakMenuDrawnScroll = gPakMenuScrollAmt = 0;
                 sub = 0;
                 break;
-            case 1:
+            case PAK_MENU_TOP_ROW:
                 if (sub == 0) {
                     sub++;
                     gPakMenuHandY = 0x36;
@@ -422,7 +425,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     PakMenu_DrawScreen();
                     PakMenu_DrawHand();
                 } else if ((gPakMenuChoice == 0) && (btn & 0x8000)) {
-                    gPakMenuState = 2;
+                    gPakMenuState = PAK_MENU_NOTES;
                     sub = 0;
                 } else if (btn & 0xC000) {
                     return 3;
@@ -438,7 +441,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     PakMenu_DrawHand();
                 }
                 break;
-            case 2:
+            case PAK_MENU_NOTES:
                 if (sub == 0) {
                     gPakMenuHandX = 0x26;
                     gPakMenuHandY = (gPakMenuNoteRow * 13) + 0x58;
@@ -446,12 +449,12 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     PakMenu_DrawHand();
                     sub++;
                 } else if (btn & 0x4000) {
-                    gPakMenuState = 1;
+                    gPakMenuState = PAK_MENU_TOP_ROW;
                     sub = 0;
                     gPakMenuChoice = 0;
                 } else if (btn & 0x8000) {
                     if (gPakMenuNoteErrors[ret2] == 0) {
-                        gPakMenuState = 4;
+                        gPakMenuState = PAK_MENU_NOTE_CHOICES;
                         sub = 0;
                         gPakMenuChoice = 1;
                     }
@@ -485,7 +488,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     }
                 }
                 break;
-            case 3:
+            case PAK_MENU_CONFIRM_DELETE:
                 if (sub == 0) {
                     gPakMenuHandY = 0xA2;
                     sub++;
@@ -499,23 +502,23 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     ret = osPfsDeleteFile(&pfs, file->company_code, file->game_code, file->game_name, file->ext_name);
                     sub = 0;
                     if (ret != 0) {
-                        if (ret == 1) {
-                            gPakMenuState = 8;
+                        if (ret == PFS_ERR_NOPACK) {
+                            gPakMenuState = PAK_MENU_NO_PAK;
                         } else {
-                            gPakMenuState = 7;
+                            gPakMenuState = PAK_MENU_DELETE_FAILED;
                         }
                     } else {
                         gPakMenuNoteErrors[ret2] = -1;
                         gPakMenuFreePages += (u8) ((gPakMenuNotes[ret2].file_size + 0xFF) >> 8);
                         count--;
                         if (count != 0) {
-                            gPakMenuState = 2;
+                            gPakMenuState = PAK_MENU_NOTES;
                         } else {
-                            gPakMenuState = 1;
+                            gPakMenuState = PAK_MENU_TOP_ROW;
                         }
                     }
                 } else if (btn & 0xC000) {
-                    gPakMenuState = 4;
+                    gPakMenuState = PAK_MENU_NOTE_CHOICES;
                     sub = 0;
                     gPakMenuChoice = 0;
                 } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
@@ -531,7 +534,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     PakMenu_DrawHand();
                 }
                 break;
-            case 4:
+            case PAK_MENU_NOTE_CHOICES:
                 if (sub == 0) {
                     gPakMenuHandY = 0xC0;
                     sub++;
@@ -539,11 +542,11 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     PakMenu_DrawScreen();
                     PakMenu_DrawHand();
                 } else if ((gPakMenuChoice == 0) && (btn & 0x8000)) {
-                    gPakMenuState = 3;
+                    gPakMenuState = PAK_MENU_CONFIRM_DELETE;
                     sub = 0;
                     gPakMenuChoice = 1;
                 } else if (btn & 0xC000) {
-                    gPakMenuState = 2;
+                    gPakMenuState = PAK_MENU_NOTES;
                     sub = 0;
                 } else if (((btn & 2) && (gPakMenuChoice != 0)) || ((btn & 1) && (gPakMenuChoice == 0))) {
                     if (btn & 2) {
@@ -557,7 +560,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     PakMenu_DrawHand();
                 }
                 break;
-            case 5:
+            case PAK_MENU_DAMAGED:
                 if (sub == 0) {
                     count = gPakMenuFreePages = 0;
                     sub++;
@@ -580,7 +583,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                             timer = 0;
                             blink = 0;
                         } else {
-                            gPakMenuState = 9;
+                            gPakMenuState = PAK_MENU_REPAIR_DECLINED;
                             sub = 0;
                             gPakMenuChoice = 0;
                         }
@@ -610,18 +613,18 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     }
                     ret = osPfsRepairId(&pfs);
                     if (ret == 0) {
-                        gPakMenuState = 6;
+                        gPakMenuState = PAK_MENU_REPAIRED;
                         sub = 0;
-                    } else if (ret == 1) {
-                        gPakMenuState = 8;
+                    } else if (ret == PFS_ERR_NOPACK) {
+                        gPakMenuState = PAK_MENU_NO_PAK;
                         sub = 0;
                     } else if (timer >= 181) {
-                        gPakMenuState = 10;
+                        gPakMenuState = PAK_MENU_REPAIR_FAILED;
                         sub = 0;
                     }
                 }
                 break;
-            case 6:
+            case PAK_MENU_REPAIRED:
                 if (sub == 0) {
                     sub++;
                     timer = 0;
@@ -639,18 +642,18 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     }
                     ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
                     if (ret == 0) {
-                        gPakMenuState = 0;
+                        gPakMenuState = PAK_MENU_SCAN;
                         sub = 0;
-                    } else if (ret == 1) {
-                        gPakMenuState = 8;
+                    } else if (ret == PFS_ERR_NOPACK) {
+                        gPakMenuState = PAK_MENU_NO_PAK;
                         sub = 0;
                     } else if (timer >= 181) {
-                        gPakMenuState = 10;
+                        gPakMenuState = PAK_MENU_REPAIR_FAILED;
                         sub = 0;
                     }
                 }
                 break;
-            case 7:
+            case PAK_MENU_DELETE_FAILED:
                 if (sub == 0) {
                     gPakMenuHandX = 0x88;
                     sub++;
@@ -665,18 +668,18 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                 } else {
                     ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
                     if (ret == 0) {
-                        gPakMenuState = 0;
+                        gPakMenuState = PAK_MENU_SCAN;
                         sub = 0;
-                    } else if (ret == 10) {
-                        gPakMenuState = 5;
+                    } else if (ret == PFS_ERR_ID_FATAL) {
+                        gPakMenuState = PAK_MENU_DAMAGED;
                         sub = 0;
-                    } else if (ret == 1) {
-                        gPakMenuState = 8;
+                    } else if (ret == PFS_ERR_NOPACK) {
+                        gPakMenuState = PAK_MENU_NO_PAK;
                         sub = 0;
                     }
                 }
                 break;
-            case 8:
+            case PAK_MENU_NO_PAK:
                 if (sub == 0) {
                     count = gPakMenuFreePages = 0;
                     sub++;
@@ -719,10 +722,10 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                         }
                         ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
                         if (ret == 0) {
-                            gPakMenuState = 0;
+                            gPakMenuState = PAK_MENU_SCAN;
                             sub = 0;
-                        } else if (ret == 10) {
-                            gPakMenuState = 5;
+                        } else if (ret == PFS_ERR_ID_FATAL) {
+                            gPakMenuState = PAK_MENU_DAMAGED;
                             sub = 0;
                         }
                         if (++timer >= 181) {
@@ -733,7 +736,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                     }
                 }
                 break;
-            case 9:
+            case PAK_MENU_REPAIR_DECLINED:
                 if (sub == 0) {
                     sub++;
                     if (gPakMenuChoice != 0) {
@@ -763,20 +766,20 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                 } else if (gPakMenuChoice == 0) {
                     ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
                     if (ret == 0) {
-                        gPakMenuState = 0;
+                        gPakMenuState = PAK_MENU_SCAN;
                         sub = 0;
-                    } else if (ret == 10) {
-                        gPakMenuState = 5;
+                    } else if (ret == PFS_ERR_ID_FATAL) {
+                        gPakMenuState = PAK_MENU_DAMAGED;
                         sub = 0;
-                    } else if (ret == 1) {
-                        gPakMenuState = 8;
+                    } else if (ret == PFS_ERR_NOPACK) {
+                        gPakMenuState = PAK_MENU_NO_PAK;
                         sub = 0;
                     }
                 } else {
                     return 3;
                 }
                 break;
-            case 10:
+            case PAK_MENU_REPAIR_FAILED:
                 if (sub == 0) {
                     sub++;
                     if (gPakMenuChoice != 0) {
@@ -806,13 +809,13 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                 } else if (gPakMenuChoice == 0) {
                     ret = osPfsInitPak(siQueue, &pfs, gControllerChannel);
                     if (ret == 0) {
-                        gPakMenuState = 0;
+                        gPakMenuState = PAK_MENU_SCAN;
                         sub = 0;
-                    } else if (ret == 10) {
-                        gPakMenuState = 5;
+                    } else if (ret == PFS_ERR_ID_FATAL) {
+                        gPakMenuState = PAK_MENU_DAMAGED;
                         sub = 0;
-                    } else if (ret == 1) {
-                        gPakMenuState = 8;
+                    } else if (ret == PFS_ERR_NOPACK) {
+                        gPakMenuState = PAK_MENU_NO_PAK;
                         sub = 0;
                     }
                 } else {
@@ -820,12 +823,12 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
                 }
                 break;
         }
-        if ((gPakMenuState != 0) && (gPakMenuState < 5)) {
+        if ((gPakMenuState != PAK_MENU_SCAN) && (gPakMenuState < PAK_MENU_DAMAGED)) {
             osContStartQuery(siQueue);
             osRecvMesg(siQueue, &gPakMenuRetraceMesg, 1);
             osContGetQuery(gContStatus);
             if (gContStatus[gControllerChannel].status & 2) {
-                gPakMenuState = 8;
+                gPakMenuState = PAK_MENU_NO_PAK;
                 sub = 0;
             }
         }
@@ -858,7 +861,7 @@ s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue) {
     }
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/pak_menu_module/pak_menu/ControllerPakMenu.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/pak_menu/pak_menu/ControllerPakMenu.s")
 #endif
 
 /* a string in the game's text codes, drawn by the CPU into the frame being drawn: a row select picks one strip

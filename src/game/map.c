@@ -1,3 +1,5 @@
+/* The map: loading one (LoadMap, which also keeps the points that the Return and Exit spells lead to) and drawing it:
+ * its models, doors, flames, dust, water, turning palettes and sky. (docs/MAPS.md, docs/VIEW.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/map.h"
@@ -15,9 +17,9 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "game/player.h"
 #include "segment_symbols.h"
+#include "ids.h"
 #include "maps.h"
 BSS_ORDER_PAD(99)
-/* the map loader (LoadMap; Quest func_8000BD10, names from vbhayden's scratch) */
 
 
 /* ---- map.c's .bss (0x8007C280-0x800842F0). Defined in address order, the order game/map.h declares
@@ -47,7 +49,7 @@ u8 gSkyTexture[0x4000];                  /* the sky's texture data: LoadMap read
 u16 gFadingPalette[256];                /* the palette being faded (lighting.c) */
 u16 gSkyPalettes[1024];                 /* the sky palettes, 256 colours each */
 u16 gMapPalette[512];              /* the palette the maps' CI8 textures load (map 29's load gLavaPalette), faded by the time of day (FadeMapPalette's output) */
-u16 gMapDayPalettes[768];               /* the three palettes FadeMapPalette fades between (LoadMap reads them from sky_palettes) */
+u16 gMapDayPalettes[768];               /* the three palettes FadeMapPalette fades between (LoadMap reads them from day_palettes) */
 u16 gRotatingPalette[256];              /* a palette; RotatePalette rotates its first 202 colours by one per step */
 s32 gDrawListCounts;                    /* models in each draw list */
 s32 gLateDrawCount;
@@ -61,23 +63,23 @@ ModelTransform** gPropsNearPtr;
 ModelTransform** gTranslucentPtr;
 ModelTransform** gFlamePtr;
 ModelTransform** gScrollingPtr;
-s32 gSaveFloatingRest;
-ModelTransform gFloatingRests[32];               /* reset from gZeroModelTransform by every LoadMap, a change of submap
-                                                    too (the BUG at gSaveFloatingRest's set) */
-ModelTransform* gFloatingRestPositions; /* the floating models' rest positions */
+s32 gSaveWaterRests;
+ModelTransform gWaterRests[32];               /* reset from gZeroModelTransform by every LoadMap, a change of submap
+                                                    too (the BUG at gSaveWaterRests's set) */
+ModelTransform* gWaterRestPtr; /* the next of gWaterRests, while the models are sorted */
 Coordinates2D gDustPuffOffset;          /* the dust puff's offset, rotated by the emitter's angle */
 s32 D_80081FF8[2];                      /* unreferenced */
 CollisionPollingResult gMapModelPoll;
 ModelKey gDoorKeySample;                /* the sampled door key, 0x28. The address 0x80082030 inside it is where LoadMap's
-                                           reset of gFloatingRests, unrolled by four, ends its fourth pointer: an address
-                                           computed from gFloatingRests, not a use of this variable */
-u16 gFloatingSwayPhases[4][2];
+                                           reset of gWaterRests, unrolled by four, ends its fourth pointer: an address
+                                           computed from gWaterRests, not a use of this variable */
+u16 gWaterSwayPhases[4][2];
 ModelTransform* gDrawList[256];        /* this frame's drawn models (the first draw list). No bound: map 26's set
                                           0 puts up to 288 here, the rest landing in gLateDrawList, which that set
                                           leaves empty */
 ModelTransform* gLateDrawList[256];        /* the second draw list */
 ModelTransform* gTranslucentProps[44];    /* this frame's translucent models drawn at their own angle (kinds 0x7F,
-                                           0x80 and the floating kinds; gTranslucentCount of them):
+                                           0x80 and the kinds of water; gTranslucentCount of them):
                                            the list's first 44 entries; with D_80082910 it is 0x400 bytes, 256 entries
                                            as each sibling list. SortMapModels appends with no bound, and the
                                            original's data puts up to 57 here (map 27) */
@@ -88,7 +90,7 @@ ModelTransform* gFlameProps[256];       /* the flames (gFlameCount, DrawFlames) 
 ModelTransform* gScrollingProps[256];   /* the scrolling ones (gScrollingCount) */
 SpinningProp gSpinningProps1[8];
 SpinningProp gSpinningProps0[8];
-f32 gPropFloorNormals[256][3];   /* the floor normal under each prop (model kind 0x10), one row per prop in model order: LoadMap stores its
+f32 gPropFloorNormals[256][3];   /* the floor normal under each prop (MODEL_KIND_PROP), one row per prop in model order: LoadMap stores its
    poll's normal and sets the prop's ModelTransform.angle to the row; DrawMapProps draws the shadow along it */
 DoorAnimData gDoorAnims[4];
 u16 gLavaFrames;
@@ -109,6 +111,7 @@ s32 gExitRoom;
 s32 gExitEntrance;
 u16 gSubmapFlags;                       /* the submap's flags (Submap.flags): SUBMAP_ */
 
+/* (the names of its locals follow vbhayden's Quest 64 scratch) */
 void LoadMap(void) {
     s32 count;
     s32 n;
@@ -125,47 +128,47 @@ void LoadMap(void) {
 
     gMapHeader = &gMapTable[gNextMap];
     if (gCurrentMap != -1) {
-        if (gNextMap == 0xB) {
+        if (gNextMap == MAP_BRANNOCH_AND_MOOR) {   /* from the moor into Brannoch */
             if ((gCurrentSubmap == 2) && (gNextSubmap == 0)) {
                 gReturnDest = gNextMap;
                 gReturnRoom = gNextSubmap;
                 gReturnEntrance = gPendingWarp.entrance;
             }
-        } else if (gNextMap == 6) {   /* BUG: records any arrival's entrance, -1 after the Wings ("keep the place
+        } else if (gNextMap == MAP_NORMOON) {   /* BUG: records any arrival's entrance, -1 after the Wings ("keep the place
                                          they set", gBrianSpawnX/Z/Yaw). Every later arrival rewrites that place,
-                                         and leaving map 6 through a dungeon into a field records no new Return
-                                         point, so Return cast there sets Brian down in map 6 at the last
-                                         arrival's coordinates (from map 27 into map 5's room 0: (-685, 1325),
+                                         and leaving Normoon through a dungeon into a field records no new Return
+                                         point, so Return cast there sets Brian down in Normoon at the last
+                                         arrival's coordinates (from Cull Hazard into West Carmagh's room 0: (-685, 1325),
                                          outside the built area, at height 0, on no floor) */
             gReturnDest = gNextMap;
             gReturnRoom = gNextSubmap;
             gReturnEntrance = gPendingWarp.entrance;
-        } else if ((gMapFlags & MAP_TOWN) && (gMapHeader->flags & MAP_FIELD)) {
+        } else if ((gMapFlags & MAP_IS_TOWN) && (gMapHeader->flags & MAP_IS_FIELD)) {
             gReturnDest = gNextMap;
             gReturnRoom = gNextSubmap;
             gReturnEntrance = gPendingWarp.entrance;
-        } else if ((gNextMap != gCurrentMap) && (gMapHeader->flags & MAP_DUNGEON)) {
+        } else if ((gNextMap != gCurrentMap) && (gMapHeader->flags & MAP_IS_DUNGEON)) {
             gExitDest = gNextMap;
             gExitRoom = gNextSubmap;
             gExitEntrance = gPendingWarp.entrance;
-            if ((gExitDest == 0x1A) && (gExitRoom == 4)) {
+            if ((gExitDest == MAP_BLUE_CAVE) && (gExitRoom == 4)) {
                 gExitRoom = 2;
                 gExitEntrance = 1;
             }
         }
     }
     if (gCurrentMap == -1) {
-        dma_write(gameplay_common_ROM_START, D_80100000, gameplay_common_ROM_END - gameplay_common_ROM_START);
-        dma_write(sky_palettes_ROM_START, gMapDayPalettes, 0x600);
+        dma_write(gameplay_common_ROM_START, gGameplayCommonBuffer, gameplay_common_ROM_END - gameplay_common_ROM_START);
+        dma_write(day_palettes_ROM_START, gMapDayPalettes, 0x600);
         dma_write(rotating_palette_ROM_START, gRotatingPalette, 0x200);
     }
     if (gCurrentMap != gNextMap) {
         gPreviousMap = gCurrentMap;
         gCurrentMap = gNextMap;
         gMapFlags = gMapHeader->flags;
-        if (gMapFlags & (MAP_TOWN | MAP_INTERIOR | MAP_FIELD)) {
-            if (gMapFlags & MAP_INTERIOR) {
-                dma_write(interiors_common_ROM_START, D_8010FE00, interiors_common_ROM_END - interiors_common_ROM_START);
+        if (gMapFlags & (MAP_IS_TOWN | MAP_IS_INTERIOR | MAP_IS_FIELD)) {
+            if (gMapFlags & MAP_IS_INTERIOR) {
+                dma_write(interiors_common_ROM_START, gInteriorsCommonBuffer, interiors_common_ROM_END - interiors_common_ROM_START);
             }
             block = &gRegionBlocks[gMapHeader->regionBlock * 3];
             start = block[0];
@@ -176,11 +179,11 @@ void LoadMap(void) {
         start = gMapHeader->romStart;
         dma_write(start, gMapHeader->ram, gMapHeader->romEnd - start);
         switch (gCurrentMap) {
-            case 3:
-            case 5:
-            case 7:
-            case 0xC:
-                dma_write(field_shared_ROM_START, D_801E0000, field_shared_ROM_END - field_shared_ROM_START);
+            case MAP_DONDORAN_FLATS:
+            case MAP_WEST_CARMAGH:
+            case MAP_EAST_LIMELIN:
+            case MAP_ISLE_OF_SKYE:
+                dma_write(field_shared_ROM_START, gFieldSharedBuffer, field_shared_ROM_END - field_shared_ROM_START);
                 break;
         }
     }
@@ -241,14 +244,14 @@ void LoadMap(void) {
         }
     }
     for (i = 0; i < 4; i++) {
-        gFloatingSwayPhases[i][0] = 0;
-        gFloatingSwayPhases[i][1] = 0;
+        gWaterSwayPhases[i][0] = 0;
+        gWaterSwayPhases[i][1] = 0;
     }
     for (i = 0; i < 32; i++) {
-        gFloatingRests[i] = gZeroModelTransform;
+        gWaterRests[i] = gZeroModelTransform;
     }
-    gSaveFloatingRest = 1;   /* BUG: also on a change of submap within the map, which reloads no record (the
-                                map's DMA is skipped): the next SortMapModels saves each floating model's record as
+    gSaveWaterRests = 1;   /* BUG: also on a change of submap within the map, which reloads no record (the
+                                map's DMA is skipped): the next SortMapModels saves each water surface's record as
                                 the sway left it on the last visit, so its rest moves by that offset at every such
                                 change (a change of map reloads the records and puts it back) */
     ResetDoorAnims();
@@ -262,7 +265,7 @@ void UpdateLavaPalette(void) {
     u16 last;
 
     gSpinningPropsAdded = 0;
-    if (gCurrentMap == 0x1D) {   /* map 29, Boil Hole */
+    if (gCurrentMap == MAP_BOIL_HOLE) {
         i = 18;
         colour = gLavaPalette + i;
         last = *colour;
@@ -276,6 +279,8 @@ void UpdateLavaPalette(void) {
     }
 }
 
+/* The map's part of a frame: sorts the models placed around the camera into lists, draws them, the turning props and
+ * the props, and moves the water, the palettes and the sound of a music source on. */
 void DrawMapFrame(mkst* arg0) {
     Camera* cam = &gCamera;
     s8* offs;
@@ -312,31 +317,31 @@ void DrawMapFrame(mkst* arg0) {
     gTranslucentPtr = gTranslucentProps;
     gFlamePtr = gFlameProps;
     gScrollingPtr = gScrollingProps;
-    gFloatingRestPositions = gFloatingRests;
+    gWaterRestPtr = gWaterRests;
     gMusicSourceDistance = 600.0f;
     gMusicSourceSong = -1;
     camX = cam->cam_x;
     camZ = cam->cam_z;
-    switch (gMapModelData->tile_flags) {
-    case 1:
+    switch (gMapModelData->tileRange) {
+    case TILES_157:
         offs = gTileOffsets1;
         n = 157;
         tx = (camX - gMapModelData->min_x) / gMapModelData->tile_w;
         tz = (camZ - gMapModelData->min_z) / gMapModelData->tile_d;
         break;
-    case 2:
+    case TILES_89:
         offs = gTileOffsets2;
         n = 89;
         tx = (camX - gMapModelData->min_x) / gMapModelData->tile_w;
         tz = (camZ - gMapModelData->min_z) / gMapModelData->tile_d;
         break;
-    case 3:
+    case TILES_9:
         offs = gTileOffsets3;
         n = 9;
         tx = (camX - gMapModelData->min_x) / gMapModelData->tile_w;
         tz = (camZ - gMapModelData->min_z) / gMapModelData->tile_d;
         break;
-    case 4:
+    case TILES_21:
         offs = gTileOffsets4;
         n = 21;
         tx = (camX - gMapModelData->min_x) / gMapModelData->tile_w;
@@ -364,7 +369,7 @@ void DrawMapFrame(mkst* arg0) {
         count = gMapModelData->model_count;
         SortMapModels(count, list);
     }
-    gSPDisplayList(gDisplayListHead++, D_10000E8);
+    gSPDisplayList(gDisplayListHead++, gMapSetupDL);
     gSPFogPosition(gDisplayListHead++, gFogNear, gFogFar);
     gPropsDrawn = 0;
     gDrawListPtrs = gDrawList;
@@ -400,7 +405,7 @@ void DrawMapFrame(mkst* arg0) {
             }
         }
         guPosition(&arg0->drawMtx[gMatrixHead], 0.0f, angle, 0.0f, t->model_scale, px, py, pz);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gSPDisplayList(gDisplayListHead++, gMapGeometry[t->index].dl);
         gPropsDrawn++;
@@ -409,7 +414,7 @@ void DrawMapFrame(mkst* arg0) {
     for (n = gLateDrawCount; n != 0; n--) {
         t = *gDrawListPtrs++;
         guPosition(&arg0->drawMtx[gMatrixHead], 0.0f, t->angle, 0.0f, t->model_scale, t->x, t->y, t->z);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gSPDisplayList(gDisplayListHead++, gMapGeometry[t->index].dl);
         gPropsDrawn++;
@@ -427,10 +432,10 @@ void DrawMapFrame(mkst* arg0) {
     gDPSetTextureFilter(gDisplayListHead++, G_TF_BILERP);
     gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
     for (n = 0; n < 4; n++) {
-        gFloatingSwayPhases[n][0] += gFloatingSwaySpeeds[n][0];
-        gFloatingSwayPhases[n][1] += gFloatingSwaySpeeds[n][1];
+        gWaterSwayPhases[n][0] += gWaterSwaySpeeds[n][0];
+        gWaterSwayPhases[n][1] += gWaterSwaySpeeds[n][1];
     }
-    gSaveFloatingRest = 0;
+    gSaveWaterRests = 0;
     FadeMapPalette();
     RotatePalette();
     song = gMusicSourceSong;
@@ -459,10 +464,10 @@ void DrawMapFrame(mkst* arg0) {
    (0x8004DDB0-0x8004DDD3) follow them, and IDO writes .data (statics included) in definition order. The rest of
    the .data is defined further down. ---- */
 u16 gPropsDrawnFrames = 0;                  /* frames the props were drawn (DrawMapTranslucent; nothing reads it); IDO pads it to a word */
-u16 gFloatingSwaySpeeds[4][2] = { { 0, 0 }, { 0x160, 0x160 }, { 0x160, 0x160 }, { 0x160, 0x100 } };
-s16 D_8004DD84[2] = { 0x50, 0x50 };
+u16 gWaterSwaySpeeds[4][2] = { { 0, 0 }, { 0x160, 0x160 }, { 0x160, 0x160 }, { 0x160, 0x100 } };
+s16 D_8004DD84[2] = { 0x50, 0x50 };         /* no code reads it; the loop over the table above ends at its address */
 s32 gMusicSourceSounds[4] = { SFX_MAP_SOURCE_0, SFX_MAP_SOURCE_1, SFX_MAP_SOURCE_2, SFX_MAP_SOURCE_3 };
-ModelTransform gZeroModelTransform = { { 0 } };    /* the empty entry gFloatingRests[] is reset from */
+ModelTransform gZeroModelTransform = { { 0 } };    /* the empty entry gWaterRests[] is reset from */
 void DrawMapTranslucent(mkst* dyn) {
     static u16 sScroll = 0;          /* the scrolling props' texture offset, in rows */
     static u8* sTextures[5] = {      /* the scrolling props' textures by kind - 0x40 (RGBA16, 32 wide): two in
@@ -488,7 +493,7 @@ void DrawMapTranslucent(mkst* dyn) {
         t = *gTranslucentPtr++;
         type = t->index;
         guPosition(&dyn->drawMtx[gMatrixHead], 0.0f, t->angle, 0.0f, t->model_scale, t->x, t->y, t->z);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gSPDisplayList(gDisplayListHead++, gMapGeometry[type].dl);
         gPropsDrawn++;
@@ -506,7 +511,7 @@ void DrawMapTranslucent(mkst* dyn) {
         type = t->index;
         kind = (t->flags & MODEL_KIND) - MODEL_KIND_SCROLLING;
         guPosition(&dyn->drawMtx[gMatrixHead], 0.0f, angle, 0.0f, t->model_scale, t->x, t->y, t->z);
-        gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gMatrixHead++;
         gDPLoadTextureTile(gDisplayListHead++, sTextures[kind], G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, sHeights[kind], 0, 0, 31,
                            sHeights[kind] - 1, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 5,
@@ -532,8 +537,8 @@ void DrawMapTranslucent(mkst* dyn) {
 }
 
 /* Puts count models of a tile's list (or the untiled list) into this frame's lists by their kind (MODEL_KIND_):
- * the first or the late draw list, the translucent list (the floating kinds too, after placing them on their
- * sway), the flames, the props near, the scrolling textures; the environment objects, the spinning props and
+ * the first or the late draw list, the translucent list (the kinds of water too, after placing them on their
+ * sway), the flames, the props near, the scrolling textures; the smoke sources, the spinning props and
  * the dust kinds act at once; and it keeps the nearest sound source. No list has a bound, and a tile a
  * neighbourhood visits twice is appended twice. The original's data puts up to 288 models in the first list (map
  * 26's set 0, whose late list stays empty: the pointers past 256 land in gLateDrawList and are read back in
@@ -575,17 +580,17 @@ void SortMapModels(s32 count, u16* list) {
                 gDrawListPtrs++;
                 gDrawListCounts++;
             }
-        } else if (kind < MODEL_KIND_FLOATING + 3) {
-            if (gSaveFloatingRest != 0) {
-                *gFloatingRestPositions = *t;
+        } else if (kind < MODEL_KIND_WATER + 3) {
+            if (gSaveWaterRests != 0) {
+                *gWaterRestPtr = *t;
             }
-            t->x = (f32)sins(gFloatingSwayPhases[kind][0] + 0xA000) / gFloatingSwayDivX[kind] + gFloatingRestPositions->x;
-            t->z = (f32)sins(gFloatingSwayPhases[kind][0] + 0x2000) / gFloatingSwayDivZ[kind] + gFloatingRestPositions->z;
-            t->y = (f32)sins(gFloatingSwayPhases[kind][1]) / gFloatingSwayDivY[kind] + gFloatingRestPositions->y;
+            t->x = (f32)sins(gWaterSwayPhases[kind][0] + 0xA000) / gWaterSwayDivX[kind] + gWaterRestPtr->x;
+            t->z = (f32)sins(gWaterSwayPhases[kind][0] + 0x2000) / gWaterSwayDivZ[kind] + gWaterRestPtr->z;
+            t->y = (f32)sins(gWaterSwayPhases[kind][1]) / gWaterSwayDivY[kind] + gWaterRestPtr->y;
             *gTranslucentPtr = t;
             gTranslucentPtr++;
             gTranslucentCount++;
-            gFloatingRestPositions++;
+            gWaterRestPtr++;
         } else if (kind == MODEL_KIND_FLAME_0 || kind == MODEL_KIND_FLAME_1) {
             *gFlamePtr = t;
             gFlamePtr++;
@@ -599,8 +604,8 @@ void SortMapModels(s32 count, u16* list) {
             *gTranslucentPtr = t;
             gTranslucentPtr++;
             gTranslucentCount++;
-        } else if (kind == MODEL_KIND_ENVIRONMENT) {
-            UpdateEnvironmentObjects(t->x, t->y, t->z, t);
+        } else if (kind == MODEL_KIND_SMOKE) {
+            UpdateSmokeSource(t->x, t->y, t->z, t);
         } else if (kind == MODEL_KIND_DUST_PUFFS) {
             UpdateDustEmitter(t);
         } else if (kind == MODEL_KIND_DUST_TIMER) {
@@ -620,7 +625,7 @@ void SortMapModels(s32 count, u16* list) {
 void DrawSky(Mtx* mtx) {
     BuildActorMtx(&mtx[3] + gMatrixHead, 0.0f, 0.0f, 0.0f, 1.0f, gCamera.cam_x, gCamera.cam_y - 10.0f,
                   gCamera.cam_z);
-    gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     gMatrixHead++;
     gDPSetEnvColor(gDisplayListHead++, gSkyColour, gSkyColourG, gSkyColourB, 255);
     gSPDisplayList(gDisplayListHead++, gSkyRecords[gSubmapLight->skyRecord].dl);
@@ -668,17 +673,17 @@ void StartDoorAnimation(s32 state, s32 frame, s32 flag, void* doorModel) {
     door->yRotation = 0.0f;
     door->xSlideOffset = 0.0f;
     if (state != 0) {
-        switch ((flag >> 8) & 0xF) {
-            case 2:
-            case 3:
-                if (door->doorFlags & 1) {
-                    anim = &gDoorAnimAlt;
+        switch (DOOR_KIND_OF(flag)) {
+            case DOOR_KIND_OF(DOOR_THROUGH):
+            case DOOR_KIND_OF(DOOR_SWINGS):
+                if (door->doorFlags & DOOR_PULL) {
+                    anim = &gDoorAnimPull;
                 } else {
-                    anim = &gDoorAnimTable;
+                    anim = &gDoorAnimPush;
                 }
                 break;
-            case 4:
-                anim = &gDoorAnim4;
+            case DOOR_KIND_OF(DOOR_SLIDES):
+                anim = &gDoorAnimSlide;
                 break;
         }
         door->timer = anim->frames - frame + 1;
@@ -705,17 +710,17 @@ void UpdateDoorAnimations(void) {
                     break;
                 case 1:
                     door->timer--;
-                    switch ((door->doorFlags >> 8) & 0xF) {
-                        case 2:
-                        case 3:
-                            if (door->doorFlags & 1) {
-                                anim = &gDoorAnimAlt;
+                    switch (DOOR_KIND_OF(door->doorFlags)) {
+                        case DOOR_KIND_OF(DOOR_THROUGH):
+                        case DOOR_KIND_OF(DOOR_SWINGS):
+                            if (door->doorFlags & DOOR_PULL) {
+                                anim = &gDoorAnimPull;
                             } else {
-                                anim = &gDoorAnimTable;
+                                anim = &gDoorAnimPush;
                             }
                             break;
-                        case 4:
-                            anim = &gDoorAnim4;
+                        case DOOR_KIND_OF(DOOR_SLIDES):
+                            anim = &gDoorAnimSlide;
                             break;
                     }
                     SampleSpline(anim, &gDoorKeySample, door->frame++);
@@ -728,6 +733,7 @@ void UpdateDoorAnimations(void) {
         door++;
     }
 }
+/* Draws the props of one type that stand within 1,500 units and in the camera's view, each with its shadow. */
 void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
     ModelTransform* prop;
     s32 drawn;
@@ -769,7 +775,7 @@ void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
                     }
                     BuildActorMatrix(&mtx, 0.0f, gCamera.yaw, 0.0f, prop->model_scale, prop->x, prop->y, prop->z);
                     guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-                    gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+                    gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                     gMatrixHead++;
                     gSPDisplayList(gDisplayListHead++, model);
                     floorNormal = gPropFloorNormals[(s32)prop->angle];
@@ -782,6 +788,7 @@ void DrawMapProps(mkst* dyn, s32 count, s32 type, ModelTransform** props) {
     }
 }
 
+/* A map's dust emitter of the kind MODEL_KIND_DUST_PUFFS. No map of the original places one. */
 void UpdateDustEmitter(ModelTransform* obj) {
     Dust* dust = &gMapDustTemplate;
 
@@ -828,9 +835,9 @@ void TickDustEmitter(ModelTransform* obj) {
 }
 void UpdateArcParticle(Dust* p)
 {
-  p->y += p->vy / 2;
-  p->vy -= 0.2;
-  gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, p->frames * 5);
+    p->y += p->vy / 2;
+    p->vy -= 0.2;
+    gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, p->frames * 5);
 }
 void ResetSpinningProps(void) {
     SpinningProp* recB;
@@ -895,16 +902,16 @@ typedef struct {
 /* ---- map.c's .data (0x8004DD70-0x8004DED0, ROM 0x4E970). In address order: IDO writes
    .data in definition order. ---- */
 /* 0x8004DD70-0x8004DDAF are defined above DrawMapTranslucent, 0x8004DDB0-0x8004DDD3 are its statics */
-f32 gFloatingSwayDivX[4] = { 0.0f, 5000.0f, 1000.0f, 3000.0f };
-f32 gFloatingSwayDivY[4] = { 0.0f, 30000.0f, 30000.0f, 48000.0f };
-f32 gFloatingSwayDivZ[4] = { 0.0f, 1000.0f, 5000.0f, 3000.0f };
+f32 gWaterSwayDivX[4] = { 0.0f, 5000.0f, 1000.0f, 3000.0f };
+f32 gWaterSwayDivY[4] = { 0.0f, 30000.0f, 30000.0f, 48000.0f };
+f32 gWaterSwayDivZ[4] = { 0.0f, 1000.0f, 5000.0f, 3000.0f };
 Dust gMapDustTemplate = {                  /* the map dust template (UpdateDustEmitter fills and spawns it) */
-    0x23, 0, 0, UpdateFallingParticle, 7, 0x20, 0x20, 0, 0, { 0 }, gMapDustTextures, gMapDustGfx,
-    0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 15.0f, 0.0f, 0, { 0 },
+    0x23, 0, 0, UpdateFallingParticle, DUST_TEX_CI8, 0x20, 0x20, 0, 0, { 0 }, gMapDustTextures, gMapDustGfx,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+    0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 15.0f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
 };
 Dust gDustEmitterTemplate = {                  /* the second dust template (TickDustEmitter) */
-    0xF, 0, 0, UpdateArcParticle, 0, 8, 0x10, 0, 0, { 0 }, gDustTexture2, gDustGfx2,
-    0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, { 0 },
+    0xF, 0, 0, UpdateArcParticle, DUST_TEX_RGBA16, 8, 0x10, 0, 0, { 0 }, gDustTexture2, gDustGfx2,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+    0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
 };
 u16 gFlameTexWidths[2] = { 0x10, 0x10 };     /* the flame kinds' texture widths (DrawFlames) */
 u8 gFlameAlphas[4] = { 0x82, 0xDC, 0x78, 0xF0 };
@@ -928,7 +935,7 @@ void DrawSpinningProps(mkst* dyn) {
             rec->spin -= 0.015707963267948967;
             BuildActorMtx(&dyn->drawMtx[gMatrixHead], 0.0f, rec->angle * 0.017453292519943295, rec->spin, prop->model_scale,
                           prop->x, prop->y, prop->z);
-            gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+            gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gMatrixHead++;
             gSPDisplayList(gDisplayListHead++, gMapGeometry[prop->index].dl);
             gPropsDrawn++;
@@ -936,6 +943,7 @@ void DrawSpinningProps(mkst* dyn) {
         rec++;
     }
 }
+/* Draws the map's flames of one kind, each turned to the camera and a little further in its flicker. */
 void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list) {
     ModelTransform* t;
     s32 idx;
@@ -958,7 +966,7 @@ void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list) {
                                 gFlameTexWidths[kind - MODEL_KIND_FLAME_0], 32, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
                                 G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             BuildActorMtx(&dyn->drawMtx[gMatrixHead], 0.0f, gCamera.yaw, 0.0f, t->model_scale, t->x, t->y, t->z);
-            gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+            gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gMatrixHead++;
             gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, gFlameAlphas[t->index & 3]);
             gSPDisplayList(gDisplayListHead++, model);
@@ -967,6 +975,7 @@ void DrawFlames(mkst* dyn, s32 count, s32 kind, ModelTransform** list) {
         }
     }
 }
+/* The colours of the day: fades the palette of the maps' textures from one of three to the next as the time goes by. */
 void FadeMapPalette(void) {
     static s32 gMapPaletteWanted = 0;   /* the palette the time of day asks for */
     static s32 gMapPaletteFadeLeft = 1;        /* fade steps left */

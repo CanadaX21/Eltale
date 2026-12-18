@@ -1,3 +1,4 @@
+/* The time of day, the lights and their animations, and the fading of the map's palette through the day. (docs/VIEW.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/lighting.h"
@@ -7,8 +8,8 @@ BSS_ORDER_PAD(0)
 #include "game/hud.h"
 #include "game/main.h"
 #include "game/map.h"
-/* split from collision.c: the original was separate files (each IDO object pads its .rodata to 16;
-   the zero words before this file's first literal mark the boundary). */
+/* A file of its own in the original: each IDO object pads its .rodata to 16, and the zero words before this file's first
+   literal mark the boundary. */
 /* ---- lighting.c's .bss (0x80084330-0x80084B80), in address order. IDO 5.3 lays a unit's .bss
    out by its variables' block numbers, so a declaration added or removed before them, in a header too, can change
    their order; BSS_ORDER_PAD keeps the original order and `python3 tools/bss_order.py fix` recomputes it
@@ -60,6 +61,8 @@ void ResetTimeOfDay(void) {
     }
 }
 
+/* A room begins: finds the period of the day and its colours, and starts the room's light at the world's hour
+ * (LIGHT_WORLD_CLOCK) or at its first key. */
 void InitDayPalette(void) {
     s32 i;
     s32 last;
@@ -135,7 +138,7 @@ void UpdateTimeOfDay(void) {
             }
         }
     }
-    if (gMapFlags & (MAP_TOWN | MAP_FIELD)) {
+    if (gMapFlags & (MAP_IS_TOWN | MAP_IS_FIELD)) {
         if (!(gBattleState & BATTLE_ACTIVE) && !(gGameState & (GAME_STATE_ITEM_MENU | GAME_STATE_MESSAGE)) && gFieldFreeze == 0) {
             gTimeOfDay++;
             if (gTimeOfDay >= gDayLength) {
@@ -358,6 +361,8 @@ void SetLightAnimLights(s32 n, s32 mode, s32 count, s32* keys) {
 void SetLightAnimDirections(s32 n, s32* dirs) {
     gLightAnims[n].dirs = dirs;
 }
+/* Steps one of the light animations and loads the lights and the fog's colour that come of it: the place's own, or,
+ * for the characters' animator, the same made brighter (docs/VIEW.md, "Two sets of lights"). */
 void StepLightAnim(s32 index) {
     LightAnim* anim;
     s32* key;

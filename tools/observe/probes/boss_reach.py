@@ -32,7 +32,7 @@ LIMIT = 3600                # seconds of emulated time
 # Where each boss and Brian are set, so that both have level floor under them, clear of the walls and inside the circle: how far apart they are kept
 # on Brian's own turns, then for distances up to so many units the boss's place from the circle's middle (x, z) and the direction from him to Brian
 # in degrees (0 along +z). There is floor behind him as far as his own attack drives him back, too. The rooms are not level floors: Mammon's ends 50
-# units behind him and 42 from him at the nearest, Shilf's has pits, Beigis's has gaps and steps. (Beigis's circle has its middle at 0, 0, not where he stands.)
+# units behind him and 42 from him at the nearest, Sylph's has pits, Beigis's has gaps and steps. (Beigis's circle has its middle at 0, 0, not where he stands.)
 LINES = {
     0: (70.0, [(82.0, 0.0, 0.0, 295.0), (170.0, 30.8, -14.4, 295.0)]),
     1: (100.0, [(137.0, 0.0, 0.0, 230.0)]),

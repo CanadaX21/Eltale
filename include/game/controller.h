@@ -1,7 +1,8 @@
 #ifndef GAME_CONTROLLER_H
 #define GAME_CONTROLLER_H
 
-/* The functions of src/game/controller.c, declared once for every file that calls them. */
+/* The controllers, and the game's notes on a Controller Pak. (docs/SAVE.md)
+ * What src/game/controller.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -15,6 +16,14 @@ s32 ReadPakNote(s32 channel, s32 file, s32 offset, s32 size, u8* buf);   /* read
 s32 WritePakNote(s32 channel, s32 file, s32 offset, s32 size, u8* data);
 s32 RepairPak(s32 file, s32 err);
 s32 PakErrorCode(s32 pfsErr);
+/* PakErrorCode's answers: the SDK's Controller Pak errors, sorted by what the game does about them (0 gives PAK_ERROR_REST too: it is
+ * asked only after an error, or where no error counts as any other) */
+#define PAK_ERROR_NO_PAK     (-1)   /* PFS_ERR_NOPACK */
+#define PAK_ERROR_NO_ANSWER  (-2)   /* PFS_ERR_CONTRFAIL, PFS_ERR_DEVICE: the link failed, or another accessory answers */
+#define PAK_ERROR_DAMAGED    (-3)   /* PFS_ERR_INCONSISTENT, PFS_ERR_ID_FATAL */
+#define PAK_ERROR_OTHER_PAK  (-4)   /* PFS_ERR_NEW_PACK: another pak than the one that was opened */
+#define PAK_ERROR_EXISTS     (-5)   /* PFS_ERR_EXIST */
+#define PAK_ERROR_REST       (-6)   /* any other number */
 s32 CompareBytes(u8* a, u8* b, s32 n);
 void CountPakFiles(OSPfs* pfs, s32* max_files, s32* files_used);
 void StartContQuery(OSMesgQueue* mq);

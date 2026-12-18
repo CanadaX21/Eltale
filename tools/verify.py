@@ -11,8 +11,8 @@ outputs (the ROM, the linker map and the compiled objects). It checks that:
      assembly: no GLOBAL_ASM pragma, no INCLUDE_ASM / INCLUDE_RODATA macro, no asm statement, and a GLOBAL_ASM block
      holds only data included from your ROM (.section .data or .rodata, glabel, .incbin of baserom.jp.z64, alignment:
      no instruction), counted in the report. Comments are ignored; the SDK headers in include/2.0I are not project
-     code and are not scanned. The overlays' C files (src/title_overlay, src/intro_overlay, src/epilogue_overlay,
-     src/pak_menu_module, and src/scene2d, the 2D scene engine the intro's and the epilogue's units each include) may
+     code and are not scanned. The overlays' C files (src/overlays/title, src/overlays/intro, src/overlays/epilogue,
+     src/overlays/pak_menu, and src/overlays/scene2d.inc.c, the 2D scene engine the intro's and the epilogue's units each include) may
      also include a function still in assembly with a GLOBAL_ASM pragma: they are game code outside the main code
      region, counted on their own at the end;
   3. the splat config (eltail.jp.yaml) splits the code region into C translation units and assembly as stated:
@@ -32,8 +32,8 @@ EXPECTED = dict(
     entry_bytes=80, sdk_asm_segments=121, sdk_asm_bytes=83_664,
     # the game code outside the main code region, by folder: (functions compiled from C, functions in all); a folder
     # whose objects hold no code (Brian's model's tables) is data and is not counted
-    overlays={'title_overlay': (8, 8), 'intro_overlay': (29, 32), 'epilogue_overlay': (20, 23),
-              'pak_menu_module': (15, 16)},
+    overlays={'overlays/title': (8, 8), 'overlays/intro': (29, 32), 'overlays/epilogue': (20, 23),
+              'overlays/pak_menu': (15, 16)},
 )
 MAIN_DIRS = ('src/game/', 'src/sched/', 'src/libultra/')
 ROM_BASE, VRAM_BASE = 0x1000, 0x80000400          # the main code segment: ROM offset 0x1000 runs at 0x80000400
@@ -208,10 +208,10 @@ def main():
     # 6. the overlays ------------------------------------------------------------------------------------------------
     ovl = {}
     for o in objs:
-        rel = o[len('build/'):-2]                                # src/title_overlay/title_screen.c
+        rel = o[len('build/'):-2]                                # src/overlays/title/title_screen.c
         if rel.startswith(MAIN_DIRS):
             continue
-        folder = rel.split('/')[1]
+        folder = '/'.join(rel.split('/')[1:-1])                # overlays/title; brian_model
         tsize, funcs = read_elf_functions(o)
         if not tsize and not funcs:
             continue                                             # a data unit (Brian's model's tables): no code
@@ -236,7 +236,7 @@ def main():
           % (format(sdk_bytes, ','), len(after), 100.0 * sdk_bytes / total, format(total, ',')))
     print('  the main code region is 0x1000-0x4C580; game code outside it (the overlays):')
     for k, v in sorted(ovl.items()):
-        print('    %-14s %d of %d functions compiled from C (%s of %s bytes of function code)'
+        print('    %-18s %d of %d functions compiled from C (%s of %s bytes of function code)'
               % (k, v[0], v[1], format(v[2], ','), format(v[3], ',')))
     print()
     if all(results):

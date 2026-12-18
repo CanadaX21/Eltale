@@ -1,7 +1,8 @@
 #ifndef GAME_SPLINE_H
 #define GAME_SPLINE_H
 
-/* The functions of src/game/spline.c, declared once for every file that calls them. */
+/* Curves: reading a point between the stored keys of an animation or a camera's path. (docs/PLAYER.md)
+ * What src/game/spline.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

@@ -1,5 +1,5 @@
 {
- "about": "The save format of Eltale Monsters (the Japanese original), derived from the decomp's source by tools/save_format.py (include/game/save_format.h, which defines SaveSlot and SaveData; BrianData1 in include/quest_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note's start; every value is big-endian; f32 is IEEE single.",
+ "about": "The save format of Eltale Monsters (the Japanese original), derived from the decomp's source by tools/save_format.py (include/game/save_format.h, which defines SaveSlot and SaveData; BrianData1 in include/game_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note's start; every value is big-endian; f32 is IEEE single.",
  "note": {
   "company_code": 14659,
   "company_code_text": "9C",
@@ -220,7 +220,7 @@
    "offset": 176,
    "bytes": 151,
    "type": "u8[151]",
-   "comment": "0x30: gInventory, all 151 bytes (the 150 slots and the byte after them)",
+   "comment": "0x30: gInventory, its 150 slots and the byte after them (the length is the format's own)",
    "saved_from": "gInventory",
    "restored_into": "gInventory"
   },
@@ -381,7 +381,7 @@
      "offset": 48,
      "bytes": 151,
      "type": "u8[151]",
-     "comment": "0x30: gInventory, all 151 bytes (the 150 slots and the byte after them)"
+     "comment": "0x30: gInventory, its 150 slots and the byte after them (the length is the format's own)"
     },
     {
      "name": "storyFlags",
@@ -396,11 +396,11 @@
    "bytes": 56,
    "members": [
     {
-     "name": "unk0",
+     "name": "monsterType",
      "offset": 0,
      "bytes": 2,
      "type": "u16",
-     "comment": "0, and has to stay so: code that takes any actor reads it as MonsterBaseData.monsterType, ON_GROUND"
+     "comment": "0, BODY_ON_GROUND, and has to stay so: code that takes any actor reads it as MonsterBaseData's"
     },
     {
      "name": "modelID",
@@ -463,14 +463,14 @@
      "offset": 20,
      "bytes": 4,
      "type": "s32",
-     "comment": "0x14: the pre-release currency \"stone\" (Quest 64 decomp community name): battles won add to it; nothing spends or shows it"
+     "comment": "0x14: every battle won adds to it, and nothing spends or shows it: it looks like a reward that was never finished (\"stone\" is the Quest 64 community's name)"
     },
     {
      "name": "radius",
      "offset": 24,
      "bytes": 4,
      "type": "f32",
-     "comment": "0x18: Brian's collision radius (copied to ActorTransform.collisionScale); was colissionSize"
+     "comment": "0x18: Brian's collision radius (copied to ActorTransform.collisionScale)"
     },
     {
      "name": "height",
@@ -582,7 +582,7 @@
  },
  "leaves": [
   {
-   "path": "record.stats.unk0",
+   "path": "record.stats.monsterType",
    "offset": 0,
    "type": "u16",
    "kind": "u",

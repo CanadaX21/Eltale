@@ -1,4 +1,5 @@
-/*same as 1D160.c from Quest64*/
+/* A battle from beginning to end: the roll for a random one, how it opens, whose turn comes, the drop and the way out.
+ * (docs/BATTLE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/encounter.h"
@@ -16,6 +17,7 @@ BSS_ORDER_PAD(0)
 #include "game/map.h"
 
 
+#include "ids.h"
 #include "map_format.h"   /* the encounter records a map holds: EncounterCircle, EnemySpawnData, EncounterPack, EncounterSet */
 
 typedef struct {
@@ -62,42 +64,42 @@ u16 gEncounterChance;                    /* encounter chance out of 2000, +50 pe
    adjustments, two English battle texts no code reads, and the bosses' battle radii, in their storage order. ---- */
 Vec3f gBattleCameraMapAdjust[] = {   /* by map: x is added to the battle camera's height, y to its planar distance
                                        (BattleStartCamera); z is 0 in every row and no code reads it */
-    { 40.0f, 50.0f, 0.0f },   /* map 0 */
-    { 40.0f, 50.0f, 0.0f },   /* map 1 */
-    { 40.0f, 50.0f, 0.0f },   /* map 2 */
-    { 40.0f, 50.0f, 0.0f },   /* map 3 */
-    { 40.0f, 50.0f, 0.0f },   /* map 4 */
-    { 40.0f, 50.0f, 0.0f },   /* map 5 */
-    { 40.0f, 50.0f, 0.0f },   /* map 6 */
-    { 40.0f, 50.0f, 0.0f },   /* map 7 */
-    { 40.0f, 50.0f, 0.0f },   /* map 8 */
-    { 40.0f, 50.0f, 0.0f },   /* map 9 */
-    { 40.0f, 50.0f, 0.0f },   /* map 10 */
-    { 40.0f, 50.0f, 0.0f },   /* map 11 */
-    { 40.0f, 50.0f, 0.0f },   /* map 12 */
-    { 40.0f, 50.0f, 0.0f },   /* map 13 */
-    { 40.0f, 50.0f, 0.0f },   /* map 14 */
-    { 40.0f, 50.0f, 0.0f },   /* map 15 */
-    { 40.0f, 50.0f, 0.0f },   /* map 16 */
-    { 40.0f, 50.0f, 0.0f },   /* map 17 */
-    { 40.0f, 50.0f, 0.0f },   /* map 18 */
-    { 40.0f, 50.0f, 0.0f },   /* map 19 */
-    { 40.0f, 50.0f, 0.0f },   /* map 20 */
-    { 40.0f, 50.0f, 0.0f },   /* map 21 */
-    { 40.0f, 50.0f, 0.0f },   /* map 22 */
-    { 40.0f, 50.0f, 0.0f },   /* map 23 */
-    { 40.0f, 50.0f, 0.0f },   /* map 24 */
-    { 40.0f, 50.0f, 0.0f },   /* map 25 */
-    { 30.0f, 40.0f, 0.0f },   /* map 26 */
-    { 30.0f, 40.0f, 0.0f },   /* map 27 */
-    { 30.0f, 40.0f, 0.0f },   /* map 28 */
-    { 30.0f, 40.0f, 0.0f },   /* map 29 */
-    { 30.0f, 40.0f, 0.0f },   /* map 30 */
-    { 30.0f, 40.0f, 0.0f },   /* map 31 */
-    { 30.0f, 40.0f, 0.0f },   /* map 32 */
-    { 30.0f, 40.0f, 0.0f },   /* map 33 */
-    { 30.0f, 40.0f, 0.0f },   /* map 34 */
-    { 30.0f, 40.0f, 0.0f },   /* map 35 */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_MELRODE */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_DONDORAN */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_HOLY_PLAINS */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_DONDORAN_FLATS */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_LARAPOOL */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_WEST_CARMAGH */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_NORMOON */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_EAST_LIMELIN */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_LIMELIN */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_DINDOM_DRIES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_SHAMWOOD */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_BRANNOCH_AND_MOOR */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_ISLE_OF_SKYE */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_MELRODE_MONASTERY */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_DONDORAN_CASTLE */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_MELRODE_HOUSES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_DONDORAN_HOUSES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_LARAPOOL_INN */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_LARAPOOL_HOUSES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_NORMOON_ROOMS */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_NORMOON_HOUSES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_LIMELIN_CASTLE */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_LIMELIN_HOUSES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_GREENOCH_BRANNOCH_HOUSES */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_SHAMWOOD_ROOMS */
+    { 40.0f, 50.0f, 0.0f },   /* MAP_SKYE_AND_SHIP_ROOMS */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_BLUE_CAVE */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_CULL_HAZARD */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_BARAGOON_TUNNEL */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_BOIL_HOLE */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_BRANNOCH_CASTLE */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_CONNOR_FOREST */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_GLENCOE_FOREST */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_WINDWARD_FOREST */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_WORLD_OF_MAMMON */
+    { 30.0f, 40.0f, 0.0f },   /* MAP_NEPTYS_LAIR */
 };
 u8 gBattleEscapedTextUnused[] = {   /* "{pal 0}{font 0}Brian {run}escape {run}from {run}battle..." in English, the dialogue font: no code reads it */
     0xA0, 0xC0, 0x81, 0x01, 0x82, 0x11, 0x08, 0x00, 0x0D, 0x7F, 0x04, 0x12, 0x02, 0x00, 0x0F, 0x04,
@@ -110,6 +112,7 @@ u8 gBattleWonTextUnused[] = {   /* "{pal 0}{font 0}Brian {run}won {run}the {run}
 };
 f32 gBossBattleRadii[] = { 85.0f, 140.0f, 100.0f, 150.0f, 150.0f, 100.0f, 100.0f, 190.0f };   /* by placement row: the arena's radius (StartScriptedBattle) */
 
+/* A room begins: the chance of a random battle starts again from nothing, on the room's own zones and packs. */
 void InitEncounters(void) {
 
     gBattleState &= BATTLE_NO_ENCOUNTERS;
@@ -126,6 +129,9 @@ void InitEncounters(void) {
     }
 }
 
+/* Random battles. Every 50 units that Brian walks it rolls, with a chance that grows each time; a battle then needs
+ * a fight spot near him and a zone that he stands in. Who acts first is decided here: the fastest enemy, if Brian's
+ * agility is below its own. */
 void RollRandomEncounter(void) {
     f32 x;
     f32 z;
@@ -179,10 +185,11 @@ void RollRandomEncounter(void) {
         }
     }
 }
+/* A boss's battle begins: no roll, the boss alone, Brian first. */
 void StartScriptedBattle(void) {
     s32 music;
 
-    if (gBossLoaded == 7) {   /* boss 6 (gBossLoaded is the placement row + 1): its battle is centred at 0, 0 */
+    if (gBossLoaded == BOSS_BEIGIS + 1) {   /* gBossLoaded is the boss's number + 1. Beigis's battle is centred at 0, 0 */
         gBattleCenterX = 0.0f;
         gBattleCenterZ = 0.0f;
     } else {
@@ -223,6 +230,7 @@ void StartScriptedBattle(void) {
     gBattleRadius = gBossBattleRadii[gBattleBoss - 1];   /* gBattleBoss is the placement row + 1 */
     gBattleCircleRing = SpawnBattleRing(0, gBattleCenterX, gBoss.battleData.transform.pos.y, gBattleCenterZ, gBattleRadius * 1.04);
 }
+/* A battle opens: the camera looks at one of the enemies, then the battle's own view takes over. */
 void BattleStartCamera(void) {
     f32 dx;
     f32 dz;
@@ -313,6 +321,8 @@ void BattleStartCamera(void) {
             break;
     }
 }
+/* At the start of a turn: ends the battle if it is won or escaped, or else marks out how far the one whose turn it
+ * is may go. */
 void StepBattleRound(void) {
     s32 done;
     f32 size;
@@ -380,6 +390,7 @@ void StepBattleRound(void) {
     gTurnRing = SpawnBattleRing((gBattleState & BATTLE_ENEMY_TURN) ? 1 : 2, gTurnCenterX, actor->transform.pos.y, gTurnCenterZ,
                                size * 1.04);
 }
+/* An actor's turn is over: counts its statuses down and hands the turn to the other side (docs/BATTLE.md, "Turns"). */
 void EndBattleTurn(MonsterBattleData* actor) {
     u32 left;
     EnemyAction* enemy;
@@ -474,6 +485,7 @@ EncounterCircle* IsInEncounterCircle(f32 brian_x, f32 brian_z) {
 
     return circle_ptr;
 }
+/* Picks one of the zone's packs by chance and sets its enemies around the fight spot. */
 void CreateEncounter(f32 spawn_x, f32 spawn_z, f32 rotation_angle, u16* encounter_table) {
     EnemyAction* current_enemy;
     EnemySpawnInfo* spawn_ptr;
@@ -528,7 +540,7 @@ void CreateEncounter(f32 spawn_x, f32 spawn_z, f32 rotation_angle, u16* encounte
     SortTurnOrder();
     gTurnCount = (s16)gEnemyCount;
 }
-void func_800200F0(void) {
+void func_800200F0(void) {   /* empty in the original; nothing in the ROM calls it */
 }
 
 u8 RollItemDrop(void) {
@@ -545,9 +557,9 @@ u8 RollItemDrop(void) {
     if ((gBattleState & BATTLE_BOSS) || (getRandomNumber(item) == 0)) {
         item = gEnemies[getRandomNumber(gTurnCount)].monBaseData->itemDrop;
     } else {
-        item = 0xFF;    /* none */
+        item = ITEM_NONE;
     }
     return item;
 }
-void func_8002018C(void) {
+void func_8002018C(void) {   /* empty in the original; nothing in the ROM calls it */
 }

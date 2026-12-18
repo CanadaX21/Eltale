@@ -1,11 +1,21 @@
-# Brian's model and animations, as the game reads them and as this source builds them
+# Brian's model and animations
 
-Brian, the player character, is one model (`brian_model`) and thirty animation files (`brian_anim_00` ...
-`brian_anim_29`), built here from typed sources. Unlike every other character, his model stays in RAM for the whole
-game and his animations are streamed one at a time into a buffer below it. This page describes what the files hold,
-how the game loads, selects and plays them, how the build writes them, how to change them, and what is known not to be
-typed. The NPCs are described in `docs/NPCS.md`; the record types are `AnimEntry`, `ModelPart` and `ModelKeyFrame` in
-`include/quest_types.h`.
+[Documentation](README.md) · Gameplay
+
+Brian, the player character, is one model (`brian_model`) and thirty animation files (`brian_anim_00` to
+`brian_anim_29`). Unlike every other character's, his model stays in RAM for the whole game, and his animations are
+streamed one at a time into a buffer below it. This page describes what the files hold, how the game loads, selects and
+plays them, how this source builds them, how to change them, and what in them is known not to be typed.
+
+**Where to find the rest.** [MOVEMENT.md](MOVEMENT.md) has how he walks, turns and goes through doors,
+[BATTLE.md](BATTLE.md) what he does in a battle, [NPCS.md](NPCS.md) the other characters. The record types are
+`AnimEntry`, `ModelPart` and `ModelKeyFrame` in `include/game_types.h`.
+
+**On this page:** [Where the files live in RAM](#where-the-files-live-in-ram) · [How the game loads, selects and plays
+an animation](#how-the-game-loads-selects-and-plays-an-animation) · [Which state plays which
+animation](#which-state-plays-which-animation) · [The model](#the-model) · [How the build represents the
+files](#how-the-build-represents-the-files) · [Changing Brian](#changing-brian) · [For a port](#for-a-port) ·
+[Limits](#limits)
 
 ## Where the files live in RAM
 
@@ -23,13 +33,13 @@ In play the RAM around them is:
 | 0x80206000 | his model | 0x60D0 B, ending exactly at the overlay slot |
 | 0x8020C0D0 | the overlay slot: the NPCs' held objects in play; the title, intro and epilogue overlays | |
 
-The largest animation file and the model share the 0xC0D0 bytes between the buffer's start and the slot: 43,472 B
-are used, 5,888 B are free. Before `InitBrian` runs, the boot-time Controller Pak manager uses 0x80200000 onward as
-two frame buffers (`docs/SAVE.md`); nothing else the code is known to load uses this range in play.
+The largest animation file and the model share the 0xC0D0 bytes between the buffer's start and the slot: 43,472 B are
+used, 5,888 B are free. Before `InitBrian` runs, the boot-time Controller Pak manager uses 0x80200000 onward as two
+frame buffers ([SAVE.md](SAVE.md)); nothing else the code is known to load uses this range in play.
 
-The link asserts the real limits (`undefined_syms.jp.txt`): every animation file linked at `BRIAN_ANIM_BUFFER` and ending
-below `brian_model_VRAM`, and the model ending below `npc_held_objects_VRAM` (the slot). A file that outgrows its room
-stops the link with its name.
+The link asserts the real limits (`undefined_syms.jp.txt`): every animation file linked at `BRIAN_ANIM_BUFFER` and
+ending below `brian_model_VRAM`, and the model ending below `npc_held_objects_VRAM` (the slot). A file that outgrows its
+room stops the link with its name.
 
 ## How the game loads, selects and plays an animation
 
@@ -42,12 +52,13 @@ stops the link with its name.
   more), so it is a named constant, not a symbol; the model's address is a symbol (`brian_model_VRAM`), and follows a
   change of layout.
 - **Selecting.** `gBrianAnims[modelID]` (`src/game/sound.c`, one row) is the model's animation table, `gBrianModelAnims`
-  (`src/brian_model/brian_model.c`). The game sets an animation with `SetAnimation(transform, anim, rate, afterAnim,
-  afterRate, flags)` (`src/game/model.c`); the IDs it sets are named `BRIAN_ANIM_...` in `include/game/player.h`. Every
-  `SetAnimation` call in the ROM is main's C, and Brian's are in `src/game/player.c` and once in `src/game/main.c`.
-  `PlayerState.animCue` is only ever 0, `BRIAN_ANIM_DOOR` or `BRIAN_ANIM_DOOR_FLAG1`.
-- **Playing.** The same code plays every model: Brian's, the NPCs', the monsters' and the bosses' (and `SampleSpline` the
-  staff credits' camera paths, [PRESENTATION.md](PRESENTATION.md)).
+  (`src/brian_model/brian_model.c`). The game sets an animation with
+  `SetAnimation(transform, anim, rate, afterAnim, afterRate, flags)` (`src/game/model.c`); the IDs it sets are named
+  `BRIAN_ANIM_...` in `include/game/player.h`. Every `SetAnimation` call in the ROM is main's C, and Brian's are in
+  `src/game/player.c` and once in `src/game/main.c`. `PlayerState.animCue` is only ever 0, `BRIAN_ANIM_DOOR_PUSH` or
+  `BRIAN_ANIM_DOOR_PULL`.
+- **Playing.** The same code plays every model: Brian's, the NPCs', the monsters' and the bosses' (and `SampleSpline`
+  the staff credits' camera paths, [PRESENTATION.md](PRESENTATION.md)).
   - `AdvanceAnimation(rate, transform, entry)`, called by the draws ([VIEW.md](VIEW.md); `DrawEnemies` after each enemy
     is drawn), adds the rate to `animFrame`. Past the entry's `frames` it switches to `afterAnim` at frame 0 and sets
     `ANIM_CHANGED`, or, when that is the same animation, wraps round (`animFrame -= frames`) and sets `ANIM_LOOPED`. A
@@ -58,21 +69,22 @@ stops the link with its name.
     `want` is the speed asked for.
   - `DrawModel(flags, transform, entry, matrices)` draws each part of the entry at its sampled keys, with the part's
     display list from the model's table. How the keys, the pivots and the parents make a part's matrix is in
-    [NPCS.md](NPCS.md#how-the-parts-become-a-figure). With flag 1 it leaves out the x and z of the root, which is any
-    part with no parent. Root motion (below) has already moved the actor's place by them, so drawing them too would show
-    the movement twice.
-    - **Drawn with flag 1:** every enemy and boss (`DrawEnemies`, `DrawBoss`), whose place the game moves itself; and Brian while he
-      goes through a door's model or picks something up (`BRIAN_STATE_THROUGH_DOOR`, `BRIAN_STATE_PICK_UP`), as his root motion moves him.
-    - **Drawn without it:** the NPCs and the map objects, which no root motion moves, and Brian in every other state. In one of those,
-      his fall at a defeat (`BRIAN_STATE_DEFEATED`), root motion moves him as well, so there the picture does move twice as far as the
-      animation's root (seen in ares over 15 frames of the fall: his place moved by 2.8 and 4.0 units in x and z, and the drawn root
-      by 3.0 and 3.7 more).
+    [NPCS.md](NPCS.md#how-the-parts-become-a-figure). With `DRAW_WITHOUT_ROOT_XZ` it leaves out the x and z of the root,
+    which is any part with no parent. Root motion (below) has already moved the actor's place by them, so drawing them
+    too would show the movement twice.
+    - **Drawn with `DRAW_WITHOUT_ROOT_XZ`:** every enemy and boss (`DrawEnemies`, `DrawBoss`), whose place the game
+      moves itself; and Brian while he goes through a door's model or picks something up (`BRIAN_STATE_THROUGH_DOOR`,
+      `BRIAN_STATE_PICK_UP`), as his root motion moves him.
+    - **Drawn without it:** the NPCs and the map objects, which no root motion moves, and Brian in every other state. In
+      one of those, his fall at a defeat (`BRIAN_STATE_DEFEATED`), root motion moves him as well, so there the picture
+      does move twice as far as the animation's root (seen in ares over 15 frames of the fall: his place moved by 2.8
+      and 4.0 units in x and z, and the drawn root by 3.0 and 3.7 more).
     - Flag 2 would leave out the root's height. No call passes it.
-- **Sampling** (`SampleSpline`, `src/game/spline.c`). A part's keys each hold nine channels (the position; the rotations about y,
-  x and z, in degrees; three scales), a frame, tension T, continuity C, bias B and a linear flag. They run from frame 0 to
-  the part's `frames`. A part with one key holds it. Otherwise, at frame f, with N the first key after the first whose
-  frame is at least f and P the key before N, each channel v is interpolated on a Kochanek-Bartels (TCB) spline with the
-  cubic Hermite basis:
+- **Sampling** (`SampleSpline`, `src/game/spline.c`). A part's keys each hold nine channels (the position; the rotations
+  about y, x and z, in degrees; three scales), a frame, tension T, continuity C, bias B and a linear flag. They run from
+  frame 0 to the part's `frames`. A part with one key holds it. Otherwise, at frame f, with N the first key after the
+  first whose frame is at least f and P the key before N, each channel v is interpolated on a Kochanek-Bartels (TCB)
+  spline with the cubic Hermite basis:
 
   ```
   u = (f - P.frame) / (N.frame - P.frame);   delta = N.v - P.v
@@ -90,9 +102,9 @@ stops the link with its name.
   Pp is the key before P and Nn the key after N. The two ratios of frames are the usual Kochanek-Bartels adjustment for
   keys unevenly spaced in time: with even spacing each is a half. No key of the boss files, the monster sets or the NPC
   blobs is linear.
-- **Root motion** (`ApplyRootMotion`, `src/game/model.c`). The root is the first part with no parent (`parent` 0; another
-  part's is its parent's number plus 1). Root motion is how far it has moved since the last call, in the model's own
-  axes, times the actor's scale:
+- **Root motion** (`ApplyRootMotion`, `src/game/model.c`). The root is the first part with no parent (`parent` 0;
+  another part's is its parent's number plus 1). Root motion is how far it has moved since the last call, in the model's
+  own axes, times the actor's scale:
 
   ```
   k = the root's position (x, y, z), sampled at animFrame mod its frames
@@ -103,14 +115,13 @@ stops the link with its name.
   ```
 
   It is measured between calls, not between frames: where frames pass with no call, the next call makes up their travel
-  in one step. The enemies turn it into a step on the ground ([BATTLE.md](BATTLE.md), "What the enemies do"), and so does
-  Brian: `ApplyBrianMovement` calls the same function and turns its result by his yaw ([MOVEMENT.md](MOVEMENT.md)). These rules
-  are read from the code; an enemy's root motion has been followed frame by frame in the original ROM ([MONSTERS.md](MONSTERS.md),
-  "What was checked by running the game").
-- **The blink.** Part 0's display list is chosen per drawn frame from `gBrianModelDlFrames[totalAnimFrames % 80]`
-  where the part's `dlistFrames` points at it (animations 0, 1, 2, 13, 25 and 27): list 0, with lists 23 and 24 at
-  frames 20-21 and 28-29. Lists 0, 23 and 24 each set a texture and branch to one shared list
-  (`gBrianModelDL_03E30`).
+  in one step. The enemies turn it into a step on the ground ([BATTLE.md](BATTLE.md), "What the enemies do"), and so
+  does Brian: `ApplyBrianMovement` calls the same function and turns its result by his yaw ([MOVEMENT.md](MOVEMENT.md)).
+  These rules are read from the code; an enemy's root motion has been followed frame by frame in the original ROM
+  ([MONSTERS.md](MONSTERS.md), "How this was checked").
+- **The blink.** Part 0's display list is chosen per drawn frame from `gBrianModelDlFrames[totalAnimFrames % 80]` where
+  the part's `dlistFrames` points at it (animations 0, 1, 2, 13, 25 and 27): list 0, with lists 23 and 24 at frames
+  20-21 and 28-29. Lists 0, 23 and 24 each set a texture and branch to one shared list (`gBrianModelDL_03E30`).
 - **The face.** The head's lists differ only in the face texture they load before that branch:
 
   | List | Face | Texture |
@@ -119,15 +130,16 @@ stops the link with its name.
   | 23 (`gBrianModelDL_23`) | eyes closed | `gBrianModelTex_01560` (32x32 RGBA16) |
   | 24 (`gBrianModelDL_24`) | eyes half closed | `gBrianModelTex_00D60` (32x32 RGBA16) |
 
-  Part 0 draws list 0 in 21 animations; the per-frame table in animations 0, 1, 2, 13, 25 and 27 (the blink, open
-  -> closed -> half -> open); and list 23 throughout animations 7, 8 and 9 (the dodge, the hit, defeated: eyes closed).
-  A change to Brian's face therefore changes all three textures, or the face reverts while he blinks and in those three
+  Part 0 draws list 0 in 21 animations; the per-frame table in animations 0, 1, 2, 13, 25 and 27 (the blink, open ->
+  closed -> half -> open); and list 23 throughout animations 7, 8 and 9 (the dodge, the hit, defeated: eyes closed). A
+  change to Brian's face therefore changes all three textures, or the face reverts while he blinks and in those three
   animations.
 
 ## Which state plays which animation
 
-`UpdateBrian` runs `gBrianStateHandlers[PlayerState.state]` each frame ([MOVEMENT.md](MOVEMENT.md) follows his field step: the speeds, the step and the floor). Standing, his idle (`gBrianIdleAnim`) is
-`BRIAN_ANIM_STAND`, `BRIAN_ANIM_BATTLE_STAND` in a battle, or `BRIAN_ANIM_STAND_LOW_HP` with HP under a third.
+`UpdateBrian` runs `gBrianStateHandlers[PlayerState.state]` each frame ([MOVEMENT.md](MOVEMENT.md) follows his field
+step: the speeds, the step and the floor). Standing, his idle (`gBrianIdleAnim`) is `BRIAN_ANIM_STAND`,
+`BRIAN_ANIM_BATTLE_STAND` in a battle, or `BRIAN_ANIM_STAND_LOW_HP` with HP under a third.
 
 | ID | Name | Frames | Parts | File | Played by |
 |---|---|---|---|---|---|
@@ -151,25 +163,30 @@ stops the link with its name.
 | 17 | `BRIAN_ANIM_BATTLE_STAND` | 27 | 23 | 5,520 B | the idle in a battle |
 | 18 | `BRIAN_ANIM_BATTLE_START` | 35 | 24 | 9,200 B | `SetupBrianForBattle` (state 3 for its frames) |
 | 19 | none | 20 | 23 | 5,008 B | structurally verified; no normal-game playback path identified |
-| 20 | `BRIAN_ANIM_DOOR` | 90 | 23 | 15,200 B | through a door model whose door's flags have bit 0 clear (`animCue`; root motion) |
-| 21 | `BRIAN_ANIM_DOOR_FLAG1` | 105 | 23 | 18,688 B | through a door model whose door's flags have bit 0 set (`animCue`; root motion) |
+| 20 | `BRIAN_ANIM_DOOR_PUSH` | 90 | 23 | 15,200 B | through a `DOOR_THROUGH` door, pushing it (`animCue`; root motion) |
+| 21 | `BRIAN_ANIM_DOOR_PULL` | 105 | 23 | 18,688 B | through a `DOOR_THROUGH` door with `DOOR_PULL`, pulling it (`animCue`; root motion) |
 | 22 | `BRIAN_ANIM_USE_LOOP` | 10 | 24 | 6,800 B | after 23 |
 | 23 | `BRIAN_ANIM_USE_START` | 18 | 23 | 6,720 B | `StartBrianUseItem` (state 12), `BrianStartCast` for a spell on himself; then 22 |
 | 24 | `BRIAN_ANIM_USE_END` | 24 | 23 | 6,720 B | `BrianState_Cast`, `BrianState_UseItem` at their end (state 3) |
 | 25 | `BRIAN_ANIM_STAND_LOW_HP` | 24 | 23 | 5,104 B | the idle with HP under a third |
-| 26 | `BRIAN_ANIM_DOOR_KIND3` | 53 | 23 | 11,456 B | `BrianWalkThroughDoor`, door kind 3 (state 3 with a 75-frame timer; the room changes 50 frames on, before the animation's 53 frames end, so the walk chained after it at rate 10 never shows) |
+| 26 | `BRIAN_ANIM_DOOR_SWINGS` | 53 | 23 | 11,456 B | `BrianWalkThroughDoor`, before a `DOOR_SWINGS` door (state 3 with a 75-frame timer; the room changes 50 frames on, before the animation's 53 frames end, so the walk chained after it at rate 10 never shows) |
 | 27 | `BRIAN_ANIM_NO_TARGET` | 40 | 23 | 7,088 B | `UpdateBrian`: A with nothing to act on; a sign with `SIGN_NO_POSE` |
 | 28 | `BRIAN_ANIM_PICK_UP` | 41 | 23 | 7,088 B | `StartBrianPickUp`: taking an item from a map object (state 11; root motion); then 29 |
 | 29 | `BRIAN_ANIM_PICK_UP_END` | 50 | 23 | 7,808 B | after 28 |
 
-The names say what plays an animation, not what it shows. Animations 4, 5, 6 and 19 are **structurally verified
-animations with no identified normal-game playback path**: complete files that the loader's table and the model's table
-both list (each row bounds its file, each entry counts a part table that fills it), which load and play through the game's
-own loader and draw path when their ID is set, but which no code sets, so no code indexes either table with them in normal
-play (the project's ROM walker, a research tool that is not part of this repository, reads them as it reads the others, and marks them as recognised by their content alone). They are typed source, and their notes say so ("not played"). This is a
-distinction between structural understanding and runtime use; it is not a rule for other unplayed data (the NPC files and
-the monster sets declare the records only an unplayed entry reaches raw: `docs/NPCS.md`, `include/monster_sets.h`). Animations 3 (the cast), 4, 7 (the dodge), 8 (the hit), 18 (the battle start) and 22 have
-24 parts: the 24th (part 23) hangs from part 21 and draws no list.
+The names say what plays an animation, not what it shows.
+
+Animations 4, 5, 6 and 19 are **structurally verified animations with no identified normal-game playback path**. They
+are complete files that the loader's table and the model's table both list: each row bounds its file, and each entry
+counts a part table that fills it. They load and play through the game's own loader and draw path when their ID is set.
+But no code sets it, so no code indexes either table with them in normal play. (The ROM walk,
+[METHODOLOGY.md](METHODOLOGY.md#how-the-data-was-found), reads them as it reads the others, and marks them as recognised
+by their content alone.) They are typed source, and their notes say so ("not played"). This is a distinction between
+structural understanding and runtime use; it is not a rule for other unplayed data (the NPC files and the monster sets
+declare the records only an unplayed entry reaches raw: [NPCS.md](NPCS.md), `include/monster_sets.h`).
+
+Animations 3 (the cast), 4, 7 (the dodge), 8 (the hit), 18 (the battle start) and 22 have 24 parts: the 24th (part 23)
+hangs from part 21 and draws no list.
 
 ## The model
 
@@ -183,32 +200,31 @@ the monster sets declare the records only an unplayed entry reaches raw: `docs/N
 | +0x3940 | vertex runs and display lists, each run before the list that loads it | `assets/brian_model/vtx_*`, `dl_*`, `lists_03E30` |
 
 The skeleton: part 2 is the root; parts 1, 7 and 12 hang from it, part 0 from part 1, parts 5, 10 and 22 from part 1,
-and so on (each part's parent is in its record). Part 22 draws no list (its index is the table's empty one): parts 15 and
-18 hang from it. Part 21 changes parent between animations (part 6 or part 11). Part 0's list is the one that changes per
-frame.
+and so on (each part's parent is in its record). Part 22 draws no list (its index is the table's empty one): parts 15
+and 18 hang from it. Part 21 changes parent between animations (part 6 or part 11). Part 0's list is the one that
+changes per frame.
 
 ## How the build represents the files
 
 - `brian_model` is a code segment in a RAM family of its own, extracted at 0x80206000 (its yaml `vram`) and linked at
-  `brian_model_LINK`, which `configure.py` writes into the linker script (the original's 0x80206000; `brian_model_VRAM` is
-  wherever the link puts it). Its first 0x3B0 bytes are the C unit
-  `src/brian_model/brian_model.c`, written once from the ROM and kept as source: its animation table names, entry by
-  entry, the part table of the file `gBrianAnimRom` loads for that ID, which no address could tell apart (all thirty
-  files are linked at the same address), and counts its parts with `ARRAY_COUNT` against the size `include/brian.h`
-  declares, so an animation file whose part table has another length does not compile. The rest is written from the ROM
-  at extraction: each texture an image, each vertex run `vtx`, each display list `gfx`, and lists 0, 23 and 24 with the
-  list they branch to as one `gfxrecords` unit (they follow one another with no 16-byte boundary between them, and
-  every C unit pads itself to 16).
+  `brian_model_LINK`, which `configure.py` writes into the linker script (the original's 0x80206000; `brian_model_VRAM`
+  is wherever the link puts it). Its first 0x3B0 bytes are the C unit `src/brian_model/brian_model.c`, written once from
+  the ROM and kept as source. Its animation table names, entry by entry, the part table of the file that `gBrianAnimRom`
+  loads for that ID, which no address could tell apart: all thirty files are linked at the same address. It counts each
+  entry's parts with `ARRAY_COUNT` against the size `include/brian.h` declares, so an animation file whose part table
+  has another length does not compile. The rest is written from the ROM at extraction: each texture an image, each
+  vertex run `vtx`, each display list `gfx`, and lists 0, 23 and 24 with the list they branch to as one `gfxrecords`
+  unit (they follow one another with no 16-byte boundary between them, and every C unit pads itself to 16).
 - Each `brian_anim_NN` is a code segment at `BRIAN_ANIM_BUFFER` in the `brian_anim` RAM family, one `anim` run: each
   part's keys (`gBrianAnimNNPartPPKeys`), then its part table (`gBrianAnimNNParts`). A part that uses the per-frame
   table names `gBrianModelDlFrames`.
-- Names are structural: by animation and part, by display-list index, and by offset in the model for textures and
-  vertex runs (`gBrianModelTex_01F60` is the texture NPC area 0's lists, Auden's and Gylmyne's, take from the model: a
-  record of the model, so it follows it).
-- `include/brian.h` declares the records; the model's unit, the generated files and any game unit
-  that uses a record include it.
-- The project's ROM walker reads each entry of the model's table with its file at the buffer and compares the
-  definitions with that walk.
+- Names are structural: by animation and part, by display-list index, and by offset in the model for textures and vertex
+  runs (`gBrianModelTex_01F60` is the texture NPC area 0's lists, Auden's and Gylmyne's, take from the model: a record
+  of the model, so it follows it).
+- `include/brian.h` declares the records; the model's unit, the generated files and any game unit that uses a record
+  include it.
+- The definitions were checked against the ROM walk, which reads each entry of the model's table with its file at the
+  buffer.
 
 ## Changing Brian
 
@@ -223,28 +239,29 @@ frame.
   reference into the model is a name. Leave the segment's `vram` in `eltail.jp.yaml` as it is: it is the address splat
   extracts the original ROM at, whose own pointers name the records there; `configure.py` writes the section's link
   address as `brian_model_LINK` in the linker script after the split.
-- **A new animation:** not without code: the loader's table and the model's table have thirty rows, and the IDs are
-  set by the C code.
+- **A new animation:** not without code: the loader's table and the model's table have thirty rows, and the IDs are set
+  by the C code.
 - After a change: `ninja`, then `python3 tools/n64crc.py build/eltail.jp.z64` (a modified build fails the checksum step
   by design).
 
 ### What his animations carry with them
 
-Two kinds of number in the code are copies of what lies in his animations: places and frames. Nothing ties the two together, so a change to the one
-has to be made in the other by hand.
+Two kinds of number in the code are copies of what lies in his animations: places and frames. Nothing ties the two
+together, so a change to the one has to be made in the other by hand.
 
-**Where he stands at a door or a chest.** `src/game/player.c` places him by offsets that are these animations' own root keys, so that the figure does not
-jump when the animation takes over:
+**Where he stands at a door or a chest.** `src/game/player.c` places him by offsets that are these animations' own root
+keys, so that the figure does not jump when the animation takes over:
 
 | Function | Numbers in the code | Where they come from |
 |---|---|---|
-| `BrianWalkThroughDoor`, bit 0 set | -133, -92, turned 4 degrees | animation 21, the root's first key (its turn with the sign reversed) |
-| `BrianWalkThroughDoor`, bit 0 clear | -119, 125, turned 162 degrees | animation 20, the root's first key (its z is 125.5) |
-| `SpawnBrian`, bit 0 set | -115.61, 15.746, from frame 0x55 | animation 21's root at frame 85 |
-| `SpawnBrian`, bit 0 clear | -132.831, -120.681, from frame 0x3C | animation 20's root at frame 60 |
+| `BrianWalkThroughDoor`, `DOOR_PULL` | -133, -92, turned 4 degrees | animation 21, the root's first key (its turn with the sign reversed) |
+| `BrianWalkThroughDoor`, without it | -119, 125, turned 162 degrees | animation 20, the root's first key (its z is 125.5) |
+| `SpawnBrian`, `DOOR_PULL` | -115.61, 15.746, from frame 0x55 | animation 21's root at frame 85 |
+| `SpawnBrian`, without it | -132.831, -120.681, from frame 0x3C | animation 20's root at frame 60 |
 | `UpdateBrian`, at a chest | 171 | animation 28, the root's first z |
 
-All are in the model's units, before his scale. With other keys he stands beside the door or the chest, or slides as the animation begins.
+All are in the model's units, before his scale. With other keys he stands beside the door or the chest, or slides as the
+animation begins.
 
 **When things happen in them.** The code counts frames of its own from the start of each:
 
@@ -257,44 +274,48 @@ All are in the model's units, before his scale. With other keys he stands beside
 | 23: using an item | the item acts when the animation ends. His turn ends 15 frames later, or after that as soon as no spell is in the air |
 | 7, the dodge; 8, a hit; 16, victory; 18, the start of a battle | how long he is busy is the animation's own length, so here a longer animation is a longer wait |
 
-**His step in every other state is not the animation's.** Walking and running move him by the stick, and the animation only keeps pace
-([MOVEMENT.md](MOVEMENT.md)). His root motion moves him through a door, to a chest and in his fall, and nowhere else.
+**His step in every other state is not the animation's.** Walking and running move him by the stick, and the animation
+only keeps pace ([MOVEMENT.md](MOVEMENT.md)). His root motion moves him through a door, to a chest and in his fall, and
+nowhere else.
 
 ### His proportions and his size
 
-- **The skeleton is in every animation file.** Each part's pivot and its parent are fields of `ModelPart`, and each of the thirty files has its own
-  copy of the 23 or 24 rows. Two of them already differ in up to five parts. Longer arms are thirty edits.
-- **His scale and radius** are in his stats (`gNewGameStats`: 0.07, 50), and reach what a monster's do ([MONSTERS.md](MONSTERS.md), "What each field
-  of its record moves"): how near everything comes, what touches him, where his spells start, how far back the cameras stand. Two more things hang on
-  them: the door and chest offsets above, and **the doorways**, whose walls leave room for 3.5 units. `RespawnAtSavePoint` sets his radius back to 50
-  after every load and every defeat, so another radius has to be written there too. A save holds his stats, the scale among them. The size he is drawn
-  at is set before a save is loaded (`InitBrian`) and not again, so an old save leaves him at the new size and gives the walls the old one
-  (`MoveBrian`).
-- **His other starting stats** feed the battle's rules: the four spirits together are his attack ([BATTLE.md](BATTLE.md)).
+- **The skeleton is in every animation file.** Each part's pivot and its parent are fields of `ModelPart`, and each of
+  the thirty files has its own copy of the 23 or 24 rows. Two of them already differ in up to five parts. Longer arms
+  are thirty edits.
+- **His scale and radius** are in his stats (`gNewGameStats`: 0.07, 50), and reach what a monster's do
+  ([MONSTERS.md](MONSTERS.md), "What each field of its record moves"): how near everything comes, what touches him,
+  where his spells start, how far back the cameras stand. Two more things hang on them: the door and chest offsets
+  above, and **the doorways**, whose walls leave room for 3.5 units. `RespawnAtSavePoint` sets his radius back to 50
+  after every load and every defeat, so another radius has to be written there too. A save holds his stats, the scale
+  among them. The size he is drawn at is set before a save is loaded (`InitBrian`) and not again, so an old save leaves
+  him at the new size and gives the walls the old one (`MoveBrian`).
+- **His other starting stats** feed the battle's rules: the four spirits together are his attack
+  ([BATTLE.md](BATTLE.md)).
 
 ## For a port
 
-[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must
-supply, and the findings a port must handle.
+[PORTING.md](PORTING.md) collects what crosses systems: the two routes, what a runtime or a native port must supply, and
+the findings a port must handle.
 
-- The model is resident; one animation file is resident at a time, reloaded on a change of ID (at most twice a frame).
-  A port can keep all thirty in memory and drop the streaming: nothing reads the buffer but the current animation.
+- The model is resident; one animation file is resident at a time, reloaded on a change of ID (at most twice a frame). A
+  port can keep all thirty in memory and drop the streaming: nothing reads the buffer but the current animation.
 - The buffer's address is an immediate in `LoadBrianAnimation`; the link's asserts tie the animation files to it.
 - `sLoaded` survives a new game while `InitBrian` sets `animID` to -1. Every path into play the code has calls
   `SpawnBrian` (which sets an animation) before Brian is first drawn, so the load with ID -1 (it would read the row
   before `gBrianAnimRom`) is not reached; a port that draws him earlier must not rely on it.
 - Part 22's list index names the table's empty entry; `DrawModelPart` tests it and draws nothing.
-- `DrawModelPart` stores the position of each part whose flags have bit 1 in `gPartPositions`, with no bound on the
+- `DrawModelPart` stores the position of each part with `PART_RECORDS_PLACE` in `gPartPositions`, with no bound on the
   index. The array holds four, and `DrawModel` and `DrawProjectileModel` reset the count. `DrawBrian` polls the floor
   under the first position.
   - Only Brian's animations record positions, at most 3. No monster, boss, NPC, spell or map-object animation records
-    one: this covers every part array the ROM walker reaches, and the map objects' table.
+    one: this covers every part array the ROM walk reaches, and the map objects' table.
   - A model given a fifth such part writes its position over `gPartPositionCount`, and the next ones through a wild
     index. Keep a model to four, and bound the index in a port.
-  - This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`), which
-    reports this array overrunning in battles in that native build. It does not overrun with this game's code and data.
+  - This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`), which reports
+    this array overrunning in battles in that native build. It does not overrun with this game's code and data.
 
-## Not typed, and known limits
+## Limits
 
 - 41 words after the per-frame table (`gBrianModelRaw_0030C`): by their values more per-frame indices (as if the table
   ran to 121 entries: 23 at 87-91, 24 at 92); no part points at them and no code is known to read them.

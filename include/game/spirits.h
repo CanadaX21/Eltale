@@ -1,7 +1,8 @@
 #ifndef GAME_SPIRITS_H
 #define GAME_SPIRITS_H
 
-/* The functions of src/game/spirits.c, declared once for every file that calls them. */
+/* The spirits that lie about the maps, and their sparkle. (docs/MAPS.md, docs/EFFECTS.md)
+ * What src/game/spirits.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

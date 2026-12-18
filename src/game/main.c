@@ -1,3 +1,5 @@
+/* The game's frame: mainproc and the loop of each game mode, BuildFrame (every frame's display list), a new game's
+ * start, the fades between places. (docs/GAME_FLOW.md, docs/VIEW.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/main.h"
@@ -36,8 +38,8 @@ BSS_ORDER_PAD(0)
 #include "game/text.h"
 #include "game/title.h"
 #include "sched/nnsched.h"
+#include "ids.h"
 #include "segment_symbols.h"
-/* the main thread (mainproc; Quest func_80000C50, Quest64-Decomp's mainproc) */
 
 /* ---- main.c's .bss (0x8007A170-0x8007A8C0), in address order; the three OSTime timers
    at its end are defined before their only user, FieldLoop. The 0x10 before it is nnsched.c's (nnsched's frame
@@ -85,6 +87,8 @@ OSMesg gSchedDoneMesgBuf[8];
 s32 gGameState = 0;                      /* the GAME_STATE_ bits (game/main.h) */
 s32 gDisplayListLength = 0;              /* this frame's display list length (BuildFrame) */
 
+/* The main thread: sets everything up once, then plays one new game after another, and in each one game mode at a
+ * time, by its loop (docs/GAME_FLOW.md). */
 void mainproc(s32 arg) {
     osCreateViManager(0xFE);
     osCreateMesgQueue(&gDmaQueue, gDmaMesgBuf, 1);
@@ -99,7 +103,7 @@ void mainproc(s32 arg) {
         osViSetMode(&osViModeTable[OS_VI_MPAL_LAN1]);
     }
     osViBlack(1);
-    dma_write(pak_menu_module_ROM_START, D_80100000, pak_menu_module_ROM_END - pak_menu_module_ROM_START);
+    dma_write(pak_menu_module_ROM_START, gPakManagerBuffer, pak_menu_module_ROM_END - pak_menu_module_ROM_START);
     loadTextTextureAndPal();
     ControllerPakMenu(&gSiMesgQueue, &gScheduler.retraceMQ);
     osViBlack(1);
@@ -156,6 +160,7 @@ void mainproc(s32 arg) {
         }
     }
 }
+/* A new game's beginning: the splash comes first, and the first field start will put Brian into the monastery. */
 void InitNewGame(void) {
     gGameState &= GAME_STATE_CLEARED;
     gGameState |= GAME_STATE_FADE_IN | GAME_STATE_LOAD_NEXT | GAME_STATE_MAP_MUSIC;
@@ -166,18 +171,18 @@ void InitNewGame(void) {
     gLoadedSkyRecord = 0xFFFF;
     gCamera.arrivalYaw = 0.0f;
     gPlayTime = 0;
-    gNextMap = 0xD;   /* a new game starts in map 13 (Melrode Monastery), submap 17 */
-    gNextSubmap = 0x11;
+    gNextMap = MAP_MELRODE_MONASTERY;   /* a new game's first room */
+    gNextSubmap = 17;
     gPendingWarp.entrance = -1;
-    gSavedMap = 0xD;
-    gSavedSubmap = 0x11;
+    gSavedMap = MAP_MELRODE_MONASTERY;
+    gSavedSubmap = 17;
     gSavedEntrance = 0;
     gBrianSpawnX = -26.0f;
     gBrianSpawnZ = 0.0f;
     gBrianSpawnYaw = 1.5707964f;
     gArrivalFlags = WARP_ARRIVAL;
     gPlayerState.animCue = 0;
-    gHudSlideState = 1;
+    gHudSlideState = HUD_SLIDE_OUT;
     gItemBarSlide = 0xC;
     gHudHpBarWidth = gHudMpBarWidth = 0;
     gFieldMode = FIELD_MODE_NEW_GAME;
@@ -185,6 +190,8 @@ void InitNewGame(void) {
     gTitleChoice = 0;
     D_8007A1CD = 0;
 }
+/* At power-on: loads what stays in RAM for good (segment 1, the spell bank, the resident bank) and sets up the two
+ * frames' graphics tasks. */
 void InitGraphics(void) {
     s32 i;
     u16* fb0;
@@ -241,7 +248,7 @@ void BuildFrame(GfxFrame* frame) {
     gSPSegment(gDisplayListHead++, 0x00, 0x00000000);
     gSPSegment(gDisplayListHead++, 0x01, osVirtualToPhysical(gSegment1Data));
     gSPSegment(gDisplayListHead++, 0x02, osVirtualToPhysical(dyn));
-    gSPDisplayList(gDisplayListHead++, D_1000010);
+    gSPDisplayList(gDisplayListHead++, gFrameSetupDL);
     gDPSetDepthImage(gDisplayListHead++, osVirtualToPhysical(gDepthBuffer));
     gDPPipeSync(gDisplayListHead++);
     gDPSetCycleType(gDisplayListHead++, G_CYC_FILL);
@@ -345,7 +352,7 @@ void BuildFrame(GfxFrame* frame) {
     }
     gDPFullSync(gDisplayListHead++);
     gSPEndDisplayList(gDisplayListHead++);
-    osWritebackDCache(D_2000000, 0xDA70);
+    osWritebackDCache(gSegment2Matrices, 0xDA70);
 
     len = gDisplayListHead - frame->dyn.glist;
     if (gLongestDisplayList < len) {
@@ -356,8 +363,7 @@ void BuildFrame(GfxFrame* frame) {
     frame->task.list.t.data_ptr = (u64*)dyn->glist;
     frame->task.list.t.data_size = (gDisplayListHead - dyn->glist) * sizeof(Gfx);
 }
-/* the mode loops (EndingLoop and on) */
-/* the field / battle loop (FieldLoop) */
+/* ---- the loops of the game's modes ---- */
 u64 gLastFrameTime;                      /* osGetTime() when the last frame went out */
 u64 gFrameTime;                      /* osGetTime() this frame */
 u64 gFrameDeltaMicros;                      /* the microseconds in between */
@@ -417,7 +423,7 @@ void FieldLoop(void) {
     while (gGameMode == MODE_GAMEPLAY) {
         ReadController(gControllerChannel);
         gMatrixHead = 0;
-        gEnvTimersAdded = 0;
+        gSmokeTimersAdded = 0;
         ResetShadows();
         if (gSubmapFlags & SUBMAP_ENCOUNTERS) {
             RollRandomEncounter();
@@ -515,6 +521,7 @@ void FieldLoop(void) {
     }
 }
 
+/* MODE_ENDING: loads the ending's data and plays its seven scenes. */
 void EndingLoop(void) {
     s32 scene;
     GfxFrame* frame;
@@ -545,7 +552,7 @@ void EndingLoop(void) {
         }
         ReadController(gControllerChannel);
         gMatrixHead = 0;
-        gEnvTimersAdded = 0;
+        gSmokeTimersAdded = 0;
         ResetShadows();
         if (StepEndingText() != 0) {
             FadeSceneMusic(scene);
@@ -594,6 +601,8 @@ void EndingLoop(void) {
         }
     }
 }
+/* MODE_STAFF_CREDITS: loads the staff credits' data and plays their fourteen scenes; after the last a new game
+ * starts. */
 void StaffCreditsLoop(void) {
     GfxFrame* frame;
     OSMesg msg;
@@ -626,7 +635,7 @@ void StaffCreditsLoop(void) {
         }
         ReadController(gControllerChannel);
         gMatrixHead = 0;
-        gEnvTimersAdded = 0;
+        gSmokeTimersAdded = 0;
         ResetShadows();
         StepSequenceScene();
         UpdateTimeOfDay();
@@ -756,6 +765,7 @@ void IntroLoop(void) {
     UpdateSound();
     WaitForScheduler(2);
 }
+/* MODE_EPILOGUE: loads the epilogue's program and runs it until its scene has ended. */
 void EpilogueLoop(void) {
     GfxFrame* frame;
 

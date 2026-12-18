@@ -1,7 +1,9 @@
 #ifndef GAME_ENCOUNTER_H
 #define GAME_ENCOUNTER_H
 
-/* The functions of src/game/encounter.c, declared once for every file that calls them. */
+/* A battle from beginning to end: the roll for a random one, how it opens, whose turn comes, the drop and the way out.
+ * (docs/BATTLE.md)
+ * What src/game/encounter.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 #include "map_format.h"
@@ -49,7 +51,7 @@ extern s16 gBattleIntroTimer;   /* frames left in the intro step */
 extern s16 gBattleIntroEnemy;   /* the enemy (gEnemies index) the intro looks at */
 extern u16 gBattleState;   /* the BATTLE_ bits (above) */
 extern u16 gTurnDelay;
-extern s16 D_8008BE56;
+extern s16 D_8008BE56;   /* cleared as a battle starts; no code reads it */
 extern u16 gTurnIndex;   /* whose turn: index into gTurnOrder */
 extern u16 gTurnCount;   /* enemies in gTurnOrder */
 extern f32 gBattleCenterX;   /* battle centre x (Quest D_8008C59C) */

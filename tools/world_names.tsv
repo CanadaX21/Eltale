@@ -6,7 +6,11 @@
 #            spell (school.number: gSpellDefs' five tables, the fifth the bosses')
 # source     game: the original game's own name, read from one of its pictures or found in its text (the names the game holds
 #              as strings of their own, the items', characters', bosses' and save places', are read from the build instead)
-#            quest64: the official English name, from the US release of Quest 64
+#            project: the English name that this project uses, where it is not Quest 64's. The evidence says why, in two kinds of words:
+#              compared: a difference that anyone can look up in the two ROMs
+#              read: our reading of the Japanese word, or of English usage
+#              Why Quest 64 has the name it has is not known, and no row claims to know it. docs/WORLD.md, "Names", prints these rows
+#            quest64: the official English name, from the US release of Quest 64, spelled as it is there
 #            translation: the English translation of Eltale Monsters by CanadaX21, only where it differs
 #            editorial: a label of this project's own, for a place or a boss's spell with no name in either game
 # evidence   picture:NAME  read from that picture of the build (assets/NAME)
@@ -19,6 +23,7 @@
 #            anything else is a note. tools/world.py check tests text: evidence, and quest64 ROM tests every us- one but us-picture:, and us:.
 kind	id	source	text	evidence
 region	0	game	ホーリープレイン	picture:map_image_0 text:DLG_SIGN_0D00
+region	0	project	Holy Plains	compared: Quest 64 has the name in one picture alone, lettered "Holy Plan"; read: プレイン is "plain", and English mostly names such a region in the plural
 region	0	quest64	Holy Plan	us-picture:0xF4E9E0
 region	0	translation	Holy Plains	the translation's own map picture
 region	1	game	ダーラムフラット	picture:map_image_1 text:DLG_SIGN_0D28
@@ -100,8 +105,9 @@ room	17.7	quest64	Crystal Well	us:0xD34EA2
 room	26.2	game	クリスタルバレー	text:DLG_NPC_40A0
 room	26.2	quest64	Crystal Valley	us:0xD3555B
 room	31.1	game	ジャンバットの砦	text:DLG_SIGN_0D50
-room	31.1	translation	Connor Fortress	the translation; Quest 64 letters the whole forest so on its map picture
-room	25.0	editorial	Colleen's house	コロン and キリアク stand in it; its back door needs item 22
+room	31.1	project	Connor Fortress	compared: the sign in the forest points to ジャンバットの砦, the fortress, the one outside it to ジャンバットの森, the forest; Quest 64's map picture letters "Connor Fortress" beside the forest, which its dialogue calls Connor Forest text:DLG_SIGN_0D50 text:DLG_SIGN_0098
+room	31.1	translation	Connor Fortress	the translation
+room	25.0	editorial	Colleen's house	コロン and キリアク stand in it; its back door needs the Water Jewel
 room	25.1	editorial	Colleen's house, back room	behind that door; it leads to map 26 room 4
 room	25.2	editorial	the pirate ship, below deck	between the deck (map 12 room 1) and room 3, where the ship's innkeeper saves the game (gSavePlaceName14)
 room	25.4	editorial	the pirate ship, inner cabin	its only door is room 3's
@@ -124,6 +130,7 @@ save	10	quest64	Dindom Dries Hut	us:0x6B76C
 save	11	quest64	Baragoon Moor House	us:0x6B780
 save	12	quest64	Brannoch Inn	us:0x6B798
 save	13	quest64	Epona's Cottage	us:0x6B7A8
+save	14	project	Pirate Ship	compared: 海賊船 is "pirate ship", and Quest 64's dialogue says so too; only its list of saves has "Seagoing Ship" us:0xD3A360
 save	14	quest64	Seagoing Ship	us:0x6B7C0
 save	15	quest64	Brannoch Castle	us:0x6B7D4
 save	16	quest64	Floating Monastery	us:0x6B7E8
@@ -137,7 +144,9 @@ item	5	quest64	Dew Drop	us:0xD86C48
 item	6	quest64	Mint Leaves	us:0xD86C54
 item	7	quest64	Heroes Drink	us:0xD86C64
 item	8	quest64	Silent Flute	us:0xD86C74
+item	9	project	Siren's Bell	read: セイレーン is the Siren of Greek myth, whose song held sailors; the bell holds every enemy in place
 item	9	quest64	Celine's Bell	us:0xD86C84
+item	10	project	Replica Doll	read: 身がわり人形 is a doll that stands in for someone, here for Brian; "Replica" does not say that it is a doll
 item	10	quest64	Replica	us:0xD86C98
 item	11	quest64	Giant's Shoes	us:0xD86CA4
 item	12	quest64	Silver Amulet	us:0xD86CB8
@@ -152,6 +161,7 @@ item	20	quest64	Earth Orb	us:0xD86D40
 item	21	quest64	Wind Jade	us:0xD86D50
 item	22	quest64	Water Jewel	us:0xD86D60
 item	23	quest64	Fire Ruby	us:0xD86D70
+item	24	project	Eletale Book	compared: Quest 64 has "Eletale's Book" in its table of items, and "Eletale Book" in its dialogue, eleven times us:0xD313DA
 item	24	quest64	Eletale's Book	us:0xD86D80
 item	25	quest64	Dark Gaol Key	us:0xD86D94
 item	4	translation	Dragon Drink	the translation
@@ -160,6 +170,7 @@ item	24	translation	Eletale Book	the translation
 boss	0	quest64	Solvaring	us:0xD87A98
 boss	1	quest64	Zelse	us:0xD87AA8
 boss	2	quest64	Nepty	us:0xD87AB4
+boss	3	project	Sylph	compared: Quest 64 has "Shilf" throughout; read: シルフ is how Japanese writes "sylph", a spirit of the air, and this boss is of the wind element
 boss	3	quest64	Shilf	us:0xD87AC0
 boss	4	quest64	Fargo	us:0xD87ACC
 boss	5	quest64	Guilty	us:0xD87AD8
@@ -194,16 +205,23 @@ monster	1.12	quest64	Ghost Stalker	us-monster:1.12
 monster	1.13	quest64	Treant	us-monster:1.13
 monster	1.14	quest64	Cockatrice	us-monster:1.14
 monster	2.0	quest64	Multi Optics	us-monster:2.0
+monster	2.0	translation	Multieyes	the translation's battle card
 monster	2.1	quest64	Mimic	us-monster:2.1
 monster	2.2	quest64	Crawler	us-monster:2.2
 monster	2.3	quest64	Scorpion	us-monster:2.3
+monster	2.4	project	Scarecrow	read: Quest 64's own name, written as the one word that it is in English
 monster	2.4	quest64	Scare Crow	us-monster:2.4
+monster	2.4	translation	Scarecrow	the translation's battle card
 monster	2.5	quest64	Wyvern	us-monster:2.5
 monster	2.6	quest64	Skelebat	us-monster:2.6
 monster	2.7	quest64	Cryshell	us-monster:2.7
+monster	2.8	project	Blood Gel	read: ジェル is how Japanese writes "gel"
 monster	2.8	quest64	Blood Jell	us-monster:2.8
+monster	2.8	translation	Blood Gel	the translation's battle card, which writes it as one word
 monster	2.9	quest64	Caterpillar	us-monster:2.9
+monster	2.9	translation	Catapillar	the translation's battle card
 monster	2.10	quest64	Fish Man	us-monster:2.10
+monster	2.10	translation	Fishman	the translation's battle card. Not used here: as one word it is, in English, someone who cleans or sells fish
 monster	3.0	quest64	Sandman	us-monster:3.0
 monster	3.1	quest64	Were Cat	us-monster:3.1
 monster	3.2	quest64	Nightmare	us-monster:3.2
@@ -216,7 +234,9 @@ monster	3.8	quest64	Red Wyvern	us-monster:3.8
 monster	3.9	quest64	Flamed Mane	us-monster:3.9
 monster	3.10	quest64	Magma Fish	us-monster:3.10
 monster	3.11	quest64	Red Rose Knight	us-monster:3.11
+monster	3.11	translation	Rose Knight	the translation's battle card, which has room for no more
 monster	3.12	quest64	White Rose Knight	us-monster:3.12
+monster	3.12	translation	White Knight	the translation's battle card, which has room for no more
 monster	4.0	quest64	Ork	us-monster:4.0
 monster	4.1	quest64	Ghost	us-monster:4.1
 monster	4.2	quest64	Will-O'-Wisp	us-monster:4.2
@@ -227,7 +247,9 @@ monster	4.6	quest64	Lamia	us-monster:4.6
 monster	4.7	quest64	Temptress	us-monster:4.7
 monster	4.8	quest64	Pixie	us-monster:4.8
 monster	4.9	quest64	Grangach	us-monster:4.9
+monster	4.10	project	Thunder Gel	read: ジェル is how Japanese writes "gel"
 monster	4.10	quest64	Thunder Jell	us-monster:4.10
+monster	4.10	translation	Thunder Gel	the translation's battle card
 monster	4.11	quest64	Termant	us-monster:4.11
 monster	5.0	quest64	Judgment	us-monster:5.0
 monster	5.1	quest64	Pale Rider	us-monster:5.1
@@ -266,6 +288,7 @@ character	コンプタ	quest64	Gylmyne	us-record:13.1
 character	アラケル	quest64	Marmaduke	us-record:13.2
 character	プルーデ	quest64	Pat	us-record:13.3
 character	セリウス	quest64	Cerius	us-record:13.4
+character	精霊王	project	Grand Abbot	read: he is the head of the monastery, in English an abbot; the game calls him 精霊王 and 精霊皇, "king" and "emperor of the spirits"
 character	精霊王	quest64	Grand Abbott	us-record:13.5
 character	アッシ	quest64	Gelis	us-record:13.6
 character	ヴェネル	quest64	Fergus	us-record:13.7
@@ -441,8 +464,8 @@ spell	4.4	editorial	Nepty: balls	us-spell:4.4=NPT_BALL
 spell	4.5	editorial	Nepty: turn	us-spell:4.5=NPT_TURN
 spell	4.6	editorial	Fargo: ball	us-spell:4.6=FAG_BALL
 spell	4.7	editorial	Fargo: bomb	us-spell:4.7=FAG_BOM
-spell	4.8	editorial	Shilf: laser	us-spell:4.8=SIL_LASER
-spell	4.9	editorial	Shilf: cutters	us-spell:4.9=SIL_CAT (cutter)
+spell	4.8	editorial	Sylph: laser	us-spell:4.8=SIL_LASER
+spell	4.9	editorial	Sylph: cutters	us-spell:4.9=SIL_CAT (cutter)
 spell	4.10	editorial	Guilty: punch	us-spell:4.10=GIL_PUNCH
 spell	4.11	editorial	Guilty: claw	us-spell:4.11=GIL_CROW (claw)
 spell	4.12	editorial	Beigis: cutter	us-spell:4.12=GES_CAT (cutter)

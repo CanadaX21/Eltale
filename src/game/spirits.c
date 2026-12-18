@@ -1,3 +1,4 @@
+/* The spirits that lie about the maps, and their sparkle. (docs/MAPS.md, docs/EFFECTS.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/spirits.h"
@@ -6,9 +7,10 @@ BSS_ORDER_PAD(0)
 #include "game/math.h"
 #include "game/main.h"
 #include "game/map.h"
+#include "ids.h"
 #include "maps.h"
-/* split from map_objects.c: the original was separate files (each IDO object pads its .rodata to 16;
-   the zero words before this file's first literal mark the boundary). */
+/* A file of its own in the original: each IDO object pads its .rodata to 16, and the zero words before this file's first
+   literal mark the boundary. */
 /* ---- spirits.c's .bss (0x800859B0-0x80085AB0), in address order, the order game/spirits.h declares
    them in: IDO 5.3 lays the unit's .bss out by those declarations (include/bss_order.h). ---- */
 s32 gSpiritCount;                         /* spirits on this submap */
@@ -20,49 +22,49 @@ u8 gSpiritsFound[0x10];                    /* spirits found: one bit per spirit 
    colours. SetupMapSpirits finds the row of gCurrentMap and gCurrentSubmap; its spots lie in the map as loaded, and
    every row names its map's record of them. ---- */
 SubmapSpirits gSubmapSpiritTable[] = {
-    { 0, 0, 1, gMap00Room00Spirits },   /* Melrode: built from typed sources */
-    { 0, 1, 1, gMap00Room01Spirits },   /* Melrode: built from typed sources */
-    { 1, 0, 1, gMap01Room00Spirits },   /* Dondoran: built from typed sources */
-    { 2, 0, 2, gMap02Room00Spirits },   /* Holy Plains: built from typed sources */
-    { 3, 0, 3, gMap03Room00Spirits },   /* Dondoran Flats: built from typed sources */
-    { 4, 2, 3, gMap04Room02Spirits },   /* Larapool: built from typed sources */
-    { 5, 0, 3, gMap05Room00Spirits },   /* West Carmagh: built from typed sources */
-    { 6, 0, 3, gMap06Room00Spirits },   /* Normoon: built from typed sources */
-    { 7, 0, 4, gMap07Room00Spirits },   /* East Limelin: built from typed sources */
-    { 8, 0, 4, gMap08Room00Spirits },   /* Limelin: built from typed sources */
-    { 8, 1, 1, gMap08Room01Spirits },   /* Limelin: built from typed sources */
-    { 9, 0, 6, gMap09Room00Spirits },   /* Dindom Dries: built from typed sources */
-    { 10, 0, 2, gMap10Room00Spirits },   /* Shamwood: built from typed sources */
-    { 10, 1, 2, gMap10Room01Spirits },   /* Shamwood: built from typed sources */
-    { 11, 1, 1, gMap11Room01Spirits },   /* Baragoon Moor: built from typed sources */
-    { 11, 2, 4, gMap11Room02Spirits },   /* Baragoon Moor: built from typed sources */
-    { 12, 0, 4, gMap12Room00Spirits },   /* Isle of Skye: built from typed sources */
-    { 26, 0, 6, gMap26Room00Spirits },   /* Blue Cave: built from typed sources */
-    { 26, 2, 1, gMap26Room02Spirits },   /* Blue Cave: built from typed sources */
-    { 27, 0, 2, gMap27Room00Spirits },   /* Cull Hazard: built from typed sources */
-    { 28, 0, 5, gMap28Room00Spirits },   /* Baragoon Tunnel: built from typed sources */
-    { 29, 0, 2, gMap29Room00Spirits },   /* Boil Hole: built from typed sources */
-    { 30, 8, 1, gMap30Room08Spirits },   /* Brannoch Castle: built from typed sources */
-    { 30, 15, 1, gMap30Room15Spirits },   /* Brannoch Castle: built from typed sources */
-    { 31, 0, 4, gMap31Room00Spirits },   /* Connor Forest: built from typed sources */
-    { 31, 2, 1, gMap31Room02Spirits },   /* Connor Forest: built from typed sources */
-    { 32, 0, 6, gMap32Room00Spirits },   /* Glencoe Forest: built from typed sources */
-    { 33, 0, 3, gMap33Room00Spirits },   /* Windward Forest: built from typed sources */
-    { 33, 1, 1, gMap33Room01Spirits },   /* Windward Forest: built from typed sources */
-    { 14, 15, 1, gMap14Room15Spirits },   /* Dondoran Castle: built from typed sources */
-    { 14, 12, 1, gMap14Room12Spirits },   /* Dondoran Castle: built from typed sources */
-    { 16, 21, 1, gMap16Room21Spirits },   /* Dondoran buildings: built from typed sources */
-    { 21, 0, 2, gMap21Room00Spirits },   /* Limelin Castle: built from typed sources */
-    { 21, 6, 1, gMap21Room06Spirits },   /* Limelin Castle: built from typed sources */
-    { 22, 1, 1, gMap22Room01Spirits },   /* Limelin buildings: built from typed sources */
-    { 22, 23, 2, gMap22Room23Spirits },   /* Limelin buildings: built from typed sources */
-    { 23, 19, 1, gMap23Room19Spirits },   /* Highland buildings: built from typed sources */
-    { 23, 23, 1, gMap23Room23Spirits },   /* Highland buildings: built from typed sources */
-    { 24, 0, 4, gMap24Room00Spirits },   /* Shamwood: built from typed sources */
-    { 24, 2, 2, gMap24Room02Spirits },   /* Shamwood: built from typed sources */
-    { 25, 1, 1, gMap25Room01Spirits },   /* Colleen's Cottage: built from typed sources */
-    { 25, 4, 1, gMap25Room04Spirits },   /* the ship's interiors: built from typed sources */
-    { 25, 9, 1, gMap25Room09Spirits },   /* a cabin entered from a port: built from typed sources */
+    { MAP_MELRODE, 0, 1, gMap00Room00Spirits },
+    { MAP_MELRODE, 1, 1, gMap00Room01Spirits },
+    { MAP_DONDORAN, 0, 1, gMap01Room00Spirits },
+    { MAP_HOLY_PLAINS, 0, 2, gMap02Room00Spirits },
+    { MAP_DONDORAN_FLATS, 0, 3, gMap03Room00Spirits },
+    { MAP_LARAPOOL, 2, 3, gMap04Room02Spirits },
+    { MAP_WEST_CARMAGH, 0, 3, gMap05Room00Spirits },
+    { MAP_NORMOON, 0, 3, gMap06Room00Spirits },
+    { MAP_EAST_LIMELIN, 0, 4, gMap07Room00Spirits },
+    { MAP_LIMELIN, 0, 4, gMap08Room00Spirits },
+    { MAP_LIMELIN, 1, 1, gMap08Room01Spirits },
+    { MAP_DINDOM_DRIES, 0, 6, gMap09Room00Spirits },
+    { MAP_SHAMWOOD, 0, 2, gMap10Room00Spirits },
+    { MAP_SHAMWOOD, 1, 2, gMap10Room01Spirits },
+    { MAP_BRANNOCH_AND_MOOR, 1, 1, gMap11Room01Spirits },
+    { MAP_BRANNOCH_AND_MOOR, 2, 4, gMap11Room02Spirits },
+    { MAP_ISLE_OF_SKYE, 0, 4, gMap12Room00Spirits },
+    { MAP_BLUE_CAVE, 0, 6, gMap26Room00Spirits },
+    { MAP_BLUE_CAVE, 2, 1, gMap26Room02Spirits },
+    { MAP_CULL_HAZARD, 0, 2, gMap27Room00Spirits },
+    { MAP_BARAGOON_TUNNEL, 0, 5, gMap28Room00Spirits },
+    { MAP_BOIL_HOLE, 0, 2, gMap29Room00Spirits },
+    { MAP_BRANNOCH_CASTLE, 8, 1, gMap30Room08Spirits },
+    { MAP_BRANNOCH_CASTLE, 15, 1, gMap30Room15Spirits },
+    { MAP_CONNOR_FOREST, 0, 4, gMap31Room00Spirits },
+    { MAP_CONNOR_FOREST, 2, 1, gMap31Room02Spirits },
+    { MAP_GLENCOE_FOREST, 0, 6, gMap32Room00Spirits },
+    { MAP_WINDWARD_FOREST, 0, 3, gMap33Room00Spirits },
+    { MAP_WINDWARD_FOREST, 1, 1, gMap33Room01Spirits },
+    { MAP_DONDORAN_CASTLE, 15, 1, gMap14Room15Spirits },
+    { MAP_DONDORAN_CASTLE, 12, 1, gMap14Room12Spirits },
+    { MAP_DONDORAN_HOUSES, 21, 1, gMap16Room21Spirits },
+    { MAP_LIMELIN_CASTLE, 0, 2, gMap21Room00Spirits },
+    { MAP_LIMELIN_CASTLE, 6, 1, gMap21Room06Spirits },
+    { MAP_LIMELIN_HOUSES, 1, 1, gMap22Room01Spirits },
+    { MAP_LIMELIN_HOUSES, 23, 2, gMap22Room23Spirits },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 19, 1, gMap23Room19Spirits },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 23, 1, gMap23Room23Spirits },
+    { MAP_SHAMWOOD_ROOMS, 0, 4, gMap24Room00Spirits },
+    { MAP_SHAMWOOD_ROOMS, 2, 2, gMap24Room02Spirits },
+    { MAP_SKYE_AND_SHIP_ROOMS, 1, 1, gMap25Room01Spirits },
+    { MAP_SKYE_AND_SHIP_ROOMS, 4, 1, gMap25Room04Spirits },
+    { MAP_SKYE_AND_SHIP_ROOMS, 9, 1, gMap25Room09Spirits },
 };
 void ResetSpiritsFound(void) {
 
@@ -72,6 +74,7 @@ void ResetSpiritsFound(void) {
         gSpiritsFound[i] = 0;
     }
 }
+/* The spirits of the room just loaded, each on the floor; those already found are marked. */
 void SetupMapSpirits(void) {
     u32 i;
     SubmapSpirits* map;
@@ -170,8 +173,8 @@ Gfx gSparkleDisplayList[] = {
 /* then UpdateSpiritSparkles's template (a function-local static) and the env colours after it */
 void UpdateSpiritSparkles(void) {
     static Dust sFx = {                 /* the sparkle template (DrawSpiritSparkle draws it) */
-        0x1E, 0, 0, DrawSpiritSparkle, 2, 0x10, 0x10, 0, 0, { 0 }, gSparkleFrames[0], gSparkleDisplayList,
-        0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.0f, 0.3f, 0.0f, 0, { 0 },
+        0x1E, 0, 0, DrawSpiritSparkle, DUST_TEX_I8, 0x10, 0x10, 0, 0, { 0 }, gSparkleFrames[0], gSparkleDisplayList,   /* frames, flags, pad, update, texFmt, texWidth, texHeight, texCms, texCmt, unkD, dustTexture, dustDL */
+        0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.0f, 0.3f, 0.0f, 0, { 0 },   /* x, y, z, roll, scaleX, scaleY, vx, vy, vz, colour, unk3D */
     };
     Dust* fx = &sFx;
     s32 i;

@@ -1,7 +1,8 @@
 #ifndef GAME_START_MENU_H
 #define GAME_START_MENU_H
 
-/* The functions of src/game/start_menu.c, declared once for every file that calls them. */
+/* The Start menu and its pages: status, map, elements, environment. (docs/INTERFACE.md)
+ * What src/game/start_menu.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -120,6 +121,10 @@ extern Gfx gMenuSpriteSetupEnvAlpha[3];   /* the same, using the env colour's al
 extern Gfx D_80060F08[4];
 extern f32 gMapCursorX;   /* the Map page's free cursor; -1 = not placed yet */
 extern f32 gMapCursorY;
+/* gMapLocationTable's rows that are not rooms */
+#define LOCATION_NEXT_PICTURE  (-1)   /* the next picture's rooms follow: the ones without a mark first */
+#define LOCATION_NEXT_MARK     (-2)   /* the rooms of the picture's next mark follow */
+#define LOCATION_END           (-8)
 extern s8 gMapLocationTable[298][2];
 extern s16 gMapPageMarkers[6][9][2];
 extern u16* gMapPagePalettes[6];

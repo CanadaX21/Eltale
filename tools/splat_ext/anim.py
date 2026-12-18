@@ -14,8 +14,13 @@ type, tools/splat_ext/records.py, is this writer under another name, for records
     agree (COUNTS), so adding or removing an element keeps it right. Floats are the shortest decimals that give the
     same bits; above each record, the field names in initializer order and the note on its symbol_addrs.txt line (text
     in parentheses). A u8 array (a name string: the monster sets' are in the HUD font's encoding,
-    text/hud_font.json) is written as bytes, 16 a line; a field the
-    code reads as a bit mask or a packed value (HEX) in hex.
+    text/hud_font.json) is written as bytes, 16 a line.
+  - A whole number that stands for something is written as its name: an id (include/ids.h), a kind, a set of bits.
+    tools/record_columns.tsv says of every integer field what its number is, and tools/splat_ext/columns.py writes it; a
+    field without a row there, or a value the row does not cover, stops the extraction. What other records name by its
+    number, a vertex or a placed model, carries that number in a comment before its row, or the id the number has. A
+    list that others enter at a place inside it (a map's tile lists, its wall indices) is written a run a line, each with
+    its place.
   - Fields named unk... keep the placeholder name the type gives them: no code establishes their meaning.
   - A record declared as one value (`extern u8 D_8006CC74;`, not an array) is written as one: TYPE NAME = value;.
   - In a type that sets TEXT (tools/splat_ext/textrecords.py), every u8 array is a text in the dialogue's encoding
@@ -78,11 +83,22 @@ def _load(name):
     return mod
 
 
+def _beside(name):
+    """tools/splat_ext/<name>.py, loaded by its path"""
+    path = Path(__file__).resolve().parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"eltale_splat_ext_{name}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 c_layout = _load("c_layout")
 asset_patches = _load("asset_patches")
+columns = _beside("columns")
+_columns = None                 # the one reading of tools/record_columns.tsv, made at the first file
 
 # the headers whose typedefs give the records' layouts, and the headers that declare each record with its type
-TYPE_HEADERS = ('include/structs.h', 'include/quest_types.h', 'include/map_format.h', 'include/spell_burst.h',
+TYPE_HEADERS = ('include/structs.h', 'include/game_types.h', 'include/map_format.h', 'include/spell_burst.h',
                 'include/proj_material.h', 'include/game/save_menu.h', 'include/game/ending_text.h',
                 'include/game/staff_credits.h', 'include/scene2d.h',
                 'include/game/text.h', 'include/game/pak_menu.h',   # FontMetrics; PakSprite
@@ -95,8 +111,8 @@ DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.
                 'include/game/pak_menu.h',   # the Controller Pak manager's data (its records are pak_menu.c's .data)
                 'include/included_data.h',   # main's records its C units include in their .data (cdata)
                 'include/game/sound.h', 'include/game/spirits.h',
-                'include/game/boss_tables.h',   # the bosses' data in the cutscene bank
-                'include/game/hud.h',   # the HUD's art and records in the cutscene bank   # those records other units read
+                'include/game/boss_tables.h',   # the bosses' data in the resident bank
+                'include/game/hud.h',   # the HUD's art and records in the resident bank   # those records other units read
                 'include/variables.h')   # main's names for segment 1's lists (records of its first units)
 # a records unit's `images` (the module's notes): the PNG each kind is written as, and its bits a texel
 PNG_KINDS = {'ci4': ('.ci4.png', 4), 'ci8': ('.ci8.png', 8), 'tlut': ('.tlut.rgba16.png', 16),
@@ -104,9 +120,9 @@ PNG_KINDS = {'ci4': ('.ci4.png', 4), 'ci8': ('.ci8.png', 8), 'tlut': ('.tlut.rgb
 PNG_PALETTED = ('ci4', 'ci8')     # the kinds whose row names the palette its PNG shows
 # count fields the game's code reads as the length of a sibling pointer's array: DrawModel loops over anim->count
 # parts; SampleSpline reads keyCount keys (1: a still pose); DrawModelPart indexes dlistFrames by frame;
-# PickEnemyAIOption picks among aiScriptNumber options
+# PickEnemyAIOption picks among aiOptionCount options
 COUNTS = {('AnimEntry', 'count'): 'parts', ('ModelPart', 'keyCount'): 'keys',
-          ('ModelPart', 'dlistFrameCount'): 'dlistFrames', ('MonsterBaseData', 'aiScriptNumber'): 'aiOptions',
+          ('ModelPart', 'dlistFrameCount'): 'dlistFrames', ('MonsterBaseData', 'aiOptionCount'): 'aiOptions',
           # the maps: each count the code reads as its sibling pointer's length (LoadMap, DrawMapFrame, the collision
           # and wall checks, InitRoomCamera, SetupNPCs, SpawnMapObjects)
           ('Submap', 'doorCount'): 'doors', ('MapModelData', 'transform_count'): 'transforms',
@@ -122,6 +138,14 @@ COUNTS = {('AnimEntry', 'count'): 'parts', ('ModelPart', 'keyCount'): 'keys',
           ('CameraPath', 'keyCount'): 'keys',
           # the 2D scene (the epilogue's tables): a cue list's count, the header's sprite count
           ('Scene2DCueList', 'count'): 'cues', ('Scene2DSpriteList', 'count'): 'sprites'}
+# Such a count is written ARRAY_COUNT(that array) where the array stands earlier in the file, and where it stands in another file if its header
+# declares it with its length (`sized`, below): the compiler then compares the length with the rows the other file gives it, and stops on a row too
+# many. A count of any other array is the number.
+# the two records with more fields than an eye can count along: what stands before the first field of a group in each row
+GROUPS = {('SpellDef', 'lifetime'): 'lifetime, power, hit rate', ('SpellDef', 'radius'): 'radius, shots, gap, delay, origin',
+          ('SpellDef', 'homing'): 'homing, gravity, launch direction, speed, launch speed', ('SpellDef', 'effects'): 'statuses',
+          ('SpellAnimDef', 'model'): 'itself', ('SpellAnimDef', 'trail_model'): 'its trail', ('SpellAnimDef', 'land_model'): 'where it lands',
+          ('SpellAnimDef', 'hit_model'): 'what it hits', ('SpellAnimDef', 'sound'): 'sounds and their delays: itself, hit, landing, trail'}
 # arrays whose length the game's code takes from a named count, not from the array: EndingLoop and
 # FadeSceneMusic step through ENDING_SCENE_COUNT ending scenes, StepSequenceScene and EndSequenceScene through
 # CREDIT_SCENE_COUNT staff-credit scenes; and tables one index reads alike: the item names,
@@ -133,23 +157,10 @@ COUNT_CHECKS = {'gEndingScenes': 'ENDING_SCENE_COUNT', 'gSceneSequence': 'CREDIT
                 'gItemNamePtrs': 'ITEM_COUNT', 'gItemDescriptionPtrs': 'ITEM_COUNT', 'gItemData': 'ITEM_RECORD_COUNT'}
 # the checks whose count no code reads: a table one index reads alike with the others (the written comment says so)
 COUNT_ALIKE = {'gItemNamePtrs', 'gItemDescriptionPtrs', 'gItemData'}
-# fields the game's code reads as bit masks or as packed values, written in hex: an AI option's action_tag (bit 15
-# AI_ACTION_SPELL, below it the spell's element and index) and its move_flags
-HEX = {('EnemyAIOption', 'action_tag'), ('EnemyAIOption', 'move_flags'),
-       # the maps' flag fields: a placed model's kind and flags, a door's, a submap's, a face's, a light record's
-       ('ModelTransform', 'flags'), ('MapDoor', 'flags'), ('Submap', 'flags'), ('GeometryFace', 'flags'),
-       ('MapLight', 'flags'), ('NpcRecord', 'flags'), ('MapObjRec', 'flags'),
-       # the spell bank's bit fields: a spell's hit and gravity bits, a stage's trail and hit flags, a material's
-       ('SpellDef', 'on_hit'), ('SpellDef', 'gravity'), ('SpellAnimDef', 'trail_flags'), ('SpellAnimDef', 'hit_flags'),
-       ('ProjModelDef', 'flags'),
-       # an ending scene's flags (bit 0: Brian appears)
-       ('EndingScene', 'flags'),
-       # a 2D scene sprite's flags (its image's format)
-       ('Scene2DSprite', 'flags'), ('Scene2DCue', 'flags')}
 # fields that hold a string's offset in the dialogue bank's NPC part, written as the string's name
 # (include/dialogue.h, DLG_NPC_<offset>: the build's offset, so the field follows a string that moves): an NPC
 # record's message, which StartNPCTalk reads for every talk type, and its altMessage where StartNPCTalk reads it
-# (the talk types NPC_TALK_ITEM and NPC_TALK_BOSS_FLAG, which _definitions reads from include/quest_types.h, the one
+# (the talk types NPC_TALK_ITEM and NPC_TALK_BOSS_FLAG, which _definitions reads from include/game_types.h, the one
 # definition the C uses; elsewhere the field stays the number it holds)
 DIALOGUE = {('NpcRecord', 'message'): None,
             ('NpcRecord', 'altMessage'): ('talkType', ('NPC_TALK_ITEM', 'NPC_TALK_BOSS_FLAG'))}
@@ -162,8 +173,8 @@ GFX_ADDRESS_OPS = (0x01, 0x03, 0x04, 0x06, 0xFD, 0xFE, 0xFF)
 # the console's RAM as the game's code addresses it, above the boot vectors: a raw word in it reads as an address
 RAM_LO, RAM_HI = 0x80000400, 0x80800000
 
-# extern TYPE NAME[]; or a 2-D byte array, extern u8 NAME[][N]; (the spell bank's colours: "u8[N]")
-_DECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*(?:\s*\*)*)\s*([A-Za-z_]\w*)\s*\[\s*(?:\d+\s*)?\]\s*(\[\s*\d+\s*\])?\s*;', re.M)
+# extern TYPE NAME[]; or with its length; or a 2-D byte array, extern u8 NAME[][N]; (the spell bank's colours: "u8[N]")
+_DECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*(?:\s*\*)*)\s*([A-Za-z_]\w*)\s*\[\s*(?P<length>\d+)?\s*\]\s*(?P<row>\[\s*\d+\s*\])?\s*;', re.M)
 _SYM = re.compile(r'^\s*([A-Za-z_]\w*)\s*=\s*0x[0-9A-Fa-f]+\s*;\s*//(.*)$')
 # extern TYPE NAME; a one-value record (TYPE may be a pointer: extern u16* gPakMenuPalette;)
 _SDECL = re.compile(r'^\s*extern\s+([A-Za-z_]\w*(?:\s*\*)*)\s*(?<=[\s*])([A-Za-z_]\w*)\s*;', re.M)
@@ -197,6 +208,11 @@ class VtxElem(object):
     name, size, align = 'Vtx', 16, 8         # the SDK's union holds a long long
 
 
+class VpElem(object):
+    """a viewport (a record declared Vp, the SDK's union): its scale and its place, four numbers each"""
+    name, size, align = 'Vp', 16, 8          # the union holds a long long
+
+
 def _fail(msg, seg=None):
     """stop the extraction. ./configure stops when splat fails, but `ninja` run on its own would still build a
     segment's files from an earlier extraction: remove its generated file and that file's object first, so a later
@@ -216,7 +232,7 @@ class N64SegAnim(CommonSegCodeSubsegment):
     WHAT = "animation records"
     WRITER = "tools/splat_ext/anim.py"
     TYPES = "AnimEntry, ModelPart, ModelKeyFrame"
-    TYPES_HEADER = "include/quest_types.h"   # where TYPES are defined (the file's comment names it)
+    TYPES_HEADER = "include/game_types.h"   # where TYPES are defined (the file's comment names it)
     EXTRA_INCLUDES = ""             # headers a type's files need besides the preamble (the spell bank's types)
     TEXT = False                    # u8 arrays are texts in the dialogue's encoding (textrecords.py)
 
@@ -295,17 +311,19 @@ class N64SegAnim(CommonSegCodeSubsegment):
         layouts = c_layout.Layouts([self._read(h) for h in TYPE_HEADERS])
         # the values of the named talk types in DIALOGUE, from the header that defines them (once)
         defines = {m.group(1): int(m.group(2), 0) for m in re.finditer(
-            r'^#define\s+(\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b', self._read('include/quest_types.h'), re.M)}
+            r'^#define\s+(\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b', self._read('include/game_types.h'), re.M)}
         for key, cond in list(DIALOGUE.items()):
             if cond and isinstance(cond[1][0], str):
                 missing = [n for n in cond[1] if n not in defines]
                 if missing:
-                    _fail(f"include/quest_types.h does not define {', '.join(missing)}", self)
+                    _fail(f"include/game_types.h does not define {', '.join(missing)}", self)
                 DIALOGUE[key] = (cond[0], tuple(defines[n] for n in cond[1]))
-        decls = {}
+        decls, self.sized = {}, set()
         for h in DECL_HEADERS:
             for m in _DECL.finditer(self._read(h)):
-                decls[m.group(2)] = re.sub(r'\s+', '', m.group(1)) + re.sub(r'\s+', '', m.group(3) or '')
+                decls[m.group(2)] = re.sub(r'\s+', '', m.group(1)) + re.sub(r'\s+', '', m.group('row') or '')
+                if m.group('length'):
+                    self.sized.add(m.group(2))
         self.scalars = set()
         for h in DECL_HEADERS:
             for m in _SDECL.finditer(self._read(h)):
@@ -332,7 +350,12 @@ class N64SegAnim(CommonSegCodeSubsegment):
 
     def render(self, rom_bytes: bytes) -> str:
         assert isinstance(self.rom_start, int) and isinstance(self.rom_end, int) and isinstance(self.vram_start, int)
+        global _columns
         layouts, decls, notes = self._definitions()
+        if _columns is None:
+            _columns = columns.Columns(options.opts.base_path)
+        cols = _columns
+        cols.used = set()
         lo, hi = self.vram_start, self.vram_start + self.rom_end - self.rom_start
         seg = self.get_most_parent()
         file_lo = seg.vram_start
@@ -354,6 +377,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 return GfxElem()
             if cdecl == 'Vtx':
                 return VtxElem()
+            if cdecl == 'Vp':
+                return VpElem()
             arr = re.match(r'^(\w+)\[(\d+)\]$', cdecl)
             if arr:
                 try:
@@ -406,6 +431,7 @@ class N64SegAnim(CommonSegCodeSubsegment):
                         _fail(f"{s.name}[{k}]: a nonzero byte in {cdecl}'s padding", self)
 
         counts = {}             # records written so far: name -> element count (ARRAY_COUNT needs a complete type)
+        by_name = {s.name: s for s in by_addr.values()}
         rom = lambda ram: self.rom_start + ram - lo
 
         def global_record(value):
@@ -474,10 +500,41 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 return f"({t.name}){text}" if t.kind == 's' and value < 0 else text
             return str(value)
 
-        def items(agg, off, where):
+        areas = {}
+        in_file = lambda ram: seg.rom_start + ram - file_lo          # (the segment's other files are read too)
+
+        def spawn_area(addr, where):
+            """the area of the rooms whose fights can bring the list of enemies at addr: their numbers are monsters of that area's set
+            (Submap.area, gMonsterSets). Read from the map's own lists, so a list shared by rooms of two areas stops here"""
+            if not areas:
+                table = lambda end: next((s for s in by_addr.values() if re.match(r'gMap\d\d%s$' % end, s.name)), None)
+                rooms, sets = table('Submaps'), table('EncounterSets')
+                Sub, Set, Pack = (layouts.get(n) for n in ('Submap', 'EncounterSet', 'EncounterPack'))
+                get = lambda T, f, ram: c_layout.decode(T.member(f).type, rom_bytes, in_file(ram) + T.member(f).offset)
+                for k in range(sets.given_size // Set.size):
+                    packs = by_addr.get(get(Set, 'pack_list', sets.vram_start + k * Set.size)[1])
+                    for i in range(packs.given_size // Pack.size if packs else 0):
+                        a = get(Pack, 'spawn_data', packs.vram_start + i * Pack.size)[1]
+                        areas.setdefault(a, set()).add(get(Sub, 'area', rooms.vram_start + k * Sub.size))
+            found = areas.get(addr, set())
+            if len(found) != 1:
+                _fail(f"{where}: the rooms that use this list of enemies are of {len(found)} areas: whose monsters are they?", self)
+            return next(iter(found))
+
+        def items(agg, off, where, of=None):
             """an aggregate's initializer items: anonymous members looked through, a union's first member"""
-            out = []
-            ms = agg.members
+            out, of = [], agg.name or of
+            sib = lambda f: c_layout.decode(agg.member(f).type, rom_bytes, off + agg.member(f).offset)
+            area = lambda: spawn_area(by_name[where.split('[')[0]].vram_start, where)
+
+            def number(m, t, at, k=None):
+                """a whole number: its name where its column has names, else itself"""
+                try:
+                    text = cols.text(of, m.name, c_layout.decode(t, rom_bytes, at), sib, where, k, area)
+                except columns.ColumnError as ex:
+                    _fail(str(ex), self)
+                return text if text is not None else scalar_text(t, at, f"{where}.{m.name}")
+            ms, marks = agg.members, []
             if agg.kind == 'union':
                 first = ms[0]
                 if first.type.size < agg.size and any(rom_bytes[off + first.type.size:off + agg.size]):
@@ -485,8 +542,10 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 ms = ms[:1]
             for m in ms:
                 o = off + m.offset
+                if (agg.name, m.name) in GROUPS:
+                    marks.append((len(out), GROUPS[(agg.name, m.name)]))
                 if m.name is None and isinstance(m.type, c_layout.Aggregate):
-                    out += items(m.type, o, where)
+                    out += items(m.type, o, where, of)
                     continue
                 pair = COUNTS.get((agg.name, m.name))
                 if pair and isinstance(m.type, c_layout.Scalar):
@@ -494,7 +553,7 @@ class N64SegAnim(CommonSegCodeSubsegment):
                     target = c_layout.decode(ptr.type, rom_bytes, off + ptr.offset)[1]
                     value = c_layout.decode(m.type, rom_bytes, o)
                     ts = by_addr.get(target)
-                    if ts is not None and counts.get(ts.name) == value and decls.get(ts.name) not in RAW_TYPES:
+                    if ts is not None and decls.get(ts.name) not in RAW_TYPES and (counts.get(ts.name) == value or ts.name in self.sized):
                         out.append(f"ARRAY_COUNT({ts.name})")
                         continue
                 if (agg.name, m.name) in DIALOGUE and isinstance(m.type, c_layout.Scalar):
@@ -503,13 +562,22 @@ class N64SegAnim(CommonSegCodeSubsegment):
                     if cond is None or c_layout.decode(sel.type, rom_bytes, off + sel.offset) in cond[1]:
                         out.append(f"DLG_NPC_{c_layout.decode(m.type, rom_bytes, o):04X}")
                         continue
-                if (agg.name, m.name) in HEX and isinstance(m.type, c_layout.Scalar) and m.type.kind == 'u':
-                    out.append(f"0x{c_layout.decode(m.type, rom_bytes, o):0{2 * m.type.size}X}")
+                if isinstance(m.type, c_layout.Scalar) and m.type.kind in 'us':
+                    out.append(number(m, m.type, o))
+                    continue
+                el = m.type.elem if isinstance(m.type, c_layout.Array) else None
+                if isinstance(el, c_layout.Scalar) and el.kind in 'us':
+                    out.append('{ ' + ', '.join(number(m, el, o + k * el.size, k) for k in range(m.type.count)) + ' }')
                     continue
                 out.append(value_text(m.type, o, f"{where}.{m.name}"))
+            for k, label in marks:
+                out[k] = f"/* {label} */ {out[k]}"
             return out
 
         def value_text(t, off, where):
+            if isinstance(t, VpElem):
+                v = [int.from_bytes(rom_bytes[off + 2 * k:off + 2 * k + 2], 'big', signed=True) for k in range(8)]
+                return '{ { { %d, %d, %d, %d }, { %d, %d, %d, %d } } }' % tuple(v)
             if isinstance(t, c_layout.Aggregate):
                 return '{ ' + ', '.join(items(t, off, where)) + ' }'
             if isinstance(t, c_layout.Array):
@@ -517,21 +585,67 @@ class N64SegAnim(CommonSegCodeSubsegment):
                                         for k in range(t.count)) + ' }'
             return scalar_text(t, off, where)
 
-        def signature(t):
+        def signature(t, of=None):
+            """a type's field names, as the comment over its rows gives them; an angle's with its unit"""
             if isinstance(t, c_layout.Aggregate):
+                of = t.name or of
                 ms = t.members[:1] if t.kind == 'union' else t.members
                 parts = []
                 for m in ms:
                     if m.name is None and isinstance(m.type, c_layout.Aggregate):
-                        parts.append(signature(m.type))
+                        parts.append(signature(m.type, of))
                     elif isinstance(m.type, c_layout.Aggregate):
                         parts.append(f"{m.name} {{ {signature(m.type)} }}")
                     elif isinstance(m.type, c_layout.Array):
                         parts.append(f"{m.name}[{m.type.count}]")
                     else:
-                        parts.append(m.name)
+                        unit = cols.unit(of, m.name)
+                        parts.append(f"{m.name} ({unit})" if unit else m.name)
                 return ', '.join(parts)
             return ''
+
+        def row_heads(s, cdecl, n):
+            """what stands before each of a table's rows: its number or its id, in a comment (columns.row_labels)"""
+            labels = cols.row_labels(s.name, cdecl, n)
+            if labels is None:
+                return ['    '] * n
+            wide = max(len(x) for x in labels)
+            return ['    /* %s */ ' % (x.rjust(wide) if x.isdigit() else x.ljust(wide)) for x in labels]
+
+        def index_runs(s, et, base, n):
+            """a list of numbers that other records enter at places inside it, as one line a run, each with its place: a set's tile lists at
+            its tile offsets, a room's wall indices at its walls' first; and a set's tile offsets as its rows of tiles. None where the list has
+            no such runs"""
+            def lines_of(starts, label):
+                wide, rows = len(label) + len(str(len(starts) - 1 if label else starts[-1])), []
+                for i, (a, b) in enumerate(zip(starts, starts[1:] + [n])):
+                    v = [scalar_text(et, base + k * et.size, f"{s.name}[{k}]") for k in range(a, b)]
+                    for k in range(0, len(v), 20):
+                        mark = label + str(i if label else a).rjust(wide - len(label))
+                        rows.append(('    /* %s */ ' % mark if k == 0 else ' ' * (wide + 11)) + ', '.join(v[k:k + 20]) + ',')
+                return rows
+
+            if s.name.endswith('TileOffsets') and n > 1:
+                T, sets = layouts.get('MapModelData'), next((x for x in by_name.values() if re.match(r'gMap\d\dModelSets$', x.name)), None)
+                for k in range(sets.given_size // T.size if sets else 0):
+                    at = in_file(sets.vram_start) + k * T.size
+                    get = lambda f: c_layout.decode(T.member(f).type, rom_bytes, at + T.member(f).offset)
+                    if get('tile_offsets')[1] == s.vram_start and get('tile_columns') > 0 and n % get('tile_columns') == 0:
+                        return lines_of(list(range(0, n, get('tile_columns'))), 'row ')
+                return None
+            other = (re.sub(r'Lists$', 'TileOffsets', s.name) if s.name.endswith('Lists') else re.sub(r'Indices$', 'Groups', s.name) if s.name.endswith('NavIndices') else None)
+            o = by_name.get(other)
+            if o is None or o.name == s.name:
+                return None
+            T, step = (layouts.get('VertexGroup'), layouts.get('VertexGroup').size) if other.endswith('Groups') else (None, 2)
+            at = in_file(o.vram_start)
+            starts = set()
+            for k in range(o.given_size // step):
+                v = (c_layout.decode(T.member('index').type, rom_bytes, at + k * step + T.member('index').offset) if T
+                     else int.from_bytes(rom_bytes[at + k * step:at + k * step + 2], 'big'))
+                starts.add(v)
+            starts = sorted(x for x in starts if 0 <= x < n)
+            return lines_of(starts, '') if starts and starts[0] == 0 else None
 
         def raw_word(value, where, typename):
             """a raw word's text: a named record's address as that name, an address inside a named record of this file
@@ -695,7 +809,9 @@ class N64SegAnim(CommonSegCodeSubsegment):
         else:
             lines += [f" * written from the ROM at extraction by {self.WRITER}. Layouts and field names: the",
                       f" * project's C types ({self.TYPES_HEADER}: {self.TYPES}). A field named",
-                      " * unk... is laid out by its type, but no code establishes what it means."]
+                      " * unk... is laid out by its type, but no code establishes what it means. What each whole number is, and",
+                      " * why some have no name, is in tools/record_columns.tsv. A comment before a row is the row's number, by which",
+                      " * other records name it, or the id that number has."]
         if any_raw:
             lines += [" * A record declared RawWord, RawByte, RawGfx or RawVtx is raw data: nothing the game's C code",
                       " * is known to do reads it, so no type is claimed for it. A word of it that is the address of a",
@@ -769,7 +885,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 s.defined = True
                 continue
             if s.name in self.scalars:
-                lines.append(f"{cdecl} {s.name} = {value_text(et, base, s.name)};")
+                sig = signature(et)
+                lines.append(f"{cdecl} {s.name} = {value_text(et, base, s.name)};" + (f"   /* {sig} */" if sig else ""))
                 counts[s.name] = 1
                 s.defined = True
                 continue
@@ -805,8 +922,9 @@ class N64SegAnim(CommonSegCodeSubsegment):
                                  f"{{ {c[0]:3d}, {c[1]:3d}, {c[2]:3d}, {c[3]:3d} }}}}}},")
             elif isinstance(et, c_layout.Array):
                 lines.append(f"{et.elem.name} {s.name}[][{et.count}] = {{")
+                heads = row_heads(s, cdecl, n)
                 for k in range(n):
-                    lines.append(f"    {value_text(et, base + k * et.size, f'{s.name}[{k}]')},")
+                    lines.append(f"{heads[k]}{value_text(et, base + k * et.size, f'{s.name}[{k}]')},")
             elif isinstance(et, c_layout.Scalar) and et.name == 'u8':
                 lines.append(f"{cdecl} {s.name}[] = {{")
                 texts = [f"0x{rom_bytes[base + k]:02X}" for k in range(n)]
@@ -815,8 +933,9 @@ class N64SegAnim(CommonSegCodeSubsegment):
                 sig = signature(et)
                 decl = f"{cdecl[:-1]}* {s.name}[]" if cdecl.endswith('*') else f"{cdecl} {s.name}[]"
                 lines.append(f"{decl} = {{" + (f"   /* {sig} */" if sig else ""))
-                for k in range(n):
-                    lines.append(f"    {value_text(et, base + k * et.size, f'{s.name}[{k}]')},")
+                runs = index_runs(s, et, base, n) if isinstance(et, c_layout.Scalar) and et.kind in 'us' else None
+                heads = row_heads(s, cdecl, n)
+                lines += runs or [f"{heads[k]}{value_text(et, base + k * et.size, f'{s.name}[{k}]')}," for k in range(n)]
             lines.append("};")
             if s.name in COUNT_CHECKS:
                 k = COUNT_CHECKS[s.name]
@@ -830,6 +949,9 @@ class N64SegAnim(CommonSegCodeSubsegment):
             counts[s.name] = n
             s.defined = True
         lines.append("")
+        more = cols.headers(head)           # the headers of the names the records turned out to use
+        if more and not self.include_in:
+            lines[0] = head + "\n" + "\n".join(more)
         if self.TEXT:
             self.strings_text = self._strings_file(texts, lo)
         return "\n".join(lines)

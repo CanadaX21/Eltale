@@ -12,7 +12,7 @@ Class: input.
 **How the input is given.** The manager reads the controllers itself, before the scheduler starts: once at its entry,
 which decides whether the menu is shown, and once a frame in its loop, each into an array on its stack (`Pad` finds
 both calls and the array in the code). Start is given at the entry's read, as if held at power-on. A is given at the
-loop's read once `gPakMenuState` is 1 with the hand drawn on the right (`gPakMenuHandX` 0xBA). The manager's
+loop's read once `gPakMenuState` is `PAK_MENU_TOP_ROW` with the hand drawn on the right (`gPakMenuHandX` 0xBA). The manager's
 breakpoints are armed only while those presses wait: its code's addresses are `gameplay_common`'s later.
 
 **The pak** is the one ares gives every controller, kept in the run's own `saves/` folder, emptied before each run:
@@ -31,7 +31,7 @@ CLAIMS = ['docs/SAVE.md, the boot-time Controller Pak manager: the menu with Sta
           'docs/AUDIO.md, the hazard table: at most 31 audio DMA buffers in use at once and at most 32 transfers in one '
           'audio frame, in this run (the peaks recorded; scenario.py)']
 
-HAND_RIGHT = 0xBA        # gPakMenuHandX with the hand on the right (src/pak_menu_module/pak_menu.c, state 1)
+HAND_RIGHT = 0xBA        # gPakMenuHandX with the hand on the right (src/overlays/pak_menu/pak_menu.c, PAK_MENU_TOP_ROW)
 AFTER = 5
 LIMIT = 300
 
@@ -59,7 +59,7 @@ def run(s, b, rep):
             seen['states'].append((st, t))
         if st == 1 and struct_s16(sc.r.read(hand_x, 2)) == HAND_RIGHT:
             seen['menu'] = dict(retrace=t, choice=struct_s16(sc.r.read(choice, 2)), free=sc.r.u32(free))
-            sc.press(sc.A, 'A on the right of the top row (gPakMenuState 1)', pad=pak)
+            sc.press(sc.A, 'A on the right of the top row (PAK_MENU_TOP_ROW)', pad=pak)
             return True
         return False
     menu.why = 'the manager\'s top row'

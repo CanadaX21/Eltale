@@ -3,7 +3,9 @@
 
 #include "raw_data.h"
 
-/* The functions of src/game/hud.c, declared once for every file that calls them. */
+/* The HUD: gauges, spirits, compass, the enemy's card, status marks, the MISS label. Then the items: the inventory,
+ * the item bar, using one. (docs/INTERFACE.md)
+ * What src/game/hud.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -70,7 +72,7 @@ extern u8 D_8004F488[];   /* unreferenced */
 extern u8 gSpellLabelColours[];   /* label colour by availability */
 extern ItemCheckHandler gItemCheckHandlers[];   /* by ItemData.type (Quest D_8004D480) */
 extern ItemUseHandler gItemUseHandlers[];   /* by ItemData.type */
-extern u16 D_8004F4C0;   /* ItemMenu's */
+extern u16 gItemMenuBobPhase;   /* the phase of ItemMenu's bobbing cursor and arrows */
 s32 NoEffectItem(ActorTransform* pos, ItemData* item);
 s32 CheckIfHealingNeeded(ActorTransform* brian, ItemData* item);
 s32 CheckIfTeleportPossible(ActorTransform* brian, ItemData* item);
@@ -84,7 +86,8 @@ void DrawItemBox(s32 ulx, s32 uly, s32 width, s32 height);
 /* The state src/game/hud.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
 extern u16 gTalkMarkerBobPhase;   /* the talk marker's bob phase */
-extern u16 gSpiritGainFlags;
+extern u16 gSpiritGainFlags;   /* SPIRIT_GAIN_GIVEN */
+#define SPIRIT_GAIN_GIVEN  0x1  /* the spirit has gone to an element, which flashes while the window closes */
 extern s32 gClipLeft;   /* clip rectangle: left */
 extern s32 gClipTop;   /* top */
 extern s32 gClipRight;   /* right */
@@ -99,11 +102,16 @@ extern u16 gMarkerBobPhase;   /* the object marker icon's bob phase */
 extern u16 gSignMarkerBobPhase;   /* the sign marker icon's bob phase */
 extern u16 gEnemyMarkerBobPhase;   /* the enemy marker's bob phase */
 extern u16 gItemBarSlide;   /* the item bar's slide */
-extern u16 gHudSlideState;   /* 1 = sliding in, 2 = sliding out */
+extern u16 gHudSlideState;   /* HUD_SLIDE_ */
+#define HUD_SLIDE_NONE  0
+#define HUD_SLIDE_OUT   1  /* the gauges and the spirits slide off to the left, and stay there, while a message is open */
+#define HUD_SLIDE_BACK  2  /* and back */
 extern u16 gHudHpBarWidth;   /* the HP bar width drawn last (eases toward the stat) */
 extern u16 gHudMpBarWidth;   /* the MP bar width drawn last */
 extern u16 gSpellBannerFade;   /* spell-name banner fade-in frames */
-extern u16 gSpellCrossFlags;
+extern u16 gSpellCrossFlags;   /* SPELL_CROSS_ */
+#define SPELL_CROSS_FLASHES    0x1  /* the button just pressed flashes; clear after a press that was taken back */
+#define SPELL_CROSS_SLIDES_IN  0x2  /* the cross and the spell's name slide in: the first press */
 extern u16 gSpellBannerTimer;
 extern u16 gSpiritGainGlow;   /* the spirit-gain window's glow frames */
 extern u16 gMonsterCardTimer;   /* the enemy info window's slide-in counter */
@@ -119,13 +127,13 @@ extern s32 D_8008C188[2];   /* unreferenced (8 bytes: gItemLightRingSize, 8-alig
 extern OddVector gItemLightRingSize;   /* the item lights' effect size (UseHealingItem, UseWings) */
 extern s32 gItemScroll;
 extern s32 gItemCursor;
-extern s32 D_8008C1A4;
+extern s32 gItemStickTravel;   /* how far the stick has pushed since the item bar last moved: past 250 either way it moves (ItemMenu) */
 extern s32 D_8008C1A8[2];   /* unreferenced (8 bytes: gVisibleInvItemIDs, 8-aligned, starts after them) */
 extern u8 gVisibleInvItemIDs[8];
-extern u8 D_8008C1B8[0x800];   /* the eight cached item icons, 16 x 16 CI8 (0x100 bytes each) */
-extern u8 gInventory[151];   /* the inventory: item ids, 0xFF = empty (Quest gInventory): 150 slots
-                                            the item code walks, and a 151st byte Inventory_Init clears and the
-                                            save copies with them (0x97, SaveData.inventory) */
+extern u8 gItemIconCache[0x800];   /* the eight cached item icons, 16 x 16 CI8 (0x100 bytes each) */
+extern u8 gInventory[INVENTORY_SIZE + 1];   /* the inventory: ITEM_ ids, ITEM_NONE = empty (Quest gInventory): the slots
+                                            the item code walks, and the byte after them, which Inventory_Init
+                                            clears and the save copies with them (SaveData.inventory) */
 
 /* The data src/game/hud.c defines. */
 extern const char D_8006F530[];

@@ -1,4 +1,5 @@
-/*Same as 1BCD0.c in Quest64*/
+/* The particles: the pool that every puff of dust, smoke and sparkle comes from, and how they are drawn.
+ * (docs/EFFECTS.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/dust.h"
@@ -57,6 +58,8 @@ Dust* SpawnDust(Dust* tmpl) {
     return ret;
 }
 
+/* Every particle, once a frame: counts its life down, runs its own step, and draws it, turned to the camera or along
+ * its flight (DUST_ALONG_VELOCITY). */
 void DrawDust(mkst* dyn) {
     s32 n;
     u8* tex;
@@ -80,7 +83,7 @@ void DrawDust(mkst* dyn) {
         } else {
             gSPDisplayList(gDisplayListHead++, gDustDefaultGfx);
         }
-        if (d->flags & 1) {
+        if (d->flags & DUST_ALONG_VELOCITY) {
             MatrixFromDirection(&mtx, d->vx, d->vy, d->vz);
             mtx.mf[3][0] = d->x;
             mtx.mf[3][1] = d->y;
@@ -96,7 +99,7 @@ void DrawDust(mkst* dyn) {
         }
         if (gMatrixHead < EFFECT_MATRIX_LIMIT) {
             guMtxF2L(mtx.mf, &dyn->drawMtx[gMatrixHead]);
-            gSPMatrix(gDisplayListHead++, &D_2000000[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+            gSPMatrix(gDisplayListHead++, &gSegment2Matrices[gMatrixHead] + 3, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gMatrixHead++;
             gSPDisplayList(gDisplayListHead++, d->dustDL);
         }
@@ -123,42 +126,42 @@ void LoadDustTexture(u8 fmt, u8* texture, s32 width, s32 height, u8 cms, u8 cmt)
     }
     maskt++;
     switch (fmt) {
-        case 0:
+        case DUST_TEX_RGBA16:
             gDPLoadTextureBlock(gDisplayListHead++, texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, width, height, 0, cms, cmt,
                                 masks, maskt, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
             break;
-        case 1:
+        case DUST_TEX_RGBA32:
             gDPLoadTextureBlock(gDisplayListHead++, texture, G_IM_FMT_RGBA, G_IM_SIZ_32b, width, height, 0, cms, cmt,
                                 masks, maskt, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
             break;
-        case 2:
+        case DUST_TEX_I8:
             gDPLoadTextureBlock(gDisplayListHead++, texture, G_IM_FMT_I, G_IM_SIZ_8b, width, height, 0, cms, cmt,
                                 masks, maskt, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
             break;
-        case 3:
+        case DUST_TEX_IA8:
             gDPLoadTextureBlock(gDisplayListHead++, texture, G_IM_FMT_IA, G_IM_SIZ_8b, width, height, 0, cms, cmt,
                                 masks, maskt, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
             break;
-        case 4:
+        case DUST_TEX_I4:
             gDPLoadTextureBlock_4b(gDisplayListHead++, texture, G_IM_FMT_I, width, height, 0, cms, cmt, masks, maskt,
                                    G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
             break;
-        case 5:
+        case DUST_TEX_IA4:
             gDPLoadTextureBlock_4b(gDisplayListHead++, texture, G_IM_FMT_IA, width, height, 0, cms, cmt, masks, maskt,
                                    G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
             break;
-        case 6:
+        case DUST_TEX_CI4:
             gDPLoadTextureBlock_4b(gDisplayListHead++, texture, G_IM_FMT_CI, width, height, 0, cms, cmt, masks, maskt,
                                    G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
             break;
-        case 7:
+        case DUST_TEX_CI8:
             gDPLoadTextureBlock(gDisplayListHead++, texture, G_IM_FMT_CI, G_IM_SIZ_8b, width, height, 0, cms, cmt,
                                 masks, maskt, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);

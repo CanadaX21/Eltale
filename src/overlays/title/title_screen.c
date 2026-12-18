@@ -1,18 +1,12 @@
-#include "common.h"
-#include "game/title.h"
-#include "game/audio.h"
-#include "game/controller.h"
-#include "game/main.h"
-#include "game/overlay.h"
-
-/*
- * The title screen (game mode 3): its logic. The overlay was built from three source files, this one (the entry, the
+/* The title screen: its menu, what the buttons do there and what comes next. (docs/PRESENTATION.md)
+ *
+ * The overlay runs while the game mode is MODE_TITLE. It was built from three source files: this one (the entry, the
  * per-frame function, the state machine, the menu's input and the frames after a choice), title_menu.c (the drawing) and
  * title_fade.c (the fade): each of the overlay's sections is padded to 16 bytes at the same two points. LoadOvl_TitleScreen
  * copies the overlay to 0x8020C0D0, the slot the intro and the epilogue overlays also use; TitleLoop then calls the
- * slot's entry, TitleScreen_Init, and BuildFrame calls TitleScreen_Update once a frame. Its art (palettes, textures,
- * the menu's encoded text) lies after the three files' .data as one binary piece; the names into it are defined from
- * that piece's start (undefined_syms.jp.txt).
+ * slot's entry, TitleScreen_Init, and BuildFrame calls TitleScreen_Update once a frame. Its images, their palettes and
+ * the prompts' texts lie after the three files' .data, each a piece of its own with its name (assets/title_overlay/,
+ * include/title_data.h).
  *
  * Each entry starts afresh because the loader copies the whole image again: the copy restores every .data variable,
  * including TitleScreen_Step's and TitleScreen_DrawMenu's first-call flags, so both first-call blocks run again. The
@@ -20,12 +14,12 @@
  * that keeps this overlay resident, or a port that initializes it once, must restore its .data on every entry;
  * otherwise Step stays in state 0 and the screen stays undrawn, ignoring the buttons.
  */
-
-
-
-/* title_menu.c: the drawing */
-
-/* title_fade.c: the fade */
+#include "common.h"
+#include "game/title.h"
+#include "game/audio.h"
+#include "game/controller.h"
+#include "game/main.h"
+#include "game/overlay.h"
 
 /* ---- .data ---- */
 /* 0 nothing under way (the step holds the timer); 1 a choice, B or the push-start screen's timeout under way (the
@@ -47,10 +41,10 @@ s32 gTitleMenuState;
 
 /* The overlay's entry (the slot's first function: main calls it after loading any mode overlay). */
 void TitleScreen_Init(void) {
-    gTitleState = 0;
-    gTitleMenuState = 0;
+    gTitleState = TITLE_STATE_NONE;
+    gTitleMenuState = TITLE_MENU_PUSH_START;
     gTitleFadeFrames = 1;
-    gTitleFadeKind = 0;
+    gTitleFadeKind = TITLE_FADE_NONE;
     gTitleTimer = 1;
     gTitlePulseAlpha = 0;
     gTitlePulseStep = 8;
@@ -61,11 +55,11 @@ void TitleScreen_Init(void) {
    1 when the screen gives up and returns to the splash and intro, 2 to stay. */
 s32 TitleScreen_Update(void) {
     if (TitleScreen_Step() == 0) {
-        if (gTitleMenuState == 0) {
+        if (gTitleMenuState == TITLE_MENU_PUSH_START) {
             return 1;
         }
-        if (gTitleMenuState == 15) {
-            gTitleMenuState = 0;
+        if (gTitleMenuState == TITLE_MENU_DONE) {
+            gTitleMenuState = TITLE_MENU_PUSH_START;
             return 0;
         }
     }
@@ -73,68 +67,68 @@ s32 TitleScreen_Update(void) {
 }
 
 /* The screen's state machine, one step a frame. It returns the timer: 0 ends the screen (TitleScreen_Update then reads
-   the menu state: 0 back to the splash and the intro, 15 an option chosen). Its first call on each entry sets state 3
-   (the copy of the overlay re-arms sStarted). The states:
-   3  one frame, then the push-start screen with a 5,400-frame wait and a 20-frame fade from black;
-   4  the push-start screen: left for the whole wait, it fades to black and the screen ends; Start, then 60 frames,
-      opens the menu;
-   5  the menu: B, or 7,200 frames without a button or the stick, fades to black and ends the screen; a choice waits
-      60 frames, then moves on;
-   6  two frames, then 8 with a 60-frame fade to black, whichever option was chosen;
-   7  the two-option prompts (menu states 7 and 8) and their messages (9 and 10): never entered, as 6 moves every
-      choice to 8 and no code sets menu states 6 to 8;
-   8  the screen drawn opaque until the timer runs out (TitleScreen_FinishSelection), the fade running. */
+   the menu state: TITLE_MENU_PUSH_START back to the splash and the intro, TITLE_MENU_DONE an option chosen). Its first
+   call on each entry sets TITLE_STATE_ENTER (the copy of the overlay re-arms sStarted). The states, TITLE_STATE_:
+   ENTER       one frame, then the push-start screen with a 5,400-frame wait and a 20-frame fade from black;
+   PUSH_START  the push-start screen: left for the whole wait, it fades to black and the screen ends; Start, then 60
+               frames, opens the menu;
+   MENU        the menu: B, or 7,200 frames without a button or the stick, fades to black and ends the screen; a choice
+               waits 60 frames, then moves on;
+   CHOSEN      two frames, then LEAVE with a 60-frame fade to black, whichever option was chosen;
+   PROMPTS     the two-option prompts (TITLE_MENU_NO_PAK, TITLE_MENU_PAK_DAMAGED) and their messages: never entered, as
+               CHOSEN moves every choice to LEAVE and no code sets the menu states that open one;
+   LEAVE       the screen drawn opaque until the timer runs out (TitleScreen_FinishSelection), the fade running. */
 s32 TitleScreen_Step(void) {
-    static u8 sChoiceDelay = 0;   /* 0x8020F1E4: state 6's frames */
+    static u8 sChoiceDelay = 0;   /* 0x8020F1E4: TITLE_STATE_CHOSEN's frames */
     static u32 sIdleFrames = 0;   /* 0x8020F1E8: the menu's frames without a button or the stick */
     static u16 sHadInput = 0;     /* 0x8020F1EC: a button or the stick last frame: the idle count starts again */
     static u8 sStarted = 0;       /* 0x8020F1F0: set by the first call on each entry */
 
     if (sStarted == 0) {
-        gTitleState = 3;
+        gTitleState = TITLE_STATE_ENTER;
         gTitleTimer = 1;
-        gTitleMenuState = 0;
+        gTitleMenuState = TITLE_MENU_PUSH_START;
         D_8006CC80 = 0;
         sStarted++;
     }
     switch (gTitleState) {
-        case 3:
+        case TITLE_STATE_ENTER:
             if (--gTitleTimer == 0) {
                 gTitleTimer = 5400;
                 gTitleState++;
                 gTitleFadeFrames = 20;
-                gTitleFadeKind = 2;
+                gTitleFadeKind = TITLE_FADE_FROM_BLACK;
             }
             break;
-        case 4:
+        case TITLE_STATE_PUSH_START:
             TitleScreen_UpdateMenu();
-            if (gTitleFadeKind == 2) {
+            if (gTitleFadeKind == TITLE_FADE_FROM_BLACK) {
                 TitleScreen_UpdateFade();
             }
-            if (gTitleTimer == 0 && gTitleMenuState == 0 && gTitleTransition == 0) {
+            if (gTitleTimer == 0 && gTitleMenuState == TITLE_MENU_PUSH_START && gTitleTransition == 0) {
                 gTitleTransition = 1;
                 gTitleFadeFrames = 60;
-                gTitleFadeKind = 1;
+                gTitleFadeKind = TITLE_FADE_TO_BLACK;
                 gTitleTimer = 60;
             }
             if (gTitleTransition == 1) {
                 TitleScreen_UpdateFade();
-                if (gTitleFadeKind == 0) {
+                if (gTitleFadeKind == TITLE_FADE_NONE) {
                     gTitlePulseAlpha = 0;
                     gTitlePulseStep = 8;
                     gTitleTimer = 0;
-                    gTitleState = 0;
+                    gTitleState = TITLE_STATE_NONE;
                     gTitleTransition = 0;
-                    gTitleMenuState = 0;
+                    gTitleMenuState = TITLE_MENU_PUSH_START;
                 }
             }
-            if (gTitleTimer == 0 && gTitleMenuState == 1) {
-                gTitleMenuState = 2;
+            if (gTitleTimer == 0 && gTitleMenuState == TITLE_MENU_STARTED) {
+                gTitleMenuState = TITLE_MENU_CHOOSING;
                 gTitleTimer = 2;
                 gTitleState++;
             }
             break;
-        case 5:
+        case TITLE_STATE_MENU:
             TitleScreen_UpdateMenu();
             if (sHadInput == 0) {
                 sIdleFrames++;
@@ -149,7 +143,7 @@ s32 TitleScreen_Step(void) {
             }
             if (sIdleFrames > 7200) {
                 sHadInput = 0;
-                gTitleMenuState = 4;
+                gTitleMenuState = TITLE_MENU_BACK;
                 gTitleTransition = 1;
                 gTitleTimer = 2;
                 sIdleFrames = 0;
@@ -157,15 +151,15 @@ s32 TitleScreen_Step(void) {
             if (gTitleTransition == 0) {
                 gTitleTimer = 20;
             }
-            if (gTitleTimer == 0 && (gTitleMenuState == 3 || gTitleMenuState == 4)) {
-                if (gTitleMenuState == 4) {
+            if (gTitleTimer == 0 && (gTitleMenuState == TITLE_MENU_CHOSEN || gTitleMenuState == TITLE_MENU_BACK)) {
+                if (gTitleMenuState == TITLE_MENU_BACK) {
                     gTitleTransition = 2;
                     gTitleFadeFrames = 60;
-                    gTitleFadeKind = 1;
+                    gTitleFadeKind = TITLE_FADE_TO_BLACK;
                 }
                 gTitleTimer = 60;
-                if (gTitleMenuState == 3) {
-                    gTitleMenuState = 5;
+                if (gTitleMenuState == TITLE_MENU_CHOSEN) {
+                    gTitleMenuState = TITLE_MENU_CHOICE_SHOWN;
                     gTitleState++;
                     gTitlePulseAlpha = 255;
                     gTitlePulseStep = 0;
@@ -174,84 +168,84 @@ s32 TitleScreen_Step(void) {
             }
             if (gTitleTransition == 2) {
                 TitleScreen_UpdateFade();
-                if (gTitleFadeKind == 0) {
+                if (gTitleFadeKind == TITLE_FADE_NONE) {
                     gTitlePulseAlpha = 0;
                     gTitlePulseStep = 8;
                     gTitleTimer = 0;
                     D_80226D98_DC62B8 = 0;
-                    gTitleState = 3;
-                    gTitleMenuState = 0;
+                    gTitleState = TITLE_STATE_ENTER;
+                    gTitleMenuState = TITLE_MENU_PUSH_START;
                     gTitleTransition = 0;
                 }
             }
             break;
-        case 6:
+        case TITLE_STATE_CHOSEN:
             TitleScreen_UpdateMenu();
             if (sChoiceDelay < 2) {
                 sChoiceDelay++;
             } else if ((gTitleChoice & TITLE_CHOICE_MASK) == TITLE_CHOICE_NEW_GAME) {
                 /* NOTE: the original tests the chosen option, then does the same for both: every choice goes to
-                   state 8, so state 7 is never entered */
-                gTitleState = 8;
+                   TITLE_STATE_LEAVE, so TITLE_STATE_PROMPTS is never entered */
+                gTitleState = TITLE_STATE_LEAVE;
                 gTitleFadeFrames = 60;
-                gTitleFadeKind = 1;
+                gTitleFadeKind = TITLE_FADE_TO_BLACK;
             } else {
-                gTitleState = 8;
+                gTitleState = TITLE_STATE_LEAVE;
                 gTitleFadeFrames = 60;
-                gTitleFadeKind = 1;
+                gTitleFadeKind = TITLE_FADE_TO_BLACK;
             }
             break;
-        case 7:
+        case TITLE_STATE_PROMPTS:
             TitleScreen_UpdateMenu();
             if (gTitleTransition == 0) {
                 gTitleTimer = 20;
             }
-            if (gTitleMenuState == 2) {
-                gTitleState = 5;
+            if (gTitleMenuState == TITLE_MENU_CHOOSING) {
+                gTitleState = TITLE_STATE_MENU;
             }
-            if (gTitleTimer == 0 && (gTitleMenuState == 11 || gTitleMenuState == 12 || gTitleMenuState == 13 ||
-                                     gTitleMenuState == 14 || gTitleMenuState == 9 || gTitleMenuState == 10)) {
-                if (gTitleMenuState == 9) {
+            if (gTitleTimer == 0 && (gTitleMenuState == TITLE_MENU_NO_PAK_YES || gTitleMenuState == TITLE_MENU_NO_PAK_NO || gTitleMenuState == TITLE_MENU_PAK_DAMAGED_YES ||
+                                     gTitleMenuState == TITLE_MENU_PAK_DAMAGED_NO || gTitleMenuState == TITLE_MENU_INSERT_PAK || gTitleMenuState == TITLE_MENU_PAK_REPAIR)) {
+                if (gTitleMenuState == TITLE_MENU_INSERT_PAK) {
                     gTitleTimer = 10;
-                    gTitleState = 5;
+                    gTitleState = TITLE_STATE_MENU;
                     gTitleTransition = 0;
-                    gTitleMenuState = 2;
+                    gTitleMenuState = TITLE_MENU_CHOOSING;
                 }
-                if (gTitleMenuState == 10) {
+                if (gTitleMenuState == TITLE_MENU_PAK_REPAIR) {
                     gTitleTimer = 10;
-                    gTitleState = 5;
+                    gTitleState = TITLE_STATE_MENU;
                     gTitleTransition = 0;
-                    gTitleMenuState = 2;
+                    gTitleMenuState = TITLE_MENU_CHOOSING;
                 }
-                if (gTitleMenuState == 12) {
+                if (gTitleMenuState == TITLE_MENU_NO_PAK_NO) {
                     gTitleTimer = 5;
-                    gTitleMenuState = 9;
+                    gTitleMenuState = TITLE_MENU_INSERT_PAK;
                     gTitleTransition = 0;
                 }
-                if (gTitleMenuState == 11) {
+                if (gTitleMenuState == TITLE_MENU_NO_PAK_YES) {
                     gTitleTimer = 60;
                     gTitleState++;
-                    gTitleMenuState = 15;
+                    gTitleMenuState = TITLE_MENU_DONE;
                     gTitlePulseAlpha = 0;
                     gTitlePulseStep = 256;
                     gTitleFadeFrames = 60;
-                    gTitleFadeKind = 1;
+                    gTitleFadeKind = TITLE_FADE_TO_BLACK;
                     gTitleTransition = 0;
                 }
-                if (gTitleMenuState == 13) {
+                if (gTitleMenuState == TITLE_MENU_PAK_DAMAGED_YES) {
                     gTitleTimer = 5;
-                    gTitleMenuState = 10;
+                    gTitleMenuState = TITLE_MENU_PAK_REPAIR;
                     gTitleTransition = 0;
                 }
-                if (gTitleMenuState == 14) {
+                if (gTitleMenuState == TITLE_MENU_PAK_DAMAGED_NO) {
                     gTitleTimer = 10;
-                    gTitleState = 5;
-                    gTitleMenuState = 2;
+                    gTitleState = TITLE_STATE_MENU;
+                    gTitleMenuState = TITLE_MENU_CHOOSING;
                     gTitleTransition = 0;
                 }
             }
             break;
-        case 8:
+        case TITLE_STATE_LEAVE:
             TitleScreen_FinishSelection();
             TitleScreen_UpdateFade();
             break;
@@ -280,30 +274,30 @@ void TitleScreen_UpdateMenu(void) {
         gTitlePulseStep = -gTitlePulseStep;
     }
     gTitleBlinkAlpha = gTitlePulseAlpha;
-    if (gTitleFadeKind == 0) {
-        if (gTitleMenuState == 0 && (gButtonsPressed & START_BUTTON)) {
+    if (gTitleFadeKind == TITLE_FADE_NONE) {
+        if (gTitleMenuState == TITLE_MENU_PUSH_START && (gButtonsPressed & START_BUTTON)) {
             PushSoundQueue(SFX_DECIDE, 255, 64);
             gTitlePulseAlpha = 0;
             gTitlePulseStep = 128;
-            gTitleMenuState = 1;
+            gTitleMenuState = TITLE_MENU_STARTED;
             gTitleTimer = 60;
-        } else if (gTitleMenuState == 2) {
+        } else if (gTitleMenuState == TITLE_MENU_CHOOSING) {
             if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
                 PushSoundQueue(SFX_DECIDE, 255, 64);
                 gTitlePulseAlpha = 0;
                 gTitlePulseStep = 128;
-                gTitleMenuState = 3;
+                gTitleMenuState = TITLE_MENU_CHOSEN;
                 gTitleTimer = 60;
                 gTitleTransition = 1;
             } else if (gButtonsPressed & B_BUTTON) {
                 PushSoundQueue(SFX_CANCEL, 255, 64);
                 gTitlePulseAlpha = 255;
                 gTitlePulseStep = 128;
-                gTitleMenuState = 4;
+                gTitleMenuState = TITLE_MENU_BACK;
                 gTitleTimer = 2;
                 gTitleTransition = 1;
             }
-        } else if (gTitleMenuState == 8 || gTitleMenuState == 7) {
+        } else if (gTitleMenuState == TITLE_MENU_NO_PAK || gTitleMenuState == TITLE_MENU_PAK_DAMAGED) {
             if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
                 PushSoundQueue(SFX_DECIDE, 255, 64);
                 gTitlePulseAlpha = 0;
@@ -311,38 +305,38 @@ void TitleScreen_UpdateMenu(void) {
                 gTitleTransition = 1;
                 gTitleTimer = 60;
                 if (gTitleOptionCursor == 0) {
-                    if (gTitleMenuState == 8) {
-                        gTitleMenuState = 11;
+                    if (gTitleMenuState == TITLE_MENU_NO_PAK) {
+                        gTitleMenuState = TITLE_MENU_NO_PAK_YES;
                     } else {
-                        gTitleMenuState = 13;
+                        gTitleMenuState = TITLE_MENU_PAK_DAMAGED_YES;
                     }
-                } else if (gTitleMenuState == 8) {
-                    gTitleMenuState = 12;
+                } else if (gTitleMenuState == TITLE_MENU_NO_PAK) {
+                    gTitleMenuState = TITLE_MENU_NO_PAK_NO;
                 } else {
-                    gTitleMenuState = 14;
+                    gTitleMenuState = TITLE_MENU_PAK_DAMAGED_NO;
                 }
             } else if (gButtonsPressed & B_BUTTON) {
                 PushSoundQueue(SFX_CANCEL, 255, 64);
                 gTitlePulseAlpha = 255;
                 gTitlePulseStep = 128;
-                gTitleMenuState = 2;
+                gTitleMenuState = TITLE_MENU_CHOOSING;
                 gTitleTimer = 2;
                 gTitleTransition = 1;
             }
-        } else if (gTitleMenuState == 6) {
+        } else if (gTitleMenuState == TITLE_MENU_PAK_FULL) {
             if (gButtonsPressed & (A_BUTTON | B_BUTTON | Z_TRIG | START_BUTTON)) {
                 PushSoundQueue(SFX_CANCEL, 255, 64);
                 gTitlePulseAlpha = 255;
                 gTitlePulseStep = 128;
-                gTitleMenuState = 2;
+                gTitleMenuState = TITLE_MENU_CHOOSING;
                 gTitleTimer = 2;
             }
-        } else if (gTitleMenuState == 9) {
+        } else if (gTitleMenuState == TITLE_MENU_INSERT_PAK) {
             if (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON)) {
                 PushSoundQueue(SFX_DECIDE, 255, 64);
                 gTitleTransition = 1;
             }
-        } else if (gTitleMenuState == 10 && (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON))) {
+        } else if (gTitleMenuState == TITLE_MENU_PAK_REPAIR && (gButtonsPressed & (A_BUTTON | Z_TRIG | START_BUTTON))) {
             PushSoundQueue(SFX_DECIDE, 255, 64);
             gTitleTransition = 1;
         }
@@ -357,6 +351,6 @@ void TitleScreen_FinishSelection(void) {
     gDPSetEnvColor(gDisplayListHead++, 0, 0, 0, 255);
     TitleScreen_DrawMenu(gTitleMenuState);
     if (--gTitleTimer == 0) {
-        gTitleMenuState = 15;
+        gTitleMenuState = TITLE_MENU_DONE;
     }
 }

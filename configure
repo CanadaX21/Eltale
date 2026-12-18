@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ./configure [--non-matching]: from your ROM to a build that ninja can run (docs/BUILDING.md, step 5). It checks the
+# ROM's SHA-1, splits the ROM with splat into asm/ and assets/, puts the changes you have kept back (asset_patches/),
+# checks the names that the data uses, and has configure.py write build.ninja.
 if [[ ! -f "baserom.jp.z64" ]]; then
     echo "Error: baserom.jp.z64 not found in current directory"
     exit 1
@@ -27,7 +30,7 @@ for f in tools/splat/split.py tools/asm-processor/build.py tools/ido_5.3/usr/lib
 done
 # the build lists each C file's headers with the host C preprocessor (tools/c_deps.py)
 if ! command -v "${CPP:-cpp}" > /dev/null; then
-    echo "Error: the C preprocessor (cpp) not found: install build-essential (README, step 1)"
+    echo "Error: the C preprocessor (cpp) not found: install build-essential (docs/BUILDING.md, step 1)"
     exit 1
 fi
 # authored asset changes (tools/asset_patches.py): stop before the split would overwrite an edit that is not kept

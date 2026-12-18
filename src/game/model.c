@@ -1,3 +1,4 @@
+/* Models: picking and advancing an animation, and drawing a model part by part. (docs/PLAYER.md, docs/NPCS.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/model.h"
@@ -17,6 +18,7 @@ Vec3f gPartPositions[4];                 /* recorded part positions: 4 fill the 
 s32 gPartPositionCount;
 MtxF gBillboardMtx;
 
+/* Sets the animation an actor plays and its rate, and the one that follows it. */
 void SetAnimation(ActorTransform* actor, s32 nextAnim, s32 nextFramerate, s32 afterAnim, s32 afterFramerate, u16 flags) {
     if (nextAnim != -1) {
         if (nextAnim != actor->animID) {
@@ -94,6 +96,7 @@ void ApplyRootMotion(ActorTransform* actor, AnimEntry* anim, f32 scale) {
         actor->rootZ = key.z * scale;
     }
 }
+/* Draws an actor's model, part by part, at the frame its animation has reached. */
 void DrawModel(s32 flags, ActorTransform* actor, AnimEntry* anim, Mtx* mtxList) {
     s32 i;
     ModelPart* parts;
@@ -137,10 +140,10 @@ void DrawModelPart(MtxF* parent, Vec3f scale, s32 flags, s32 index, s32 frame, s
         SampleSpline(part, &key, f);
     }
     if (part->parent == 0) {
-        if (flags & 1) {
+        if (flags & DRAW_WITHOUT_ROOT_XZ) {
             key.z = key.x = 0.0f;
         }
-        if (flags & 2) {
+        if (flags & DRAW_WITHOUT_ROOT_Y) {
             key.y = 0.0f;
         }
     }
@@ -149,7 +152,7 @@ void DrawModelPart(MtxF* parent, Vec3f scale, s32 flags, s32 index, s32 frame, s
     scale.x *= key.scaleX;
     scale.y *= key.scaleY;
     scale.z *= key.scaleZ;
-    if (part->flags & 1) {
+    if (part->flags & PART_FACES_CAMERA) {
         MatrixMultiply(parent, &mtx, &mtx);
         BuildLookAtMatrix(&gBillboardMtx, mtx.mf[3][0], mtx.mf[3][1], mtx.mf[3][2], gCamera.cam_x, gCamera.cam_y,
                       gCamera.cam_z);
@@ -159,8 +162,8 @@ void DrawModelPart(MtxF* parent, Vec3f scale, s32 flags, s32 index, s32 frame, s
         MatrixMultiply(parent, &mtx, &mtx);
         guMtxF2L(mtx.mf, mtxBuf + 3 + gMatrixHead);
     }
-    gSPMatrix(gDisplayListHead++, D_2000000 + 3 + gMatrixHead++, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    if (part->flags & 2) {
+    gSPMatrix(gDisplayListHead++, gSegment2Matrices + 3 + gMatrixHead++, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    if (part->flags & PART_RECORDS_PLACE) {
         gPartPositions[gPartPositionCount].x = mtx.mf[3][0];
         gPartPositions[gPartPositionCount].y = mtx.mf[3][1];
         gPartPositions[gPartPositionCount].z = mtx.mf[3][2];
@@ -184,6 +187,7 @@ void DrawModelPart(MtxF* parent, Vec3f scale, s32 flags, s32 index, s32 frame, s
         }
     }
 }
+/* Moves an actor's animation on by a rate, and to the next one where it ends. The drawing calls it, not the logic. */
 void AdvanceAnimation(s32 framerate, ActorTransform* model, AnimEntry* anim) {
     s32 frame = model->animFrame += framerate;
 

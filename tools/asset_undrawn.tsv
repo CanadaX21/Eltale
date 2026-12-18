@@ -29,9 +29,9 @@ gMapDustPalette	drawn only by the particles of map props of kind 0x83, which Loa
 gMapDustTextures	drawn only by the particles of map props of kind 0x83, which LoadMap and SortMapModels handle but no map of the original places (the 36 maps' typed model sets)
 gDustTexture2	drawn only by the particles of map props of kind 0x84, which LoadMap and SortMapModels handle but no map of the original places (the 36 maps' typed model sets)
 gSparkleTexture	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
-D_800C3A30	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
-D_800C3C30	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
-D_800C3E30	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it; nor would it be drawn if something did: UpdateFramedPuff picks it only on the particle's last draw, after that draw's texture load
+gFramedPuffTexture2	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
+gFramedPuffTexture1	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it
+gFramedPuffTexture0	drawn only by the sparkle SpawnSparkle spawns (its template, UpdateFramedPuff picking the frames), and nothing calls SpawnSparkle: no code, table or data names it; nor would it be drawn if something did: UpdateFramedPuff picks it only on the particle's last draw, after that draw's texture load
 gHudFontPalette3	gHudFontPalettes[3] names it, but DrawHUDText's callers pass colours 0 to 2 only (gSpellLabelColours, and 0)
 D_803A8890	labels (Time, Amb, D1, D2, Fog, FogD) only the HUD list D_803A9218 loads, which nothing calls
 D_803A92E0	labels (X, Y, Z, Dist, Cofs, Tofs, Crx, Cry, Angle) only the HUD list D_803AA1E0 loads, which nothing calls

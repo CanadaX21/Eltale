@@ -1,10 +1,12 @@
+/* Loading the programs that are in RAM only at times: the title, the splash and intro, the epilogue.
+ * (docs/PRESENTATION.md, docs/MEMORY.md) */
 #include "common.h"
 #include "game/overlay.h"
 #include "game/dma.h"
 #include "segment_symbols.h"
 
 /* The data this file defines (.data). */
-s8 D_8006CC80 = 0;                  /* set as the splash and intro end (BuildFrame); the title screen clears it */
+s8 D_8006CC80 = 0;                  /* 1 when START ended the splash or the intro, else 0 (BuildFrame); the title screen clears it; no code reads it */
 
 /* the title overlay's image: its code, .data, art and .rodata (its .bss is not cleared) */
 void LoadOvl_TitleScreen(void) {

@@ -1,3 +1,5 @@
+/* Floors and walls, as everything that moves or stands asks for them, and the doors: which one Brian has walked into
+ * and where it leads. (docs/MOVEMENT.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/collision.h"
@@ -20,6 +22,8 @@ PendingWarp gPendingWarp;                /* the change of place under way: map, 
 u16* gWarpDoorDest;                      /* the destination triple of the door last used */
 Coordinates2D gDoorOffset;
 
+/* Where a mover may stand: takes a place and the mover's radius (in result->x), pushes it out of the walls and puts
+ * it at the height of the floor there. The flags say which walls and which faces count (POLL_MASK_). */
 void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, CollisionPollingResult* result) {
     s32 tile_x;
     s32 tile_z;
@@ -56,7 +60,7 @@ void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, Col
     tile_x = 0;
     tile_z = 0;
 
-    if (map_model_data->tile_flags == 0) {
+    if (map_model_data->tileRange == TILES_NONE) {
         area_wall_defs = map_model_data->wall_defs;
     } else {
         tile_x = (sample_x - map_model_data->min_x) / map_model_data->tile_w;
@@ -94,6 +98,7 @@ void PollWorldCollision(f32 sample_x, f32 sample_y, f32 sample_z, u16 flags, Col
         iter_model_count--;
     }
 }
+/* The floor that one placed model gives under a point. */
 s32 PollModelInstance(f32 sample_x, f32 sample_z, u16 face_mask, u16 model_index, CollisionPollingResult* result) {
     s32 hit_terrain;
 #ifdef MATCHING_HACK_IDO
@@ -386,6 +391,8 @@ s32 PushOutOfWalls(f32 actor_x, f32 actor_z, NavMeshData* navmesh, CollisionPoll
 
     return collided_with_wall;
 }
+/* Whether Brian has walked into a door: he passes its item test, stands in its box and faces its way
+ * (DOOR_ANY_FACING: any). If so, where it leads is in gPendingWarp. */
 s32 CheckDoorTriggers(f32 x, f32 z, f32 yaw) {
     f32 dx;
     s32 ret;
@@ -441,19 +448,19 @@ s32 CheckDoorKeyItem(MapDoor* door) {
     s32 i;
     s32 open;
 
-    if (door->flags & (DOOR_NEEDS_KEY | DOOR_REFUSES_KEY)) {
-        for (i = 0; i < 150; i++) {
+    if (door->flags & (DOOR_NEEDS_ITEM | DOOR_REFUSES_ITEM)) {
+        for (i = 0; i < INVENTORY_SIZE; i++) {
             if (door->keyItem == gInventory[i]) {
                 break;
             }
         }
-        if (door->flags & DOOR_NEEDS_KEY) {
-            if (i < 150) {
+        if (door->flags & DOOR_NEEDS_ITEM) {
+            if (i < INVENTORY_SIZE) {
                 open = 1;
             } else {
                 open = 0;
             }
-        } else if (i < 150) {
+        } else if (i < INVENTORY_SIZE) {
             open = 0;
         } else {
             open = 1;
@@ -463,6 +470,7 @@ s32 CheckDoorKeyItem(MapDoor* door) {
     }
     return open;
 }
+/* Writes where a door leads into gPendingWarp. */
 void SetDoorWarp(MapDoor* door) {
     gWarpDoorDest = door->dest;
     gPendingWarp.map = gWarpDoorDest[0];

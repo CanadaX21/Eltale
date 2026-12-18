@@ -39,7 +39,7 @@ IS20 = 0xAC78C8         # monster set 0's first I4 texture: list loads, all I4
 TILE = 0xAC7948         # its second: a tile load
 CODE_TEX = 0xDAEC30     # the title menu's prompt icons: code loads with literal arguments, and no list load (the
                         # HUD sheet, 0xD74CC0, until the HUD's lists were typed: D_803AA998 loads it)
-DAY = 0xD86170          # the maps' first day palette (sky_palettes), linked at gInventoryPalette's address
+DAY = 0xD86170          # the maps' first day palette (day_palettes)
 KEEP = object()
 
 

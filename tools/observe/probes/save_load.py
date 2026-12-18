@@ -174,7 +174,7 @@ class Saves:
     def __init__(self, sc):
         b = sc.b
         self.sc = sc
-        self.names = ['gSaveMenuState', 'gSavePrompt', 'gSavePromptHand', 'gSaveInputDelay', 'gSaveSlotCursor',
+        self.names = ['gSaveMenuState', 'gSavePrompt', 'gSavePromptChoice', 'gSaveInputDelay', 'gSaveSlotCursor',
                       'gMenuState']
         self.addrs = [b.addr(n) for n in self.names]
         self.sizes = [2, 1, 1, 1, 1, 2]
@@ -330,7 +330,7 @@ def run(s, b, rep):
             if v['gSavePrompt'] != sv.CONTINUE:
                 raise RuntimeError('the save pages show prompt %d, not %d (continue)' % (v['gSavePrompt'], sv.CONTINUE))
             if v['gSaveMenuState'] & sv.SHOWN:
-                if v['gSavePromptHand'] == 0:
+                if v['gSavePromptChoice'] == 0:
                     sc.press(0, 'the stick down to No at prompt 23', y=-STICK)
                 else:
                     sc.press(sc.A, 'A on No at prompt 23 (close)')

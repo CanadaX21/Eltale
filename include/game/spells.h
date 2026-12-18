@@ -1,7 +1,9 @@
 #ifndef GAME_SPELLS_H
 #define GAME_SPELLS_H
 
-/* The functions of src/game/spells.c, declared once for every file that calls them. */
+/* The spells: whether one can be cast, its flight, what it touches and does, the statuses it leaves; and the one
+ * function that every effect is made with. (docs/SPELLS.md, docs/BATTLE.md)
+ * What src/game/spells.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -47,7 +49,7 @@ typedef struct {
 #define SPELLSLOT_BOOSTED  0x10  /* Brian with all four at 50: twice the extra shots, half again the lifetime */
 /* GetSpellAvailability's result: what keeps the spell from being cast (0: nothing) */
 #define SPELL_LOW_MP       0x1
-#define SPELL_NOT_HERE     0x2   /* not castable in battle, or out of it (SpellDef.on_hit) */
+#define SPELL_NOT_HERE     0x2   /* not castable in battle, or out of it (SpellDef.flags) */
 #define SPELL_LOW_SPIRITS  0x4   /* the element's spirits below SpellDef.minSpirits */
 /* PlayerState.path[]: a spell's directions, one per C button press (BrianSpellInput); the first press is the element
    (ELEMENT_FIRE .. ELEMENT_WIND) */
@@ -79,14 +81,14 @@ void SpellOrigin_FrontAbove(SpellSlot* spell, MonsterBattleData* monster);
 void SpellOrigin_BehindAbove(SpellSlot* spell, MonsterBattleData* monster);
 void SpellOrigin_TargetFeet(SpellSlot* spell, MonsterBattleData* monster);
 void SpellOrigin_RandomAbove(SpellSlot* spell, MonsterBattleData* monster);
-void SpellOrigin_Ahead(SpellSlot *spell, MonsterBattleData *monster);
+void SpellOrigin_AheadRight(SpellSlot *spell, MonsterBattleData *monster);
 void SpellOrigin_HighAhead(SpellSlot* spell, MonsterBattleData* monster);
 void UpdateSpells(void);
 s32 AnySpellActive(void);
-void SpellMovement0(SpellSlot* spell);
-void SpellMovement1(SpellSlot* spell);
-MonsterBattleData* SpellCollision1(SpellSlot* spell, s32 slot);
-MonsterBattleData* SpellCollision2(SpellSlot* spell);
+void SpellMove_Flies(SpellSlot* spell);
+void SpellMove_Stays(SpellSlot* spell);
+MonsterBattleData* SpellTouch_Sure(SpellSlot* spell, s32 slot);
+MonsterBattleData* SpellTouch_Landed(SpellSlot* spell);
 void SpellEffect_Damage(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_Heal(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_DrainMP(SpellSlot* spell, MonsterBattleData* hit);
@@ -96,22 +98,22 @@ void SpellEffect_StatusOnly(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_Exit(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_InstantKill(SpellSlot* spell, MonsterBattleData* hit);
 void SpellEffect_Cure(SpellSlot* spell, MonsterBattleData* hit);
-void SpellEffect_DamageClearStats(SpellSlot* spell, MonsterBattleData* hit);
+void SpellEffect_DamageCure(SpellSlot* spell, MonsterBattleData* hit);
 void SpellTarget_Facing(SpellSlot* spell);
 void SpellTarget_FirstEnemy(SpellSlot* spell);
 void SpellTarget_Self(SpellSlot* spell);
-void ApplyStatusSlot0(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot1(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot2(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot3(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot4(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot5(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot6(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot7(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot8(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot9(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot10(s32 level, MonsterBattleData* target);
-void ApplyStatusSlot11(s32 level, MonsterBattleData* target);
+void ApplyStatus_Shrunk(s32 level, MonsterBattleData* target);
+void ApplyStatus_Drain(s32 level, MonsterBattleData* target);
+void ApplyStatus_AttackUp(s32 level, MonsterBattleData* target);
+void ApplyStatus_Immobile(s32 level, MonsterBattleData* target);
+void ApplyStatus_MoveScale(s32 level, MonsterBattleData* target);
+void ApplyStatus_AgilityScale(s32 level, MonsterBattleData* target);
+void ApplyStatus_Silence(s32 level, MonsterBattleData* target);
+void ApplyStatus_Revealed(s32 level, MonsterBattleData* target);
+void ApplyStatus_SpellBarrier(s32 level, MonsterBattleData* target);
+void ApplyStatus_MpAbsorb(s32 level, MonsterBattleData* target);
+void ApplyStatus_DefenceScale(s32 level, MonsterBattleData* target);
+void ApplyStatus_Slot11(s32 level, MonsterBattleData* target);
 u16 CalcSpellPower(SpellDef* def, MonsterBattleData* caster);
 void* SpawnEffectObject(u16 colour, u16 flags, f32 x, f32 y, f32 z, f32 angle, EffectSpawnDef* model, OddVector* size, ActorTransform* actor);
 void StartSpellVisual(SpellSlot* spell, MonsterBattleData* target);
@@ -128,7 +130,9 @@ void RollStatusDuration(SpellSlot* spell, MonsterBattleData* hit, s32 effect);
 
 /* The state src/game/spells.c defines (.bss), in its storage order: the order of these declarations is the
  * unit's .bss layout (include/bss_order.h). */
-extern s32 gSpellLightState;
+extern s32 gSpellLightState;   /* SPELL_LIGHT_ */
+#define SPELL_LIGHT_DARK     0x1  /* a cast has darkened the place, until no spell is in the air */
+#define SPELL_LIGHT_RETURNS  0x2  /* the light comes back 30 frames later */
 extern s32 gSpellLightTimer;
 extern SpellSlot gSpellSlots[16];   /* the spell slots */
 extern SpellQueue gSpellQueues[4];   /* ResetSpells clears 4 */
@@ -146,7 +150,7 @@ typedef struct {
 typedef void (*SpellOriginHandler)(SpellSlot* spell, MonsterBattleData* caster);
 typedef void (*SpellTargetHandler)(SpellSlot* spell);
 typedef void (*SpellMovementHandler)(SpellSlot* spell);
-typedef MonsterBattleData* (*SpellCollisionHandler)(SpellSlot* spell, s32 slot);
+typedef MonsterBattleData* (*SpellTouchHandler)(SpellSlot* spell, s32 slot);
 typedef void (*SpellEffectHandler)(SpellSlot* spell, MonsterBattleData* hit);
 typedef void (*ApplyStatusHandler)(s32 level, MonsterBattleData* target);
 
@@ -154,13 +158,13 @@ typedef void (*ApplyStatusHandler)(s32 level, MonsterBattleData* target);
 extern SpellOriginHandler gSpellOriginHandlers[];   /* by SpellDef.originType: where the spell starts */
 extern SpellTargetHandler gSpellTargetHandlers[];   /* by SpellDef.target_type */
 extern SpellMovementHandler gSpellMovementHandlers[];   /* by SpellDef.projectile_type */
-extern SpellCollisionHandler gSpellCollisionHandlers[];   /* by SpellDef.auto_hit */
+extern SpellTouchHandler gSpellTouchHandlers[];   /* by SpellDef.touchMode */
 extern SpellEffectHandler gSpellEffectHandlers[];   /* by SpellDef.spell_type */
 extern ApplyStatusHandler gApplyStatusHandlers[STATUS_SLOT_COUNT];   /* by status slot; each takes the slot's level */
 extern u16 gHitMaskBits[16];   /* by spell slot (gSpellSlots): the slot's bit in an actor's hitMask */
-extern SpellTable5 gSpellSpawnRadii;   /* spawn radius by SpellDef.spawn_radius */
-extern SpellTable5 gSpellHomingStrength;   /* movement 0: steering strength by SpellDef.homing */
-extern SpellTable5 gSpellSpeeds;   /* movement 0: speed by SpellDef.speed */
+extern SpellTable5 gSpellLaunchSpeeds;   /* a flying spell's speed as it starts, by SpellDef.launchSpeed */
+extern SpellTable5 gSpellHomingStrength;   /* how hard it is steered, by SpellDef.homing */
+extern SpellTable5 gSpellSpeeds;   /* the push it gets each frame, by SpellDef.speed */
 extern u16 gElementPowerOrder[];   /* per element: the opposite element (counts /16), then the other two (/8 each) */
 extern u32 gAccuracyResults[];   /* RollSpellAccuracy's result, by its roll's outcome */
 extern u8 gStatusChances[STATUS_SLOT_COUNT];   /* by status slot: out of 32 for Brian (28 with wind at 50) or 64 for enemies */

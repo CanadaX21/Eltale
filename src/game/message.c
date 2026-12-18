@@ -1,3 +1,4 @@
+/* The message windows, and the letters as they appear in them. (docs/INTERFACE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/message.h"
@@ -10,8 +11,8 @@ BSS_ORDER_PAD(0)
 #include "interface_data.h"
 
 /* The data this file defines (.data), in its storage order. */
-s8 D_80061660[8] = { -1, 0, 1, 2, 4, 8, 16, 30 };
-WindowPlacement D_80061668[8] = {   /* by window type: 0 the lower place, 1 the upper (the dialogue and the ending's
+s8 gTextSpeedFactors[8] = { -1, 0, 1, 2, 4, 8, 16, 30 };
+WindowPlacement gWindowPlacements[8] = {   /* by window type: 0 the lower place, 1 the upper (the dialogue and the ending's
                                      * pages); no caller passes 2 or 3; 4 to 7 are zero (inferred length) */
     { 34, 148, 252, 68 },
     { 34, 20, 252, 68 },
@@ -24,12 +25,12 @@ WindowPlacement D_80061668[8] = {   /* by window type: 0 the lower place, 1 the 
 };
 WindowPlacement gChoiceBoxSize = { 180, 110, 30, 40 };
 s8 gMessageSpeed = 2;
-WindowOrder D_800616B4 = { { -1, -1, -1, -1 } };
+WindowOrder gEmptyWindowOrder = { { -1, -1, -1, -1 } };
 QuillOffsets gQuillLift = { { 5, 3, 1, 0, 1, 2, 3, 4 } };
 QuillOffsets gQuillWidth = { { 7, 5, 3, 0, 1, 3, 5, 7 } };
 QuillOffsets gQuillShift = { { 3, 1, 0, 0, 0, 1, 2, 3 } };
-BoxTextureImages D_800616D0 = { { D_80061A50, D_80061B50, D_80061D58, D_80061DE8, D_80061DF8 } };
-BoxTextures D_800616E4 = { {
+BoxTextureImages gBoxTextureImages = { { gBoxFillTexture, gNameLabelTexture, gQuillTexture, gBoxEdgeTexture, gChoiceCursorTexture } };
+BoxTextures gBoxTextures = { {
     { 16, 16, 0, 0, 4, 4 },
     { 40, 13, 0, 0, 0, 0 },
     { 12, 12, 0, 0, 0, 0 },
@@ -85,7 +86,7 @@ void ResetMessageWindow(s32 slot, u8 keepPos) {
     }
 }
 /* Opens a message window and returns its slot, or -1 with all four open. type 0 to 3 places a text window by
- * D_80061668 (0 the lower place, 1 the upper) with the name, text and lines gSpeakerName, gTextBuffer and
+ * gWindowPlacements (0 the lower place, 1 the upper) with the name, text and lines gSpeakerName, gTextBuffer and
  * gMessageLines hold; -1 is a choice box of gMessageLines' lines, sized by SetMessageWindowSize; -2 and -3 are
  * the save menu's choice (MESSAGE_SAVE_MENU_CHOICE), which no call reaches. The new window takes place 4 and
  * opens over the next 10 drawn frames; every open window moves back a place (none past 1), and each that moves
@@ -116,11 +117,11 @@ s32 OpenMessageWindow(s32 type) {
             gMessageWindows[i].flags |= MESSAGE_OPENING;
             if (type < 0) {
                 gMessageWindows[i].flags |= MESSAGE_CHOICE;
-                if (type == -2) {
+                if (type == MESSAGE_WINDOW_SAVE_TEXT) {
                     gMessageWindows[i].flags |= MESSAGE_SAVE_MENU_CHOICE;
                     gMessageWindows[i].flags &= ~MESSAGE_CHOICE;
                 }
-                if (type == -3) {
+                if (type == MESSAGE_WINDOW_SAVE_CHOICE) {
                     gMessageWindows[i].flags |= MESSAGE_SAVE_MENU_CHOICE;
                 }
             }
@@ -144,10 +145,10 @@ s32 OpenMessageWindow(s32 type) {
                 gMessageWindows[i].unk3A = gMessageLines.unk4;
                 if (type >= 0) {
                     gMessageWindows[i].type = type;
-                    gMessageWindows[i].xpos = D_80061668[type].x;
-                    gMessageWindows[i].ypos = D_80061668[type].y;
-                    gMessageWindows[i].width = D_80061668[type].width;
-                    gMessageWindows[i].height = D_80061668[type].height;
+                    gMessageWindows[i].xpos = gWindowPlacements[type].x;
+                    gMessageWindows[i].ypos = gWindowPlacements[type].y;
+                    gMessageWindows[i].width = gWindowPlacements[type].width;
+                    gMessageWindows[i].height = gWindowPlacements[type].height;
                 } else {
                     gMessageWindows[i].xpos = gChoiceBoxSize.x;
                     gMessageWindows[i].ypos = gChoiceBoxSize.y;
@@ -155,8 +156,8 @@ s32 OpenMessageWindow(s32 type) {
                     gMessageWindows[i].height = gChoiceBoxSize.height;
                     gMessageWindows[i].type = 0x80;
                 }
-                gMessageWindows[i].charDelay = D_80061660[0] + gMessageSpeed;
-                gMessageWindows[i].charTimer = D_80061660[0] + gMessageSpeed;
+                gMessageWindows[i].charDelay = gTextSpeedFactors[0] + gMessageSpeed;
+                gMessageWindows[i].charTimer = gTextSpeedFactors[0] + gMessageSpeed;
             }
             gMessageWindows[i].textPos = 1;
             gMessageWindows[i].heldChar = gMessageWindows[i].text[1];
@@ -173,7 +174,7 @@ s32 OpenMessageWindow(s32 type) {
 /* The message windows, each drawn frame while GAME_STATE_MESSAGE is set (BuildFrame): every step of a window
  * after its open happens here, in the frame's drawing. The windows draw by place, 1 to 4 (4 last, in front).
  * Opening and closing windows animate; the front window types its text, waits at each full page and at its
- * last page for A or Z (MESSAGE_), or moves a choice box's hand with the stick and answers into gMessageChoice;
+ * last page for A or Z (MESSAGE_), or moves a choice box's quill with the stick and answers into gMessageChoice;
  * a closed window is freed and gMessageWindowsOpen counts down, which the field code waits for before control
  * returns. A question (TEXT_CHOICE) sizes and, after the loop, opens a choice box in front of its window. */
 void DrawDialogueBox(void) {
@@ -199,7 +200,7 @@ void DrawDialogueBox(void) {
     resized = 0;
     open = 0;
     pauses = 0;
-    order = D_800616B4;
+    order = gEmptyWindowOrder;
     gSPDisplayList(gDisplayListHead++, gMenuRenderDL);
     gDPSetBlendColor(gDisplayListHead++, 0, 0, 0, 1);
     for (n = 0; n < 4; n++) {
@@ -218,7 +219,7 @@ void DrawDialogueBox(void) {
         gDPPipeSync(gDisplayListHead++);
         gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
         gDPPipeSync(gDisplayListHead++);
-        gDPLoadTLUT_pal256(gDisplayListHead++, gQuillPalette);
+        gDPLoadTLUT_pal256(gDisplayListHead++, gBoxPalette);
         slot = order.slot[place];
         if (slot < 0) {
             continue;
@@ -264,7 +265,7 @@ void DrawDialogueBox(void) {
             if (win->flags & MESSAGE_OPEN) {
             DrawMessageBox(slot);
             if (win->flags & MESSAGE_CHOICE) {
-                /* a choice box: one n per option, the hand on the chosen one */
+                /* a choice box: one n per option, the quill on the chosen one */
                 gDPPipeSync(gDisplayListHead++);
                 gDPSetEnvColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, 0xCC);
                 x = win->xpos + 12;
@@ -277,7 +278,7 @@ void DrawDialogueBox(void) {
                     if (gButtonsPressed & (A_BUTTON | Z_TRIG)) {
                         PlaySound(0, SFX_DECIDE, 0xFF);
                         if (win->flags & MESSAGE_SAVE_MENU_CHOICE) {
-                            gSavePromptHand = win->choice;
+                            gSavePromptChoice = win->choice;
                         } else {
                             gMessageChoice = win->choice;
                         }
@@ -311,7 +312,7 @@ void DrawDialogueBox(void) {
                         x = win->xpos - 2;
                         y = win->choice * 13 + win->ypos + 2;
                         gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
-                        gDPLoadTLUT_pal256(gDisplayListHead++, gQuillPalette);
+                        gDPLoadTLUT_pal256(gDisplayListHead++, gBoxPalette);
                         DrawBoxTexture(4, x, y, 12, 12);
                     }
                 }
@@ -400,8 +401,8 @@ void DrawDialogueBox(void) {
                                     case TEXT_SPEED(6):
                                     case TEXT_SPEED(7):
                                     case TEXT_SPEED(8):
-                                        gMessageWindows[slot].charDelay = D_80061660[c & 7] * out;
-                                        gMessageWindows[slot].charTimer = D_80061660[c & 7] * out;
+                                        gMessageWindows[slot].charDelay = gTextSpeedFactors[c & 7] * out;
+                                        gMessageWindows[slot].charTimer = gTextSpeedFactors[c & 7] * out;
                                     default:
                                         pauses++;
                                         PlaySound(0, SFX_TYPING, 0xFF);
@@ -535,9 +536,9 @@ void DrawDialogueBox(void) {
     if (resized != 0) {   /* a question was typed: slot is order.slot[3], the window at place 4 when the frame began,
                            * which in every flow the game has is the front window that typed it */
         if (gMessageWindows[slot].flags & MESSAGE_SAVE_MENU_CHOICE) {
-            OpenMessageWindow(-3);
+            OpenMessageWindow(MESSAGE_WINDOW_SAVE_CHOICE);
         } else {
-            OpenMessageWindow(-1);
+            OpenMessageWindow(MESSAGE_WINDOW_CHOICE);
         }
     }
     gDPSetTextureLUT(gDisplayListHead++, G_TT_NONE);
@@ -735,7 +736,7 @@ void DrawMoreTextQuill(s32 slot) {
     gDPPipeSync(gDisplayListHead++);
     gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
     gDPPipeSync(gDisplayListHead++);
-    gDPLoadTLUT_pal256(gDisplayListHead++, gQuillPalette);
+    gDPLoadTLUT_pal256(gDisplayListHead++, gBoxPalette);
     gMessageWindows[slot].quillTimer++;
     frame = (gMessageWindows[slot].quillTimer >> 1) & 7;
     x = gMessageWindows[slot].xpos + gMessageWindows[slot].width - 11;
@@ -800,8 +801,8 @@ s32 FindMessageWindow(s32 type, s32 place) {
 }
 void DrawBoxTexture(s32 texture, s32 x, s32 y, s32 w, s32 h) {
     s32 i;
-    BoxTextureImages images = D_800616D0;
-    BoxTextures textures = D_800616E4;
+    BoxTextureImages images = gBoxTextureImages;
+    BoxTextures textures = gBoxTextures;
 
     i = texture;
     gDPPipeSync(gDisplayListHead++);

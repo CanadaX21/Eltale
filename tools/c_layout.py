@@ -1,8 +1,7 @@
 """c_layout.py: the layout of the project's C struct types, read from its headers.
 
 The project's C types are the one definition of the records the build emits as typed data (tools/splat_ext/anim.py); the
-project's ROM map (a research tool outside this repository) checks its readers' offsets against this
-module's reading of the same headers. It reads `typedef struct` and
+ROM walk (docs/METHODOLOGY.md) had its readers' offsets checked against what this module reads from the same headers. It reads `typedef struct` and
 `typedef union` definitions (tagged or not) and lays them out as IDO does for the N64's o32 ABI: each scalar aligned to
 its size, an aggregate to its widest member, its size rounded up to that alignment. Plain char is signed: the build
 compiles with -signed (configure.py; IDO's own default is unsigned).
@@ -17,7 +16,7 @@ type). Definitions it is not asked for are never examined. An array size is a nu
 defined twice with different values, an integer in one header and an expression in another, or any other expression,
 stops it too (a #define inside `#if 0` still counts: this module does not evaluate #if).
 
-    layouts = c_layout.Layouts([open('include/structs.h').read(), open('include/quest_types.h').read()])
+    layouts = c_layout.Layouts([open('include/structs.h').read(), open('include/game_types.h').read()])
     part = layouts.get('ModelPart')          # .size, .align, .members (Member: name, offset, type)
     part.member('keyCount').offset           # 4
     layouts.leaf_names('ModelKeyFrame')      # the scalar fields in initializer order

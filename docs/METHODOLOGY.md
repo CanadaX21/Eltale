@@ -1,7 +1,40 @@
-# Methodology, standards and limits
+# Methodology: what counts as a match, and what the figures mean
 
-How the reconstruction was made, what counts as a match, what the figures cover, and what a byte match does not
-prove.
+[Documentation](README.md) · Verification
+
+This page says how the reconstruction was made and by whom, what counts as a match, what the figures cover, what the
+repository itself holds of the game, how the statements in these pages are known, and what a byte match does not prove.
+
+**On this page:** [How it was made](#how-it-was-made) · [What counts as a match](#what-counts-as-a-match) · [Documented
+exceptions](#documented-exceptions) · [Declarations](#declarations) · [Where the source and names come
+from](#where-the-source-and-names-come-from) · [How the data was found](#how-the-data-was-found) · [How the statements
+in these pages are known](#how-the-statements-in-these-pages-are-known) · [What the figures
+cover](#what-the-figures-cover) · [What the repository holds of the game](#what-the-repository-holds-of-the-game) ·
+[What a byte match proves, and what it does not](#what-a-byte-match-proves-and-what-it-does-not) · [Limits](#limits)
+
+## How it was made
+
+The project began from EM, Mallos31's decompilation of this game, with its split of the ROM and its first matches
+([CREDITS.md](../CREDITS.md) says what came from whom). From there it went function by function through decomp.wtf, a
+matching service that runs on one's own computer: it compiles a draft with the original compiler, compares the machine
+code with the ROM's and shows where the two differ. A draft came from a decompiler (m2c), or, where this game shares a
+function with Quest 64, from that game's decompilations.
+
+This is an AI-assisted project. Claude, Anthropic's AI model, did the matching, and wrote the names, the comments, the
+pages and the tools, but for what the credits give to others. CanadaX21 set the direction and the rules, decided what
+counts as a match, and reviewed the work.
+
+**Independent readings.** No tool can say whether a name or a sentence is right. So parts of the work were read again by
+what the changelog calls an independent reader: a fresh session of the model, which was given the source or the pages
+but not the conclusions, and asked to work them out for itself or to refute them. What it found was checked against the
+code and the data, and corrected. That finds mistakes, but it is not the judgement of a person who knows the game.
+Corrections from such people are welcome.
+
+**Tried out on twelve tasks.** One such reader got nothing but the repository as a visitor finds it, and twelve tasks:
+eight changes to the game and four parts of a port to another machine. For each it wrote down what to change, where, and
+what follows from it. Two of the changes were built from its notes as they stood and played in an emulator: a boss in
+another room ([MONSTERS.md](MONSTERS.md)) and an inventory of 200 items ([SAVE.md](SAVE.md)). What had misled it, or was
+missing, is put right.
 
 ## What counts as a match
 
@@ -16,54 +49,89 @@ A function counts as matched when both hold:
      `* 1` written only to steer the compiler);
    - no reads or writes through offset casts where a struct member belongs;
    - one definition for each type, and one declaration for each function and variable ("Declarations" below);
-   - no assembly code inside the main image's C, and no C file reads data from your ROM by offset (its data is C,
-     or records files and PNGs it includes). An overlay's or the Controller Pak manager's C file includes a
-     function not yet in C with a `GLOBAL_ASM` line.
+   - no assembly code inside the main image's C, and no C file reads data from your ROM by offset (its data is C, or
+     records files and PNGs it includes). An overlay's or the Controller Pak manager's C file includes a function that
+     is not in C with a `GLOBAL_ASM` line.
 
 Per-function comparisons were the working filter. The deciding check was the whole ROM: after every change the ROM was
-rebuilt from clean and compared with the original, and a change that kept a function's score but altered any byte of
-the ROM was reverted.
+rebuilt from clean and compared with the original, and a change that kept a function's score but altered any byte of the
+ROM was reverted.
 
 ## Documented exceptions
 
-Where the compiled code could only be reproduced by a form that bends a source rule, the exception was decided for
-that function alone, with the evidence recorded, and it is marked in the source where it occurs. Search for these
-markers to read them all:
+Where the compiled code could only be reproduced by a form that bends a source rule, the exception was decided for that
+function alone, with the evidence recorded, and it is marked in the source where it occurs. Search for these markers to
+read them all:
 
 | Marker in `src/` | What it marks |
 |---|---|
 | `MATCHING_HACK_IDO` | seven unused locals (`pad`) that fill a stack slot the original's frame has (`StaffCreditsLoop`, `PollModelInstance`, `ScanControllerPak`, `UpdateStatusVisuals`, `TitleScreen_DrawMenu`, `Intro_DrawScene`, `Epilogue_DrawScene`). They are compiled only when the macro is defined, as it is by default in `include/common.h`. Building with `-DNO_MATCHING_HACKS` leaves them out, and the ROM then differs, as expected. |
 | `RULE-EXCEPTION` | mostly one local that holds two values in turn where the original's frame shows a single variable (rule R30). Also: calls through unprototyped declarations, or with no declaration in scope, that pass other arguments than the definition takes or compile differently under its prototype (R25); casts for signedness (R19); and a quirk of the original kept as shipped (R36). Each marker says why. |
-| `always passes`, `always true here`, `the original leaves this branch empty`, `fieldMode`, `nothing reads`, `never read`, `guess:` | statements whose form the compiled code requires: tests that always pass, a test the original repeats, an empty `else`, a constant held in a named local, a clamp whose result is not read (as the Quest 64 version of the function has it), and an initial value the compiled code needs. |
+| `always passes`, `always true here`, `leaves this branch empty`, `fieldMode`, `nothing reads`, `never read`, `guess:` | statements whose form the compiled code requires: tests that always pass, a test the original repeats, an empty `else`, a constant held in a named local, a clamp whose result is not read (as the Quest 64 version of the function has it), and an initial value the compiled code needs. |
+
+The numbers are those of the project's own rules for its C. Four of them are bent somewhere:
+- **R19:** a cast stands only where the meaning needs one;
+- **R25:** every function is called through a prototype with its real types;
+- **R30:** a local variable holds one thing, under one name;
+- **R36:** a quirk of the original is kept as shipped, and labelled, not mended.
 
 ## Declarations
 
-Every function another file calls, every game variable and every shared type has one declaration, in a header, and
-the C files include what they use. [DECLARATIONS.md](DECLARATIONS.md) says where each kind is declared and lists the
-few exceptions:
+Every function another file calls, every game variable and every shared type has one declaration, in a header, and the C
+files include what they use. [DECLARATIONS.md](DECLARATIONS.md) says where each kind is declared and lists the few
+exceptions:
 - calls in the original that pass an argument list the definition does not take, or compile differently under its
   prototype (`RULE-EXCEPTION R25`);
-- one file (`src/game/spells.c`) that includes neither `game/player.h` nor `game/enemy.h`, for that reason, and declares the
-  five variables it uses from them itself.
+- one file (`src/game/spells.c`) that includes neither `game/player.h` nor `game/enemy.h`, for that reason, and declares
+  the five variables it uses from them itself.
 
-**IDO 5.3 and the declarations.** IDO lays a unit's uninitialised variables (`.bss`) out by the block number each
-one's declaration gets, counted modulo 256, so moving a shared declaration into a header every file includes would
-reorder the `.bss` of other units and change the ROM. The project holds the original order explicitly:
+**IDO 5.3 and the declarations.** IDO lays a unit's uninitialised variables (`.bss`) out by the block number each one's
+declaration gets, counted modulo 256, so moving a shared declaration into a header every file includes would reorder the
+`.bss` of other units and change the ROM. The project holds the original order explicitly:
 - a `BSS_ORDER_PAD` slot in each unit;
 - `tools/bss_order.py`, which computes the slots from IDO's own front end, as zeldaret/oot's tools do;
 - `tools/check_decls.py`, which keeps every declaration where it belongs.
 
-[DECLARATIONS.md](DECLARATIONS.md) describes the mechanism and what a contributor runs after an edit. A modified
-build is free of the constraint: only the original's byte-identical build depends on the order.
+[DECLARATIONS.md](DECLARATIONS.md) describes the mechanism and what a contributor runs after an edit. A modified build
+is free of the constraint: only the original's byte-identical build depends on the order.
 
 ## Where the source and names come from
 
-Eltale Monsters shares much of its code with Quest 64. Where a function is the same in both games, the matched C and
-the names of the Quest 64 decompilations were the starting point, checked against Eltale's own code. Elsewhere, names
-come from the SDK, from the game's own strings and from research into what each function does in the game. Every
-name of a function, variable, type and member is a reconstruction. Names inherited that way are corrected when the code
-shows them wrong; a name without such evidence stays. The credits (CREDITS.md) record where names and matches came
+Eltale Monsters shares much of its code with Quest 64. Where a function is the same in both games, the matched C and the
+names of the Quest 64 decompilations were the starting point, checked against Eltale's own code. Elsewhere, names come
+from the SDK, from the game's own strings and from research into what each function does in the game. Every name of a
+function, variable, type and member is a reconstruction. Names inherited that way are corrected when the code shows them
+wrong; a name without such evidence stays. The credits ([CREDITS.md](../CREDITS.md)) record where names and matches came
 from other people's work.
+
+## How the data was found
+
+The game's data has no directory. What each byte is was worked out from the code: start at the tables that the code
+reads, read each record in the type the code reads it in, follow every pointer in it, and go on until nothing new is
+reached. These pages call this **the ROM walk**.
+
+It was done with a research tool that is not part of this repository. Its results are: the typed sources that
+`./configure` writes, the segments of `eltail.jp.yaml`, and the names in `symbol_addrs.txt`. What the walk did not
+reach, or not to its end, is marked where it lies: "inferred length" for a table whose end no code states, a raw record
+or piece for bytes nothing is shown to read ([ASSETS.md](ASSETS.md)).
+
+You do not need that tool to check a build of your own. The asset catalogue reads the same records from any build, and
+says what moved and what changed ([CATALOGUE.md](CATALOGUE.md)).
+
+## How the statements in these pages are known
+
+- **Read from the code.** Nearly every statement, where nothing else is said. The code is the original's, so each such
+  statement can be checked against it, line by line. It is still somebody's reading, and a reading can be wrong; the
+  byte match does not test it.
+- **Counted.** A number taken over all of the game's records of a kind by a script, usually one of those in `tools/`.
+- **Measured, or seen running.** Observed in the original ROM in an emulator (ares, unless the page names another).
+  Where memory was written first to bring a situation about, the page says so: "forced". An emulator is not the console,
+  so a page does not state the console's timing from such a run.
+- **Inferred.** Likely from what surrounds it, and not shown. The page says from what.
+
+Some pages mark every rule ([BATTLE.md](BATTLE.md)) or give these words a narrower meaning at their beginning.
+[OBSERVING.md](OBSERVING.md) describes an optional kit that repeats many of the measurements on your own copy of the
+game.
 
 ## What the figures cover
 
@@ -75,27 +143,56 @@ The figures cover the CPU code at the start of the main image, ROM offsets `0x10
 | 40 C translation units | `0x1050`-`0x37EB0` | 224,864 | C in `src/`: 530 functions (224,616 bytes) and 248 bytes of zero padding at the ends of 33 units |
 | SDK library code | `0x37EB0`-`0x4C580` | 83,664 (27.1%) | 121 segments of libultra, its audio library and gu routines, disassembled from your ROM |
 
-The 248 bytes are the zero words IDO's assembler puts after a unit's last function to bring its code to a multiple of
-16 bytes; they are part of each compiled object, so they count in the units' size but in no function's size.
+**Tracked compiled C functions** are all the functions in those 40 units: the game's own code, and six modules of
+libultra that are written in C here as well. The rest of the SDK's library is disassembled from your ROM during the
+build; it has not been decompiled.
 
-Most of the game's data (models, textures, maps, text, audio, tables) is extracted from your ROM, as typed source or
-as binary pieces ([ASSETS.md](ASSETS.md)). At most 71,050 bytes of initialised data sit in C beside the code that uses
-it: tables, strings, the sound-effect scripts, 27 display lists and the vertices of six quads, the intro's scene
-tables and Brian's model tables. That figure counts the
-units' data and read-only sections, compiler constants included, without the spans the C reads from your ROM.
-`tools/verify.py` measures the code figures from a build.
+The 248 bytes are the zero words IDO's assembler puts after a unit's last function to bring its code to a multiple of 16
+bytes; they are part of each compiled object, so they count in the units' size but in no function's size.
+
+Most of the game's data (models, textures, maps, text, audio, tables) is extracted from your ROM, as typed source or as
+binary pieces ([ASSETS.md](ASSETS.md)). At most 71,050 bytes of initialised data sit in C beside the code that uses it:
+tables, strings, the sound-effect scripts, 27 display lists and the vertices of six quads, the intro's scene tables and
+Brian's model tables. That figure counts the units' data and read-only sections, compiler constants included, without
+the spans the C reads from your ROM. `tools/verify.py` measures the code figures from a build.
 
 Code elsewhere in the ROM is outside these figures. The RSP microcode that follows the CPU code (from `0x4C580`) is
 copied from your ROM as binary data. Of the blocks the game loads at run time:
 - the title screen overlay, the splash and intro overlay, the epilogue overlay (its segment keeps the historical name
-  `credits_overlay`) and the Controller Pak manager are C units (`src/title_overlay/`, `src/intro_overlay/`,
-  `src/epilogue_overlay/`, `src/pak_menu_module/`); the intro and the epilogue share the 2D scene engine's source
-  (`src/scene2d/`);
-- their functions not yet in C (3 of the intro's 32, 3 of the epilogue's 23, one of the Controller Pak manager's
+  `credits_overlay`) and the Controller Pak manager are C units (`src/overlays/title/`, `src/overlays/intro/`,
+  `src/overlays/epilogue/`, `src/overlays/pak_menu/`); the intro and the epilogue share the 2D scene engine's source
+  (`src/overlays/scene2d.inc.c`);
+- their functions that are not in C (3 of the intro's 32, 3 of the epilogue's 23, one of the Controller Pak manager's
   16; the title's 8 are all C) are disassembled from your ROM during the build;
-- `tools/verify.py` counts them apart.
+- `tools/verify.py` counts them apart:
+
+| Loaded at run time | Functions in C | Their bytes |
+|---|---|---|
+| the title screen overlay | 8 of 8 | 12,552 of 12,552 |
+| the splash and intro overlay | 29 of 32 | 16,276 of 24,920 |
+| the epilogue overlay | 20 of 23 | 8,536 of 13,760 |
+| the Controller Pak manager | 15 of 16 | 3,332 of 8,088 |
+
+The intro and the epilogue each compile a copy of the 2D scene engine of their own; all 18 of its functions are in C.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) lists what is not in C.
+
+## What the repository holds of the game
+
+There is no ROM image here, and none of the game's pictures, models, maps, music or sounds. The build takes them from
+your own copy. What the repository itself holds is this:
+- the reconstructed C source;
+- the boot entry's 20 instructions (`asm/entry.s`), the only assembly source file. It is kept by hand because a modified
+  build needs its `.bss` clear to take its size from the linker. All other assembly, the overlays' functions still in
+  assembly included, is disassembled from your ROM when you build;
+- the initialised data counted above, beside the code that uses it;
+- two glyph tables (`text/`), which say what character each cell of the game's two fonts draws. The dialogue font's
+  characters were identified with leads from two earlier tools, Iconoclast's eltale-font-tool (GPL-3.0-or-later) and
+  QuestEdit. Each was checked against the cell's bitmap in the original ROM, and no code of either tool is used
+  ([TEXT.md](TEXT.md) describes the method and each cell's source). The HUD font's table was read from the ROM alone;
+- short quotations of the game's Japanese text in the pages and the comments: names and menu strings;
+- files of others: the 19 SDK headers that the build reads (`include/2.0I`, unmodified), and the sound samples' codec
+  (`tools/vadpcm/codec`, ZeldaRET's, CC0; `tools/vadpcm/PROVENANCE.md`).
 
 ## What a byte match proves, and what it does not
 
@@ -104,24 +201,23 @@ machine code, and that the ROM built from it, with the data from your copy, is i
 
 It does not prove that this is the original source. Byte matching fixes the code's behaviour and much of its shape
 (control flow, the order of evaluation, often the types). It does not fix the names of anything, the formatting, the
-comments, the file names, or which of several equivalent spellings the authors used. Where only one of several
-plausible forms reproduced the compiler's choices of registers or stack slots, that form was taken because of its
-compiled effect, not because it is known to be the original; the exceptions above are the cases where that choice
-bends a rule.
+comments, the file names, or which of several equivalent spellings the authors used. Where only one of several plausible
+forms reproduced the compiler's choices of registers or stack slots, that form was taken because of its compiled effect,
+not because it is known to be the original; the exceptions above are the cases where that choice bends a rule.
 
 Nor does it prove what these pages say the game does. They describe its behaviour in words, mostly from reading this
-code. Where a statement was measured by running the original ROM, its page says so, and the optional kit that
-[OBSERVING.md](OBSERVING.md) describes can run many of those measurements again on your own copy.
+code ("How the statements in these pages are known", above).
 
-## Known limits
+## Limits
 
-- **What is still assembly.** The SDK library code (27.1% of the CPU code above) is assembly, regenerated from your
-  ROM, and the boot entry is assembly kept by hand; neither is decompiled. Of the code loaded at run time, the
-  overlays' and the Controller Pak manager's functions not yet in C are assembly disassembled from your
-  ROM; each has equivalent C, which the non-matching configuration compiles in their place (PORTING.md). The RSP microcode is binary.
+- **What is still assembly.** The SDK library code (27.1% of the CPU code above) is assembly, regenerated from your ROM,
+  and the boot entry is assembly kept by hand; neither is decompiled. Of the code loaded at run time, the overlays' and
+  the Controller Pak manager's functions that are not in C are assembly disassembled from your ROM; each has equivalent
+  C, which the non-matching configuration compiles in their place ([PORTING.md](PORTING.md)). The RSP microcode is
+  binary.
 - **The toolchain.** The build needs x86-64 Linux (or WSL 2) and the exact toolchain pinned by `tools/setup.sh` and
   `requirements.txt`. Other compiler builds, header versions or splat versions may not reproduce the ROM.
 - **Two functions the scorer keeps open.** The development tool's per-function scorer kept `FadeScreenIn` and
-  `FadeScreenOut` in `src/game/main.c` open. Its reference object records a jump table's relocation against a named symbol,
-  where the compiled object records it against the section. Their bytes in the ROM are identical, which is what the
-  build's checksum and `tools/verify.py` test.
+  `FadeScreenOut` in `src/game/main.c` open. Its reference object records a jump table's relocation against a named
+  symbol, where the compiled object records it against the section. Their bytes in the ROM are identical, which is what
+  the build's checksum and `tools/verify.py` test.

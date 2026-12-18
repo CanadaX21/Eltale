@@ -1,3 +1,4 @@
+/* The Start menu and its pages: status, map, elements, environment. (docs/INTERFACE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/start_menu.h"
@@ -13,6 +14,7 @@ BSS_ORDER_PAD(0)
 #include "game/player.h"
 #include "segment_symbols.h"
 BSS_ORDER_PAD(70)
+#include "ids.h"
 #include "interface_data.h"
 /* The Start menu (InitStartMenu to MapCursorToWorld): its own file after the music functions of sound.c. Its .data
    (0x80060CB0-0x80061650) opens with the menu's tables, defined before DrawMapPage, whose static follows them. */
@@ -563,45 +565,147 @@ Gfx D_80060F08[4] = {   /* unreferenced: the same setup with the opaque render m
 };
 f32 gMapCursorX = -1.0f;            /* the Map page's free cursor; -1 = not placed yet */
 f32 gMapCursorY = -1.0f;
-s8 gMapLocationTable[298][2] = {     /* (map, submap) pairs by Map page image and marker: -1 starts the next image, -2 its next marker, -8 ends the list (MapCursorToWorld) */
-    { 2, 0 }, { -2, -1 }, { 0, 0 }, { 0, 1 }, { 13, 0 }, { 13, 1 }, { 13, 2 }, { 13, 3 },
-    { 13, 4 }, { 13, 5 }, { 13, 6 }, { 13, 7 }, { 13, 8 }, { 13, 9 }, { 13, 10 }, { 13, 11 },
-    { 13, 12 }, { 13, 13 }, { 13, 14 }, { 13, 15 }, { 13, 16 }, { 13, 17 }, { 15, 0 }, { 15, 1 },
-    { 15, 2 }, { 15, 3 }, { 15, 4 }, { 15, 5 }, { 15, 6 }, { 15, 7 }, { 15, 8 }, { 15, 9 },
-    { 15, 10 }, { 15, 11 }, { 15, 12 }, { -2, -1 }, { 1, 0 }, { 14, 0 }, { 14, 1 }, { 14, 2 },
-    { 14, 3 }, { 14, 4 }, { 14, 5 }, { 14, 6 }, { 14, 7 }, { 14, 8 }, { 14, 9 }, { 14, 10 },
-    { 14, 11 }, { 14, 12 }, { 14, 14 }, { 14, 15 }, { 16, 0 }, { 16, 1 }, { 16, 2 }, { 16, 3 },
-    { 16, 4 }, { 16, 6 }, { 16, 7 }, { 16, 8 }, { 16, 9 }, { 16, 10 }, { 16, 11 }, { 16, 12 },
-    { 16, 13 }, { 16, 14 }, { -2, -1 }, { 16, 5 }, { -2, -1 }, { 16, 21 }, { -2, -1 }, { 31, 0 },
-    { 31, 1 }, { 31, 2 }, { -1, -1 }, { 3, 0 }, { -2, -1 }, { 16, 15 }, { 16, 16 }, { 16, 17 },
-    { 16, 18 }, { 16, 19 }, { 16, 20 }, { -2, -1 }, { 3, 1 }, { -2, -1 }, { 32, 0 }, { 32, 1 },
-    { 32, 2 }, { -1, -1 }, { 5, 0 }, { -2, -1 }, { 5, 1 }, { -2, -1 }, { 4, 0 }, { 4, 1 },
-    { 4, 2 }, { 17, 0 }, { 17, 1 }, { 17, 2 }, { 17, 3 }, { 17, 4 }, { 17, 5 }, { 17, 6 },
-    { 17, 7 }, { 17, 8 }, { 18, 0 }, { 18, 1 }, { 18, 2 }, { 18, 3 }, { 18, 4 }, { -2, -1 },
-    { 6, 0 }, { 19, 0 }, { 19, 1 }, { 19, 2 }, { 19, 3 }, { 20, 0 }, { 20, 1 }, { 20, 2 },
-    { 20, 3 }, { 20, 4 }, { 20, 5 }, { 20, 6 }, { 20, 7 }, { 20, 8 }, { 20, 9 }, { 20, 10 },
-    { 20, 11 }, { -2, -1 }, { 18, 6 }, { -2, -1 }, { 18, 5 }, { -2, -1 }, { 18, 7 }, { -2, -1 },
-    { 33, 0 }, { 33, 1 }, { 33, 2 }, { -2, -1 }, { 27, 0 }, { -2, -1 }, { 26, 0 }, { 26, 1 },
-    { 26, 2 }, { 26, 3 }, { 26, 4 }, { -1, -1 }, { 7, 0 }, { -2, -1 }, { 7, 1 }, { -2, -1 },
-    { 8, 0 }, { 8, 1 }, { 22, 0 }, { 22, 1 }, { 22, 2 }, { 22, 3 }, { 22, 4 }, { 22, 5 },
-    { 22, 6 }, { 22, 7 }, { 22, 8 }, { 22, 9 }, { 22, 10 }, { 22, 11 }, { 22, 12 }, { 22, 13 },
-    { 22, 14 }, { 22, 15 }, { 22, 16 }, { 22, 17 }, { 22, 18 }, { 22, 19 }, { 22, 20 }, { 22, 21 },
-    { 21, 0 }, { 21, 1 }, { 21, 2 }, { 21, 3 }, { 21, 4 }, { 21, 5 }, { 21, 6 }, { 21, 7 },
-    { 21, 8 }, { 21, 9 }, { 21, 10 }, { 21, 11 }, { 21, 12 }, { -2, -1 }, { 22, 22 }, { -2, -1 },
-    { 22, 23 }, { -2, -1 }, { 28, 0 }, { -1, -1 }, { 9, 0 }, { -2, -1 }, { 23, 0 }, { 23, 1 },
-    { 23, 2 }, { 23, 3 }, { 23, 4 }, { 23, 5 }, { -2, -1 }, { 23, 19 }, { -2, -1 }, { 23, 20 },
-    { 23, 21 }, { -2, -1 }, { 29, 0 }, { -1, -1 }, { 11, 2 }, { -2, -1 }, { 23, 22 }, { 23, 23 },
-    { 23, 24 }, { 23, 25 }, { -2, -1 }, { 23, 6 }, { 23, 7 }, { 23, 8 }, { 23, 9 }, { 23, 10 },
-    { 23, 11 }, { 23, 12 }, { 23, 13 }, { 23, 14 }, { 23, 15 }, { 23, 16 }, { 23, 17 }, { 23, 18 },
-    { 11, 0 }, { -2, -1 }, { 30, 0 }, { 30, 1 }, { 30, 2 }, { 30, 3 }, { 30, 4 }, { 30, 5 },
-    { 30, 6 }, { 30, 7 }, { 30, 8 }, { 30, 9 }, { 30, 10 }, { 30, 11 }, { 30, 12 }, { 30, 13 },
-    { 30, 14 }, { 30, 15 }, { 11, 1 }, { 11, 3 }, { 11, 4 }, { 11, 5 }, { 11, 6 }, { 11, 7 },
-    { -1, -1 }, { 12, 0 }, { 12, 1 }, { 25, 0 }, { 25, 1 }, { 35, 0 }, { -1, -1 }, { 25, 5 },
-    { 25, 8 }, { 25, 9 }, { 25, 2 }, { 25, 3 }, { 25, 4 }, { 12, 2 }, { -1, -1 }, { 10, 0 },
-    { 10, 1 }, { 24, 0 }, { 24, 1 }, { 24, 2 }, { -1, -1 }, { 0, 2 }, { 0, 3 }, { 0, 4 },
-    { 14, 13 }, { 34, 0 }, { 34, 1 }, { 34, 2 }, { 34, 3 }, { 34, 4 }, { 34, 5 }, { 34, 6 },
-    { 34, 7 }, { 34, 8 }, { 34, 9 }, { 34, 10 }, { 15, 13 }, { 25, 6 }, { 25, 7 }, { 25, 24 },
-    { 25, 25 }, { -8, -1 },
+s8 gMapLocationTable[298][2] = {     /* the rooms, as (map, room), by the Map page's picture and the mark on it (MapCursorToWorld). Three pairs name no room: the inn's
+                                        8, and MAP_SKYE_AND_SHIP_ROOMS 24 and 25; MAP_LIMELIN_HOUSES has rooms 24 and 25, which are in no pair */
+    /* picture 0, the Holy Plains */
+    { MAP_HOLY_PLAINS, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 0.0, Melrode */
+    { MAP_MELRODE, 0 }, { MAP_MELRODE, 1 },
+    { MAP_MELRODE_MONASTERY, 0 }, { MAP_MELRODE_MONASTERY, 1 }, { MAP_MELRODE_MONASTERY, 2 }, { MAP_MELRODE_MONASTERY, 3 },
+    { MAP_MELRODE_MONASTERY, 4 }, { MAP_MELRODE_MONASTERY, 5 }, { MAP_MELRODE_MONASTERY, 6 }, { MAP_MELRODE_MONASTERY, 7 },
+    { MAP_MELRODE_MONASTERY, 8 }, { MAP_MELRODE_MONASTERY, 9 }, { MAP_MELRODE_MONASTERY, 10 }, { MAP_MELRODE_MONASTERY, 11 },
+    { MAP_MELRODE_MONASTERY, 12 }, { MAP_MELRODE_MONASTERY, 13 }, { MAP_MELRODE_MONASTERY, 14 }, { MAP_MELRODE_MONASTERY, 15 },
+    { MAP_MELRODE_MONASTERY, 16 }, { MAP_MELRODE_MONASTERY, 17 },
+    { MAP_MELRODE_HOUSES, 0 }, { MAP_MELRODE_HOUSES, 1 }, { MAP_MELRODE_HOUSES, 2 }, { MAP_MELRODE_HOUSES, 3 },
+    { MAP_MELRODE_HOUSES, 4 }, { MAP_MELRODE_HOUSES, 5 }, { MAP_MELRODE_HOUSES, 6 }, { MAP_MELRODE_HOUSES, 7 },
+    { MAP_MELRODE_HOUSES, 8 }, { MAP_MELRODE_HOUSES, 9 }, { MAP_MELRODE_HOUSES, 10 }, { MAP_MELRODE_HOUSES, 11 },
+    { MAP_MELRODE_HOUSES, 12 },
+    { LOCATION_NEXT_MARK, -1 },      /* 0.1, Dondoran */
+    { MAP_DONDORAN, 0 },
+    { MAP_DONDORAN_CASTLE, 0 }, { MAP_DONDORAN_CASTLE, 1 }, { MAP_DONDORAN_CASTLE, 2 }, { MAP_DONDORAN_CASTLE, 3 },
+    { MAP_DONDORAN_CASTLE, 4 }, { MAP_DONDORAN_CASTLE, 5 }, { MAP_DONDORAN_CASTLE, 6 }, { MAP_DONDORAN_CASTLE, 7 },
+    { MAP_DONDORAN_CASTLE, 8 }, { MAP_DONDORAN_CASTLE, 9 }, { MAP_DONDORAN_CASTLE, 10 }, { MAP_DONDORAN_CASTLE, 11 },
+    { MAP_DONDORAN_CASTLE, 12 }, { MAP_DONDORAN_CASTLE, 14 }, { MAP_DONDORAN_CASTLE, 15 },
+    { MAP_DONDORAN_HOUSES, 0 }, { MAP_DONDORAN_HOUSES, 1 }, { MAP_DONDORAN_HOUSES, 2 }, { MAP_DONDORAN_HOUSES, 3 },
+    { MAP_DONDORAN_HOUSES, 4 }, { MAP_DONDORAN_HOUSES, 6 }, { MAP_DONDORAN_HOUSES, 7 }, { MAP_DONDORAN_HOUSES, 8 },
+    { MAP_DONDORAN_HOUSES, 9 }, { MAP_DONDORAN_HOUSES, 10 }, { MAP_DONDORAN_HOUSES, 11 }, { MAP_DONDORAN_HOUSES, 12 },
+    { MAP_DONDORAN_HOUSES, 13 }, { MAP_DONDORAN_HOUSES, 14 },
+    { LOCATION_NEXT_MARK, -1 },      /* 0.2, a house */
+    { MAP_DONDORAN_HOUSES, 5 },
+    { LOCATION_NEXT_MARK, -1 },      /* 0.3, a house */
+    { MAP_DONDORAN_HOUSES, 21 },
+    { LOCATION_NEXT_MARK, -1 },      /* 0.4, Connor Forest */
+    { MAP_CONNOR_FOREST, 0 }, { MAP_CONNOR_FOREST, 1 }, { MAP_CONNOR_FOREST, 2 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 1, the Dondoran Flats */
+    { MAP_DONDORAN_FLATS, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 1.0, a house */
+    { MAP_DONDORAN_HOUSES, 15 }, { MAP_DONDORAN_HOUSES, 16 }, { MAP_DONDORAN_HOUSES, 17 }, { MAP_DONDORAN_HOUSES, 18 },
+    { MAP_DONDORAN_HOUSES, 19 }, { MAP_DONDORAN_HOUSES, 20 },
+    { LOCATION_NEXT_MARK, -1 },      /* 1.1, a ferry landing */
+    { MAP_DONDORAN_FLATS, 1 },
+    { LOCATION_NEXT_MARK, -1 },      /* 1.2, Glencoe Forest */
+    { MAP_GLENCOE_FOREST, 0 }, { MAP_GLENCOE_FOREST, 1 }, { MAP_GLENCOE_FOREST, 2 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 2, West Carmagh */
+    { MAP_WEST_CARMAGH, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.0, a ferry landing */
+    { MAP_WEST_CARMAGH, 1 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.1, Larapool */
+    { MAP_LARAPOOL, 0 }, { MAP_LARAPOOL, 1 }, { MAP_LARAPOOL, 2 },
+    { MAP_LARAPOOL_INN, 0 }, { MAP_LARAPOOL_INN, 1 }, { MAP_LARAPOOL_INN, 2 }, { MAP_LARAPOOL_INN, 3 }, { MAP_LARAPOOL_INN, 4 },
+    { MAP_LARAPOOL_INN, 5 }, { MAP_LARAPOOL_INN, 6 }, { MAP_LARAPOOL_INN, 7 }, { MAP_LARAPOOL_INN, 8 },
+    { MAP_LARAPOOL_HOUSES, 0 }, { MAP_LARAPOOL_HOUSES, 1 }, { MAP_LARAPOOL_HOUSES, 2 }, { MAP_LARAPOOL_HOUSES, 3 },
+    { MAP_LARAPOOL_HOUSES, 4 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.2, Normoon */
+    { MAP_NORMOON, 0 },
+    { MAP_NORMOON_ROOMS, 0 }, { MAP_NORMOON_ROOMS, 1 }, { MAP_NORMOON_ROOMS, 2 }, { MAP_NORMOON_ROOMS, 3 },
+    { MAP_NORMOON_HOUSES, 0 }, { MAP_NORMOON_HOUSES, 1 }, { MAP_NORMOON_HOUSES, 2 }, { MAP_NORMOON_HOUSES, 3 },
+    { MAP_NORMOON_HOUSES, 4 }, { MAP_NORMOON_HOUSES, 5 }, { MAP_NORMOON_HOUSES, 6 }, { MAP_NORMOON_HOUSES, 7 },
+    { MAP_NORMOON_HOUSES, 8 }, { MAP_NORMOON_HOUSES, 9 }, { MAP_NORMOON_HOUSES, 10 }, { MAP_NORMOON_HOUSES, 11 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.3, a house */
+    { MAP_LARAPOOL_HOUSES, 6 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.4, a house */
+    { MAP_LARAPOOL_HOUSES, 5 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.5, a house */
+    { MAP_LARAPOOL_HOUSES, 7 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.6, Windward Forest */
+    { MAP_WINDWARD_FOREST, 0 }, { MAP_WINDWARD_FOREST, 1 }, { MAP_WINDWARD_FOREST, 2 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.7, Cull Hazard */
+    { MAP_CULL_HAZARD, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 2.8, Blue Cave */
+    { MAP_BLUE_CAVE, 0 }, { MAP_BLUE_CAVE, 1 }, { MAP_BLUE_CAVE, 2 }, { MAP_BLUE_CAVE, 3 }, { MAP_BLUE_CAVE, 4 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 3, East Limelin */
+    { MAP_EAST_LIMELIN, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 3.0, a ferry landing */
+    { MAP_EAST_LIMELIN, 1 },
+    { LOCATION_NEXT_MARK, -1 },      /* 3.1, Limelin */
+    { MAP_LIMELIN, 0 }, { MAP_LIMELIN, 1 },
+    { MAP_LIMELIN_HOUSES, 0 }, { MAP_LIMELIN_HOUSES, 1 }, { MAP_LIMELIN_HOUSES, 2 }, { MAP_LIMELIN_HOUSES, 3 },
+    { MAP_LIMELIN_HOUSES, 4 }, { MAP_LIMELIN_HOUSES, 5 }, { MAP_LIMELIN_HOUSES, 6 }, { MAP_LIMELIN_HOUSES, 7 },
+    { MAP_LIMELIN_HOUSES, 8 }, { MAP_LIMELIN_HOUSES, 9 }, { MAP_LIMELIN_HOUSES, 10 }, { MAP_LIMELIN_HOUSES, 11 },
+    { MAP_LIMELIN_HOUSES, 12 }, { MAP_LIMELIN_HOUSES, 13 }, { MAP_LIMELIN_HOUSES, 14 }, { MAP_LIMELIN_HOUSES, 15 },
+    { MAP_LIMELIN_HOUSES, 16 }, { MAP_LIMELIN_HOUSES, 17 }, { MAP_LIMELIN_HOUSES, 18 }, { MAP_LIMELIN_HOUSES, 19 },
+    { MAP_LIMELIN_HOUSES, 20 }, { MAP_LIMELIN_HOUSES, 21 },
+    { MAP_LIMELIN_CASTLE, 0 }, { MAP_LIMELIN_CASTLE, 1 }, { MAP_LIMELIN_CASTLE, 2 }, { MAP_LIMELIN_CASTLE, 3 },
+    { MAP_LIMELIN_CASTLE, 4 }, { MAP_LIMELIN_CASTLE, 5 }, { MAP_LIMELIN_CASTLE, 6 }, { MAP_LIMELIN_CASTLE, 7 },
+    { MAP_LIMELIN_CASTLE, 8 }, { MAP_LIMELIN_CASTLE, 9 }, { MAP_LIMELIN_CASTLE, 10 }, { MAP_LIMELIN_CASTLE, 11 },
+    { MAP_LIMELIN_CASTLE, 12 },
+    { LOCATION_NEXT_MARK, -1 },      /* 3.2, a house */
+    { MAP_LIMELIN_HOUSES, 22 },
+    { LOCATION_NEXT_MARK, -1 },      /* 3.3, a house */
+    { MAP_LIMELIN_HOUSES, 23 },
+    { LOCATION_NEXT_MARK, -1 },      /* 3.4, Baragoon Tunnel */
+    { MAP_BARAGOON_TUNNEL, 0 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 4, Dindom Dries */
+    { MAP_DINDOM_DRIES, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 4.0, Greenoch */
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 0 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 1 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 2 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 3 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 4 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 5 },
+    { LOCATION_NEXT_MARK, -1 },      /* 4.1, a house */
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 19 },
+    { LOCATION_NEXT_MARK, -1 },      /* 4.2, a house */
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 20 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 21 },
+    { LOCATION_NEXT_MARK, -1 },      /* 4.3, Boil Hole */
+    { MAP_BOIL_HOLE, 0 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 5, Baragoon Moor */
+    { MAP_BRANNOCH_AND_MOOR, 2 },
+    { LOCATION_NEXT_MARK, -1 },      /* 5.0, a house */
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 22 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 23 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 24 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 25 },
+    { LOCATION_NEXT_MARK, -1 },      /* 5.1, Brannoch */
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 6 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 7 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 8 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 9 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 10 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 11 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 12 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 13 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 14 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 15 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 16 }, { MAP_GREENOCH_BRANNOCH_HOUSES, 17 },
+    { MAP_GREENOCH_BRANNOCH_HOUSES, 18 },
+    { MAP_BRANNOCH_AND_MOOR, 0 },
+    { LOCATION_NEXT_MARK, -1 },      /* 5.2, Brannoch Castle */
+    { MAP_BRANNOCH_CASTLE, 0 }, { MAP_BRANNOCH_CASTLE, 1 }, { MAP_BRANNOCH_CASTLE, 2 }, { MAP_BRANNOCH_CASTLE, 3 },
+    { MAP_BRANNOCH_CASTLE, 4 }, { MAP_BRANNOCH_CASTLE, 5 }, { MAP_BRANNOCH_CASTLE, 6 }, { MAP_BRANNOCH_CASTLE, 7 },
+    { MAP_BRANNOCH_CASTLE, 8 }, { MAP_BRANNOCH_CASTLE, 9 }, { MAP_BRANNOCH_CASTLE, 10 }, { MAP_BRANNOCH_CASTLE, 11 },
+    { MAP_BRANNOCH_CASTLE, 12 }, { MAP_BRANNOCH_CASTLE, 13 }, { MAP_BRANNOCH_CASTLE, 14 }, { MAP_BRANNOCH_CASTLE, 15 },
+    { MAP_BRANNOCH_AND_MOOR, 1 }, { MAP_BRANNOCH_AND_MOOR, 3 }, { MAP_BRANNOCH_AND_MOOR, 4 }, { MAP_BRANNOCH_AND_MOOR, 5 },
+    { MAP_BRANNOCH_AND_MOOR, 6 }, { MAP_BRANNOCH_AND_MOOR, 7 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 6, the Isle of Skye */
+    { MAP_ISLE_OF_SKYE, 0 }, { MAP_ISLE_OF_SKYE, 1 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 0 }, { MAP_SKYE_AND_SHIP_ROOMS, 1 },
+    { MAP_NEPTYS_LAIR, 0 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 7, Loch Kilderey */
+    { MAP_SKYE_AND_SHIP_ROOMS, 5 }, { MAP_SKYE_AND_SHIP_ROOMS, 8 }, { MAP_SKYE_AND_SHIP_ROOMS, 9 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 2 }, { MAP_SKYE_AND_SHIP_ROOMS, 3 }, { MAP_SKYE_AND_SHIP_ROOMS, 4 },
+    { MAP_ISLE_OF_SKYE, 2 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 8, Shamwood */
+    { MAP_SHAMWOOD, 0 }, { MAP_SHAMWOOD, 1 },
+    { MAP_SHAMWOOD_ROOMS, 0 }, { MAP_SHAMWOOD_ROOMS, 1 }, { MAP_SHAMWOOD_ROOMS, 2 },
+    { LOCATION_NEXT_PICTURE, -1 },   /* 9, the World of Mammon */
+    { MAP_MELRODE, 2 }, { MAP_MELRODE, 3 }, { MAP_MELRODE, 4 },
+    { MAP_DONDORAN_CASTLE, 13 },
+    { MAP_WORLD_OF_MAMMON, 0 }, { MAP_WORLD_OF_MAMMON, 1 }, { MAP_WORLD_OF_MAMMON, 2 }, { MAP_WORLD_OF_MAMMON, 3 },
+    { MAP_WORLD_OF_MAMMON, 4 }, { MAP_WORLD_OF_MAMMON, 5 }, { MAP_WORLD_OF_MAMMON, 6 }, { MAP_WORLD_OF_MAMMON, 7 },
+    { MAP_WORLD_OF_MAMMON, 8 }, { MAP_WORLD_OF_MAMMON, 9 }, { MAP_WORLD_OF_MAMMON, 10 },
+    { MAP_MELRODE_HOUSES, 13 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 6 }, { MAP_SKYE_AND_SHIP_ROOMS, 7 }, { MAP_SKYE_AND_SHIP_ROOMS, 24 },
+    { MAP_SKYE_AND_SHIP_ROOMS, 25 },
+    { LOCATION_END, -1 },
 };
 s16 gMapPageMarkers[6][9][2] = {     /* per region map: its markers' x, y */
     { { 150, 10 }, { 90, 115 }, { 143, 128 }, { 131, 70 }, { 98, 167 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 } },
@@ -657,6 +761,8 @@ SliderKinds gSliderKinds = { { 0x28, 0x27, 0x26 } };
 SliderStop gMessageSpeedStops[5] = { { 138, 0 }, { 159, 0 }, { 179, 1 }, { 199, 2 }, { 219, 2 } };
 SliderStop D_800615C0[3] = { { 0, 0 }, { 0, 0 }, { 0, 0 } };   /* unreferenced: zero */
 SliderStop gMusicVolumeStops[5] = { { 138, 0 }, { 159, 0 }, { 179, 1 }, { 199, 2 }, { 219, 2 } };
+/* The Start menu's Map page: the picture of the region Brian is in, or a card with the place's name, his mark, and
+ * the cursor that A sets free; and what the stick and the buttons do there. */
 void DrawMapPage(s32 arg0) {
     static s32 sLoadedMapImage = -1;
     s32 mx;
@@ -884,11 +990,11 @@ void DrawMapPage(s32 arg0) {
 
 /* ---- the rest of this file's .data (0x800615E4-0x80061650), after DrawMapPage's static at 0x800615E0: the
    definitions keep this place in the text, so nothing above declares them. */
-GaugePalettes gGaugePalettes = { { D_80068EB0, D_8006A8F0, D_8006B4D8, D_80069A98 } };
-GaugeTextures gGaugeTextures = { { { D_800690B8, D_800695A8 }, { D_8006AAF8, D_8006AFE8 }, { D_8006B6E0, D_8006BBD0 }, { D_80069CA0, D_8006A2C8 } } };
+GaugePalettes gGaugePalettes = { { gGaugeBackPalette, gGaugeShadePalette, gGaugeFillPalette, gGaugeRingPalette } };
+GaugeTextures gGaugeTextures = { { { gGaugeBackLeft, gGaugeBackRight }, { gGaugeShadeLeft, gGaugeShadeRight }, { gGaugeFillLeft, gGaugeFillRight }, { gGaugeRingLeft, gGaugeRingRight } } };
 MenuBgRows gStripTexHeights = { { 32, 32, 32, 24 } };        /* the strips' texture heights */
 MenuBgRows gStripHeights = { { 26, 26, 26, 20 } };        /* the strips' heights on screen */
-MenuBgTextures gMenuBgTextures = { { D_80067090, D_80067898, D_800680A0, D_800688A8 } };
+MenuBgTextures gMenuBgTextures = { { gMenuBgTexture0, gMenuBgTexture1, gMenuBgTexture2, gMenuBgTexture3 } };
 DigitText gZeroDigitText = { { 0xA0, 0xC0, 0x80, 0x00, 0xFF } };
 
 void DrawElementsPage(s32 x) {
@@ -963,7 +1069,7 @@ void DrawElementsPage(s32 x) {
     bar *= 50.0f;
     DrawMenuSprite(0x33, x + 0xA6, 0xAF, bar, 3);
 
-    n = (D_8007A9E0 * 100) / gSpiritExpTable[D_8007AA04];
+    n = (gBrianStatsExp * 100) / gSpiritExpTable[gBrianStatsSpiritLevel];
     if (n > 100) {
         n = 100;
     }
@@ -982,6 +1088,7 @@ void DrawElementsPage(s32 x) {
         }
     }
 }
+/* Draws one picture of the menus' sheet, by its kind, at a place and in a size. */
 void DrawMenuSprite(s32 sprite, s32 x, s32 y, s32 w, s32 h) {
     s32 pal;
     s32 cms;
@@ -1049,7 +1156,7 @@ void DrawMenuSprite(s32 sprite, s32 x, s32 y, s32 w, s32 h) {
         if (x + w < 0) {
             skip = -1;
         } else {
-            lrx = -x; // RULE-EXCEPTION: R30, one local for the left overhang and the right edge: a second one makes the frame a word too big
+            lrx = -x; /* RULE-EXCEPTION R30: one local for the left overhang and the right edge: a second one makes the frame a word too big */
             x = 0;
             w -= lrx;
             s += lrx << 5;
@@ -1162,7 +1269,7 @@ void DrawElementGauge(s32 percent, s32 x) {
             }
             xx += w * half;
             if (xx < 0 && xx + w >= 0) {
-                clip = -xx; // RULE-EXCEPTION: R30, one local for both uses: a second one makes the frame a word too big
+                clip = -xx; /* RULE-EXCEPTION R30: one local for both uses: a second one makes the frame a word too big */
                 xx = 0;
                 w -= clip;
                 s = clip << 5;
@@ -1371,13 +1478,13 @@ void MapCursorToWorld(void) {
     s32 image = 0;
     s32 marker = -1;
 
-    while (gMapLocationTable[i][0] != -8) {
+    while (gMapLocationTable[i][0] != LOCATION_END) {
         switch (gMapLocationTable[i][0]) {
-            case -2:
+            case LOCATION_NEXT_MARK:
                 i++;
                 marker++;
                 break;
-            case -1:
+            case LOCATION_NEXT_PICTURE:
                 i++;
                 image++;
                 marker = -1;

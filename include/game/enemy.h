@@ -1,7 +1,9 @@
 #ifndef GAME_ENEMY_H
 #define GAME_ENEMY_H
 
-/* The functions of src/game/enemy.c, declared once for every file that calls them. */
+/* First the people: setting them up, talking, wandering. Then the enemies of a battle: where they stand, whose turn it
+ * is, what they choose and do, damage to them; and the scripts of the bosses' effects. (docs/NPCS.md, docs/BATTLE.md)
+ * What src/game/enemy.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -63,7 +65,7 @@ extern s32 D_8007ABAC;   /* unreferenced */
 extern ActorTransform* gNpcsDrawnList[NPC_MAX];   /* their transforms */
 extern Npc gNpcs[NPC_MAX];   /* the submap's NPCs, 0x84 each */
 extern u8 gTextBuffer[MESSAGE_TEXT_SIZE];   /* one message's text: enemy.c, ending_text.c and boss.c fill it */
-extern u8 gSpeakerName[SPEAKER_NAME_SIZE];   /* the next message's speaker name (SPEAKER_NAME_SIZE: quest_types.h) */
+extern u8 gSpeakerName[SPEAKER_NAME_SIZE];   /* the next message's speaker name (SPEAKER_NAME_SIZE: game_types.h) */
 extern s32 gEnemyCount;   /* enemies in battle */
 extern EnemyAction gEnemies[6];   /* the enemies in battle, 0x130 each (Quest D_8007C998) */
 extern EnemyAction* gCardEnemy;   /* the enemy on the info card: the one whose turn started last (EnemyIdle) */

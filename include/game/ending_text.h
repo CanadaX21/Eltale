@@ -1,7 +1,8 @@
 #ifndef GAME_ENDING_TEXT_H
 #define GAME_ENDING_TEXT_H
 
-/* The functions of src/game/ending_text.c, declared once for every file that calls them. */
+/* The ending's seven scenes and their timed pages of text. (docs/PRESENTATION.md)
+ * What src/game/ending_text.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -13,7 +14,7 @@ void CopyEndingSpeakerName(u8* text, u8* name);
 typedef struct {
     u8* text;                       /* MESSAGE_TEXT_SIZE bytes for gTextBuffer */
     u8* name;                       /* 0x20 bytes for gSpeakerName */
-    u8 window;                      /* message window to open (OpenMessageWindow) */
+    u8 window;                      /* MESSAGE_WINDOW_LOWER or _UPPER (OpenMessageWindow) */
 } TimedTextPage;                     /* 0xC: one text record: on screen one message window, its text shown a
                                       * screenful at a time (docs/PRESENTATION.md) */
 
@@ -40,7 +41,7 @@ typedef struct {
     s32 npcCount;
     TimedTextPage* textPages;    /* the text pages */
     s32 textPageCount;              /* how many */
-    u16 flags;              /* bit 0: Brian appears in the scene (else GAME_STATE_HIDE_BRIAN) */
+    u16 flags;              /* SCENE_SHOWS_BRIAN */
     s16 music;              /* music; FadeSceneMusic fades it out when it changes between neighbours */
 } EndingScene;             /* 0x40; 7 of them at gEndingScenes (LoadEndingScene loads one) */
 

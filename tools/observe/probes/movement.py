@@ -7,7 +7,7 @@ change the room. Class: forced (the way to the place, and to each door).
 - **Run:** 20% of the way: with the stick at 80 (a target of 2.0) 0.4, 0.72, 0.976, 1.181, 1.345.
 - **The skid,** when a run's stick is let go: 0.9 of the speed, 1.8 from a full run, and then 0.68 of it each frame:
   1.8, 1.224, 0.832, 0.566.
-- **A door:** the room changes 19 frames after Brian steps into a door of kind 1, and 50 after one of kind 2.
+- **A door:** the room changes 19 frames after Brian steps into a `DOOR_PASSAGE`, and 50 after he steps into a `DOOR_THROUGH` door.
 
 **What it does.** A new game; the Return spell's transition to map 12, submap 0, an open place. There the stick is held
 down (away from the rocks behind the entrance) at 40, let go, held at 80 and let go. At every read of the controller
@@ -30,8 +30,8 @@ NAME = 'movement'
 CLASS = 'forced'
 CLAIMS = ['docs/MOVEMENT.md, "The states": Walk 85% of the way to the target each frame, 0.82 a frame with no input; Run 20% '
           'of the way; the skid 0.9 and then 0.68 a frame',
-          'docs/MOVEMENT.md, the departures: the room changes 19 frames after a kind-1 door\'s trigger, 50 after a '
-          'kind-2 door\'s',
+          'docs/MOVEMENT.md, the departures: the room changes 19 frames after a DOOR_PASSAGE\'s trigger, 50 after a '
+          'DOOR_THROUGH door\'s',
           'docs/MEMORY.md, "Unused RAM": the three ranges and the heap\'s top unused, and the heap\'s cursor unmoved, '
           'through the run']
 
@@ -82,7 +82,7 @@ def run(s, b, rep):
     for m, sub, i, d in rooms.doors():
         kind = (d['flags'] >> 8) & 15
         if kind in DOORS and kind not in doors and m == PLACE[0] and not d['flags'] & (
-                rooms.needs | b.define('DOOR_REFUSES_KEY') | b.define('DOOR_LEAVE_STANDING')):
+                rooms.needs | b.define('DOOR_REFUSES_ITEM') | b.define('DOOR_LEAVE_STANDING')):
             doors[kind] = (m, sub, i, d)
 
     def count_door(kind, m, sub, i, d):

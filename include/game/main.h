@@ -1,7 +1,9 @@
 #ifndef GAME_MAIN_H
 #define GAME_MAIN_H
 
-/* The functions of src/game/main.c, declared once for every file that calls them. */
+/* The game's frame: mainproc and the loop of each game mode, BuildFrame (every frame's display list), a new game's
+ * start, the fades between places. (docs/GAME_FLOW.md, docs/VIEW.md)
+ * What src/game/main.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -68,7 +70,7 @@ extern OSMesg gDmaMesgBuf[1];
 extern s32 gSpareLightAnim;   /* a light animator allocated with the other two, never used */
 extern s32 gMapLightAnim;   /* the map and sky light animator (an index into gLightAnims) */
 extern u8 gTitleChoice;   /* the title's choice, in its high nibble (TITLE_CHOICE_) */
-extern u8 D_8007A1CD;
+extern u8 D_8007A1CD;   /* cleared with gTitleChoice (InitNewGame); no code reads it */
 extern s32 gFrameCount;   /* frames sent since the loop started */
 extern s32 gLongestDisplayList;   /* the longest display list so far */
 extern u8* gSegment1Data;

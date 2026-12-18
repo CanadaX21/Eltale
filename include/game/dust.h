@@ -1,7 +1,9 @@
 #ifndef GAME_DUST_H
 #define GAME_DUST_H
 
-/* The functions of src/game/dust.c, declared once for every file that calls them. */
+/* The particles: the pool that every puff of dust, smoke and sparkle comes from, and how they are drawn.
+ * (docs/EFFECTS.md)
+ * What src/game/dust.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 

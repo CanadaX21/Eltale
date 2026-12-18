@@ -9,12 +9,12 @@
 #include "common.h"
 #include "game/save_menu.h"
 
-extern u16 gQuillPalette[];   /* the message window palette (256 RGBA16): the quill and the window art */
-extern u8 D_80061A50[];   /* the window frame (DrawBoxTexture 0) */
-extern u8 D_80061B50[];   /* DrawBoxTexture 1 */
-extern u8 D_80061D58[];   /* DrawBoxTexture 2 */
-extern u8 D_80061DE8[];   /* DrawBoxTexture 3: a 1x1 texture, 16 bytes stored */
-extern u8 D_80061DF8[];   /* DrawBoxTexture 4 */
+extern u16 gBoxPalette[];   /* the palette of the message windows' art (256 RGBA16): the five pictures below, which DrawBoxTexture draws by number */
+extern u8 gBoxFillTexture[];   /* 0: the paper that fills a window, a 16 x 16 tile */
+extern u8 gNameLabelTexture[];   /* 1: the word "Name" in script lettering, 40 x 13, before the speaker's name */
+extern u8 gQuillTexture[];   /* 2: the quill that waits at a full page, 12 x 12 */
+extern u8 gBoxEdgeTexture[];   /* 3: a window's dark edge and shadow: 16 x 1, of which the first texel is drawn */
+extern u8 gChoiceCursorTexture[];   /* 4: the quill that points at the chosen line, 12 x 12 */
 extern u16 gMenuSheetPalette[];   /* the menu sprite sheet palette (256 RGBA16) */
 extern u8 gMenuSprite00[];   /* sprite kind 0 (16x16) */
 extern u8 gMenuSprite01[];   /* sprite kind 1 (16x13) */
@@ -105,28 +105,28 @@ extern u8 gMenuSprite85[];   /* sprite kind 85 (8x1) */
 extern u8 gMenuSprite86[];   /* sprite kind 86 (26x9) */
 extern u8 gMenuSprite87[];   /* sprite kind 87 (26x9) */
 extern u16 gBackgroundPalette[];   /* the menu background palette (256 RGBA16) */
-extern u8 D_80067090[];   /* the menu background strip 0 (gMenuBgTextures) */
-extern u8 D_80067898[];   /* the menu background strip 1 (gMenuBgTextures) */
-extern u8 D_800680A0[];   /* the menu background strip 2 (gMenuBgTextures) */
-extern u8 D_800688A8[];   /* the menu background strip 3 (gMenuBgTextures) */
-extern u16 D_80068EB0[];   /* the gauge palette of layer 0 (gGaugePalettes) */
-extern u8 D_800690B8[];   /* the gauge of layer 0, half 0 (gGaugeTextures) */
-extern u8 D_800695A8[];   /* the gauge of layer 0, half 1 (gGaugeTextures) */
-extern u16 D_80069A98[];   /* the gauge palette of layer 3 (gGaugePalettes) */
-extern u8 D_80069CA0[];   /* the gauge of layer 3, half 0 (gGaugeTextures) */
-extern u8 D_8006A2C8[];   /* the gauge of layer 3, half 1 (gGaugeTextures) */
-extern u16 D_8006A8F0[];   /* the gauge palette of layer 1 (gGaugePalettes) */
-extern u8 D_8006AAF8[];   /* the gauge of layer 1, half 0 (gGaugeTextures) */
-extern u8 D_8006AFE8[];   /* the gauge of layer 1, half 1 (gGaugeTextures) */
-extern u16 D_8006B4D8[];   /* the gauge palette of layer 2 (gGaugePalettes) */
-extern u8 D_8006B6E0[];   /* the gauge of layer 2, half 0 (gGaugeTextures) */
-extern u8 D_8006BBD0[];   /* the gauge of layer 2, half 1 (gGaugeTextures) */
+extern u8 gMenuBgTexture0[];   /* the menu background strip 0 (gMenuBgTextures) */
+extern u8 gMenuBgTexture1[];   /* the menu background strip 1 (gMenuBgTextures) */
+extern u8 gMenuBgTexture2[];   /* the menu background strip 2 (gMenuBgTextures) */
+extern u8 gMenuBgTexture3[];   /* the menu background strip 3 (gMenuBgTextures) */
+extern u16 gGaugeBackPalette[];   /* the Elements gauge, layer 0, the blue disc at the back: its palette (gGaugePalettes) */
+extern u8 gGaugeBackLeft[];   /* its left half (gGaugeTextures) */
+extern u8 gGaugeBackRight[];   /* its right half */
+extern u16 gGaugeRingPalette[];   /* the Elements gauge, layer 3, the gold ring: its palette (gGaugePalettes) */
+extern u8 gGaugeRingLeft[];   /* its left half (gGaugeTextures) */
+extern u8 gGaugeRingRight[];   /* its right half */
+extern u16 gGaugeShadePalette[];   /* the Elements gauge, layer 1, its shading, light in the middle and black at the rim, drawn at half strength: its palette (gGaugePalettes) */
+extern u8 gGaugeShadeLeft[];   /* its left half (gGaugeTextures) */
+extern u8 gGaugeShadeRight[];   /* its right half */
+extern u16 gGaugeFillPalette[];   /* the Elements gauge, layer 2, the pale ball that fills the gauge from below: its palette (gGaugePalettes) */
+extern u8 gGaugeFillLeft[];   /* its left half (gGaugeTextures) */
+extern u8 gGaugeFillRight[];   /* its right half */
 extern u8 gMenuSheetPixels[];   /* the sprite sheet's first block (gMenuSprite00) */
 
 /* The save and title pages' texts and tables, the save places' names (main's data, 0x8006C0C0-0x8006CC80): one
  * C unit the textrecords type writes from the ROM (assets/save_menu.textrecords.inc.c), its texts in
  * assets/save_menu.strings.txt, encoded at build time. The save menu (src/game/save_menu.c) reads them; the last three
- * bytes are the intro's (Intro_Update, src/intro_overlay/intro.c, keeps its Controller Pak check's state there). */
+ * bytes are the intro's (Intro_Update, src/overlays/intro/intro.c, keeps its Controller Pak check's state there). */
 extern u8 gSaveTextCheckingPak[];   /* the message while the Controller Pak is checked, gSaveMessageTexts[0] */
 extern u8 gSaveTextLoading[];   /* while data is loaded, gSaveMessageTexts[1] */
 extern u8 gSaveTextSaving[];   /* while data is saved, gSaveMessageTexts[2] */
@@ -165,7 +165,7 @@ extern MenuBox gSaveMessageBoxes[];   /* their boxes, by gSaveMessage */
 extern u8* gSaveModePromptTexts[];   /* the prompts in save mode, after the inn's rest, by gSavePrompt; [0..3] the choice labels, drawn in every mode */
 extern u8* gTitleModePromptTexts[];   /* the prompts in the title's load and erase modes, by gSavePrompt */
 extern MenuBox gSavePromptBoxes[];   /* the prompts' boxes, by gSavePrompt */
-extern s16 gYesNoHandPositions[][2];   /* the hand's positions: [hand] in the Yes / No box, [hand + 2] in the Repair / Reconnect box */
+extern s16 gYesNoQuillPositions[][2];   /* the quill's places by gSavePromptChoice: [choice] in the Yes / No box, [choice + 2] in the Repair / Reconnect box */
 extern u8 gSavePlaceName00[];   /* the save list's place name 0, gSavePlaceNames[0] */
 extern u8 gSavePlaceName01[];   /* the save list's place name 1, gSavePlaceNames[1] */
 extern u8 gSavePlaceName02[];   /* the save list's place name 2, gSavePlaceNames[2] */
@@ -184,11 +184,11 @@ extern u8 gSavePlaceName14[];   /* the save list's place name 14, gSavePlaceName
 extern u8 gSavePlaceName15[];   /* the save list's place name 15, gSavePlaceNames[15] */
 extern u8 gSavePlaceName16[];   /* the save list's place name 16, gSavePlaceNames[16] */
 extern u8* gSavePlaceNames[];   /* the save list's place names, by the place DrawSaveList derives from the save's map and room, 0-16; the last two are NULL */
-extern u8 D_8006CC74;   /* the intro's Intro_Update (src/intro_overlay/intro.c) stores 0xFF here; no code reads it */
-extern u8 D_8006CC78;   /* the intro's Intro_Update (src/intro_overlay/intro.c) reads and writes it */
-extern u8 D_8006CC7C;   /* the intro's Intro_Update (src/intro_overlay/intro.c) reads and writes it */
+extern u8 D_8006CC74;   /* the intro's Intro_Update (src/overlays/intro/intro.c) stores 0xFF here; no code reads it */
+extern u8 gIntroFirstFrameDone;   /* 0 until Intro_Update has let a frame pass before its first step; nothing clears it, so an intro that plays again does not wait */
+extern u8 gIntroPakChecked;   /* set when Intro_Update's Controller Pak check is over; nothing clears it, so the check is made once after power-on */
 
-/* The cutscene bank's item tail (RAM 0x803AAA40-0x803AB390): one C unit the textrecords type writes from the ROM
+/* The resident bank's item tail (RAM 0x803AAA40-0x803AB390): one C unit the textrecords type writes from the ROM
  * (assets/items.textrecords.inc.c), its texts in assets/items.strings.txt, encoded at
  * build time. The item code (src/game/hud.c), Brian (player.c) and the pickup message (map_objects.c) read it. */
 extern WingDest gWingData[];   /* the Wings' destinations by the item's itemArg1, UseWings; the map, the submap, Brian's x, z and yaw */
@@ -210,10 +210,10 @@ extern u8 gItemName03[];   /* item 3's name, gItemNamePtrs[3], Healing Potion */
 extern u8 gItemName04[];   /* item 4's name, gItemNamePtrs[4], Dragon's Potion */
 extern u8 gItemName05[];   /* item 5's name, gItemNamePtrs[5], Dew Drop */
 extern u8 gItemName06[];   /* item 6's name, gItemNamePtrs[6], Mint Leaves */
-extern u8 gItemName07[];   /* item 7's name, gItemNamePtrs[7], Hero's Drink */
+extern u8 gItemName07[];   /* item 7's name, gItemNamePtrs[7], Heroes Drink */
 extern u8 gItemName08[];   /* item 8's name, gItemNamePtrs[8], Silent Flute */
-extern u8 gItemName09[];   /* item 9's name, gItemNamePtrs[9], Celine's Bell */
-extern u8 gItemName10[];   /* item 10's name, gItemNamePtrs[10], Replica */
+extern u8 gItemName09[];   /* item 9's name, gItemNamePtrs[9], Siren's Bell */
+extern u8 gItemName10[];   /* item 10's name, gItemNamePtrs[10], Replica Doll */
 extern u8 gItemName11[];   /* item 11's name, gItemNamePtrs[11], Giant's Shoes */
 extern u8 gItemName12[];   /* item 12's name, gItemNamePtrs[12], Silver Amulet */
 extern u8 gItemName13[];   /* item 13's name, gItemNamePtrs[13], Golden Amulet */

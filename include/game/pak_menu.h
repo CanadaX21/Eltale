@@ -1,7 +1,7 @@
 #ifndef GAME_PAK_MENU_H
 #define GAME_PAK_MENU_H
 
-/* The boot-time Controller Pak manager (src/pak_menu_module/pak_menu.c): the data of its overlay that the C uses. */
+/* The boot-time Controller Pak manager (src/overlays/pak_menu/pak_menu.c): the data of its overlay that the C uses. */
 
 #include "common.h"
 #include "game/text.h"
@@ -18,7 +18,7 @@ typedef struct {
     u16* palette;
 } PakSprite;
 
-/* The functions src/pak_menu_module/pak_menu.c defines. */
+/* The functions src/overlays/pak_menu/pak_menu.c defines. */
 void PakMenu_FormatNumber(u16 n, u8* digits);
 void PakMenu_DrawGlyph(s32 glyph);
 void PakMenu_SetTextPos(s16 x, s16 y);
@@ -33,7 +33,7 @@ void PakMenu_DrawFreePages(u16 pages);
 void PakMenu_DrawHand(void);
 void PakMenu_DrawDialog(u8* message);
 void PakMenu_DrawScreen(void);
-s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue);        /* the boot-time Controller Pak manager, src/pak_menu_module/: 0, 2 or 3, which mainproc does not read */
+s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue);        /* the boot-time Controller Pak manager, src/overlays/pak_menu/: 0, 2 or 3, which mainproc does not read */
 void PakMenu_DrawText(s32 x, s32 y, u8* str);
 
 /* The module's data, pak_menu.c's .data in this order: assets/pak_menu_module/pak_menu_data.textrecords.inc.c,
@@ -96,12 +96,12 @@ extern PakSprite gPakMenuDialogWindow[];       /* a message window, 75 sprites i
 extern PakSprite gPakMenuDialogChoices[];      /* the row under the window, 22 sprites in two tile rows, where the dialogs show their two choices */
 extern PakSprite gPakMenuArrowUp;              /* the scroll arrow up, drawn while the list is scrolled; it draws 16 x 22 from a 16 x 15 image, so its last 7 rows are the down arrow image's first 7, its dot */
 extern PakSprite gPakMenuArrowDown;            /* the scroll arrow down, drawn while more notes follow */
-extern u8 gPakMenuDeleteMessage[];             /* the delete confirmation, state 3 */
-extern u8 gPakMenuNoPakMessage[];              /* no pak, state 8, after PFS_ERR_NOPACK or a pak pulled in states 1 to 4 */
-extern u8 gPakMenuDeleteErrorMessage[];        /* the delete failed, state 7, after another osPfsDeleteFile error */
-extern u8 gPakMenuDamagedMessage[];            /* the damaged pak and its repair, states 5 and 6 */
-extern u8 gPakMenuRepairDeclinedMessage[];     /* repair declined, state 9, the damaged-pak dialog's right choice */
-extern u8 gPakMenuRepairFailedMessage[];       /* the repair failed, state 10, after 181 tries of it or its check */
+extern u8 gPakMenuDeleteMessage[];             /* the delete confirmation, PAK_MENU_CONFIRM_DELETE */
+extern u8 gPakMenuNoPakMessage[];              /* no pak, PAK_MENU_NO_PAK, after PFS_ERR_NOPACK or a pak pulled out of the first four screens */
+extern u8 gPakMenuDeleteErrorMessage[];        /* the delete failed, PAK_MENU_DELETE_FAILED, after another osPfsDeleteFile error */
+extern u8 gPakMenuDamagedMessage[];            /* the damaged pak and its repair, PAK_MENU_DAMAGED and PAK_MENU_REPAIRED */
+extern u8 gPakMenuRepairDeclinedMessage[];     /* repair declined, PAK_MENU_REPAIR_DECLINED, the damaged-pak dialog's right choice */
+extern u8 gPakMenuRepairFailedMessage[];       /* the repair failed, PAK_MENU_REPAIR_FAILED, after 181 tries of it or its check */
 extern s32 gPakMenuFrameCount;                 /* frames shown, its low bit picks the buffer drawn next */
 extern s32 gPakMenuFrameBuffers[2];            /* the two frame buffers, fixed RAM 0x80200000 and 0x80225800 */
 extern FontMetrics gPakMenuFontMetrics[1];     /* PakMenu_DrawText's font metrics, one FontMetrics, cell 10 x 13, advance 10, line height 14, indexed by its font */
@@ -110,13 +110,26 @@ extern u32 gPakMenuGlyphs[];                   /* the pak's character set, 136 g
 extern u16 gPakMenuPalettes[];                 /* the glyph palettes, seven of four colours, one a row; PakMenu_SetPalette picks one */
 extern u16* gPakMenuPalette;                   /* the palette glyphs are drawn with, gPakMenuPalettes' second at first */
 
+/* gPakMenuState. docs/SAVE.md has a table of what each screen does and where it leads */
+#define PAK_MENU_SCAN             0    /* no screen: the pak's notes and free pages are read */
+#define PAK_MENU_TOP_ROW          1    /* choose a note, or leave */
+#define PAK_MENU_NOTES            2    /* the hand moves over the list */
+#define PAK_MENU_CONFIRM_DELETE   3    /* delete this note? */
+#define PAK_MENU_NOTE_CHOICES     4    /* the chosen note's row: delete, cancel */
+#define PAK_MENU_DAMAGED          5    /* the pak is damaged: repair it? */
+#define PAK_MENU_REPAIRED         6    /* the repair has run: the pak is opened again */
+#define PAK_MENU_DELETE_FAILED    7
+#define PAK_MENU_NO_PAK           8
+#define PAK_MENU_REPAIR_DECLINED  9
+#define PAK_MENU_REPAIR_FAILED    10
+
 /* The menu's state, pak_menu.c's .bss (0x280 bytes at 0x80107080), in its storage order (docs/DECLARATIONS.md):
  * the module's loader neither copies nor clears it (docs/SAVE.md). */
 extern OSPfsState gPakMenuNotes[];             /* the pak's 16 notes, as osPfsFileState reads them */
 extern s32 gPakMenuLastGlyph;                  /* the highest glyph code PakMenu_DrawGlyph draws */
 extern RawWord D_80107284_DAB7F4;              /* 4 bytes of the state nothing reads */
 extern s32 gPakMenuNoteErrors[];               /* osPfsFileState's result for each note: 0 for a note in use */
-extern s16 gPakMenuState;                      /* the menu's state */
+extern s16 gPakMenuState;                      /* what the menu shows and waits for, PAK_MENU_ (below) */
 extern s16 gPakMenuNoteRow;                    /* the note row the hand is on */
 extern s16 gPakMenuDrawnRow;                   /* the note row the list was last drawn with */
 extern u8 gPakMenuScrollAmt;                   /* the note list's scroll */

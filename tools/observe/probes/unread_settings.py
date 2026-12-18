@@ -14,7 +14,7 @@ field is quiet again, so each record is watched from the enemy's appearance to w
 **What it checks:**
 - the watch held from end to end: `maxHP` is seen read as the enemy appears (`SpawnEnemy`, `SpawnBoss`), and `expValue` as it falls
   (`EnemyKnockback`);
-- `aiFlags`, `move_flags` and `on_hit`, whose bits the source does test, are seen read, and only by the functions the source names;
+- `aiFlags`, `move_flags` and `flags`, whose bits the source does test, are seen read, and only by the functions the source names;
 - no load touches `MonsterBaseData.unk2E`, `unk35` or `unk36`, `EnemyAIOption.unkE`, or `SpellDef.unk9`, `unk1A` or `unk3E`.
 
 **What it shows of single bits:** nothing. A load brings the whole halfword, and which of its bits matter is in the code that tests it: the report
@@ -46,9 +46,9 @@ RANDOM = ['0.0', '1.3']     # Were Hare, Mad Doll: the first is also the kind th
 BOSS = 'boss.0'             # Solvaring
 CASTS = [(0, 3), (1, 6), (3, 8)]
 WATCHED = {'MonsterBaseData': ('maxHP', 'expValue', 'aiFlags', 'unk2E', 'unk35', 'unk36'), 'EnemyAIOption': ('move_flags', 'unkE'),
-           'SpellDef': ('on_hit', 'unk9', 'unk1A', 'unk3E')}
+           'SpellDef': ('flags', 'unk9', 'unk1A', 'unk3E')}
 KNOWN = {('MonsterBaseData', 'aiFlags'): {'PickEnemyAIOption'}, ('EnemyAIOption', 'move_flags'): {'EnemyCastAttack', 'EnemyMeleeAttack'},
-         ('SpellDef', 'on_hit'): {'GetSpellAvailability', 'UpdateSpells', 'SpellEffect_Damage', 'SpellTarget_Facing'}}
+         ('SpellDef', 'flags'): {'GetSpellAvailability', 'UpdateSpells', 'SpellEffect_Damage', 'SpellTarget_Facing'}}
 ENDS = [('maxHP', 'SpawnEnemy'), ('maxHP', 'SpawnBoss'), ('expValue', 'EnemyKnockback')]
 MIDDLE = (-120.0, 195.0)    # the fight spot farthest from the room's walls
 LOADS = {0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x31, 0x35, 0x37}        # the opcodes of lb to lwr, lwc1, ldc1 and ld
@@ -99,7 +99,7 @@ def run(s, b, rep):
             at = b.addr('gBossBaseData') + int(i) * L['MonsterBaseData'].size if kind == 'boss' else f.record(int(i))[0]
             d = b.decode(L['MonsterBaseData'], r.read(at, L['MonsterBaseData'].size))
             watch('MonsterBaseData', at, C.enemy_name(who, False))
-            for k in range(d['aiScriptNumber']):
+            for k in range(d['aiOptionCount']):
                 watch('EnemyAIOption', d['aiOptions'] + k * L['EnemyAIOption'].size, '%s, move %d' % (C.enemy_name(who, False), k))
             for g, n in [m['spell'] for m in C.enemies[who]['moves'] if m['spell']] + CASTS:
                 watch('SpellDef', r.u32(bt.defs + 4 * g) + n * L['SpellDef'].size, C.spell_name((g, n), False))

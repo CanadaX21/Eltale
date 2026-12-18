@@ -8,7 +8,7 @@ follows. The other records are typed as the records type types them: the project
 of the record it leads to. yaml: [start, textrecords, name, header, ...]: the headers that define the records' types
 and declare them (the file includes them, then its strings header).
 The first: main's save and title pages' texts, their tables and the save places' names (RAM 0x8006C0C0-0x8006CC80);
-the second: the cutscene bank's item tail, the Wings' destinations, the item records, names and descriptions, the item
+the second: the resident bank's item tail, the Wings' destinations, the item records, names and descriptions, the item
 lights (RAM 0x803AAA40-0x803AB390).
 """
 import importlib.util

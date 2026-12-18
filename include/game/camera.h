@@ -1,7 +1,8 @@
 #ifndef GAME_CAMERA_H
 #define GAME_CAMERA_H
 
-/* The functions of src/game/camera.c, declared once for every file that calls them. */
+/* The camera: its modes in the field, at fixed places and in battle, the rooms' setups, its shake. (docs/VIEW.md)
+ * What src/game/camera.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -29,7 +30,7 @@
                                        scene's setup (ApplyCameraSetup); LoadCameraSetup clears it */
 /* StartCameraShake's kinds, gCameraShakeOffsets' (x, y) pairs. Kinds 0 (0, -0.1) and 3 (-0.05, 0.08) have no
    caller. */
-#define CAMERA_SHAKE_IMPACT   1     /* (0, -0.05): a spell landing (SpellMovement0, SpellMovement1), a boss effect
+#define CAMERA_SHAKE_IMPACT   1     /* (0, -0.05): a spell landing (SpellMove_Flies, SpellMove_Stays), a boss effect
                                        step with its flag 4 (UpdateBossEffectScript) */
 #define CAMERA_SHAKE_HIT      2     /* (0.1, -0.1): Brian hurt (DamageBrian) */
 
@@ -47,7 +48,7 @@ void StartCameraShake(s32 kind);
 void LoadCameraSetup(s32 index);
 void SnapSpellCamera(s32 duration, MonsterBattleData* caster);
 void StartAfterBattleCamera(s32 index);
-void ApplyCameraSetup(CameraValues* setup, MonsterBattleData* target);
+void ApplyCameraSetup(CameraSetup* setup, MonsterBattleData* target);
 void ClampCameraToTarget(void);
 f32 CameraAboveNpcs(Camera* cam, f32 height);
 void UpdateCameraBob(Coordinates2D* obj);

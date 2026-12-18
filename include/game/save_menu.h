@@ -1,7 +1,8 @@
 #ifndef GAME_SAVE_MENU_H
 #define GAME_SAVE_MENU_H
 
-/* The functions of src/game/save_menu.c, declared once for every file that calls them. */
+/* The save pages (load, save, delete), and what is written to and read from a save. (docs/INTERFACE.md, docs/SAVE.md)
+ * What src/game/save_menu.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 #include "game/save_format.h"
@@ -30,9 +31,9 @@ void ReadSaveRecord(s32 slot);
  * (OpenSaveMenu: the pak initialised and scanned) and runs the step in the low bits each frame until
  * SAVE_MENU_CLOSE. A restart clears SAVE_MENU_OPEN and sets SAVE_MENU_PAK_INIT: the check runs again. */
 #define SAVE_MENU_STEP        0x0007  /* the step SaveMenu runs (SAVE_STEP_, below) */
-#define SAVE_MENU_STICK_HELD  0x0008  /* the stick is held: the Yes / No hand moves once per push */
+#define SAVE_MENU_STICK_HELD  0x0008  /* the stick is held: the Yes / No quill moves once per push */
 #define SAVE_MENU_REPAIR_BOX  0x0010  /* the prompt's choice is Repair / Reconnect (box SAVE_LABEL_REPAIR, the
-                                         labels' second and first, the hand positions' second pair), not Yes / No */
+                                         labels' second and first, the quill's second pair of places), not Yes / No */
 #define SAVE_MENU_LOWER_ROW   0x0020  /* the list's cursor is on its lower row (the upper shows the slot before);
                                          DrawSaveList clears it when the cursor is back on the first slot */
 #define SAVE_MENU_LOADED      0x0080  /* a save was loaded: the Start menu's close enters play at it, not the title */
@@ -102,7 +103,7 @@ extern u8 gSavePrompt;   /* the save menu's message box (index into gSavePromptB
 extern u8 gSaveMessage;   /* the save menu's current message (index into gSaveMessageBoxes /
                                             gSaveMessageTexts) */
 extern s32 gSavePakError;
-extern u8 gSavePromptHand;
+extern u8 gSavePromptChoice;   /* the answer the quill stands on, 0 the first, 1 the second (0xFF as the save pages open) */
 extern s8 gSaveInputDelay;
 extern s8 gSaveSlotCursor;
 extern u8 gSaveListRepeat;   /* the save list's stick repeat counter (DrawSaveList) */
@@ -135,7 +136,7 @@ typedef struct {
 } MenuBox;
 
 /* The data src/game/save_menu.c defines (.data). */
-extern SaveListText D_80061650;   /* the empty slot's label ("new data"), copied by DrawSaveList */
+extern SaveListText gEmptySlotLabel;   /* the empty slot's label ("new data"), copied by DrawSaveList */
 
 /* Storage the C does not define yet (assembly or binary), declared here for its type. */
 

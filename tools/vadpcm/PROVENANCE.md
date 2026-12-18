@@ -22,18 +22,18 @@ when a file differs from it.
 
 ## The licences
 
-- **The three files above** carry `SPDX-License-Identifier: CC0-1.0` and `SPDX-FileCopyrightText: Copyright (C) 2024
-  ZeldaRET`.
+- **The three files above** carry `SPDX-License-Identifier: CC0-1.0` and
+  `SPDX-FileCopyrightText: Copyright (C) 2024 ZeldaRET`.
 - **The rest of `sampleconv` is MPL-2.0**: its main program, its WAV and AIFF containers, its `util.h`, `codec.h` and
   `uncompressed.c`/`.h`. Its README says so: "The programs `atblgen`, `sampleconv`, `sbc` and `sfc` are (mostly)
   distributed under MPL-2.0. The VADPCM encoding and decoding portions of `sampleconv` are under CC0-1.0."
 - **None of the MPL files is here.** The CC0 files include two of them (`../util.h`; `codec.h`, which brings in
-  `container/container.h`). From those they use five helpers (`MALLOC_CHECKED`, `MALLOC_CHECKED_INFO`, `MIN`,
-  `UNUSED`, `error`), the member names of four structures (`container_data`, `container_loop`, `codec_spec`,
-  `enc_dec_opts`) and four enumerators of two enums (`SAMPLE_TYPE_PCM16`, `SAMPLE_TYPE_VADPCM`,
-  `SAMPLE_TYPE_VADPCM_HALF`, `LOOP_FORWARD`). `glue.h` declares those, and the two enums whole, with upstream's
-  names and values: their other four enumerators (`SAMPLE_TYPE_PCM8`, `LOOP_NONE`, `LOOP_FORWARD_BACKWARD`,
-  `LOOP_BACKWARD`) nothing here uses. It is written here, not copied.
+  `container/container.h`). From those they use five helpers (`MALLOC_CHECKED`, `MALLOC_CHECKED_INFO`, `MIN`, `UNUSED`,
+  `error`), the member names of four structures (`container_data`, `container_loop`, `codec_spec`, `enc_dec_opts`) and
+  four enumerators of two enums (`SAMPLE_TYPE_PCM16`, `SAMPLE_TYPE_VADPCM`, `SAMPLE_TYPE_VADPCM_HALF`, `LOOP_FORWARD`).
+  `glue.h` declares those, and the two enums whole, with upstream's names and values: their other four enumerators
+  (`SAMPLE_TYPE_PCM8`, `LOOP_NONE`, `LOOP_FORWARD_BACKWARD`, `LOOP_BACKWARD`) nothing here uses. It is written here, not
+  copied.
 
 ## What is the decompilation's own
 
@@ -61,8 +61,8 @@ ROM's bytes.
 ## What it was checked on
 
 - **All 75 samples:** decoded, encoded again, and the bytes equal to the ROM's. All 44 loops' states equal the bank's.
-- **The builds:** gcc 14.2 on x86-64, at -O0, -O2 and -O3, with and without FMA contraction. Every one gave the same
-  PCM and the same bytes.
+- **The builds:** gcc 14.2 on x86-64, at -O0, -O2 and -O3, with and without FMA contraction. Every one gave the same PCM
+  and the same bytes.
 - **Not checked:** other compilers, such as clang, and other architectures, such as ARM.
 
 Credit: ZeldaRET, for the zeldaret/oot project's audio tools.

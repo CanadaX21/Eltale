@@ -1,3 +1,4 @@
+/* Random numbers, angles, matrices, and where a point of the world lies on the screen. (docs/VIEW.md) */
 #include "common.h"
 #include "game/math.h"
 #include "game/camera.h"
@@ -10,6 +11,7 @@ u32 gRandomSeed = 0x9B0;   /* the random seed (Quest D_8004D748) */
 
 /* ---- math.c's .bss (0x8008CE60-0x8008CEA0): the scratch matrix. ---- */
 MtxF gScratchMtxF;
+/* The game's one random number generator: a number from 0 to range - 1. */
 u32 getRandomNumber(u32 range) {
     if (range != 0) {
         return ((u32) ((gRandomSeed = (gRandomSeed * 0x41C64E6D) + 0x3039) >> 0x10)) % range;
@@ -38,9 +40,9 @@ f32 calc_arctan_in_radians(f32 x) {
     }
 
     if (range > 0) {
-        return D_8006F570 - (x / (1.0f + frac));
+        return gArctanHalfPi - (x / (1.0f + frac));
     } else if (range < 0) {
-        return D_8006F578 - (x / (1.0f + frac));
+        return gArctanMinusHalfPi - (x / (1.0f + frac));
     } else {
         return x / (1.0f + frac);
     }
@@ -55,37 +57,37 @@ void Normalize2D(f32* x, f32* z) {
 }
 f32 Atan2(f32 y, f32 x)
 {
-  f32 angle;
-  f32 t;
-  if (x == 0.0f)
-  {
-    if (y >= 0.0f)
+    f32 angle;
+    f32 t;
+    if (x == 0.0f)
     {
-      angle = (f32) D_8006F580;
+        if (y >= 0.0f)
+        {
+            angle = (f32) gAtan2HalfPi;
+        }
+        else
+        {
+            t = (f32) gAtan2MinusHalfPi;
+            angle = (f32) t;
+        }
+    }
+    else
+        if (x > 0.0f)
+    {
+        angle = calc_arctan_in_radians(y / x);
+    }
+    else
+        if ((x < 0.0f) && (y <= 0.0f))
+    {
+        angle = calc_arctan_in_radians(y / x) - gAtan2PiSubtracted;
     }
     else
     {
-      t = (f32) D_8006F588;
-      angle = (f32) t;
-    }
-  }
-  else
-    if (x > 0.0f)
-  {
-    angle = calc_arctan_in_radians(y / x);
-  }
-  else
-    if ((x < 0.0f) && (y <= 0.0f))
-  {
-    angle = calc_arctan_in_radians(y / x) - D_8006F590;
-  }
-  else
-  {
-    t = ( calc_arctan_in_radians( (y / x))) + D_8006F598;
-    angle = (f32) t;
+        t = ( calc_arctan_in_radians( (y / x))) + gAtan2PiAdded;
+        angle = (f32) t;
 
-  }
-  return angle;
+    }
+    return angle;
 }
 void rotateCoordinatesByAngle(f32 angle, Coordinates2D* coordinates) {
     f32 sinAngle;
@@ -100,36 +102,36 @@ void rotateCoordinatesByAngle(f32 angle, Coordinates2D* coordinates) {
 }
 void BuildActorMatrix(MtxF *mtx, f32 xrot, f32 yrot, f32 zrot, f32 scale, f32 x, f32 y, f32 z)
 {
-    
-  f32 sx;    
-  f32 sy;
-  f32 sz;
-  f32 cx;    
-  f32 cy;    
-  f32 cz;
-    
-  sx = sinf(xrot);
-  cx = cosf(xrot);
-  sy = sinf(yrot);
-  cy = cosf(yrot);
-  sz = sinf(zrot);
-  cz = cosf(zrot);
-  mtx->mf[0][0] = (f32) (((cz * cy) + ((sz * sx) * sy)) * scale);
-  mtx->mf[0][1] = (f32) ((sz * cx) * scale);
-  mtx->mf[0][2] = (f32) ((((-sy) * cz) + ((sz * sx) * cy)) * scale);
-  mtx->mf[0][3] = 0.0f;
-  mtx->mf[1][0] = (f32) ((((-sz) * cy) + ((cz * sx) * sy)) * scale);
-  mtx->mf[1][1] = (f32) ((cz * cx) * scale);
-  mtx->mf[1][2] = (f32) ((((-sz) * (-sy)) + ((cz * sx) * cy)) * scale);
-  mtx->mf[1][3] = 0.0f;
-  mtx->mf[2][0] = (f32) ((cx * sy) * scale);
-  mtx->mf[2][1] = (f32) ((-sx) * scale);
-  mtx->mf[2][2] = (f32) ((cx * cy) * scale);
-  mtx->mf[2][3] = 0.0f;
-  mtx->mf[3][0] = x;
-  mtx->mf[3][1] = y;
-  mtx->mf[3][2] = z;
-  mtx->mf[3][3] = 1.0f; 
+
+    f32 sx;    
+    f32 sy;
+    f32 sz;
+    f32 cx;    
+    f32 cy;    
+    f32 cz;
+
+    sx = sinf(xrot);
+    cx = cosf(xrot);
+    sy = sinf(yrot);
+    cy = cosf(yrot);
+    sz = sinf(zrot);
+    cz = cosf(zrot);
+    mtx->mf[0][0] = (f32) (((cz * cy) + ((sz * sx) * sy)) * scale);
+    mtx->mf[0][1] = (f32) ((sz * cx) * scale);
+    mtx->mf[0][2] = (f32) ((((-sy) * cz) + ((sz * sx) * cy)) * scale);
+    mtx->mf[0][3] = 0.0f;
+    mtx->mf[1][0] = (f32) ((((-sz) * cy) + ((cz * sx) * sy)) * scale);
+    mtx->mf[1][1] = (f32) ((cz * cx) * scale);
+    mtx->mf[1][2] = (f32) ((((-sz) * (-sy)) + ((cz * sx) * cy)) * scale);
+    mtx->mf[1][3] = 0.0f;
+    mtx->mf[2][0] = (f32) ((cx * sy) * scale);
+    mtx->mf[2][1] = (f32) ((-sx) * scale);
+    mtx->mf[2][2] = (f32) ((cx * cy) * scale);
+    mtx->mf[2][3] = 0.0f;
+    mtx->mf[3][0] = x;
+    mtx->mf[3][1] = y;
+    mtx->mf[3][2] = z;
+    mtx->mf[3][3] = 1.0f; 
 }
 void BuildActorMtx(Mtx* mtx, f32 xrot, f32 yrot, f32 zrot, f32 scale, f32 x, f32 y, f32 z) {
     BuildActorMatrix(&gScratchMtxF, xrot, yrot, zrot, scale, x, y, z);
@@ -178,61 +180,61 @@ void BuildRotationMtx(Mtx* mtx, f32 xrot, f32 yrot, f32 zrot) {
 }
 void BuildLookAtMatrix(MtxF *mtx, f32 x, f32 y, f32 z, f32 atX, f32 atY, f32 atZ)
 {
-  
-  f32 len;
-  f32 dz;
-  f32 dy;
-  f32 planar;
-  f32 dx;
-  f32 cosPitch;
-  f32 sinYaw;
-  f32 cosYaw;
-  f32 sinPitch;
-    
-  dx = atX - x;
-  dz = atZ - z;
-  planar = sqrtf((dx * dx) + (dz * dz));
-  if (planar == 0.0f)
-  {
-    sinYaw = 0.0f;
-    cosYaw = 1.0f;
-  }
-  else
-  {
-    sinYaw = dx / planar;
-    cosYaw = dz / planar;
-  }
-  dy = atY - y;
-  len = sqrtf((planar * planar) + (dy * dy));
-  if (len == 0.0f)
-  {
-    sinPitch = 0.0f;
-    cosPitch = 1.0f;
-  }
-  else
-  {
-    sinPitch = (-dy) / len;
-    cosPitch = planar / len;
-  }
-  mtx->mf[0][0] = cosYaw;
-  mtx->mf[0][1] = 0.0f;
-  mtx->mf[0][2] = -sinYaw;
-  mtx->mf[0][3] = 0.0f;
-    
-  mtx->mf[1][0] = sinPitch * sinYaw;
-  mtx->mf[1][1] = cosPitch;
-  mtx->mf[1][2] = sinPitch * cosYaw;
-  mtx->mf[1][3] = 0.0f;
-    
-  mtx->mf[2][0] = cosPitch * sinYaw;
-  mtx->mf[2][1] = -sinPitch;
-  mtx->mf[2][2] = cosPitch * cosYaw;
-  mtx->mf[2][3] = 0.0f;
-    
-  mtx->mf[3][0] = x;
-  mtx->mf[3][1] = y;
-  mtx->mf[3][2] = z;
-  mtx->mf[3][3] = 1.0f;
+
+    f32 len;
+    f32 dz;
+    f32 dy;
+    f32 planar;
+    f32 dx;
+    f32 cosPitch;
+    f32 sinYaw;
+    f32 cosYaw;
+    f32 sinPitch;
+
+    dx = atX - x;
+    dz = atZ - z;
+    planar = sqrtf((dx * dx) + (dz * dz));
+    if (planar == 0.0f)
+    {
+        sinYaw = 0.0f;
+        cosYaw = 1.0f;
+    }
+    else
+    {
+        sinYaw = dx / planar;
+        cosYaw = dz / planar;
+    }
+    dy = atY - y;
+    len = sqrtf((planar * planar) + (dy * dy));
+    if (len == 0.0f)
+    {
+        sinPitch = 0.0f;
+        cosPitch = 1.0f;
+    }
+    else
+    {
+        sinPitch = (-dy) / len;
+        cosPitch = planar / len;
+    }
+    mtx->mf[0][0] = cosYaw;
+    mtx->mf[0][1] = 0.0f;
+    mtx->mf[0][2] = -sinYaw;
+    mtx->mf[0][3] = 0.0f;
+
+    mtx->mf[1][0] = sinPitch * sinYaw;
+    mtx->mf[1][1] = cosPitch;
+    mtx->mf[1][2] = sinPitch * cosYaw;
+    mtx->mf[1][3] = 0.0f;
+
+    mtx->mf[2][0] = cosPitch * sinYaw;
+    mtx->mf[2][1] = -sinPitch;
+    mtx->mf[2][2] = cosPitch * cosYaw;
+    mtx->mf[2][3] = 0.0f;
+
+    mtx->mf[3][0] = x;
+    mtx->mf[3][1] = y;
+    mtx->mf[3][2] = z;
+    mtx->mf[3][3] = 1.0f;
 }
 void BuildLookAtMtx(Mtx* mtx, f32 x, f32 y, f32 z, f32 atX, f32 atY, f32 atZ) {
     BuildLookAtMatrix(&gScratchMtxF, x, y, z, atX, atY, atZ);
@@ -341,84 +343,86 @@ void ScaleMatrix(MtxF* m, f32 x, f32 y, f32 z) {
 }
 void MatrixMultiply(MtxF *a, MtxF *b, MtxF *out)
 {
-  f32 a01;
-  f32 a20;
-  f32 a10;
-  f32 a02;
-  f32 a00;
-  f32 a11;
-  f32 a21;
-  f32 a22;
-  f32 a12;
-  f32 a30;
-  f32 a31;
-  f32 a32;
-  f32 b00;
-  f32 b01;
-  f32 b02;
-  f32 b10;
-  f32 b11;
-  f32 b12;  
-  f32 b20;
-  f32 b21;
-  f32 b22;
-  f32 b30;
-  f32 b31;  
-  f32 b32;
-  
-    
-  a00 = a->mf[0][0];
-  a01 = a->mf[0][1];
-  a02 = a->mf[0][2];
-    
-  a10 = a->mf[1][0];
-  a11 = a->mf[1][1];
-  a12 = a->mf[1][2];
-    
-  a20 = a->mf[2][0];
-  a21 = a->mf[2][1];
-  a22 = a->mf[2][2];
-    
-  a30 = a->mf[3][0];
-  a31 = a->mf[3][1];
-  a32 = a->mf[3][2];
-    
-  b00 = b->mf[0][0];
-  b01 = b->mf[0][1];
-  b02 = b->mf[0][2];
-    
-  b10 = b->mf[1][0];
-  b11 = b->mf[1][1];
-  b12 = b->mf[1][2];
-    
-  b20 = b->mf[2][0];
-  b21 = b->mf[2][1];
-  b22 = b->mf[2][2];
-    
-  b30 = b->mf[3][0];
-  b31 = b->mf[3][1];
-  b32 = b->mf[3][2];
-    
-  out->mf[0][0] = ((a00 * b00) + (a10 * b01)) + (a20 * b02);
-  out->mf[1][0] = ((a00 * b10) + (a10 * b11)) + (a20 * b12);
-  out->mf[2][0] = ((a00 * b20) + (a10 * b21)) + (a20 * b22);
-  out->mf[3][0] = (((a00 * b30) + (a10 * b31)) + (a20 * b32)) + a30;
-    
-  out->mf[0][1] = ((a01 * b00) + (a11 * b01)) + (a21 * b02);
-  out->mf[1][1] = ((a01 * b10) + (a11 * b11)) + (a21 * b12);
-  out->mf[2][1] = ((a01 * b20) + (a11 * b21)) + (a21 * b22);
-  out->mf[3][1] = (((a01 * b30) + (a11 * b31)) + (a21 * b32)) + a31;
-    
-  out->mf[0][2] = ((a02 * b00) + (a12 * b01)) + (a22 * b02);
-  out->mf[1][2] = ((a02 * b10) + (a12 * b11)) + (a22 * b12);
-  out->mf[2][2] = ((a02 * b20) + (a12 * b21)) + (a22 * b22);
-  out->mf[3][2] = (((a02 * b30) + (a12 * b31)) + (a22 * b32)) + a32;
-    
-  out->mf[0][3] = 0.0f; 
-  out->mf[1][3] = 0.0f;
-  out->mf[2][3] = 0.0f;
-  out->mf[3][3] = 1.f;
+    f32 a01;
+    f32 a20;
+    f32 a10;
+    f32 a02;
+    f32 a00;
+    f32 a11;
+    f32 a21;
+    f32 a22;
+    f32 a12;
+    f32 a30;
+    f32 a31;
+    f32 a32;
+    f32 b00;
+    f32 b01;
+    f32 b02;
+    f32 b10;
+    f32 b11;
+    f32 b12;  
+    f32 b20;
+    f32 b21;
+    f32 b22;
+    f32 b30;
+    f32 b31;  
+    f32 b32;
+
+
+    a00 = a->mf[0][0];
+    a01 = a->mf[0][1];
+    a02 = a->mf[0][2];
+
+    a10 = a->mf[1][0];
+    a11 = a->mf[1][1];
+    a12 = a->mf[1][2];
+
+    a20 = a->mf[2][0];
+    a21 = a->mf[2][1];
+    a22 = a->mf[2][2];
+
+    a30 = a->mf[3][0];
+    a31 = a->mf[3][1];
+    a32 = a->mf[3][2];
+
+    b00 = b->mf[0][0];
+    b01 = b->mf[0][1];
+    b02 = b->mf[0][2];
+
+    b10 = b->mf[1][0];
+    b11 = b->mf[1][1];
+    b12 = b->mf[1][2];
+
+    b20 = b->mf[2][0];
+    b21 = b->mf[2][1];
+    b22 = b->mf[2][2];
+
+    b30 = b->mf[3][0];
+    b31 = b->mf[3][1];
+    b32 = b->mf[3][2];
+
+    out->mf[0][0] = ((a00 * b00) + (a10 * b01)) + (a20 * b02);
+    out->mf[1][0] = ((a00 * b10) + (a10 * b11)) + (a20 * b12);
+    out->mf[2][0] = ((a00 * b20) + (a10 * b21)) + (a20 * b22);
+    out->mf[3][0] = (((a00 * b30) + (a10 * b31)) + (a20 * b32)) + a30;
+
+    out->mf[0][1] = ((a01 * b00) + (a11 * b01)) + (a21 * b02);
+    out->mf[1][1] = ((a01 * b10) + (a11 * b11)) + (a21 * b12);
+    out->mf[2][1] = ((a01 * b20) + (a11 * b21)) + (a21 * b22);
+    out->mf[3][1] = (((a01 * b30) + (a11 * b31)) + (a21 * b32)) + a31;
+
+    out->mf[0][2] = ((a02 * b00) + (a12 * b01)) + (a22 * b02);
+    out->mf[1][2] = ((a02 * b10) + (a12 * b11)) + (a22 * b12);
+    out->mf[2][2] = ((a02 * b20) + (a12 * b21)) + (a22 * b22);
+    out->mf[3][2] = (((a02 * b30) + (a12 * b31)) + (a22 * b32)) + a32;
+
+    out->mf[0][3] = 0.0f; 
+    out->mf[1][3] = 0.0f;
+    out->mf[2][3] = 0.0f;
+    out->mf[3][3] = 1.f;
 }
+/* Where a point of the world lies on the screen. Returns 0, and writes nothing, for a point that is not in front of
+ * the camera. */
 s32 WorldToScreen(f32 x, f32 y, f32 z, s32* screenX, s32* screenY) {
     f32 w;
     f32 ox;

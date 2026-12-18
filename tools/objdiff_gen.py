@@ -30,14 +30,14 @@ for line in raw:
 with open('eltail.jp.yaml', encoding='utf-8') as f:
     _yaml = f.read()
 SEGMENT_DIRS = set(re.findall(r'^\s+dir:\s*(\S+)', _yaml, re.M))
-# and the folder of a C unit named with one in a segment other than main (the epilogue overlay's, whose segment takes
-# no `dir:` so that its assets stay in assets/)
+# and the first folder of a C unit named with one in a segment other than main: src/overlays/, whose segments take no
+# `dir:` so that their assets stay in their own folders of assets/
 _seg = None
 for _l in _yaml.split('\n'):
     _m = re.match(r'  - name: (\S+)', _l)
     if _m:
         _seg = _m.group(1)
-    _m = re.match(r'\s+- \[0x[0-9A-Fa-f]+,\s*c,\s*(\w+)/\w+\]', _l)
+    _m = re.match(r'\s+- \[0x[0-9A-Fa-f]+,\s*c,\s*(\w+)/[\w/]+\]', _l)       # the first folder: overlays/title/DAB5F0 is in overlays
     if _m and _seg != 'main':
         SEGMENT_DIRS.add(_m.group(1))
 
@@ -57,6 +57,8 @@ for line in lines:
     if not m:
         continue
     obj, rel, rule, src, deps = m.groups()
+    if rel.startswith('src/mods/'):      # a file of one's own (docs/NEW_FILES.md): there is no original object to compare it with
+        continue
     stripped = f'build/objdiff/{rel}'
     out.append(f'build {stripped}: strip_global_asm {src}')
     out.append(f'build build/objdiff/{rel}.o: {rule} {stripped}{deps}')

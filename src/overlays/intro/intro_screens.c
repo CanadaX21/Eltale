@@ -1,10 +1,6 @@
-#include "common.h"
-#include "game/intro.h"
-#include "game/main.h"
-#include "game/controller.h"
-
-/*
- * The splash and intro (game mode 4): the second of the overlay's two source files (intro.c describes the overlay).
+/* The splash and intro: the three splash screens, and the screens of the start-up checks. (docs/PRESENTATION.md)
+ *
+ * The second of the overlay's two files of code (intro.c describes the overlay).
  * Ten functions: the three splash screens Intro_Update calls (Intro_PlayLicenseSplash, Intro_PlayImagineerSplash,
  * Intro_PlayInteractiveSplash: one frame each, the fade stepped), the three helpers they call to draw their images,
  * and the four screens of the start-up checks Intro_Update calls: no controller (Intro_DrawNoController), a
@@ -14,6 +10,10 @@
  * Its .data: the splash screens' fade and the two question screens' state; the images its functions draw are
  * intro_data.c's. Its .bss six bytes. The .bss is not cleared by the loader.
  */
+#include "common.h"
+#include "game/intro.h"
+#include "game/main.h"
+#include "game/controller.h"
 
 /* ---- .data ---- */
 s32 gIntroFadeAlpha = 0;  /* a splash screen's alpha, 0 to 255 */
@@ -22,22 +22,22 @@ s32 gIntroFadePhase = 0;  /* a splash screen's fade (0 in, 1 held, 2 out) */
  * in a register and tests it there, as the original does; as variables of the file it reloads them), here the
  * file's in the original build, where the two functions are assembly; the non-matching build's C holds them. */
 #ifndef NON_MATCHING
-u8 D_80212258_DCC438 = 0;        /* this and the next two: intro_screens.c's Intro_AskNoPak */
-s8 D_8021225C_DCC43C = 0;
-s8 D_80212260_DCC440 = 0;
-u8 D_80212264_DCC444 = 0;        /* this and the next two: intro_screens.c's Intro_AskOtherPak */
-s8 D_80212268_DCC448 = 0;
-s8 D_8021226C_DCC44C = 0;
+u8 sNoPakPage = 0;   /* Intro_AskNoPak: 0 the question, 1 the request to connect a Controller Pak */
+s8 sNoPakRow = 0;   /* a row the stick moves up and down; nothing draws it */
+s8 sNoPakChoice = 0;   /* the answer, where the cursor stands */
+u8 sOtherPakPage = 0;   /* Intro_AskOtherPak: the same three */
+s8 sOtherPakRow = 0;
+s8 sOtherPakChoice = 0;
 #endif
 
 /* ---- .bss (not cleared by the loader) ---- */
 #ifndef NON_MATCHING
-s8 D_80277080_E31260;            /* this and the next two: Intro_AskNoPak */
-s8 D_80277081_E31261;
-s8 D_80277082_E31262;
-s8 D_80277083_E31263;            /* this and the next two: Intro_AskOtherPak */
-s8 D_80277084_E31264;
-s8 D_80277085_E31265;
+s8 sNoPakLastDir;   /* Intro_AskNoPak: the stick's directions last frame */
+s8 sNoPakRowStep;   /* this and the next: the two steps last made; no code reads them */
+s8 sNoPakChoiceStep;
+s8 sOtherPakLastDir;   /* Intro_AskOtherPak: the same three */
+s8 sOtherPakRowStep;
+s8 sOtherPakChoiceStep;
 #endif
 
 /* one frame of the "Licensed by NINTENDO" screen (Intro_Update's step 0, which the step's first value, 1, skips: as
@@ -213,8 +213,8 @@ void Intro_DrawInteractiveLogo(void) {
 }
 /* "No Controller Pak is connected. You can play on, but you cannot save game data. Is that OK? Yes / No" (CI4,
  * 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again (208 x 42), a choice
- * made with the stick and A, Z or START, B read too (its state D_80212258 to D_80212260 and D_80277080 to
- * D_80277082); Intro_Update goes on once it returns nonzero. Assembly in the original build (the non-matching
+ * made with the stick and A, Z or START, B read too (its state: the sNoPak
+ * variables); Intro_Update goes on once it returns nonzero. Assembly in the original build (the non-matching
  * configuration compiles the equivalent C below): its frame (0x170 bytes) holds two used
  * words, the result and, in its lowest local word, the image pointer, stored once and reloaded for every strip
  * (so, by IDO's rules, an array element or a structure member), with 304 unused bytes between them and 8 above
@@ -339,7 +339,7 @@ s32 Intro_AskNoPak(void) {
     return ret;
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskNoPak.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/intro/intro_screens/Intro_AskNoPak.s")
 #endif
 /* "Turn off the power and connect a controller" (CI4, 208 x 42). */
 void Intro_DrawNoController(void) {
@@ -389,8 +389,8 @@ s32 Intro_ShowPakFull(void) {
 }
 /* "Something other than a Controller Pak is connected. You can play on, but you cannot save game data. Is that OK?
  * Yes / No" (CI4, 208 x 112) and the request to turn the power off, connect a Controller Pak and turn it on again
- * (208 x 42), a choice made with the stick and A, Z or START, B read too (its state D_80212264 to D_8021226C and
- * D_80277083 to D_80277085); Intro_Update goes on once it returns nonzero. Assembly in the original build, for
+ * (208 x 42), a choice made with the stick and A, Z or START, B read too (its state: the
+ * sOtherPak variables); Intro_Update goes on once it returns nonzero. Assembly in the original build, for
  * Intro_AskNoPak's reason (its frame); the non-matching configuration compiles the equivalent C below. */
 #ifdef NON_MATCHING
 /* Equivalent C: the original build keeps the assembly. Its code is the original's but for the frame: these
@@ -510,5 +510,5 @@ s32 Intro_AskOtherPak(void) {
     return ret;
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/intro_overlay/intro_screens/Intro_AskOtherPak.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/intro/intro_screens/Intro_AskOtherPak.s")
 #endif

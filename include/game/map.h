@@ -1,7 +1,9 @@
 #ifndef GAME_MAP_H
 #define GAME_MAP_H
 
-/* The functions of src/game/map.c, declared once for every file that calls them. */
+/* The map: loading one (LoadMap, which also keeps the points that the Return and Exit spells lead to) and drawing it:
+ * its models, doors, flames, dust, water, turning palettes and sky. (docs/MAPS.md, docs/VIEW.md)
+ * What src/game/map.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -50,7 +52,7 @@ extern u8 gSkyTexture[0x4000];   /* the sky's texture data: LoadMap reads 0x4000
 extern u16 gFadingPalette[256];   /* the palette being faded (lighting.c) */
 extern u16 gSkyPalettes[1024];   /* the sky palettes, 256 colours each */
 extern u16 gMapPalette[512];   /* the palette the maps' CI8 textures load (map 29's load gLavaPalette), faded by the time of day (FadeMapPalette's output) */
-extern u16 gMapDayPalettes[768];   /* the three palettes FadeMapPalette fades between (LoadMap reads them from sky_palettes) */
+extern u16 gMapDayPalettes[768];   /* the three palettes FadeMapPalette fades between (LoadMap reads them from day_palettes) */
 extern u16 gRotatingPalette[256];   /* a palette; RotatePalette rotates its first 202 colours by one per step */
 extern s32 gDrawListCounts;   /* models in each draw list */
 extern s32 gLateDrawCount;
@@ -64,16 +66,16 @@ extern ModelTransform** gPropsNearPtr;
 extern ModelTransform** gTranslucentPtr;
 extern ModelTransform** gFlamePtr;
 extern ModelTransform** gScrollingPtr;
-extern s32 gSaveFloatingRest;
-extern ModelTransform gFloatingRests[32];   /* reset from gZeroModelTransform on every map load */
-extern ModelTransform* gFloatingRestPositions;   /* the floating models' rest positions */
+extern s32 gSaveWaterRests;
+extern ModelTransform gWaterRests[32];   /* reset from gZeroModelTransform on every map load */
+extern ModelTransform* gWaterRestPtr;   /* the next of gWaterRests, while the models are sorted */
 extern Coordinates2D gDustPuffOffset;   /* the dust puff's offset, rotated by the emitter's angle */
 extern s32 D_80081FF8[2];   /* unreferenced */
 extern CollisionPollingResult gMapModelPoll;
 extern ModelKey gDoorKeySample;   /* the sampled door key, 0x28. The address 0x80082030 inside it is where LoadMap's
-                                     reset of gFloatingRests, unrolled by four, ends its fourth pointer: an address
-                                     computed from gFloatingRests, not a use of this variable */
-extern u16 gFloatingSwayPhases[4][2];
+                                     reset of gWaterRests, unrolled by four, ends its fourth pointer: an address
+                                     computed from gWaterRests, not a use of this variable */
+extern u16 gWaterSwayPhases[4][2];
 extern ModelTransform* gDrawList[256];   /* this frame's drawn models (the first draw list). No bound: map 26's
                                             set 0 puts up to 288 here, the rest landing in gLateDrawList, which
                                             that set leaves empty */
@@ -81,7 +83,7 @@ extern ModelTransform* gLateDrawList[256];   /* the second draw list */
 /* gTranslucentProps to gSpinningProps1 stay consecutive: FadeMapPalette's statics (src/game/map.c) sit among them in
  * the .bss and tie with their block numbers (docs/DECLARATIONS.md, "Units with .bss statics"). */
 extern ModelTransform* gTranslucentProps[44];   /* this frame's translucent models drawn at their own angle (kinds
-                                                0x7F, 0x80 and the floating kinds; gTranslucentCount of them): the
+                                                0x7F, 0x80 and the kinds of water; gTranslucentCount of them): the
                                                 list's first 44 entries; with D_80082910 it is 0x400
                                                 bytes, 256 entries as each sibling list. SortMapModels appends with
                                                 no bound, and the original's data puts up to 57 here (map 27) */
@@ -92,7 +94,7 @@ extern ModelTransform* gFlameProps[256];   /* the flames (gFlameCount, DrawFlame
 extern ModelTransform* gScrollingProps[256];   /* the scrolling ones (gScrollingCount) */
 extern SpinningProp gSpinningProps1[8];
 extern SpinningProp gSpinningProps0[8];
-extern f32 gPropFloorNormals[256][3];   /* the floor normal under each prop (model kind 0x10), one row per prop in model order: LoadMap stores its
+extern f32 gPropFloorNormals[256][3];   /* the floor normal under each prop (MODEL_KIND_PROP), one row per prop in model order: LoadMap stores its
    poll's normal and sets the prop's ModelTransform.angle to the row; DrawMapProps draws the shadow along it */
 extern DoorAnimData gDoorAnims[4];
 extern u16 gLavaFrames;
@@ -115,13 +117,13 @@ extern u16 gSubmapFlags;   /* the submap's flags (Submap.flags): SUBMAP_ */
 
 /* The data src/game/map.c defines. */
 extern u16 gPropsDrawnFrames;   /* frames the props were drawn (DrawMapTranslucent; nothing reads it); IDO pads it to a word */
-extern u16 gFloatingSwaySpeeds[4][2];   /* the floating models' sway: what the two phases of each kind gain a frame (gFloatingSwayPhases) */
+extern u16 gWaterSwaySpeeds[4][2];   /* the water surfaces' sway: what the two phases of each kind gain a frame (gWaterSwayPhases) */
 extern s16 D_8004DD84[2];
 extern s32 gMusicSourceSounds[4];   /* the music of each sound source */
-extern ModelTransform gZeroModelTransform;   /* the empty entry gFloatingRests[] is reset from */
-extern f32 gFloatingSwayDivX[4];   /* the floating models' sway sizes (x, y, z) */
-extern f32 gFloatingSwayDivY[4];
-extern f32 gFloatingSwayDivZ[4];
+extern ModelTransform gZeroModelTransform;   /* the empty entry gWaterRests[] is reset from */
+extern f32 gWaterSwayDivX[4];   /* the water's sway: each kind's size along x (a sine divided by it), then y and z */
+extern f32 gWaterSwayDivY[4];
+extern f32 gWaterSwayDivZ[4];
 extern Dust gMapDustTemplate;   /* the map dust template (map.c's .data, defined after MapPaletteKey) */
 extern Dust gDustEmitterTemplate;   /* the second dust template */
 extern u16 gFlameTexWidths[2];   /* the flame kinds' texture widths (DrawFlames) */

@@ -2,7 +2,7 @@
 every `BuildFrame`.
 
 **What the game does.** A frame's block (`FrameDynamic`) holds a pool of `MATRIX_POOL_SIZE` (550) matrices and a
-display list of 2,560 commands (`glist[0xA00]`, include/quest_types.h).
+display list of 2,560 commands (`glist[0xA00]`, include/game_types.h).
 - Every frame loop sets `gMatrixHead` to 0, and every draw takes the next matrix. Four kinds of effect stop at
   `EFFECT_MATRIX_LIMIT` (486); everything else takes its matrices unchecked, and a 551st would write over the
   block's look-at and then its display list.
@@ -21,7 +21,7 @@ must therefore equal the game's own running maximum, `gLongestDisplayList`, read
 run's peaks, not the game's maximum."""
 import struct
 
-DISPLAY_LIST = 0xA00          # FrameDynamic.glist[0xA00] (include/quest_types.h; VIEW.md: 2,560 commands)
+DISPLAY_LIST = 0xA00          # FrameDynamic.glist[0xA00] (include/game_types.h; VIEW.md: 2,560 commands)
 
 
 class FramePools:

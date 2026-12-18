@@ -2,7 +2,7 @@
 Class: forced (the fights are arranged: `fight.py`; the inventory is written).
 
 **What it does.** In a room of level ground Brian walks into a battle against one enemy, 60 units off. On his turn the inventory is written to
-hold one item alone; R opens the menu and A uses it. Each item is used four times (the Replica, which ends the fight, once). Then, with the battle
+hold one item alone; R opens the menu and A uses it. Each item is used four times (the Replica Doll, which ends the fight, once). Then, with the battle
 marked as a boss's (`BATTLE_BOSS` in `gBattleState`, for the menu's test alone), the menu is asked for each once more.
 
 **What it checks:**

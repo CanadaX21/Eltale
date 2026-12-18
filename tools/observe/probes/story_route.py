@@ -14,7 +14,7 @@ puts him. He is never set down anywhere.
 - a boss's story flag, before Brian goes into the boss's room, so that the room loads without its boss (`LoadMapBoss`);
 - the boss's item, put in the inventory once he is inside the circle in which the boss's fight would start;
 - the distance walked since the last roll for a random fight (`gEncounterWalkDistance`), held at 0, so that none is rolled.
-Eletale's Book and the Dark Gaol Key are not handed over: he walks up to Shannon, presses A and reads the windows, and the game
+The Eletale Book and the Dark Gaol Key are not handed over: he walks up to Shannon, presses A and reads the windows, and the game
 gives them.
 
 **What it checks:** he goes through every door of the route, in its order, on foot; no fight starts; both gifts come from

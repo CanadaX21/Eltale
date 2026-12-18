@@ -1,3 +1,5 @@
+/* First the people: setting them up, talking, wandering. Then the enemies of a battle: where they stand, whose turn it
+ * is, what they choose and do, damage to them; and the scripts of the bosses' effects. (docs/NPCS.md, docs/BATTLE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/enemy.h"
@@ -19,8 +21,8 @@ BSS_ORDER_PAD(0)
 #include "game/main.h"
 #include "game/map.h"
 #include "spell_bank.h"
+#include "ids.h"
 #include "segment_symbols.h"
-/* enemy AI (names from vbhayden's Quest 64 scratches; the per-enemy state is EnemyAction, the options EnemyAIOption) */
 
 /* ---- enemy.c's .bss (0x8007AB70-0x8007C0B0), in address order. IDO 5.3 lays a unit's .bss
    out by its variables' block numbers, so a declaration added or removed before them, in a header too, can change
@@ -66,6 +68,8 @@ EnemyActionHandler gEnemyActionHandlers[] = {   /* by EnemyAction.actionID (Upda
 };
 s32 gElementMasks[] = { 1, 2, 4, 8, 16 };   /* by element, one bit each: DamageEnemy's pair rule ORs two */
 
+/* The people of the room just loaded: loads their file and puts them in their places; in a new game's first room
+ * also starts the opening speech. */
 void SetupNPCs(void) {
     sMapList* list;
 
@@ -84,10 +88,12 @@ void SetupNPCs(void) {
         gWalkingNpcCount = 0;
         if (gFieldMode == FIELD_MODE_NEW_GAME) {
             StartNPCTextFromRAM(0, gOpeningSpeechText);
-            OpenMessageWindow(1);
+            OpenMessageWindow(MESSAGE_WINDOW_UPPER);
         }
     }
 }
+/* The people's frame: those who wander walk about, at most three at a time and never far from their place; one who
+ * is spoken to turns to Brian, speaks, and turns back. */
 void UpdateNPCs(void) {
     s32 n;
     Npc* obj;
@@ -157,6 +163,7 @@ void UpdateNPCs(void) {
         }
     }
 }
+/* Draws the people within 300 units of Brian. */
 void DrawNPCs(Mtx* mtx) {
     Npc* obj;
     ActorTransform** list;
@@ -188,6 +195,7 @@ void DrawNPCs(Mtx* mtx) {
         }
     }
 }
+/* Loads the files of an area's people: the things they hold, Shannon's block, and the area's own. */
 void LoadNPCArea(s32 area) {
     u8* start;
     u8* end;
@@ -199,6 +207,7 @@ void LoadNPCArea(s32 area) {
     end = gAreaNpcBlob->end;
     dma_write(start, gNpcFileBuffer, end - start);
 }
+/* Puts down the people of a list whose record names this room, each on the floor at its place. */
 void SpawnNPCs(NpcRecord* rec, s32 count) {
     Npc* obj = gNpcs;
     CollisionPollingResult floor;
@@ -332,6 +341,8 @@ void PushNPCOutOfBrian(f32* dx, f32* dz, ActorTransform* actor) {
         }
     }
 }
+/* Brian speaks to a person, who turns to him unless the record says not to: the kind of talk in the record
+ * (NPC_TALK_) picks the words and what comes of them, an item, a night's rest or other words once a boss is beaten. */
 void StartNPCTalk(s32 index) {
     f32 turn;
     s32 taken;
@@ -431,6 +442,7 @@ void StartNPCText(Npc* npc, s32 textOffset) {
         gSpeakerName[0] = 0xFF;
     }
 }
+/* A person's words from a string in RAM instead of the dialogue bank: the opening speech. */
 void StartNPCTextFromRAM(s32 index, u8* text) {
     s32 i;
     u8* dst;
@@ -489,6 +501,7 @@ void UpdateEnemies(void) {
         UpdateBossEffectScript();
     }
 }
+/* Draws the battle's enemies, and only then advances each one's animation. */
 void DrawEnemies(Mtx* mtx) {
     EnemyAction* e;
     MonsterBattleData* m;
@@ -507,7 +520,7 @@ void DrawEnemies(Mtx* mtx) {
         if (e->battleData.transform.modelID != -1) {
             y = m->transform.pos.y;
             anims = gMonsterAnims[m->transform.modelID];
-            if (m->transform.base.monster->monsterType == FLYING) {
+            if (m->transform.base.monster->monsterType == BODY_FLYING) {
                 lift = m->transform.base.monster->height * m->transform.scale;
                 if (y < gPlayerState.brian.transform.pos.y) {
                     m->transform.pos.y = gPlayerState.brian.transform.pos.y;
@@ -515,10 +528,10 @@ void DrawEnemies(Mtx* mtx) {
                 m->transform.pos.y += lift;
                 m->stats->flyY = m->transform.pos.y;
             }
-            DrawModel(1, &m->transform, &anims[m->transform.animID], mtx);
+            DrawModel(DRAW_WITHOUT_ROOT_XZ, &m->transform, &anims[m->transform.animID], mtx);
             AdvanceAnimation(m->transform.animFramerate, &m->transform, &anims[m->transform.animID]);
             m->transform.pos.y = y;
-            if (m->transform.base.monster->monsterType != MAMMON && !(m->transform.floorFlags & POLL_NO_FLOOR)) {
+            if (m->transform.base.monster->monsterType != BODY_LAST_BOSS && !(m->transform.floorFlags & POLL_NO_FLOOR)) {
                 AddShadow(m->transform.pos.x, m->transform.pos.y, m->transform.pos.z, m->transform.floorNormalX, m->transform.floorNormalY, m->transform.floorNormalZ,
                               m->transform.collisionScale * m->transform.scale);
             }
@@ -528,6 +541,7 @@ void DrawEnemies(Mtx* mtx) {
         }
     }
 }
+/* Loads the monsters of the room's area. */
 void LoadMonsterSet(void) {
     u8* start;
     u8* end;
@@ -560,6 +574,7 @@ void ClearEnemies(void) {
     } while (remaining != 0);
     gEnemyCount = 0;
 }
+/* Makes one enemy of a battle from its monster's record, and puts it in its place. */
 void SpawnEnemy(s32 id, f32 x, f32 z, f32 yrot, MonsterBattleData* m, EnemyAction* e) {
     u16 mask;
     MonsterBaseData* base;
@@ -584,7 +599,7 @@ void SpawnEnemy(s32 id, f32 x, f32 z, f32 yrot, MonsterBattleData* m, EnemyActio
     mask = POLL_MASK_MOVE;
     PollWorldCollision(x, 0.0f, z, mask, &gEnemyFloorPoll);
     if (gEnemyFloorPoll.flags & POLL_NO_FLOOR) {
-        if (m->transform.base.monster->monsterType == ON_GROUND) {
+        if (m->transform.base.monster->monsterType == BODY_ON_GROUND) {
             PollWorldCollision(x + 0.5, 0.0f, z + 0.5, mask, &gEnemyFloorPoll);
             if (gEnemyFloorPoll.flags & POLL_NO_FLOOR) {
                 gEnemyFloorPoll.y = gPlayerState.brian.transform.pos.y;
@@ -601,7 +616,7 @@ void SpawnEnemy(s32 id, f32 x, f32 z, f32 yrot, MonsterBattleData* m, EnemyActio
     m->transform.floorNormalY = gEnemyFloorPoll.sn_y;
     m->transform.floorNormalZ = gEnemyFloorPoll.sn_z;
     m->transform.floorFlags = gEnemyFloorPoll.flags;
-    m->transform.actorFlags = 1;
+    m->transform.actorFlags = ACTOR_IS_ENEMY;
     m->transform.stateFlags = 0;
     e->battleData.statsBuf.statusFlags = 0;
     e->battleData.statsBuf.hitMask = 0;
@@ -638,8 +653,10 @@ void SortTurnOrder(void) {
     } while (swaps != 0);
 }
 void FlagTurnEnemy(void) {
-    gEnemies[gTurnOrder[gTurnIndex]].flags |= 1;
+    gEnemies[gTurnOrder[gTurnIndex]].flags |= ENEMY_FLAG_TURN;
 }
+/* ENEMY_ACTION_IDLE: the enemy stands. When its turn comes it shows its card, then chooses a move or sets out to get
+ * nearer. */
 void EnemyIdle(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* anims) {
     EnemyAIOption* option;
 
@@ -741,6 +758,8 @@ void SelectEnemyAction(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* 
         enemy->actionTimer = anims[1].frames / 10;
     }
 }
+/* ENEMY_ACTION_HIT: the enemy reels from a hit. At the end it stands again, or, at 0 HP, is gone, and what it was
+ * worth is added up. */
 void EnemyKnockback(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* anims) {
     GetRootMotionOffset(actor, &gEnemyStep);
     MoveEnemy(0, gEnemyStep.x, gEnemyStep.y, actor, enemy);
@@ -772,6 +791,8 @@ void EnemyFaceBrian(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* ani
         EndBattleTurn(actor);
     }
 }
+/* ENEMY_ACTION_MELEE: a blow in three phases: the wind-up, the frames in which it can hit, the recovery. The turn
+ * ends with the second. */
 void EnemyMeleeAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* anims) {
     u16 damage;
     f32 dx;
@@ -825,7 +846,7 @@ void EnemyMeleeAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* a
                             if (enemy->currHP > actor->transform.base.monster->maxHP) {
                                 enemy->currHP = actor->transform.base.monster->maxHP;
                             }
-                            SpawnDamageNumber(actor, 1, damage);
+                            SpawnDamageNumber(actor, DIGITS_HP, damage);
                             UpdateStatusVisuals(actor, STATUS_DRAIN, 1, 30);
                         }
                     } else {
@@ -863,6 +884,8 @@ void EnemyMeleeAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* a
             break;
     }
 }
+/* ENEMY_ACTION_CAST: a spell, from the wind-up to the recovery. The turn ends as the spell leaves, so Brian's begins
+ * while it still flies. */
 void EnemyCastAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* anims) {
     EnemyAIOption* option;
 
@@ -920,6 +943,10 @@ void EnemyCastAttack(MonsterBattleData* actor, EnemyAction* enemy, AnimEntry* an
             break;
     }
 }
+/* Chooses an enemy's next move by its distance from Brian, beginning with the shortest reach: the first move that
+ * reaches him from here; if a shorter one would after a walk, the two are drawn by lot; failing all, the longest
+ * after a walk. NULL where even that is too short. A record with MONSTER_AI_RANDOM takes any of its moves
+ * (docs/BATTLE.md, "What the enemies do"). */
 EnemyAIOption* PickEnemyAIOption(EnemyAction* enemy, MonsterBattleData* actor) {
     f32 dx;
     f32 dz;
@@ -940,13 +967,13 @@ EnemyAIOption* PickEnemyAIOption(EnemyAction* enemy, MonsterBattleData* actor) {
     dz = gPlayerState.brian.transform.pos.z - actor->transform.pos.z;
     dist = sqrtf((dx * dx) + (dz * dz)) - (brian->base.monster->radius * brian->scale);
     option = enemy->monBaseData->aiOptions;
-    for (i = 0; i < enemy->monBaseData->aiScriptNumber; i++) {
+    for (i = 0; i < enemy->monBaseData->aiOptionCount; i++) {
         sorted[i] = option;
         option++;
     }
     do {
         flag = 0;
-        for (i = 0; i < enemy->monBaseData->aiScriptNumber - 1; i++) {
+        for (i = 0; i < enemy->monBaseData->aiOptionCount - 1; i++) {
             other = sorted[i];
             if (sorted[i + 1]->max_range < other->max_range) {
                 sorted[i] = sorted[i + 1];
@@ -956,9 +983,9 @@ EnemyAIOption* PickEnemyAIOption(EnemyAction* enemy, MonsterBattleData* actor) {
         }
     } while (flag != 0);
     flag = 0;
-    for (i = 0; i < enemy->monBaseData->aiScriptNumber; i++) {
+    for (i = 0; i < enemy->monBaseData->aiOptionCount; i++) {
         option = sorted[i];
-        if (i < enemy->monBaseData->aiScriptNumber - 1) {
+        if (i < enemy->monBaseData->aiOptionCount - 1) {
             range = option->max_range * actor->transform.scale;
             sum = (enemy->movementBoundSize * enemy->battleData.statsBuf.moveScale) + range;
             if (dist < range) {
@@ -995,13 +1022,14 @@ EnemyAIOption* PickEnemyAIOption(EnemyAction* enemy, MonsterBattleData* actor) {
         option = NULL;
     }
     if (enemy->monBaseData->aiFlags & MONSTER_AI_RANDOM) {
-        count = enemy->monBaseData->aiScriptNumber;
+        count = enemy->monBaseData->aiOptionCount;
         option = &enemy->monBaseData->aiOptions[getRandomNumber(count)];
     }
     enemy->defaultOption = option;
     return option;
 }
 
+/* The enemy turns to Brian and begins the move it has chosen. A spell under STATUS_SILENCE ends its turn instead. */
 void CommitEnemyAIOption(EnemyAction* enemy, MonsterBattleData* actor, EnemyAIOption* option) {
     s32 isSpell;
     s32 nextAnim;
@@ -1038,7 +1066,7 @@ void CommitEnemyAIOption(EnemyAction* enemy, MonsterBattleData* actor, EnemyAIOp
         enemy->actionTimer = 1;
     }
     if (gBattleState & BATTLE_BOSS) {
-        StartBossEffectScript(option->action_tag & 0xFF, enemy);
+        StartBossEffectScript(SPELL_INDEX(option->action_tag), enemy);
     }
 }
 void TurnActorToward(MonsterBattleData* actor, f32 targetX, f32 targetZ) {
@@ -1059,6 +1087,8 @@ void TurnActorToward(MonsterBattleData* actor, f32 targetX, f32 targetZ) {
         actor->transform.yrot += 6.283185307179586;
     }
 }
+/* Makes an enemy's step: inside its ring (with leash set) and the battle's circle, kept out of whoever stands in the
+ * way, then onto the floor. */
 void MoveEnemy(s32 leash, f32 dx, f32 dz, MonsterBattleData* m, EnemyAction* e) {
     f32 dist;
     f32 ddx;
@@ -1098,7 +1128,7 @@ void MoveEnemy(s32 leash, f32 dx, f32 dz, MonsterBattleData* m, EnemyAction* e) 
     m->transform.zspeed = dz;
     m->transform.pos.x += dx;
     m->transform.pos.z += dz;
-    if (base->monsterType == ON_GROUND && e->actionID != ENEMY_ACTION_IDLE) {
+    if (base->monsterType == BODY_ON_GROUND && e->actionID != ENEMY_ACTION_IDLE) {
         mask = POLL_MASK_MOVE;
     }
     gEnemyFloorPoll.x = base->radius * base->modelScale;
@@ -1114,6 +1144,7 @@ void MoveEnemy(s32 leash, f32 dx, f32 dz, MonsterBattleData* m, EnemyAction* e) 
     m->transform.floorNormalZ = gEnemyFloorPoll.sn_z;
     m->transform.floorFlags = gEnemyFloorPoll.flags;
 }
+/* How far an actor's animation has carried it since this was last asked, turned to the way it faces. */
 void GetRootMotionOffset(MonsterBattleData* actor, Coordinates2D* offset) {
     AnimEntry* anims = gMonsterAnims[actor->transform.modelID];
 
@@ -1122,6 +1153,7 @@ void GetRootMotionOffset(MonsterBattleData* actor, Coordinates2D* offset) {
     offset->y = actor->transform.rootMoveZ;
     rotateCoordinatesByAngle(actor->transform.yrot, offset);
 }
+/* Keeps an enemy's step out of Brian, the other enemies and the props. */
 void PushEnemyOut(f32* dx, f32* dz, MonsterBattleData* m) {
     f32 x;
     f32 z;
@@ -1205,13 +1237,14 @@ void PushEnemyOut(f32* dx, f32* dz, MonsterBattleData* m) {
         }
     }
 }
+/* Whether an enemy's blow hits Brian: a roll on the agility of the two. */
 s32 EnemyAgilityCheck(MonsterBattleData *actor)
 {
-  s16 chance;
-  s32 agi;
-  agi = actor->stats->agi;
-  chance = (agi * 100) / (agi + ((gPlayerState.brian.stats->agi + 7) >> 3));
-  return getRandomNumber(100) < chance;
+    s16 chance;
+    s32 agi;
+    agi = actor->stats->agi;
+    chance = (agi * 100) / (agi + ((gPlayerState.brian.stats->agi + 7) >> 3));
+    return getRandomNumber(100) < chance;
 }
 u16 CalcEnemyMeleeDamage(EnemyAction* enemy) {
     u16 damage = enemy->battleData.statsBuf.atk;
@@ -1227,6 +1260,9 @@ u16 CalcEnemyMeleeDamage(EnemyAction* enemy) {
     }
     return damage;
 }
+/* An enemy is hit: works out what the spell or the staff takes off it (the pair of elements, or half as much again
+ * from behind for a blow, its defence, a little chance), takes it, and makes it reel. Returns the damage; for an
+ * enemy already at 0 HP what came in, with nothing taken. */
 u16 DamageEnemy(s32 index, u16 damage, u16 element, u16 flags, MonsterBattleData* attacker) {
     EnemyAction* enemy;
     MonsterBattleData* actor;
@@ -1285,7 +1321,7 @@ u16 DamageEnemy(s32 index, u16 damage, u16 element, u16 flags, MonsterBattleData
                 }
                 UpdateStatusVisuals(actor, STATUS_MP_ABSORB, 2, 0x1E);
             }
-            SpawnDamageNumber(actor, (flags & HIT_CRITICAL) ? 0x8003 : 0, damage);
+            SpawnDamageNumber(actor, (flags & HIT_CRITICAL) ? DIGITS_LARGE | DIGITS_CRITICAL : DIGITS_DAMAGE, damage);
         }
         enemy->actionID = ENEMY_ACTION_HIT;
         actor->transform.stateFlags |= ACTOR_BUSY;
@@ -1330,7 +1366,7 @@ void SpawnEnemyLandingBurst(MonsterBattleData* actor) {
     ((OddVector*)&gEnemyStep)->y = def->land_size_y;
     ((OddVector*)&gEnemyStep)->scale = actor->transform.collisionScale;
     model = &gEffectModels[def->land_model];
-    if (actor->transform.base.monster->monsterType == FLYING) {
+    if (actor->transform.base.monster->monsterType == BODY_FLYING) {
         y = actor->stats->flyY;
     } else {
         y = actor->transform.pos.y + actor->transform.base.monster->height * 0.5 * actor->transform.scale;
@@ -1348,6 +1384,7 @@ void StartBossEffectScript(s32 id, EnemyAction* enemy) {
     gBossEffectScript.enemy = enemy;
     gBossEffectScript.battleData = &gEnemies[0].battleData;
 }
+/* Runs the script of a boss's effects: the next step, once its frame has come. */
 void UpdateBossEffectScript(void) {
     BossFxEntry* fx;
     EnemyAction* boss;
@@ -1370,7 +1407,7 @@ void UpdateBossEffectScript(void) {
         fx = script->entry;
         if (fx->frame < script->frame) {
             actor = script->battleData;
-            if (fx->flags & 8) {
+            if (fx->flags & BOSS_FX_PUSH) {
                 gEnemyStep.x = fx->x;
                 gEnemyStep.y = fx->z;
                 boss = gEnemies;
@@ -1383,7 +1420,7 @@ void UpdateBossEffectScript(void) {
                 gEnemyStep.x = fx->x;
                 gEnemyStep.y = fx->z;
                 rotateCoordinatesByAngle(actor->transform.yrot + fx->angle, &gEnemyStep);
-                if (fx->flags & 2) {
+                if (fx->flags & BOSS_FX_AT_BRIAN) {
                     x = brian->pos.x;
                     y = brian->pos.y;
                     z = brian->pos.z;
@@ -1399,7 +1436,7 @@ void UpdateBossEffectScript(void) {
                 ((OddVector*)&gEnemyStep)->y = stage->size_y;
                 if (script->enemy->defaultOption->action_tag & AI_ACTION_SPELL) {
                     element = script->enemy->defaultOption->action_tag >> 8;
-                    index = script->enemy->defaultOption->action_tag & 0xFF;
+                    index = SPELL_INDEX(script->enemy->defaultOption->action_tag);
                     def = &gSpellDefs[element & 0xF][index];
                     ((OddVector*)&gEnemyStep)->scale = def->radius;
                 } else {
@@ -1408,10 +1445,10 @@ void UpdateBossEffectScript(void) {
                 SpawnEffectObject(stage->color, stage->flags, x, y, z, actor->transform.yrot + fx->angle, model, (OddVector*)&gEnemyStep,
                               &actor->transform);
             }
-            if (fx->flags & 4) {
+            if (fx->flags & BOSS_FX_SHAKE) {
                 StartCameraShake(CAMERA_SHAKE_IMPACT);
             }
-            if (fx->flags & 1) {
+            if (fx->flags & BOSS_FX_LAST) {
                 script->entry = NULL;
             } else {
                 script->entry++;

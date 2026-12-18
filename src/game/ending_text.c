@@ -1,3 +1,4 @@
+/* The ending's seven scenes and their timed pages of text. (docs/PRESENTATION.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "game/ending_text.h"
@@ -20,6 +21,7 @@ s32 gTextPageTimer;                      /* frames until the next page */
 s32 gTextPagesLeft;                      /* pages left */
 TimedTextPage* gNextTextPage;            /* the next page */
 
+/* Sets one scene of the ending up: its map and room, its people, the camera, Brian's place, the music. */
 void LoadEndingScene(s32 index) {
     EndingScene* entry = &gEndingScenes[index];
     MtxF mtx;
@@ -41,7 +43,7 @@ void LoadEndingScene(s32 index) {
     gPlayerState.animCue = 0;
     gBrianStats.currHP = gBrianStats.maxHP;
     SpawnBrian();
-    if (!(entry->flags & 1)) {
+    if (!(entry->flags & SCENE_SHOWS_BRIAN)) {
         gGameState |= GAME_STATE_HIDE_BRIAN;
     }
     gNpcCount = 0;
@@ -97,6 +99,8 @@ void FadeSceneMusic(u32 index) {
         }
     }
 }
+/* Puts a page of the ending's text, and its speaker's name, where the message window reads them. Both copies have a
+ * fixed length, whatever the strings'. */
 void CopyEndingSpeakerName(u8* text, u8* name) {
     s32 i;
     u8* dst;

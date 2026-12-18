@@ -1,7 +1,9 @@
 #ifndef GAME_STAFF_CREDITS_H
 #define GAME_STAFF_CREDITS_H
 
-/* The functions of src/game/staff_credits.c, declared once for every file that calls them. */
+/* The staff credits: fourteen scenes of the world, the camera's paths through them, the pictures of the names.
+ * (docs/PRESENTATION.md)
+ * What src/game/staff_credits.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
 
@@ -48,7 +50,7 @@ extern CreditImageSlots gCreditImageSlots[32];
 typedef struct {
     s32 map;
     s32 submap;
-    s32 flags;                      /* bit 0: put Brian down at brianX, brianZ, brianYaw (StartSequenceScene) */
+    s32 flags;                      /* SCENE_SHOWS_BRIAN: put him down at brianX, brianZ, brianYaw (StartSequenceScene); no scene has it */
     f32 brianX;
     f32 brianZ;
     f32 brianYaw;

@@ -1,42 +1,42 @@
-#include "common.h"
-#include "game/main.h"
-#include "game/epilogue.h"
-#include "epilogue_data.h"
-
-/*
- * The epilogue (game mode 5): the overlay's one source file. Its segment keeps its historical name,
- * credits_overlay, though the staff credits are game mode 7 (main's StaffCreditsLoop). LoadOvl_Epilogue
- * copies the overlay to 0x8020C0D0, the slot the title and the intro overlays also use; EpilogueLoop then
- * calls the slot's entry (Epilogue_Init), and BuildFrame calls Epilogue_Update once a frame while the game
- * mode is MODE_EPILOGUE (0: on to the staff credits). Its code: the entry, the frame, the scene player, the
+/* The epilogue: the narration over a painting that follows the ending. (docs/PRESENTATION.md)
+ *
+ * The overlay runs while the game mode is MODE_EPILOGUE; this is its one source file. Its segment keeps a
+ * historical name, credits_overlay, though the staff credits come after it, in main (StaffCreditsLoop).
+ * LoadOvl_Epilogue copies the overlay to 0x8020C0D0, the slot the title and the intro overlays also use;
+ * EpilogueLoop then calls the slot's entry (Epilogue_Init), and BuildFrame calls Epilogue_Update once a frame,
+ * until it returns 0: the staff credits follow. Its code: the entry, the frame, the scene player, the
  * 18 functions the intro overlay holds word for word (its own copy, addresses apart), the drawing and one
  * more. Its data are their own units: the 2D scene's tables (epilogue_tables, include/epilogue_data.h), the
  * painting, its palettes, the narration and its palette (PNG); its .rodata, the floating-point constants,
  * follows them. The .bss is not cleared by the loader.
  */
+#include "common.h"
+#include "game/main.h"
+#include "game/epilogue.h"
+#include "epilogue_data.h"
 
 /* ---- .data ---- */
 u32 gEpilogueList = 0;  /* the sprite list playing */
 s32 gEpilogueListSpawned = 0;  /* every sprite of the list playing has spawned */
 #ifndef NON_MATCHING
-/* Epilogue_Update's static and the backdrop's (func_8020E9C8_E24F88's) in the original, after the file's other .data
+/* Epilogue_Update's static and the backdrop's (Epilogue_DrawBackdrop's) in the original, after the file's other .data
  * as IDO places a function's statics; here their assembly's, the non-matching build's C holding them. */
 s32 gEpilogueListIndex = 0;  /* which of the two display lists this frame builds (Epilogue_Update) */
-RawWord D_8020F69C_E25C5C[] = { 0x46FFFE00 };  /* the backdrop's scroll, an f32 (32767.0) */
-RawWord D_8020F6A0_E25C60[] = { 0x00000000 };  /* its frame count */
-RawWord D_8020F6A4_E25C64[] = { 0x00000000 };  /* the first picture's fade level, an f32 */
-RawWord D_8020F6A8_E25C68[] = { 0x00000000 };  /* the second picture's, an f32 */
-RawWord D_8020F6AC_E25C6C[] = { 0x01000000 };  /* the first picture's fade mode, a u8 (1) at the start of its word */
-RawWord D_8020F6B0_E25C70[] = { 0x00000000 };  /* the second picture's, a u8 */
-RawWord D_8020F6B4_E25C74[] = { 0x00000000 };  /* its state, a u8 */
+RawWord sBackdropScroll[] = { 0x46FFFE00 };  /* the backdrop's scroll, an f32 (32767.0) */
+RawWord sBackdropFrame[] = { 0x00000000 };  /* its frame count */
+RawWord sBackdropFirstAlpha[] = { 0x00000000 };  /* the first picture's fade level, an f32 */
+RawWord sBackdropSecondAlpha[] = { 0x00000000 };  /* the second picture's, an f32 */
+RawWord sBackdropFirstFade[] = { 0x01000000 };  /* the first picture's fade mode, a u8 (1) at the start of its word */
+RawWord sBackdropSecondFade[] = { 0x00000000 };  /* the second picture's, a u8 */
+RawWord sBackdropDone[] = { 0x00000000 };  /* its state, a u8 */
 #endif
 
 /* ---- .bss (not cleared by the loader) ---- */
-s32 D_8022BB10;
-s32 D_8022BB14;
-s32 D_8022BB18;
-s32 D_8022BB1C;
-u32 gEpilogueSceneFrame;  /* the frames since the scene started (func_8020E9C8_E24F88 runs from frame 3960) */
+s32 gEpilogueClipX;   /* the window the scene is drawn in, in pixels (Epilogue_Init: 10, 1, 300 x 223): what lies outside is cut off */
+s32 gEpilogueClipY;
+s32 gEpilogueClipWidth;
+s32 gEpilogueClipHeight;
+u32 gEpilogueSceneFrame;  /* the frames since the scene started (Epilogue_DrawBackdrop runs from frame 3960) */
 s32 gEpilogueSpawnCount;  /* the sprites spawned so far, each slot keeping its number */
 s32 gEpilogueSceneStarted;  /* set on the scene's first frame (Epilogue_Init clears it) */
 u32 gEpilogueNextSprite;  /* the list's next sprite to spawn */
@@ -53,10 +53,10 @@ s32 gEpilogueFrameCount;  /* counted with the scene's frames (cleared on its fir
 /* the slot's entry (EpilogueLoop calls it after the load): the slots cleared, the scene's state set */
 void Epilogue_Init(void) {
     Epilogue_ResetSlots();
-    D_8022BB10 = 10;
-    D_8022BB14 = 1;
-    D_8022BB18 = 300;
-    D_8022BB1C = 223;
+    gEpilogueClipX = 10;
+    gEpilogueClipY = 1;
+    gEpilogueClipWidth = 300;
+    gEpilogueClipHeight = 223;
     gEpilogueNextSprite = 0;
     gEpilogueAnchor = 0;
     gEpilogueSceneFrame = 0;
@@ -89,12 +89,12 @@ s32 Epilogue_Update(void) {
     return ret;
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/epilogue_overlay/epilogue/Epilogue_Update.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/epilogue/epilogue/Epilogue_Update.s")
 #endif
 /* One frame of the scene: the list's next sprites spawned into free slots once gEpilogueSpawnTimer reaches their
  * delay (a delay of 0: in the same frame, a member of the group gEpilogueAnchor leads, whose moves keep its offset from
  * the leader); the scene drawn in two passes (the background, then the rest; from the scene's frame 3960 on,
- * func_8020E9C8_E24F88(1, 1218) between them); then each shown sprite moved on to its next cue once all its steps have
+ * Epilogue_DrawBackdrop(1, 1218) between them); then each shown sprite moved on to its next cue once all its steps have
  * run, its slot cleared after its last cue. The next list once every sprite of this one has spawned and every slot is
  * free. 1 while the scene plays, 0 once its last list has played. Assembly in the original build; the non-matching configuration compiles the equivalent C below. */
 #ifdef NON_MATCHING
@@ -177,7 +177,7 @@ s32 Epilogue_PlayScene(void) {
     }
     Epilogue_DrawScene(1);
     if (gEpilogueSceneFrame >= 3960) {
-        func_8020E9C8_E24F88(1, 1218);
+        Epilogue_DrawBackdrop(1, 1218);
     }
     Epilogue_DrawScene(0);
     for (i = 0, p = gEpilogueSlots; i < SCENE2D_SLOT_COUNT; i++, p++) {
@@ -231,16 +231,16 @@ s32 Epilogue_PlayScene(void) {
     return 1;
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/epilogue_overlay/epilogue/Epilogue_PlayScene.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/epilogue/epilogue/Epilogue_PlayScene.s")
 #endif
-/* the 2D scene engine's shared functions (src/scene2d/scene2d.inc.c), this overlay's own copy: Epilogue_<name> */
+/* the 2D scene engine's shared functions (src/overlays/scene2d.inc.c), this overlay's own copy: Epilogue_<name> */
 #define SCENE2D(name) Epilogue_##name
 #define SCENE2D_HEADER gEpilogueScene
 #define SCENE2D_SLOTS gEpilogueSlots
-#include "../scene2d/scene2d.inc.c"
+#include "../scene2d.inc.c"
 /* The scene's slots drawn in one pass (1: those whose flags have SCENE2D_CUE_BACKGROUND; 0: the others; any other
  * value: all), in the order they spawned (spawnNumber: a later spawn on top). For each slot its cue's steps run
- * first (the Step functions; a step's flag is cleared when it returns nonzero), and while SCENE2D_CUE_HOLD2 holds
+ * first (the Step functions; a step's flag is cleared when it returns nonzero), and while SCENE2D_CUE_HOLD_HIDDEN holds
  * it the slot is not drawn. Its rectangle (Scene2DRect) is clipped to the box Epilogue_Init sets (x 10 to 310,
  * y 1 to 224: the four words 10, 1, 300, 223), skipped when it lies wholly outside the box or overhangs it on all
  * four sides, and drawn from its image, at its fade's level while a fade runs, else at full alpha and brightness. */
@@ -352,45 +352,45 @@ void Epilogue_DrawScene(s32 pass) {
         if ((flags & SCENE2D_CUE_HOLD) && Epilogue_StepHold(slot)) {
             flags &= ~SCENE2D_CUE_HOLD;
         }
-        if (flags & SCENE2D_CUE_HOLD2) {
+        if (flags & SCENE2D_CUE_HOLD_HIDDEN) {
             if (Epilogue_StepHold(slot)) {
-                flags &= ~SCENE2D_CUE_HOLD2;
+                flags &= ~SCENE2D_CUE_HOLD_HIDDEN;
             }
             p->flags = flags;
             continue;
         }
-        if (rect.x < D_8022BB10 && rect.y < D_8022BB14 && D_8022BB10 + D_8022BB18 < rect.x + rect.w &&
-            D_8022BB14 + D_8022BB1C < rect.y + rect.h) {
+        if (rect.x < gEpilogueClipX && rect.y < gEpilogueClipY && gEpilogueClipX + gEpilogueClipWidth < rect.x + rect.w &&
+            gEpilogueClipY + gEpilogueClipHeight < rect.y + rect.h) {
             p->flags = flags;
             continue;
         }
-        if (rect.x + rect.w < D_8022BB10 || rect.y + rect.h < D_8022BB14) {
+        if (rect.x + rect.w < gEpilogueClipX || rect.y + rect.h < gEpilogueClipY) {
             p->flags = flags;
             continue;
         }
-        if (D_8022BB10 + D_8022BB18 < rect.x || D_8022BB14 + D_8022BB1C < rect.y) {
+        if (gEpilogueClipX + gEpilogueClipWidth < rect.x || gEpilogueClipY + gEpilogueClipHeight < rect.y) {
             p->flags = flags;
             continue;
         }
-        if (D_8022BB10 + D_8022BB18 < rect.x + rect.w) {
-            rect.w = D_8022BB10 + D_8022BB18 - rect.x;
+        if (gEpilogueClipX + gEpilogueClipWidth < rect.x + rect.w) {
+            rect.w = gEpilogueClipX + gEpilogueClipWidth - rect.x;
         }
-        if (D_8022BB14 + D_8022BB1C < rect.y + rect.h) {
-            rect.h = D_8022BB14 + D_8022BB1C - rect.y;
+        if (gEpilogueClipY + gEpilogueClipHeight < rect.y + rect.h) {
+            rect.h = gEpilogueClipY + gEpilogueClipHeight - rect.y;
         }
-        if (rect.x < D_8022BB10) {
-            rect.w = rect.w + rect.x - D_8022BB10;
+        if (rect.x < gEpilogueClipX) {
+            rect.w = rect.w + rect.x - gEpilogueClipX;
             rect.s = p->s;
-            rect.sFixed = ((D_8022BB10 - rect.x) << 5) + rect.sFixed;
-            rect.x = D_8022BB10;
+            rect.sFixed = ((gEpilogueClipX - rect.x) << 5) + rect.sFixed;
+            rect.x = gEpilogueClipX;
         }
         /* NOTE: the slot's y here, where the left clip tests the rectangle's x: the original's code (the rectangle's y
          * compiles one instruction shorter); guess: a growth may have moved the rectangle's top */
-        if (p->y < D_8022BB14) {
-            rect.h = rect.h + rect.y - D_8022BB14;
+        if (p->y < gEpilogueClipY) {
+            rect.h = rect.h + rect.y - gEpilogueClipY;
             rect.t = p->t;
-            rect.tFixed = ((D_8022BB14 - rect.y) << 5) + rect.tFixed;
-            rect.y = D_8022BB14;
+            rect.tFixed = ((gEpilogueClipY - rect.y) << 5) + rect.tFixed;
+            rect.y = gEpilogueClipY;
         }
         if (fade == 0) {
             rect.brightness = 0xFF;
@@ -464,41 +464,41 @@ void Epilogue_DrawScene(s32 pass) {
  * fourth word read into a local nothing uses, and the two pictures' scroll positions summed into a local nothing
  * uses, which IDO removes only after allocating): 817 instructions where the original has 815, its saved registers
  * given out differently. */
-s32 func_8020E9C8_E24F88(s32 picture, s32 scrollFrames) {
+s32 Epilogue_DrawBackdrop(s32 picture, s32 scrollFrames) {
     f32 delta;
     s32 i;
     s32 x;
     u16* tlut;
     u8* img;
     u32 width;
-    static f32 sScroll = 32767.0f;    /* the pictures' scroll, in texels */
-    static s32 sFrame = 0;            /* the frames since the backdrop started */
-    static f32 sFirstAlpha = 0.0f;    /* the first picture's fade level */
-    static f32 sSecondAlpha = 0.0f;   /* the second picture's */
-    static u8 sFirstFade = 1;         /* the first picture's fade: 0 none, 1 in, 2 out */
-    static u8 sSecondFade = 0;        /* the second picture's */
-    static u8 sDone = 0;              /* 1 once the scroll has stopped, 2 once the second picture has faded out */
+    static f32 sBackdropScroll = 32767.0f;    /* the pictures' scroll, in texels */
+    static s32 sBackdropFrame = 0;            /* the frames since the backdrop started */
+    static f32 sBackdropFirstAlpha = 0.0f;    /* the first picture's fade level */
+    static f32 sBackdropSecondAlpha = 0.0f;   /* the second picture's */
+    static u8 sBackdropFirstFade = 1;         /* the first picture's fade: 0 none, 1 in, 2 out */
+    static u8 sBackdropSecondFade = 0;        /* the second picture's */
+    static u8 sBackdropDone = 0;              /* 1 once the scroll has stopped, 2 once the second picture has faded out */
 
     if (picture == 0) {
-        sScroll = 32767.0f;
-        sDone = 0;
+        sBackdropScroll = 32767.0f;
+        sBackdropDone = 0;
         return 0;
     }
-    if (sDone == 2) {
+    if (sBackdropDone == 2) {
         return 1;
     }
     gDPPipeSync(gDisplayListHead++);
     gDPSetRenderMode(gDisplayListHead++, G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2);
     gSPDisplayList(gDisplayListHead++, gEpilogueCombineDL1);
     gDPSetTextureLUT(gDisplayListHead++, G_TT_RGBA16);
-    if (sFrame == 0x26AC) {
-        sFirstFade = 2;
-        sSecondFade = 1;
-    } else if (sFrame == 10530.0) {
-        sSecondFade = 2;
+    if (sBackdropFrame == 0x26AC) {
+        sBackdropFirstFade = 2;
+        sBackdropSecondFade = 1;
+    } else if (sBackdropFrame == 10530.0) {
+        sBackdropSecondFade = 2;
         StartMusicFadeOut(0x1E0);
     }
-    switch (sFirstFade) {
+    switch (sBackdropFirstFade) {
         case 0:
             delta = 0.0f;
             break;
@@ -512,30 +512,30 @@ s32 func_8020E9C8_E24F88(s32 picture, s32 scrollFrames) {
             delta = 0.0f;
             break;
     }
-    sFirstAlpha += delta;
-    if (sFirstAlpha > 255.0f) {
-        sFirstAlpha = 255.0f;
-        sFirstFade = 0;
-    } else if (sFirstAlpha <= 0.0f) {
-        sFirstAlpha = 0.0f;
-        sFirstFade = 0;
+    sBackdropFirstAlpha += delta;
+    if (sBackdropFirstAlpha > 255.0f) {
+        sBackdropFirstAlpha = 255.0f;
+        sBackdropFirstFade = 0;
+    } else if (sBackdropFirstAlpha <= 0.0f) {
+        sBackdropFirstAlpha = 0.0f;
+        sBackdropFirstFade = 0;
     }
-    if (sFrame < 0x2814) {
+    if (sBackdropFrame < 0x2814) {
         gDPPipeSync(gDisplayListHead++);
-        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, (s32) sFirstAlpha);
-        width = D_80210800_E26DC0[picture].width;
-        tlut = D_80210800_E26DC0[picture].palette;
-        img = D_80210800_E26DC0[picture].image;
+        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, (s32) sBackdropFirstAlpha);
+        width = gEpilogueBackdropPictures[picture].width;
+        tlut = gEpilogueBackdropPictures[picture].palette;
+        img = gEpilogueBackdropPictures[picture].image;
         gDPLoadTLUT_pal256(gDisplayListHead++, tlut);
         for (i = 0; i < 37; i++) {
-            x = (s32) sScroll % width;
+            x = (s32) sBackdropScroll % width;
             gDPLoadTextureTile(gDisplayListHead++, img, G_IM_FMT_CI, G_IM_SIZ_8b, width, 0, x, (i * 6), 303, (i * 6) + 5, 0, 0, 0, 0, 0, 0, 0);
             gSPTextureRectangle(gDisplayListHead++, 0, (i * 6) << 2, (304 - x) << 2, ((i * 6) + 6) << 2, G_TX_RENDERTILE, x << 5, (i * 6) << 5, 0x400, 0x400);
             gDPLoadTextureTile(gDisplayListHead++, img, G_IM_FMT_CI, G_IM_SIZ_8b, width, 0, 0, (i * 6), x - 1, (i * 6) + 5, 0, 0, 0, 0, 0, 0, 0);
             gSPTextureRectangle(gDisplayListHead++, (304 - x) << 2, (i * 6) << 2, 304 << 2, ((i * 6) + 6) << 2, G_TX_RENDERTILE, 0, (i * 6) << 5, 0x400, 0x400);
         }
     }
-    switch (sSecondFade) {
+    switch (sBackdropSecondFade) {
         case 0:
             delta = 0.0f;
             break;
@@ -549,40 +549,40 @@ s32 func_8020E9C8_E24F88(s32 picture, s32 scrollFrames) {
             delta = 0.0f;
             break;
     }
-    sSecondAlpha += delta;
-    if (sSecondAlpha > 255.0f) {
-        sSecondAlpha = 255.0f;
-        sSecondFade = 0;
-    } else if (sSecondAlpha <= 0.0f) {
-        sSecondAlpha = 0.0f;
-        sSecondFade = 0;
-        if (sDone == 1) {
-            sDone = 2;
+    sBackdropSecondAlpha += delta;
+    if (sBackdropSecondAlpha > 255.0f) {
+        sBackdropSecondAlpha = 255.0f;
+        sBackdropSecondFade = 0;
+    } else if (sBackdropSecondAlpha <= 0.0f) {
+        sBackdropSecondAlpha = 0.0f;
+        sBackdropSecondFade = 0;
+        if (sBackdropDone == 1) {
+            sBackdropDone = 2;
         }
     }
-    if (sFrame >= 0x26AC) {
+    if (sBackdropFrame >= 0x26AC) {
         gDPPipeSync(gDisplayListHead++);
-        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, (s32) sSecondAlpha);
-        width = D_80210800_E26DC0[picture + 1].width;
-        tlut = D_80210800_E26DC0[picture + 1].palette;
-        img = D_80210800_E26DC0[picture + 1].image;
+        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, (s32) sBackdropSecondAlpha);
+        width = gEpilogueBackdropPictures[picture + 1].width;
+        tlut = gEpilogueBackdropPictures[picture + 1].palette;
+        img = gEpilogueBackdropPictures[picture + 1].image;
         gDPLoadTLUT_pal256(gDisplayListHead++, tlut);
         for (i = 0; i < 37; i++) {
-            x = (s32) sScroll % width;
+            x = (s32) sBackdropScroll % width;
             gDPLoadTextureTile(gDisplayListHead++, img, G_IM_FMT_CI, G_IM_SIZ_8b, width, 0, x, (i * 6), 303, (i * 6) + 5, 0, 0, 0, 0, 0, 0, 0);
             gSPTextureRectangle(gDisplayListHead++, 0, (i * 6) << 2, (304 - x) << 2, ((i * 6) + 6) << 2, G_TX_RENDERTILE, x << 5, (i * 6) << 5, 0x400, 0x400);
             gDPLoadTextureTile(gDisplayListHead++, img, G_IM_FMT_CI, G_IM_SIZ_8b, width, 0, 0, (i * 6), x - 1, (i * 6) + 5, 0, 0, 0, 0, 0, 0, 0);
             gSPTextureRectangle(gDisplayListHead++, (304 - x) << 2, (i * 6) << 2, 304 << 2, ((i * 6) + 6) << 2, G_TX_RENDERTILE, 0, (i * 6) << 5, 0x400, 0x400);
         }
     }
-    sFrame++;
-    if ((sFrame >= 240.0) && (sFrame < 0x26E8)) {
-        sScroll -= (f32) width / (f32) scrollFrames;
-    } else if (sFrame == 0x26E8) {
-        sDone = 1;
+    sBackdropFrame++;
+    if ((sBackdropFrame >= 240.0) && (sBackdropFrame < 0x26E8)) {
+        sBackdropScroll -= (f32) width / (f32) scrollFrames;
+    } else if (sBackdropFrame == 0x26E8) {
+        sBackdropDone = 1;
     }
     return 0;
 }
 #else
-#pragma GLOBAL_ASM("asm/nonmatchings/epilogue_overlay/epilogue/func_8020E9C8_E24F88.s")
+#pragma GLOBAL_ASM("asm/nonmatchings/overlays/epilogue/epilogue/Epilogue_DrawBackdrop.s")
 #endif
