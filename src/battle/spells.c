@@ -1,7 +1,7 @@
 /* The spells: whether one can be cast, its flight, what it touches and does, the statuses it leaves; and the one
  * function that every effect is made with. (docs/SPELLS.md, docs/BATTLE.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "battle/spells.h"
 #include "graphics/camera.h"
 #include "world/collision.h"
@@ -14,9 +14,9 @@ BSS_ORDER_PAD(0)
 #include "battle/encounter.h"
 #include "system/main.h"
 #include "world/map.h"
-#include "spell_bank.h"
-#include "ids.h"
-#include "spell_burst.h"
+#include "battle/spell_data.h"
+#include "world/map_ids.h"
+#include "battle/spell_ids.h"
 /* local declaration: the variables this file uses from actors/npc_enemy.h and actors/player.h, which it does not include (RULE-EXCEPTION R25, the note below): declared here, as the functions are. */
 extern s32 gEnemyCount;
 extern EnemyAction gEnemies[];   /* enemy table, 6 x 0x130 (Quest D_8007C998) */

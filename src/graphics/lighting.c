@@ -1,6 +1,6 @@
 /* The time of day, the lights and their animations, and the fading of the map's palette through the day. (docs/VIEW.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "graphics/lighting.h"
 #include "system/math.h"
 #include "graphics/camera.h"

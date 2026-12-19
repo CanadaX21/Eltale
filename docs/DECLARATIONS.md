@@ -15,21 +15,22 @@ statics](#units-with-bss-statics) · [For contributors](#for-contributors) · [T
 
 ## Where things are declared
 
-A module's header stands beside its C file in `src/`; `include/` holds what no single module owns. An `#include` line
-names a header by its path from either folder: `"actors/player.h"`, `"game_types.h"`.
+A module's header stands beside its C file in `src/`, and what a whole system shares stands in the system's folder too;
+`include/` holds what belongs to no one system. An `#include` line names a header by its path from either folder:
+`"actors/player.h"`, `"game_types.h"`.
 
 | What | Declared in |
 |---|---|
-| A function the game defines in C, or still in assembly and called from C | the header of its module, beside the C file: `src/<system>/<module>.h` (the title's units share `overlays/title/title.h`, the intro's `overlays/intro/intro.h`, the Controller Pak manager's `overlays/pak_menu/pak_menu.h`), with the module's prototypes in definition order; the types those prototypes name come before them, the module's variables after. The 2D scene engine's functions, one source both overlays include (`src/overlays/scene2d.inc.c`), are declared in each overlay's header under that overlay's names (`Intro_<name>`, `Epilogue_<name>`) |
+| A function the game defines in C, or still in assembly and called from C | the header of its module, beside the C file: `src/<system>/<module>.h` (the title's units share `interface/title/title.h`, the intro's `cutscenes/intro/intro.h`, the Controller Pak manager's `interface/pak_menu/pak_menu.h`), with the module's prototypes in definition order; the types those prototypes name come before them, the module's variables after. The 2D scene engine's functions, one source both overlays include (`src/cutscenes/scene2d.inc.c`), are declared in each overlay's header under that overlay's names (`Intro_<name>`, `Epilogue_<name>`) |
 | A variable a game C unit defines | the header of the unit that defines it. A unit's `.bss` variables are declared together, in their storage order (below); its initialised data follows |
 | A label of a unit's own assembly (data still written as assembly in its `.c`) | the unit's header |
-| A record the asset files define (maps, NPCs, monster sets, boss files, the spell bank, Brian) | its asset header: `include/maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h`, `brian.h` |
+| A record the asset files define (maps, NPCs, monster sets, boss files, the spell bank, Brian) | its family's header, in the folder of the code that reads it: `src/world/map_data.h`, `src/battle/spell_data.h`, and in `src/actors/` `npc_data.h`, `monster_data.h`, `boss_data.h` and `player_model.h` |
 | A segment bound the linker defines (`<segment>_ROM_START`, `_ROM_END`, `_VRAM`, ...) | `include/segment_symbols.h` |
 | A link name for one place inside a C-defined block (`undefined_syms.jp.txt`: `name = gBlock + offset`) | beside the block, in its unit's header |
-| Storage no C unit defines yet: assembly, the binary pieces of main's image, the resident bank, fixed addresses | `include/variables.h`, under a heading for where it lives; an overlay's own such data in the overlay's header |
+| Storage no C unit defines: assembly, the binary pieces of main's image, the resident bank, fixed addresses | the header of the module that uses it, under a comment that says where it lives |
 | The SDK's functions and variables | the SDK's headers (`include/2.0I`) |
-| The name of a map's, an item's, a spell's, a monster's or a boss's number (`MAP_`, `ITEM_`, `SPELL_`, `MONSTER0_`, `BOSS_`) | `include/ids.h`, which holds only `#define`s; the sounds' and the songs' are in `src/audio/sound_ids.h`. The bits and kinds of a field are under its struct or beside its variable |
-| A type | the header of the module whose interface uses it; the types the whole game shares in `include/game_types.h` and `include/structs.h`. A module header (one in `src/`) includes `common.h` and the headers of the types it names, and compiles on its own; the headers `common.h` itself includes (`game_types.h`, `structs.h`, `variables.h`) and seven asset and format headers (`boss_files.h`, `monster_sets.h`, `spell_bank.h`, `map_format.h`, `proj_material.h`, `spell_burst.h`, `raw_data.h`) assume `common.h` before them, as every unit has it first |
+| The name of a map's, an item's, a spell's, a monster's or a boss's number (`MAP_`, `ITEM_`, `SPELL_`, `MONSTER0_`, `BOSS_`) | `src/world/map_ids.h`, `src/interface/item_ids.h`, `src/battle/spell_ids.h`, `src/actors/enemy_ids.h`; the sounds' and the songs' in `src/audio/sound_ids.h`. These files hold only `#define`s. The bits and kinds of a field are under its struct or beside its variable |
+| A type | the header of the module whose interface uses it; a type that several modules share, in its system's `_types.h` (`src/actors/actor_types.h`, `src/world/world_types.h` and the like), which `common.h` brings in; the vectors and matrices in `include/game_types.h`. A module header includes `common.h` and the headers of the types it names, and a `_types.h` header those it builds on, so each compiles on its own; `src/actors/boss_data.h`, `src/actors/monster_data.h`, `src/battle/spell_data.h` and `include/raw_data.h` assume `common.h` before them, as every unit has it first |
 
 ### Exceptions
 
@@ -155,8 +156,8 @@ the statics' declarations must agree. The second slot shifts the statics as a gr
   its address in `symbol_addrs.txt` (a renamed one too: `check` fails on a `.bss` variable without one). In a modified
   build its place does not matter.
 - **A new function.** Its prototype in its module's header, among the others in definition order.
-- **A new type.** In the header of the module whose interface uses it, before the prototypes; a type the whole game
-  shares in `game_types.h`.
+- **A new type.** In the header of the module whose interface uses it, before the prototypes; a type that several
+  modules share in its system's `_types.h`.
 - **Any source edit** (a header, or a function body: a declaration added before or between a unit's statics moves them).
   Run `python3 tools/bss_order.py fix`, then build. The reference build is the original ROM again.
 - **A merge conflict on a `BSS_ORDER_PAD` line.** Take either side and run `fix`: the values follow from the tree.

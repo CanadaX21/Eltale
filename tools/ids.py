@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""ids.py: include/ids.h, the names of the game's numbers: its maps, items, spells, monsters and bosses.
+"""ids.py: the names of the game's numbers, each list in the folder of its system: the maps (src/world/map_ids.h), the items
+(src/interface/item_ids.h), the spells (src/battle/spell_ids.h), the monsters and the bosses (src/actors/enemy_ids.h).
 
-    python3 tools/ids.py check        each line of the header against the built ROM (exit 1 if one is wrong)
-    python3 tools/ids.py write        write the header's lists again, from the built ROM and tools/world_names.tsv
-    python3 tools/ids.py test         show that the check finds a fault: it puts several into a copy of the header, one at a time
+    python3 tools/ids.py check        each line of those headers against the built ROM (exit 1 if one is wrong)
+    python3 tools/ids.py write        write the headers' lists again, from the built ROM and tools/world_names.tsv
+    python3 tools/ids.py test         show that the check finds a fault: it puts several into a copy of the headers, one at a time
 
 It needs the build and its catalogue, as tools/world.py does, and shares that tool's readers. Python's standard library only.
 
@@ -18,10 +19,10 @@ check reads them again, so a number that moved, or a line changed by mistake, is
 **Where an identifier comes from.** The English name in capitals (`identifier`, below): the project's own where tools/world_names.tsv has one, else the
 official one, from the US release of Quest 64. That table holds both, with their evidence; a line whose name is the project's says what Quest 64 has. `MAPS`, below, gives the maps whose rooms are in several places, or whose place has another name than the one wanted, with
 the reason; those names are this project's own. `GLOSS` says what the game's own name means where the official one says something else, and `NOTES` what a
-spell does where its name lets one expect something else. A number with no recorded English name (an item, a spell or a monster that a mod adds) keeps the identifier that its line in the header has:
+spell does where its name lets one expect something else. A number with no recorded English name (an item, a spell or a monster that a mod adds) keeps the identifier that its line in the list has:
 write the line, `#define ITEM_LANTERN 26`, then run `write`, which adds its name from the ROM.
 
-The header's other lines and its comments are written by hand: the tool changes only what stands between its marks (`/* ids.py: items */` to
+The headers' other lines and their comments are written by hand: the tool changes only what stands between its marks (`/* ids.py: items */` to
 `/* end */`)."""
 import os
 import re
@@ -33,7 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import world                                    # noqa: E402
 from world import runs                          # noqa: E402
 
-HEADER = os.path.join('include', 'ids.h')
+HEADERS = {'maps': 'src/world/map_ids.h', 'items': 'src/interface/item_ids.h', 'spells': 'src/battle/spell_ids.h', 'monsters': 'src/actors/enemy_ids.h', 'bosses': 'src/actors/enemy_ids.h'}
 MARK = re.compile(r'(/\* ids\.py: (\w+) \*/\n)(.*?)(/\* end \*/)', re.S)
 LINE = re.compile(r'#define (\w+) +(0x[0-9A-Fa-f]+|\d+)(?: +/\* (.*) \*/)?$')
 
@@ -140,7 +141,7 @@ def read_header(text):
         for line in m.group(3).split('\n'):
             x = LINE.match(line)
             if not x and line.strip():
-                raise SystemExit('%s: not "#define NAME number /* the name in the game */": %s' % (HEADER, line))
+                raise SystemExit('%s: not "#define NAME number /* the name in the game */": %s' % (HEADERS.get(m.group(2), 'the lists'), line))
             if x:
                 rows.append((x.group(1), x.group(2), x.group(3) or ''))
         out[m.group(2)] = rows
@@ -162,7 +163,7 @@ def other_names(root):
         for d, _, files in os.walk(os.path.join(root, top)):
             for f in files:
                 p = os.path.relpath(os.path.join(d, f), root)
-                if f.endswith(('.h', '.c')) and p != HEADER:
+                if f.endswith(('.h', '.c')) and p.replace(os.sep, '/') not in HEADERS.values():
                     for x in re.findall(r'^[ \t]*#[ \t]*define[ \t]+(\w+)', open(os.path.join(d, f), encoding='utf-8', errors='replace').read(), re.M):
                         out.setdefault(x, p)
     return out
@@ -221,19 +222,20 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) == 2 else ''
     if cmd not in ('check', 'write', 'test'):
         raise SystemExit(__doc__)
-    path = os.path.join(ROOT, HEADER)
-    text = open(path, encoding='utf-8').read()
+    texts = {p: open(os.path.join(ROOT, p), encoding='utf-8').read() for p in HEADERS.values()}
     want, others = lists(world.World()), other_names(ROOT)
     if cmd == 'write':
-        new = written(want, text)
-        if new != text:
-            with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-                fh.write(new)
-        print('%s: %s' % (HEADER, 'written' if new != text else 'nothing changed'))
-        text = new
-    bad = faults(want, text, others)
+        for p, t in texts.items():
+            new = written(want, t)
+            if new != t:
+                with open(os.path.join(ROOT, p), 'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write(new)
+            print('%s: %s' % (p, 'written' if new != t else 'nothing changed'))
+            texts[p] = new
+    text = '\n'.join(texts.values())
+    bad = ['%s: no list of %s' % (p, s) for s, p in HEADERS.items() if s not in read_header(texts[p])] + faults(want, text, others)
     for x in bad:
-        print('%s: %s' % (HEADER, x))
+        print(x)
     if cmd == 'test' and not bad:
         bad = test(want, text, others)
     print('%s\nRESULT: %s' % (', '.join('%d %s' % (len(v), k) for k, v in want.items()), 'FAILED' if bad else 'OK'))
@@ -258,7 +260,7 @@ def test(want, text, others):
     )
     bad = []
     for what, change in cases:
-        t, o = change(text), dict(others, ITEM_REPLICA_DOLL='include/game_types.h') if what.startswith('a name another') else others
+        t, o = change(text), dict(others, ITEM_REPLICA_DOLL='src/interface/interface_types.h') if what.startswith('a name another') else others
         if t == text and o is others:
             bad.append('%s: the test changed nothing' % what)
             continue

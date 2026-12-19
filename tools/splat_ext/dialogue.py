@@ -69,7 +69,7 @@ class N64SegDialogue(CommonSegCodeSubsegment):
                  f"# ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original, written by tools/splat_ext/dialogue.py;",
                  "# tools/text_build.py encodes this file back at build time (the original's bytes for the original's text).",
                  f"# Each string: @NAME [marks], then its text. NAME is its offset in the original ({prefix}_<offset>), and",
-                 f"# the C name its references use (include/dialogue.h). {part['limits']}",
+                 f"# the C name its references use (src/interface/dialogue.h). {part['limits']}",
                  "# The text (text/encoding.json, tools/text_codec.py): the glyph table's characters; U+3000 or {sp} a space;",
                  "# \\n a new line, \\f a new page after a button, \\e the save prompt; {pal N} {font N} {spacing N} {speed N}",
                  "# {menu} {row N} {code XX} the other codes; {R,C} the cell in row R; a line break in this file is only layout.",

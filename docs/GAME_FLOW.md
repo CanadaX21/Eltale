@@ -120,7 +120,7 @@ it is still set from `InitNewGame`, which `mainproc`'s outer loop runs before ev
    the entrance and makes his arrival from the same door flags (`gArrivalFlags`): standing (`DOOR_ARRIVE_STANDING`), or
    by the kind (walking in, or through the door model). Through a `DOOR_THROUGH` door it places him by the entrance's
    door model (`gEntranceDoorModel`: its place and angle, and the arrival's offset), not by the entrance: the entrance's
-   x and z then give only his first floor poll. The kinds are listed at `MapDoor.flags` (`include/game_types.h`).
+   x and z then give only his first floor poll. The kinds are listed at `MapDoor.flags` (`src/world/world_types.h`).
 
 `LoadMap` also keeps the points the Return and Exit spells lead to (`gReturnDest`, `gExitDest` and their rooms and
 entrances). The first of these rules that fits the arrival decides, unless `gCurrentMap` was set to -1 before the load

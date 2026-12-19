@@ -1,14 +1,14 @@
 /* The save pages (load, save, delete), and what is written to and read from a save. (docs/INTERFACE.md, docs/SAVE.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "interface/save_menu.h"
 #include "system/controller.h"
 #include "audio/sound.h"
 #include "interface/start_menu.h"
 #include "interface/text.h"
 #include "interface/message.h"
-#include "interface_data.h"
-#include "save_format.h"
+#include "interface/interface_data.h"
+#include "interface/save_format.h"
 #include "actors/boss.h"
 #include "interface/hud_items.h"
 #include "graphics/lighting.h"
@@ -16,7 +16,7 @@ BSS_ORDER_PAD(0)
 #include "world/map.h"
 #include "world/map_objects.h"
 #include "actors/player.h"
-#include "ids.h"
+#include "world/map_ids.h"
 #include "world/spirits.h"
 
 /* The data this file defines (.data). */

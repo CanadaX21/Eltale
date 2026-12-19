@@ -4,7 +4,7 @@ BSS_ORDER_PAD(0)
 #include "interface/start_menu.h"
 #include "system/dma.h"
 #include "interface/save_menu.h"
-#include "save_format.h"
+#include "interface/save_format.h"
 #include "audio/sound.h"
 #include "actors/player_tables.h"
 #include "interface/text.h"
@@ -14,9 +14,9 @@ BSS_ORDER_PAD(0)
 #include "world/map.h"
 #include "actors/player.h"
 #include "segment_symbols.h"
-BSS_ORDER_PAD(95)
-#include "ids.h"
-#include "interface_data.h"
+BSS_ORDER_PAD(69)
+#include "world/map_ids.h"
+#include "interface/interface_data.h"
 /* The Start menu (InitStartMenu to MapCursorToWorld): its code follows sound.c's in the ROM. Its .data
    (0x80060CB0-0x80061650) opens with the menu's tables, defined before DrawMapPage, whose static follows them. */
 u64 __ull_div(u64 a, u64 b);      /* libultra __ull_div */

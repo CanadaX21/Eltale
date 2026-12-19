@@ -38,7 +38,7 @@ RAM](#unused-ram) · [Growing a region](#growing-a-region) · [The checks](#the-
 The yaml's `vram:` stays the address each segment is extracted and named at (the original's); the link address comes
 from the definition. In the original layout the two are equal, which the byte gate proves. The C names a region's start
 by the definition's name, never by a number: `gNpcFileBuffer`, `gMonsterFileBuffer`, `gShannonActorData`, `gBossVAddr`,
-`gInventoryPalette` (`include/variables.h`).
+`gInventoryPalette`, each declared in the header of the module that uses it.
 
 A link file's assignment (`undefined_syms.jp.txt`, `undefined_syms_auto.txt`) overrides an object's own symbol of the
 same name, without a warning. A name a record defines must not also be fixed there as a number. If it is, the original

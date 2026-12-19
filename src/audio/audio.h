@@ -7,6 +7,10 @@
 #include "common.h"
 #include "audio/sound_ids.h"
 
+typedef struct {
+    s32 volume;
+} MusicVolume;
+
 /* The audio DMA buffers, as in the N64 SDK's audiomgr.c (AMDMABuffer / AMDMAState). */
 typedef struct {
     ALLink node;            /* 0x00 */
@@ -125,5 +129,8 @@ extern s32 gLoopingSoundFrames[5];   /* frames left in the current step, per slo
 extern u32 gSlotVolumeScale[5];   /* volume scale per slot, 0 = none */
 extern s32 gSlotPan[5];   /* default pan per slot, 0x40 = centre */
 extern u32* gSoundScripts[0x47];
+
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern u8 gAudioHeapMemory[];   /* the audio heap's memory (0x68000 bytes) */
 
 #endif

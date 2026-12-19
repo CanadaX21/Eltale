@@ -10,9 +10,9 @@ BSS_ORDER_PAD(0)
 #include "audio/sound.h"
 #include "actors/npc_enemy.h"
 #include "world/map.h"
-#include "maps.h"
-#include "ids.h"
-#include "interface_data.h"
+#include "world/map_data.h"
+#include "world/map_ids.h"
+#include "interface/interface_data.h"
 /* ---- map_objects.c's .bss (0x80085290-0x800859B0): the map objects. Defined in their storage order, the order its header declares them in: IDO 5.3 lays the unit's
    .bss out by those declarations (include/bss_order.h), and it 8-aligns every variable of 8 bytes or more. The D_ name
    marked unreferenced is space no code addresses (an unknown variable). ---- */

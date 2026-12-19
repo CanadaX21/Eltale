@@ -5,7 +5,7 @@
  * What src/interface/save_menu.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
-#include "save_format.h"
+#include "interface/save_format.h"
 
 void EnterSaveMode(s32 saveMode);
 void SaveMenu(void);

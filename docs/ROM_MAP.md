@@ -90,12 +90,12 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 - **Blocks the game loads at run time.** The title, intro and epilogue overlays share the overlay area at 0x8020C0D0
   (`LoadOvl_TitleScreen`, `LoadOvl_Splash_and_Intro` and `LoadOvl_Epilogue` in `src/system/overlay.c` load them; the
   epilogue overlay's segment keeps its historical name, `credits_overlay`), and `src/system/main.c` calls into them
-  through `func_8020C0D0`, the loaded overlay's entry. The three overlays are C units (`src/overlays/title/`,
-  `src/overlays/intro/`, `src/overlays/epilogue/`; the intro's and the epilogue's units each compile `src/overlays/scene2d.inc.c`),
+  through `func_8020C0D0`, the loaded overlay's entry. The three overlays are C units (`src/interface/title/`,
+  `src/cutscenes/intro/`, `src/cutscenes/epilogue/`; the intro's and the epilogue's units each compile `src/cutscenes/scene2d.inc.c`),
   counted apart from the README's main figures; their functions that are not in C are assembly that splat disassembles
   from your ROM during the build, with every reference by name. The Controller Pak manager loads to 0x80100000,
   where `gameplay_common` goes later, and
-  `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/overlays/pak_menu/`), one of its 16 functions, that
+  `mainproc` calls `ControllerPakMenu` in it: a C unit (`src/interface/pak_menu/`), one of its 16 functions, that
   entry, still assembly. The other blocks hold data: the spell bank and the resident bank are typed records, images and
   texts, with a few raw pieces that nothing refers to, and the event blobs hold the ending's and the staff credits' data.
 - **In the main image,** the RSP microcode text after the CPU code (from 0x4C580), binary data.
@@ -103,7 +103,7 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 
 ## What the code reads
 
-- **Maps.** `gMapTable[map]` is the map's 0x44-byte header, `sMapData` in `include/game_types.h` (the current map's
+- **Maps.** `gMapTable[map]` is the map's 0x44-byte header, `sMapData` in `src/world/world_types.h` (the current map's
   is `gMapHeader`): the blob's ROM range and RAM address, then pointers into it: geometry, model sets
   (`MapModelData`), submaps (`Submap`), lights (`MapLight`, `LightKey`), prop display lists, cameras, the two wall
   navmeshes (`NavMeshData`), the encounter tables, the NPC list (`NpcRecord`) and the region block's index. `LoadMap`
@@ -113,7 +113,7 @@ The figures in the README count only the CPU code at 0x1000-0x4C580. Code elsewh
 - **NPC areas.** `LoadNPCArea` (`src/actors/npc_enemy.c`) loads `npc_held_objects` to 0x8020C0D0, `shannon_actor` to
   0x802A0000 and the area's blob, `gNpcBlobs[area]`, to 0x8020E6F0. A blob holds the characters' models (each an
   `AnimEntry` array with its `ModelPart`s, keys and display lists). The map headers' NPC records place them, and so do
-  the ending scenes' own records (`LoadEndingScene` in `src/ending/ending_text.c`).
+  the ending scenes' own records (`LoadEndingScene` in `src/cutscenes/ending_text.c`).
 - **Monsters.** `gMonsterSets[area]` is a `MonsterSet`: the set's ROM range, its model table (`anims`), its base data
   (`baseStats`, an array of `MonsterBaseData`) and its names (`namePtr`). `LoadMonsterSet` (`src/actors/npc_enemy.c`) loads
   the set for a field submap's area to 0x8020E6F0, the RAM the NPC blobs use. An encounter's enemy type indexes the

@@ -8,7 +8,7 @@
 #include "common.h"
 
 /* PollWorldCollision's flags. The low bits choose the walls the sample is pushed out of first; the whole value is also
-   the face mask (FACE_ in game_types.h): a face counts if it shares a bit with it. So the movement mask's
+   the face mask (FACE_ in world/world_types.h): a face counts if it shares a bit with it. So the movement mask's
    COLLISION_ACTOR_WALLS bit also takes the FACE_FOR_MOVEMENT faces, which no other poll sees, and the camera mask's
    COLLISION_CAMERA_WALLS bit (bit 1) takes any face whose camera setup (FACE_CAMERA_SETUP_OF) is odd. */
 #define COLLISION_ACTOR_WALLS   0x0001   /* push out of the submap's actor walls (gWallNavmeshActors) */

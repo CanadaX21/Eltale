@@ -28,6 +28,6 @@ class N64SegSpellrecords(anim.N64SegAnim):
     SUFFIX = "spellrecords"
     WHAT = "spell bank records"
     WRITER = "tools/splat_ext/spellrecords.py (the anim type's writer)"
-    TYPES = ("SpellAnimDef, EffectSpawnDef, AnimEntry, ModelPart, ModelKeyFrame; SpellDef and Vec3f in include/structs.h, SpellBurstDef in "
-             "include/spell_burst.h, ProjModelDef in include/proj_material.h")
-    EXTRA_INCLUDES = '#include "spell_burst.h"\n#include "proj_material.h"\n#include "spell_bank.h"'
+    TYPES = "SpellDef, SpellAnimDef, EffectSpawnDef, SpellBurstDef, AnimEntry, ModelPart, ModelKeyFrame, ProjModelDef, Vec3f"
+    TYPES_HEADER = "src/battle/battle_types.h, src/actors/actor_types.h, src/graphics/graphics_types.h, include/game_types.h"
+    EXTRA_INCLUDES = '#include "battle/spell_data.h"'

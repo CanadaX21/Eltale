@@ -1,7 +1,7 @@
 """save_format.py [--check | --write] [ROOT]: the save format, machine-readable, derived from the source.
 
-The decomp's C is the one definition of the save: include/save_format.h (the note and its parts), the record types
-(SaveSlot and SaveData in include/save_format.h, BrianData1 in include/game_types.h, laid out by tools/c_layout.py as IDO lays
+The decomp's C is the one definition of the save: src/interface/save_format.h (the note and its parts), the record types
+(SaveSlot and SaveData in src/interface/save_format.h, BrianData1 in src/actors/actor_types.h, laid out by tools/c_layout.py as IDO lays
 them out) and the code that fills and empties them (WriteSaveRecord and ReadSaveRecord in src/interface/save_menu.c). This tool reads
 them and writes the definition other tools and ports read (tools/save_format.json): the note's identity and size, its
 parts, every field with its offset in the note, its type and the game variable it is saved from and restored into.
@@ -36,12 +36,13 @@ def problem(text):
     problems.append(text)
 
 
-hdr = read('include/save_format.h')
+hdr = read('src/interface/save_format.h')
 # the record's sizes are in save_format.h; gGameState's bits (GAME_STATE_CLEARED) in src/system/main.h
 K = {m.group(1): int(m.group(2), 0) for m in re.finditer(r'^#define (\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b',
                                                        hdr + '\n' + read('src/system/main.h'), re.M)}
-qt, menu = read('include/game_types.h'), read('src/interface/save_menu.c')
+qt, menu = read('src/actors/actor_types.h'), read('src/interface/save_menu.c')
 lay = c_layout.Layouts([qt, hdr])
+limits = read('src/interface/interface_types.h')                # INVENTORY_SIZE, an array's length
 
 
 def comments(text, typename):
@@ -116,11 +117,11 @@ def array_length(text):
     """an array's length as its definition writes it: a number, a name that an integer #define gives, or a sum of those"""
     if not re.fullmatch(r'\s*\w+(?:\s*[+-]\s*\w+)*\s*', text):
         raise SystemExit('an array length this tool cannot read: [%s]' % text)
-    names = {m.group(1): m.group(2) for m in re.finditer(r'^#define (\w+)[ \t]+(0x[0-9A-Fa-f]+|\d+)\b', qt + '\n' + hdr, re.M)}
+    names = {m.group(1): m.group(2) for m in re.finditer(r'^#define (\w+)[ \t]+(0x[0-9A-Fa-f]+|\d+)\b', '\n'.join((qt, limits, hdr)), re.M)}
     total = 0
     for sign, term in re.findall(r'([+-]?)\s*(\w+)', text):
         if not re.match(r'\d', term) and term not in names:
-            raise SystemExit('an array length names %s, which include/game_types.h and save_format.h do not define as a number' % term)
+            raise SystemExit('an array length names %s, which src/actors/actor_types.h, src/interface/interface_types.h and save_format.h do not define as a number' % term)
         total += (-1 if sign == '-' else 1) * int(names.get(term, term), 0)
     return total
 
@@ -207,8 +208,8 @@ def fields(agg, base, part):
 rec_off, dat_off = K['SAVE_RECORD_OFFSET'], K['SAVE_DATA_OFFSET']
 definition = {
     'about': 'The save format of Eltale Monsters (the Japanese original), derived from the decomp\'s source by '
-             'tools/save_format.py (include/save_format.h, which defines SaveSlot and SaveData; BrianData1 in '
-             'include/game_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note\'s start; every '
+             'tools/save_format.py (src/interface/save_format.h, which defines SaveSlot and SaveData; BrianData1 in '
+             'src/actors/actor_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note\'s start; every '
              'value is big-endian; f32 is IEEE single.',
     'note': {'company_code': K['SAVE_NOTE_COMPANY_CODE'], 'company_code_text': K['SAVE_NOTE_COMPANY_CODE'].to_bytes(2, 'big').decode(),
              'game_code': K['SAVE_NOTE_GAME_CODE'], 'game_code_text': K['SAVE_NOTE_GAME_CODE'].to_bytes(4, 'big').decode(),

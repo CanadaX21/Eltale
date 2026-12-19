@@ -28,5 +28,6 @@ class N64SegMaprecords(anim.N64SegAnim):
     SUFFIX = "maprecords"
     WHAT = "map records"
     WRITER = "tools/splat_ext/maprecords.py (the anim type's writer)"
-    TYPES = "Submap, MapDoor, MapModelData, ModelTransform, ModelGeometry, MapLight, CameraSetup, NavMeshData, NpcRecord and the rest; MapCameras in include/map_format.h"
-    EXTRA_INCLUDES = '#include "dialogue.h"'    # an NPC record names its strings (DLG_NPC_<offset>)
+    TYPES = "Submap, MapDoor, MapModelData, ModelTransform, ModelGeometry, MapLight, CameraSetup, NavMeshData, NpcRecord and the rest"
+    TYPES_HEADER = "src/world/world_types.h and the headers it includes"
+    EXTRA_INCLUDES = '#include "interface/dialogue.h"'    # an NPC record names its strings (DLG_NPC_<offset>)

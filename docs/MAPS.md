@@ -4,12 +4,12 @@
 
 The game's 36 maps are the rows of `gMapTable` (`src/world/map_tables.c`). This page says what a map's data is, how the
 game loads and reads it, how this source builds it, and how to change it. Every record is a C type from
-`include/map_format.h` and `include/game_types.h`, and every reference into or out of a map is a name. So a change to a
+`src/world/world_types.h` or a header it includes, and every reference into or out of a map is a name. So a change to a
 map's records may move its later data: everything that points at it follows.
 
 **Where to find the rest.** Which place each map and room is, and what is in it: [WORLD.md](WORLD.md) and
 [WORLD_INDEX.md](WORLD_INDEX.md). How Brian meets floors, walls and doors: [MOVEMENT.md](MOVEMENT.md). The source names
-the maps in `include/ids.h` (`MAP_LIMELIN_CASTLE` is map 21); rooms go by their number.
+the maps in `src/world/map_ids.h` (`MAP_LIMELIN_CASTLE` is map 21); rooms go by their number.
 
 **On this page:** [Where a map lives in RAM](#where-a-map-lives-in-ram) · [The map file](#the-map-file) · [How the build
 represents a map](#how-the-build-represents-a-map) · [Changing a map](#changing-a-map) · [Rows in main's map
@@ -87,7 +87,7 @@ and data with no structure.
 ### Models, tiles and what is drawn
 
 - **Placed models** (`ModelTransform`): each has a place, an angle, a scale, an index and a word of flags (`MODEL_` and
-  the kinds `MODEL_KIND_` in `include/game_types.h`). Over the rooms' model sets there are 7,092, with 29 distinct
+  the kinds `MODEL_KIND_` in `src/world/world_types.h`). Over the rooms' model sets there are 7,092, with 29 distinct
   words. The kind is `flags & MODEL_KIND`, the low byte, or 0 for a model on a path (`MODEL_PATH`), and `SortMapModels`
   puts each model of the tiles drawn into the list of its kind. In the order they are drawn ([VIEW.md](VIEW.md), "The
   frame"):
@@ -231,7 +231,7 @@ rows' common width; each other load start is a name at its offset.
 Each map is a code segment of typed subsegments (`eltail.jp.yaml`): `maprecords` units (C records written by
 `tools/splat_ext/anim.py` through the project's C types), `gfx` display lists, `vtx` vertex runs, `rgba16` / `ci4tex` /
 `ci8tex` images, and labelled `bin` pieces. Names are structural, by map and index (`gMap29Set00Lists`,
-`gMap09Geo13Vertices`, `gMap25Prop1SetupDL`), declared in `include/maps.h` and scoped to their map in
+`gMap09Geo13Vertices`, `gMap25Prop1SetupDL`), declared in `src/world/map_data.h` and scoped to their map in
 `symbol_addrs.txt`. A table whose length no field states is typed over the range the code is shown to read, its note
 starting "inferred length". Bytes nothing reaches are raw: `RawWord` tails after a table, or `bin` pieces, each noted
 with what it holds. A raw word that points inside a record is written as the record's name and an offset.
@@ -251,9 +251,9 @@ back after every extraction), then build and fix the boot checksum as
 [ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change) describes: `ninja` writes the changed ROM, whose
 comparison with the original then fails, as it must for a changed ROM, and `python3 tools/n64crc.py build/eltail.jp.z64`
 fixes the header's checksum. A set's placed models stand in another file than the count of them
-(`MapModelData.transform_count`): the length to change is the array's in `include/maps.h`, which the count follows, and
-the compiler stops on a row too many. A tile list made longer needs the later tiles' offsets raised by the indices it
-gained.
+(`MapModelData.transform_count`): the length to change is the array's in `src/world/map_data.h`, which the count
+follows, and the compiler stops on a row too many. A tile list made longer needs the later tiles' offsets raised by the
+indices it gained.
 
 What to check after a change: main's tables and gLavaPalette hold the new addresses (the link map,
 `build/eltail.jp.map`); no byte of the ROM differs without a reason (moved, relocated or changed on purpose; `cmp -l`
@@ -356,10 +356,10 @@ A row can be added to the tables in main's data that list the maps' signs, spiri
 loop over one counts its rows. The maps' own tables share a count, a named constant: the compiler refuses a table with
 more rows than it, and `tools/check_decls.py` one with fewer. What each row may hold is bounded by the arrays the game
 copies it into:
-- **The maps** are `MAP_COUNT` (36, `include/game_types.h`): `gMapTable` (the headers) and `gPropAlpha` (the see-through
-  models' alpha, both `src/world/map_tables.c`) and `gBattleCameraMapAdjust` (`src/battle/encounter.c`) have a row per
-  map. A save stores the map as a word and the respawn map as a half-word; `gMapBgmTable`'s rows store it in 16 bits
-  ([AUDIO.md](AUDIO.md)). What a 37th map would need, in these tables and elsewhere:
+- **The maps** are `MAP_COUNT` (36, `src/world/world_types.h`): `gMapTable` (the headers) and `gPropAlpha` (the
+  see-through models' alpha, both `src/world/map_tables.c`) and `gBattleCameraMapAdjust` (`src/battle/encounter.c`) have
+  a row per map. A save stores the map as a word and the respawn map as a half-word; `gMapBgmTable`'s rows store it in
+  16 bits ([AUDIO.md](AUDIO.md)). What a 37th map would need, in these tables and elsewhere:
   [NEW_FILES.md](NEW_FILES.md#a-new-map).
 - **Signs** (`gSigns`, `src/world/signs.c`): `LoadRoomSigns` copies every row for the current map and room into
   `gRoomSigns`, which holds 16 with no bound check in the code: at most 16 signs in a room. A sign's name and text are

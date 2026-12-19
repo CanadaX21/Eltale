@@ -134,7 +134,7 @@ form a renderer of the N64's lists reads. No unit fails to compile for that. Dec
 **The 5 game units that still fail with the stub** (compiled) fail for two reasons, none of them the game's logic (no
 game unit reads the ROM by offset any more, and on the 32-bit host every one passes):
 - the SDK's static display lists, whose commands hold addresses in 32-bit words and so cannot be constant on a 64-bit
-  host: `src/world/map_tables.c` (6 lists), `src/overlays/title/title_menu.c` (4), `src/world/spirits.c` (1) and
+  host: `src/world/map_tables.c` (6 lists), `src/interface/title/title_menu.c` (4), `src/world/spirits.c` (1) and
   `src/graphics/screen_fade.c` (1);
 - a table of ROM addresses from linker symbols: the boss files' bounds (`src/actors/boss_tables.c`).
 
@@ -236,14 +236,14 @@ has equivalent C for the non-matching configuration (below):
 - 3 of the epilogue's 23 (5,224 bytes): its frame, its scene player and its scrolling backdrop;
 - 1 of the Controller Pak manager's 16 (4,756 bytes): its entry.
 
-The data defined only in assembly (`asm/data/`; declared in `include/variables.h`, "Storage defined by assembly"):
-- six doubles of `src/system/math.c`;
+The data defined only in assembly (`asm/data/`):
+- six doubles of `src/system/math.c` (declared in `src/system/math.h`);
 - libultra's own data and jump tables.
 
 Main's game `.data` is C, its handler tables included (`gEnemyActionHandlers`, the spells' `gSpellOriginHandlers` to
 `gApplyStatusHandlers`) and the screen fade's display lists. The binary pieces the C names, kept as the ROM's bytes, are
 ten of main's interface pieces: the sprite stubs of 8 bytes that `gMenuDigitTextures` points at and nothing draws
-(`include/interface_data.h`). A host build can link them as they are (image bytes in the N64's formats).
+(`src/interface/interface_data.h`). A host build can link them as they are (image bytes in the N64's formats).
 `tools/check_main_data.py` keeps it so: no other name resolves into a binary piece of main.
 
 Besides these: the SDK library code (83,664 bytes), which a port replaces.
@@ -276,7 +276,7 @@ source says otherwise. Several were found by others first and then derived again
 | Finding | Where | On the N64 | For a port |
 |---|---|---|---|
 | the opening speech (`gOpeningSpeechText`, 0x2F8 bytes) is copied as a whole message (0x4B0 bytes) | [NPCS.md](NPCS.md) | reads the 0x1B8 bytes of the maps' tables after it; only the text up to its end mark is shown | a read past the object: copy to the end mark |
-| `OnBossDefeated` copies 0x4B0 bytes from the last boss's defeat text, 0xD0 bytes before `gBossNames` | [NPCS.md](NPCS.md), `include/variables.h` | reads on through the bank's boss tables and 0x378 bytes past the resident bank's end into `gInventoryPalette`; only the text up to its end mark is shown | as above |
+| `OnBossDefeated` copies 0x4B0 bytes from the last boss's defeat text, 0xD0 bytes before `gBossNames` | [NPCS.md](NPCS.md), `src/actors/boss_tables.h` | reads on through the bank's boss tables and 0x378 bytes past the resident bank's end into `gInventoryPalette`; only the text up to its end mark is shown | as above |
 | `StartBossScene` copies 0x4B0 bytes from each boss's scene text | [NPCS.md](NPCS.md) | rows 6 and 7 read 0x124 and 0x228 bytes past the resident bank's end into `gInventoryPalette`; rows 0 to 5 stay inside the bank; only the text up to its end mark is shown | as above |
 | a speaker's name is copied as 0x20 bytes | [NPCS.md](NPCS.md) | for a name pool's last names, reads 0x8 to 0x18 bytes past the NPC file's end, into whatever RAM follows; only the name up to its end mark is shown | as above, or copy by length |
 | `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are 8 bytes | [INTERFACE.md](INTERFACE.md), Memory hazards | reads 16 bytes past each; nothing after a text's end mark is drawn | copy to the end mark, or pad the texts |
@@ -610,7 +610,7 @@ included from the ROM in assembly blocks ("The code and data not in C", above).
     paths, `-I . -I include -I include/2.0I -I include/2.0I/PR -I build/include`.
   - With warnings for portability: `-Wall -Wextra`, the pointer and integer conversions, the uninitialized reads, the
     prototypes, and the function-type casts.
-  - The game's units are `src/**/*.c`. The shared `src/overlays/scene2d.inc.c` is compiled as part of the units that
+  - The game's units are `src/**/*.c`. The shared `src/cutscenes/scene2d.inc.c` is compiled as part of the units that
     include it. The asset sources are `assets/**/*.inc.c`, after `./configure`.
   - Diagnostics counted once per file, line and message.
   - The layouts: `_Static_assert` over `offsetof` for each target.

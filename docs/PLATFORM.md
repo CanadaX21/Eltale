@@ -304,10 +304,10 @@ InitSoundEffects read them into buffers allocated from the audio heap at run tim
   PFS_ERR_DEVICE; the intro scans through main's ScanControllerPak, which calls osPfsInitPak, keeps codes of its own,
   and after the scan's errors -1 and -2 calls osMotorInit and osGbpakInit itself). The game never drives the rumble
   motor. *Evidence:* src/interface/save_menu.c OpenSaveMenu; src/system/controller.c ScanControllerPak, RepairPak; the
-  Pak module's ControllerPakMenu; src/overlays/intro/intro.c Intro_Update *(read from the code)*
+  Pak module's ControllerPakMenu; src/cutscenes/intro/intro.c Intro_Update *(read from the code)*
 - **Debug output:** The game's debug messages (RepairSaveSlot's "Repair Info", one in the intro) go to an empty stub:
   nothing is printed in the shipped game. *Evidence:* src/interface/save_menu.c RepairSaveSlot;
-  src/overlays/intro/intro.c Intro_Update ("pack_status"); the library's two identical empty stubs *(read from the
+  src/cutscenes/intro/intro.c Intro_Update ("pack_status"); the library's two identical empty stubs *(read from the
   code)*
 - **Memory:** The game stays inside the base 4 MB: its two 320 by 240 16-bit frame buffers sit at 0x803B5000 and
   0x803DA800, the second ending exactly at 0x80400000; every fixed load the ROM map records ends below that (the

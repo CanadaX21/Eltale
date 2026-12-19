@@ -1,7 +1,7 @@
 /* A battle from beginning to end: the roll for a random one, how it opens, whose turn comes, the drop and the way out.
  * (docs/BATTLE.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "battle/encounter.h"
 #include "actors/boss.h"
 #include "actors/boss_tables.h"
@@ -17,8 +17,8 @@ BSS_ORDER_PAD(0)
 #include "world/map.h"
 
 
-#include "ids.h"
-#include "map_format.h"   /* the encounter records a map holds: EncounterCircle, EnemySpawnData, EncounterPack, EncounterSet */
+#include "interface/item_ids.h"
+#include "actors/enemy_ids.h"
 
 typedef struct {
     s32 enemy_type;

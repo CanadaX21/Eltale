@@ -1,5 +1,6 @@
 /* The SDK's library, built as C: osInitialize. (docs/PLATFORM.md) */
 #include "common.h"
+#include "libultra/libultra_types.h"
 
 /* ---- initialize.c's .data (0x8006CD00-0x8006CD20, ROM 0x6D900): libultra initialize.c ---- */
 u64 osClockRate = 62500000;          /* OS_CLOCK_RATE */

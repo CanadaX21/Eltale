@@ -6,7 +6,6 @@
  * What src/battle/encounter.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
-#include "map_format.h"
 
 void InitEncounters(void);
 void RollRandomEncounter(void);

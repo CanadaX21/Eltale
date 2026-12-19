@@ -24,4 +24,7 @@ extern SignSlot gRoomSigns[16];   /* the room's signs: LoadRoomSigns writes one 
 extern SignObject gSigns[];
 extern s32 D_8004EB60;   /* the table's length; no code reads it */
 
+/* A place in the ROM */
+extern u8 gDialogueSignsRom[];   /* the signs' strings in the ROM, which LoadSignText reads from: dialogue_bank_ROM_START + (gDialogueSigns - dialogue_bank_VRAM) */
+
 #endif

@@ -3,7 +3,7 @@
 #include "common.h"
 #include "actors/npc_enemy_tables.h"
 #include "segment_symbols.h"
-#include "monster_sets.h"
+#include "actors/monster_data.h"
 
 /* the typed sets' tables, each defined by its own set's segment (the six sets load at one RAM range) */
 MonsterSet gMonsterSets[6] = {       /* each monster area's file in ROM; its table of animation tables, base records and name table in the file as LoadMonsterSet loads it to gMonsterFileBuffer (0x8020E6F0) */

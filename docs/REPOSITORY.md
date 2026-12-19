@@ -9,13 +9,13 @@ through the source itself, file by file.
 
 | Path | What it holds |
 |---|---|
-| `src/` | the source, a folder for each system, and each module's header beside its C file; [`src/README.md`](../src/README.md) says what is where and where common changes begin |
-| `src/system/`, `audio/`, `world/`, `actors/`, `battle/`, `graphics/`, `interface/`, `ending/` | the game's code in the main program: 33 C files, and five files that hold tables alone (`*_tables.c`, `boss_anims.c`) |
+| `src/` | the source, a folder for each system of the game with its code, its headers, its types, its names and the declarations of its data; [`src/README.md`](../src/README.md) says what is where and where common changes begin |
+| `src/actors/`, `audio/`, `battle/`, `cutscenes/`, `graphics/`, `interface/`, `system/`, `world/` | the game: 38 C files of the main program, five of which hold tables alone (`*_tables.c`, `boss_anims.c`), and the files of the next two rows |
+| `src/interface/title/`, `src/interface/pak_menu/`, `src/cutscenes/intro/`, `src/cutscenes/epilogue/` | the programs that are loaded only at times: the title screen, the Controller Pak manager, the splash and intro, the epilogue. A function of theirs that is still assembly is taken from your ROM by a `GLOBAL_ASM` line. `src/cutscenes/scene2d.inc.c` is the 2D scene engine, one source that the intro and the epilogue each include and compile as a copy of their own |
+| `src/actors/player_model.c` | the tables of Brian's model, the first 0x3B0 bytes of his model's block: source, not extracted, because they cannot be written from their bytes. Each of his 30 animations is a file of its own, loaded to the same buffer when it plays, so the table's entry for an animation points into that file at an address that 13 entries share. The C names each file's part table instead, and the link puts every pointer right ([PLAYER.md](PLAYER.md)). The rest of the model is extracted into `assets/brian_model/` |
 | `src/sched/`, `src/libultra/` | Nintendo's part of the main program in C: the SDK's sample scheduler, six files of its library |
-| `src/overlays/`: `title/`, `intro/`, `epilogue/`, `pak_menu/`, and `scene2d.inc.c` | the programs that are loaded only at times: the title screen, the splash and intro, the epilogue, the Controller Pak manager. A function of theirs that is still assembly is taken from your ROM by a `GLOBAL_ASM` line. `scene2d.inc.c` is the 2D scene engine, one source that the intro and the epilogue each include and compile as a copy of their own |
-| `src/brian_model/` | the tables of Brian's model, the first 0x3B0 bytes of his model's block: source, not extracted, because they cannot be written from their bytes. Each of his 30 animations is a file of its own, loaded to the same buffer when it plays, so the table's entry for an animation points into that file at an address that 13 entries share. The C names each file's part table instead, and the link puts every pointer right ([PLAYER.md](PLAYER.md)). The rest of the model is extracted into `assets/brian_model/` |
 | `src/mods/` | not there: where files of your own go ([NEW_FILES.md](NEW_FILES.md)) |
-| `include/` | the headers that no single module owns: the shared types (`game_types.h`, `structs.h`), the names of maps, items, spells and enemies (`ids.h`), the save format, the declarations of the extracted data, the macros (`common.h`). [`include/README.md`](../include/README.md) lists them. In `include/2.0I/`, the 19 headers of the Nintendo 64 SDK that the build reads, unmodified |
+| `include/` | what belongs to no one system: `common.h`, which every C file includes, the vectors and matrices (`game_types.h`), the ROM's blocks as the linker places them (`segment_symbols.h`). [`include/README.md`](../include/README.md) lists them. In `include/2.0I/`, the 19 headers of the Nintendo 64 SDK that the build reads, unmodified |
 | `asm/entry.s` | the boot entry, the one assembly source file |
 | `text/` | the game's two text encodings: `encoding.json` (the dialogue font) and `hud_font.json` (the HUD font) |
 | `docs/` | these pages |
@@ -80,7 +80,7 @@ repository's root. Nearly all need Python's standard library alone; the few that
 | `tools/check_signs.py` | a sign whose text or place the game would read wrongly (the build runs it) |
 | `tools/check_main_data.py` | a piece of the main program's data that is not source |
 | `tools/check_raw_pieces.py`, `tools/raw_pieces.tsv` | a piece of the ROM that is copied as bytes without a listed reason |
-| `tools/ids.py check` | a name in `include/ids.h` that does not fit the name the ROM holds; `write` makes the file, `test` plants faults |
+| `tools/ids.py check` | a name in an `_ids.h` header that does not fit the name the ROM holds; `write` makes the file, `test` plants faults |
 | `tools/test_*.py` | the tools' own tests: the catalogue's checks, the records', the songs' tool, the save tool, the HUD's text, the pictures in records |
 
 ### To run the original and compare

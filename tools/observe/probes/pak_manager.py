@@ -31,7 +31,7 @@ CLAIMS = ['docs/SAVE.md, the boot-time Controller Pak manager: the menu with Sta
           'docs/AUDIO.md, the hazard table: at most 31 audio DMA buffers in use at once and at most 32 transfers in one '
           'audio frame, in this run (the peaks recorded; scenario.py)']
 
-HAND_RIGHT = 0xBA        # gPakMenuHandX with the hand on the right (src/overlays/pak_menu/pak_menu.c, PAK_MENU_TOP_ROW)
+HAND_RIGHT = 0xBA        # gPakMenuHandX with the hand on the right (src/interface/pak_menu/pak_menu.c, PAK_MENU_TOP_ROW)
 AFTER = 5
 LIMIT = 300
 

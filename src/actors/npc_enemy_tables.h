@@ -6,6 +6,7 @@
  * What src/actors/npc_enemy_tables.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
+#include "raw_data.h"
 
 extern MonsterSet gMonsterSets[6];
 extern BossFxEntry* gBossEffectScripts[20];   /* the boss effect scripts, by a boss action's low tag byte */
@@ -15,5 +16,7 @@ extern RomRange gNpcBlobs[7];   /* each area's NPC blob in ROM: its NPCs' models
 /* The file includes this text in its data (assets/opening_speech.textrecords.inc.c). The records writer reads this header
    too, so the generated file defines it with this type. */
 extern u8 gOpeningSpeechText[];   /* the opening speech (SetupNPCs): opening_speech.textrecords.inc.c */
+/* after npc_enemy_tables.c's opening speech (opening_speech.textrecords.inc.c), the compiler's pad to 4, then: */
+extern RawByte gOpeningSpeechPad[];
 
 #endif

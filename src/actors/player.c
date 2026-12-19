@@ -1,7 +1,7 @@
 /* Brian: setting him up, his states, how he moves in the field and in battle, the staff, damage to him, growth,
  * entering a spell, finding someone to talk to. (docs/MOVEMENT.md, docs/BATTLE.md, docs/PLAYER.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "actors/player.h"
 #include "audio/audio.h"
 #include "actors/boss.h"
@@ -25,13 +25,15 @@ BSS_ORDER_PAD(0)
 #include "actors/player_tables.h"
 #include "battle/spells.h"
 #include "world/spirits.h"
-#include "save_format.h"
+#include "interface/save_format.h"
 #include "system/controller.h"
 #include "system/main.h"
-#include "spell_bank.h"
+#include "battle/spell_data.h"
 #include "segment_symbols.h"
-#include "ids.h"
-#include "interface_data.h"
+#include "world/map_ids.h"
+#include "interface/item_ids.h"
+#include "battle/spell_ids.h"
+#include "interface/interface_data.h"
 
 
 /* ---- player.c's .bss (0x8007A8F0-0x8007AB70), in address order. IDO 5.3 lays a unit's .bss

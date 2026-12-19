@@ -113,7 +113,7 @@ void DrawHello(void);
 **5. The call:** two new lines in one of the game's own files, the HUD's. `src/interface/hud_items.c`:
 
 ```diff
- #include "interface_data.h"
+ #include "interface/interface_data.h"
 +#include "mods/hello.h"
 ```
 
@@ -278,21 +278,21 @@ A map is a block like any other, placed `after gameplay_common`, or `after inter
 finds everything in it from one row of a table. What follows was worked out from the code, and **no 37th map has been
 built**: it is a list of what to see to, not a tested recipe.
 
-**The block.** Its C file holds the records that [MAPS.md](MAPS.md) describes, in the types of `include/game_types.h`
-and `include/map_format.h`: the rooms (`Submap`) with their doors and entrances, the placed models, the geometry with
-its display lists, vertices and collision faces, the lights, the cameras, the walls, and the lists of people and of
-fights where it has them. The files of an existing small map under `assets/` are the best pattern: map 35 is a single
-room. The block has to end below 0x801C0000, where the ending keeps its data. The build checks that.
+**The block.** Its C file holds the records that [MAPS.md](MAPS.md) describes, in the types of
+`src/world/world_types.h`: the rooms (`Submap`) with their doors and entrances, the placed models, the geometry with its
+display lists, vertices and collision faces, the lights, the cameras, the walls, and the lists of people and of fights
+where it has them. The files of an existing small map under `assets/` are the best pattern: map 35 is a single room. The
+block has to end below 0x801C0000, where the ending keeps its data. The build checks that.
 
 **What has a row for every map:**
 
 | Where | The new map's row |
 |---|---|
-| `MAP_COUNT` (`include/game_types.h`) | 37 |
+| `MAP_COUNT` (`src/world/world_types.h`) | 37 |
 | `gMapTable` (`src/world/map_tables.c`) | its header: the flags, the block's ROM start and end and its place in RAM, and where its tables are |
 | `gPropAlpha` (`src/world/map_tables.c`) | how opaque the water and the other see-through models are |
 | `gBattleCameraMapAdjust` (`src/battle/encounter.c`) | what the battle camera adds to its height and distance; read only in fights |
-| `include/ids.h` | `MAP_...`, 36: a name for the source, which nothing in the game reads |
+| `src/world/map_ids.h` | `MAP_...`, 36: a name for the source, which nothing in the game reads |
 
 The three tables have `MAP_COUNT` rows. While that is 36, the compiler refuses a 37th row in them, and a door to map 36
 would make the game read whatever lies behind each table. With 37, a row that you leave out is filled with zeros, which

@@ -6,8 +6,8 @@ The game keeps its saves on the Controller Pak, one pak note per save, up to 16.
 where that state lives in RAM, how the game writes, finds, loads and deletes saves, the Controller Pak manager that runs
 at power-on, the tools that read the format from this source, and what a modified build or a port must keep.
 
-**Where to find the rest.** The format's constants are in `include/save_format.h`, and `tools/save_format.json` is the
-definition for programs. [INTERFACE.md](INTERFACE.md) has the save pages as the player sees them.
+**Where to find the rest.** The format's constants are in `src/interface/save_format.h`, and `tools/save_format.json` is
+the definition for programs. [INTERFACE.md](INTERFACE.md) has the save pages as the player sees them.
 
 **On this page:** [What a save holds](#what-a-save-holds) · [How the game uses it](#how-the-game-uses-it) · [The
 boot-time Controller Pak manager](#the-boot-time-controller-pak-manager) · [Tools](#tools) · [Original and modified
@@ -134,7 +134,7 @@ frame.
 
 ## The boot-time Controller Pak manager
 
-`pak_menu_module` (ROM 0xDA4570-0xDAB5F0, `src/overlays/pak_menu/pak_menu.c`) is the menu the game shows before its
+`pak_menu_module` (ROM 0xDA4570-0xDAB5F0, `src/interface/pak_menu/pak_menu.c`) is the menu the game shows before its
 title. `mainproc` copies the module to 0x80100000 (the RAM `gameplay_common` takes later) by its ROM symbols, then calls
 `ControllerPakMenu` before the scheduler starts. It reads the pads itself and draws by the CPU into two framebuffers
 (0x80200000 and 0x80225800, cleared first). Its results (0 nothing to do or a pak error, 2 a good pak without Start, 3
@@ -276,11 +276,11 @@ What else follows `INVENTORY_SIZE`, and what does not, is in [INTERFACE.md](INTE
 moves". The changes:
 
 ```c
-/* include/game_types.h: 150 and 141 before */
+/* src/interface/interface_types.h: 150 and 141 before */
 #define INVENTORY_SIZE        200
 #define DROP_INVENTORY_LIMIT  191
 
-/* include/save_format.h, after SAVE_DATA_BYTES */
+/* src/interface/save_format.h, after SAVE_DATA_BYTES */
 #define SAVE_MORE_OFFSET 0x160      /* this build's third part, behind the data */
 #define SAVE_MORE_BYTES  0x40
 #define SAVE_MORE_SUM    0x3C       /* where its checksum stands in it */

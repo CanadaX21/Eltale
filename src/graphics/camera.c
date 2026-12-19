@@ -1,6 +1,6 @@
 /* The camera: its modes in the field, at fixed places and in battle, the rooms' setups, its shake. (docs/VIEW.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "graphics/camera.h"
 #include "world/collision.h"
 #include "system/math.h"
@@ -11,8 +11,7 @@ BSS_ORDER_PAD(0)
 #include "system/main.h"
 #include "world/map.h"
 #include "actors/player.h"
-#include "ids.h"
-#include "map_format.h"
+#include "world/map_ids.h"
 /* camera state, 0x88 (Quest tempstruct1) */
 Camera gSavedCamera;                 /* the camera saved while a timed override runs (SnapSpellCamera), put back when it ends (Quest D_80086B00) */
 s32 gCameraSetupCount;                         /* camera setups in the map's table */

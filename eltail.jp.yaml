@@ -11,7 +11,7 @@ options:
   platform: n64
   gfx_ucode: f3dex                  # the boss files' and monster sets' display lists (splat gfx segments): F3DEX 1.23
   data_string_guesser_level: 0      # .data stays words: boss keyframe floats are not strings
-  generated_c_preamble: "#include \"common.h\"\n#include \"boss_files.h\"\n#include \"monster_sets.h\"\n#include \"maps.h\"\n#include \"npcs.h\"\n#include \"brian.h\""
+  generated_c_preamble: "#include \"common.h\"\n#include \"actors/boss_data.h\"\n#include \"actors/monster_data.h\"\n#include \"world/map_data.h\"\n#include \"actors/npc_data.h\"\n#include \"actors/player_model.h\""
   # undefined_funcs_auto: True
   # undefined_funcs_auto_path: undefined_funcs_auto.txt
   # undefined_syms_auto: True
@@ -45,7 +45,7 @@ segments:
       - [0x1050, c, system/boot]
       - [0x1130, c, sched/nnsched]
       - [0x1870, c, system/main]
-      - [0x3B40, c, ending/ending_text]
+      - [0x3B40, c, cutscenes/ending_text]
       - [0x3F50, c, actors/player]
       - [0x9D50, c, actors/npc_enemy]
       - [0xDAE0, c, actors/boss]
@@ -75,7 +75,7 @@ segments:
       - [0x35EC0, c, interface/text]
       - [0x363B0, c, system/controller]
       - [0x36DB0, c, system/overlay]
-      - [0x36E60, c, ending/staff_credits]
+      - [0x36E60, c, cutscenes/staff_credits]
       - [0x376C0, c, libultra/initialize]
       - [0x37980, c, libultra/createthread]
       - [0x37AD0, c, libultra/startthread]
@@ -210,7 +210,7 @@ segments:
       - [0x4E8A0, .data, system/boot]  # empty
       - [0x4E8A0, .data, sched/nnsched]  # empty
       - [0x4E8A0, .data, system/main]  # the game state and the display list length
-      - [0x4E8B0, .data, ending/ending_text]  # empty
+      - [0x4E8B0, .data, cutscenes/ending_text]  # empty
       - [0x4E8B0, .data, actors/player]
       - [0x4E910, .data, actors/npc_enemy]  # the save prompt's choices, the enemy action handlers, the element masks
       - [0x4E950, .data, actors/boss]  # the bosses' HP and MP bonuses
@@ -224,7 +224,7 @@ segments:
         type: records
         name: sparkle_art
         dir: effects
-        args: [included_data.h]
+        args: [world/spirits.h]
         include_in: world/spirits
         images:  # [name, kind, PNG, width, height]
           - [gSparkleFrames, i8, SparkleFrames, 16, 64]  # 4 frames of 16 x 16, the rows the code indexes
@@ -251,14 +251,14 @@ segments:
       - start: 0x574B8
         type: textrecords
         name: opening_speech
-        args: [included_data.h]
+        args: [actors/npc_enemy_tables.h]
         include_in: actors/npc_enemy_tables
       - [0x577B0, .data, world/map_tables]  # the maps' tables: gMapTable, the region blocks, the doors' and paths' animations, the flames, the dust, the skies
       - start: 0x5901C
         type: records
         name: flame_art
         dir: effects
-        args: [included_data.h]
+        args: [world/map_tables.h]
         include_in: world/map_tables
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gFlame0Palette0, tlut, Flame0Palette0, 16, 16]
@@ -298,7 +298,7 @@ segments:
         type: records
         name: map_dust_art
         dir: effects
-        args: [included_data.h]
+        args: [world/map_tables.h]
         include_in: world/map_tables
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gMapDustPalette, tlut, MapDustPalette, 16, 16]
@@ -308,7 +308,7 @@ segments:
         type: records
         name: dust2_art
         dir: effects
-        args: [included_data.h]
+        args: [world/map_tables.h]
         include_in: world/map_tables
         images:  # [name, kind, PNG, width, height]
           - [gDustTexture2, rgba16, DustTexture2, 8, 16]
@@ -543,9 +543,9 @@ segments:
       - [0x6C7C8, bin]  # an end-command word after ui_gauge_fill_left (between stored items; no reader: docs/ASSETS.md)
       - [0x6C7D0, ci8tex, ui_gauge_fill_right.ci8, 25, 50, 0x6C0D8]  # the ball that fills the Elements gauge: its right half (gGaugeTextures)
       - [0x6CCB8, bin]  # 8 zero bytes after the last gauge (no end command)
-      - [0x6CCC0, textrecords, save_menu, interface_data.h]  # the save and title pages' texts and tables, the save places' names, three bytes of the intro's Controller Pak check: one C unit (texts in assets/save_menu.strings.txt)
+      - [0x6CCC0, textrecords, save_menu, interface/interface_data.h]  # the save and title pages' texts and tables, the save places' names, three bytes of the intro's Controller Pak check: one C unit (texts in assets/save_menu.strings.txt)
       - [0x6D880, .data, system/overlay]  # the splash and intro's end flag
-      - [0x6D890, .data, ending/staff_credits]  # the credit images' render list
+      - [0x6D890, .data, cutscenes/staff_credits]  # the credit images' render list
       - [0x6D900, .data, libultra/initialize]
       - [0x6D920, bin]
       - [0x6D940, data]  # pointer window: __osCurrentHandle (the cartridge and disk handles)
@@ -562,7 +562,7 @@ segments:
       - [0x6F870, .rodata, system/boot]  # empty
       - [0x6F870, .rodata, sched/nnsched]  # empty
       - [0x6F870, .rodata, system/main]
-      - [0x6F8C0, .rodata, ending/ending_text]
+      - [0x6F8C0, .rodata, cutscenes/ending_text]
       - [0x6F8D0, .rodata, actors/player]
       - [0x6FB30, .rodata, actors/npc_enemy]
       - [0x6FC20, .rodata, actors/boss]
@@ -596,7 +596,7 @@ segments:
       - [0x70510, .rodata, interface/text]  # empty
       - [0x70510, .rodata, system/controller]
       - [0x70540, .rodata, system/overlay]  # empty
-      - [0x70540, .rodata, ending/staff_credits]
+      - [0x70540, .rodata, cutscenes/staff_credits]
       - [0x70550, .rodata, libultra/initialize]  # empty
       - [0x70550, .rodata, libultra/createthread]  # empty
       - [0x70550, .rodata, libultra/startthread]  # empty
@@ -607,7 +607,7 @@ segments:
       - { start: 0x70550, type: .bss, vram: 0x80070D20, name: system/boot }  # the boot stack, the idle and main threads and stacks, the PI queue
       - { start: 0x70550, type: .bss, vram: 0x80077160, name: sched/nnsched }  # the scheduler's three stacks and its retrace count
       - { start: 0x70550, type: .bss, vram: 0x8007A170, name: system/main }
-      - { start: 0x70550, type: .bss, vram: 0x8007A8C0, name: ending/ending_text }
+      - { start: 0x70550, type: .bss, vram: 0x8007A8C0, name: cutscenes/ending_text }
       - { start: 0x70550, type: .bss, vram: 0x8007A8F0, name: actors/player }
       - { start: 0x70550, type: .bss, vram: 0x8007AB70, name: actors/npc_enemy }
       - { start: 0x70550, type: .bss, vram: 0x8007C0B0, name: actors/boss }
@@ -639,7 +639,7 @@ segments:
       - { start: 0x70550, type: .bss, vram: 0x80090450, name: interface/message }
       - { start: 0x70550, type: .bss, vram: 0x80092C70, name: interface/text }
       - { start: 0x70550, type: .bss, vram: 0x80092C80, name: system/controller }
-      - { start: 0x70550, type: .bss, vram: 0x80092ED0, name: ending/staff_credits }
+      - { start: 0x70550, type: .bss, vram: 0x80092ED0, name: cutscenes/staff_credits }
       - { start: 0x70550, type: bss, vram: 0x80092FF0, name: main_bss_80092FF0 }
       - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: system/overlay }  # empty
       - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: libultra/initialize }  # its .bss, 16 bytes of library state, is in the assembly row main_bss_80092FF0
@@ -6888,76 +6888,75 @@ segments:
     exclusive_ram_id: brian_model  # loaded by InitBrian, not with the boot image
     symbol_name_format: $VRAM_$ROM
     subalign: 8  # the textures follow one another on 8-byte boundaries; every C unit pads itself to 16
-    dir: brian_model
     subsegments:
-      - [0x869620, .data, brian_model]  # its tables (src/brian_model/brian_model.c): display lists, animations by ID, part 0's list per frame
-      - [0x8699D0, rgba16, tex_003B0.rgba16, 8, 8]
-      - [0x869A50, i4, tex_00430.i4, 8, 16]
-      - [0x869A90, rgba16, tex_00470.rgba16, 8, 7]
-      - [0x869B00, ia4, tex_004E0.ia4, 16, 16]
-      - [0x869B80, rgba16, tex_00560.rgba16, 32, 32]
-      - [0x86A380, rgba16, tex_00D60.rgba16, 32, 32]
-      - [0x86AB80, rgba16, tex_01560.rgba16, 32, 32]
-      - [0x86B380, rgba16, tex_01D60.rgba16, 16, 16]
-      - [0x86B580, rgba16, tex_01F60.rgba16, 16, 16]
-      - [0x86B780, rgba16, tex_02160.rgba16, 24, 16]
-      - [0x86BA80, rgba16, tex_02460.rgba16, 16, 15]
-      - [0x86BC60, rgba16, tex_02640.rgba16, 8, 16]
-      - [0x86BD60, i4, tex_02740.i4, 16, 16]
-      - [0x86BDE0, rgba16, tex_027C0.rgba16, 16, 16]
-      - [0x86BFE0, rgba16, tex_029C0.rgba16, 8, 16]
-      - [0x86C0E0, rgba16, tex_02AC0.rgba16, 8, 24]
-      - [0x86C260, rgba16, tex_02C40.rgba16, 16, 16]
-      - [0x86C460, rgba16, tex_02E40.rgba16, 16, 7]
-      - [0x86C540, rgba16, tex_02F20.rgba16, 16, 16]
-      - [0x86C740, rgba16, tex_03120.rgba16, 16, 8]
-      - [0x86C840, ia4, tex_03220.ia4, 24, 24]
-      - [0x86C960, rgba16, tex_03340.rgba16, 16, 16]
-      - [0x86CB60, rgba16, tex_03540.rgba16, 16, 32]
-      - [0x86CF60, vtx, vtx_03940]
-      - [0x86D450, gfxrecords, lists_03E30]  # display lists with no 16-byte boundary between them: gBrianModelDL_03E30, gBrianModelDL_00, gBrianModelDL_23, gBrianModelDL_24
-      - [0x86D840, vtx, vtx_04220]
-      - [0x86DC90, gfx, dl_01]
-      - [0x86E030, vtx, vtx_04A10]
-      - [0x86E1D0, gfx, dl_02]
-      - [0x86E2E0, vtx, vtx_04CC0]
-      - [0x86E330, gfx, dl_03]
-      - [0x86E390, vtx, vtx_04D70]
-      - [0x86E3D0, gfx, dl_04]
-      - [0x86E430, vtx, vtx_04E10]
-      - [0x86E470, gfx, dl_05]
-      - [0x86E4F0, vtx, vtx_04ED0]
-      - [0x86E5C0, gfx, dl_06]
-      - [0x86E6D0, vtx, vtx_050B0]
-      - [0x86E730, gfx, dl_07]
-      - [0x86E7C0, vtx, vtx_051A0]
-      - [0x86E8A0, gfx, dl_08]
-      - [0x86E9A0, vtx, vtx_05380]
-      - [0x86EA10, gfx, dl_09]
-      - [0x86EAB0, vtx, vtx_05490]
-      - [0x86EAF0, gfx, dl_10]
-      - [0x86EB70, vtx, vtx_05550]
-      - [0x86EC40, gfx, dl_11]
-      - [0x86ED50, vtx, vtx_05730]
-      - [0x86EDB0, gfx, dl_12]
-      - [0x86EE40, vtx, vtx_05820]
-      - [0x86EF20, gfx, dl_13]
-      - [0x86F020, vtx, vtx_05A00]
-      - [0x86F090, gfx, dl_14]
-      - [0x86F130, vtx, vtx_05B10]
-      - [0x86F160, gfx, dl_15]
-      - [0x86F1E0, vtx, vtx_05BC0]
-      - [0x86F210, gfx, dl_16]
-      - [0x86F290, vtx, vtx_05C70]
-      - [0x86F2C0, gfx, dl_17]
-      - [0x86F340, vtx, vtx_05D20]
-      - [0x86F370, gfx, dl_18]
-      - [0x86F3F0, vtx, vtx_05DD0]
-      - [0x86F420, gfx, dl_19]
-      - [0x86F4A0, vtx, vtx_05E80]
-      - [0x86F4D0, gfx, dl_20]
-      - [0x86F550, vtx, vtx_05F30]
-      - [0x86F600, gfx, dl_21]
+      - [0x869620, .data, actors/player_model]  # its tables (src/actors/player_model.c): display lists, animations by ID, part 0's list per frame
+      - [0x8699D0, rgba16, brian_model/tex_003B0.rgba16, 8, 8]
+      - [0x869A50, i4, brian_model/tex_00430.i4, 8, 16]
+      - [0x869A90, rgba16, brian_model/tex_00470.rgba16, 8, 7]
+      - [0x869B00, ia4, brian_model/tex_004E0.ia4, 16, 16]
+      - [0x869B80, rgba16, brian_model/tex_00560.rgba16, 32, 32]
+      - [0x86A380, rgba16, brian_model/tex_00D60.rgba16, 32, 32]
+      - [0x86AB80, rgba16, brian_model/tex_01560.rgba16, 32, 32]
+      - [0x86B380, rgba16, brian_model/tex_01D60.rgba16, 16, 16]
+      - [0x86B580, rgba16, brian_model/tex_01F60.rgba16, 16, 16]
+      - [0x86B780, rgba16, brian_model/tex_02160.rgba16, 24, 16]
+      - [0x86BA80, rgba16, brian_model/tex_02460.rgba16, 16, 15]
+      - [0x86BC60, rgba16, brian_model/tex_02640.rgba16, 8, 16]
+      - [0x86BD60, i4, brian_model/tex_02740.i4, 16, 16]
+      - [0x86BDE0, rgba16, brian_model/tex_027C0.rgba16, 16, 16]
+      - [0x86BFE0, rgba16, brian_model/tex_029C0.rgba16, 8, 16]
+      - [0x86C0E0, rgba16, brian_model/tex_02AC0.rgba16, 8, 24]
+      - [0x86C260, rgba16, brian_model/tex_02C40.rgba16, 16, 16]
+      - [0x86C460, rgba16, brian_model/tex_02E40.rgba16, 16, 7]
+      - [0x86C540, rgba16, brian_model/tex_02F20.rgba16, 16, 16]
+      - [0x86C740, rgba16, brian_model/tex_03120.rgba16, 16, 8]
+      - [0x86C840, ia4, brian_model/tex_03220.ia4, 24, 24]
+      - [0x86C960, rgba16, brian_model/tex_03340.rgba16, 16, 16]
+      - [0x86CB60, rgba16, brian_model/tex_03540.rgba16, 16, 32]
+      - [0x86CF60, vtx, brian_model/vtx_03940]
+      - [0x86D450, gfxrecords, brian_model/lists_03E30]  # display lists with no 16-byte boundary between them: gBrianModelDL_03E30, gBrianModelDL_00, gBrianModelDL_23, gBrianModelDL_24
+      - [0x86D840, vtx, brian_model/vtx_04220]
+      - [0x86DC90, gfx, brian_model/dl_01]
+      - [0x86E030, vtx, brian_model/vtx_04A10]
+      - [0x86E1D0, gfx, brian_model/dl_02]
+      - [0x86E2E0, vtx, brian_model/vtx_04CC0]
+      - [0x86E330, gfx, brian_model/dl_03]
+      - [0x86E390, vtx, brian_model/vtx_04D70]
+      - [0x86E3D0, gfx, brian_model/dl_04]
+      - [0x86E430, vtx, brian_model/vtx_04E10]
+      - [0x86E470, gfx, brian_model/dl_05]
+      - [0x86E4F0, vtx, brian_model/vtx_04ED0]
+      - [0x86E5C0, gfx, brian_model/dl_06]
+      - [0x86E6D0, vtx, brian_model/vtx_050B0]
+      - [0x86E730, gfx, brian_model/dl_07]
+      - [0x86E7C0, vtx, brian_model/vtx_051A0]
+      - [0x86E8A0, gfx, brian_model/dl_08]
+      - [0x86E9A0, vtx, brian_model/vtx_05380]
+      - [0x86EA10, gfx, brian_model/dl_09]
+      - [0x86EAB0, vtx, brian_model/vtx_05490]
+      - [0x86EAF0, gfx, brian_model/dl_10]
+      - [0x86EB70, vtx, brian_model/vtx_05550]
+      - [0x86EC40, gfx, brian_model/dl_11]
+      - [0x86ED50, vtx, brian_model/vtx_05730]
+      - [0x86EDB0, gfx, brian_model/dl_12]
+      - [0x86EE40, vtx, brian_model/vtx_05820]
+      - [0x86EF20, gfx, brian_model/dl_13]
+      - [0x86F020, vtx, brian_model/vtx_05A00]
+      - [0x86F090, gfx, brian_model/dl_14]
+      - [0x86F130, vtx, brian_model/vtx_05B10]
+      - [0x86F160, gfx, brian_model/dl_15]
+      - [0x86F1E0, vtx, brian_model/vtx_05BC0]
+      - [0x86F210, gfx, brian_model/dl_16]
+      - [0x86F290, vtx, brian_model/vtx_05C70]
+      - [0x86F2C0, gfx, brian_model/dl_17]
+      - [0x86F340, vtx, brian_model/vtx_05D20]
+      - [0x86F370, gfx, brian_model/dl_18]
+      - [0x86F3F0, vtx, brian_model/vtx_05DD0]
+      - [0x86F420, gfx, brian_model/dl_19]
+      - [0x86F4A0, vtx, brian_model/vtx_05E80]
+      - [0x86F4D0, gfx, brian_model/dl_20]
+      - [0x86F550, vtx, brian_model/vtx_05F30]
+      - [0x86F600, gfx, brian_model/dl_21]
   - name: npc_held_objects  # 0x86F6F0-0x871D10: the NPC areas' held objects: textures and lists the NPC models share (LoadNPCArea loads them with every NPC area), built from typed sources
     type: code
     start: 0x86F6F0
@@ -13759,7 +13758,7 @@ segments:
                          # from the font's first palette on lies 8 bytes past a 16-byte boundary)
         type: records
         name: hud_data
-        args: [interface/hud_items.h]
+        args: [interface/hud_items.h, graphics/effects.h]  # the second for gDigitSheet, which effects.c draws
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gHudFontTexture, ci4, hud_font, 144, 45, gHudFontPalette0]
           - [gHudFontPalette0, tlut, hud_font_palette_0, 16, 1]
@@ -13778,7 +13777,7 @@ segments:
           - [gHudFontPalette3, tlut, hud_font_palette_3, 16, 1]
           - [D_803A8890, i8, hud_lighting_labels, 40, 61]
           - [D_803A92E0, i8, hud_camera_labels, 40, 96]
-      - [0xD84750, textrecords, items, interface_data.h]  # the Wings' destinations, the item records, names and descriptions, the item lights: one C unit (texts in assets/items.strings.txt)
+      - [0xD84750, textrecords, items, interface/interface_data.h]  # the Wings' destinations, the item records, names and descriptions, the item lights: one C unit (texts in assets/items.strings.txt)
       - [0xD850A0, .data, actors/boss_tables]  # gBossFiles and gBossPlacements: the boss files' ROM bounds, where each boss stands
       - start: 0xD851A0  # the bosses' talk radii, camera setups, AI options and base records: one C unit
         type: records
@@ -13967,8 +13966,8 @@ segments:
     exclusive_ram_id: pak_menu
     symbol_name_format: $VRAM_$ROM
     subsegments:
-      - [0xDA4570, c, overlays/pak_menu/pak_menu]  # its code (src/overlays/pak_menu/pak_menu.c)
-      - [0xDA6510, .data, overlays/pak_menu/pak_menu]  # its data: the C file's .data, the original's one unit with its code
+      - [0xDA4570, c, interface/pak_menu/pak_menu]  # its code (src/interface/pak_menu/pak_menu.c)
+      - [0xDA6510, .data, interface/pak_menu/pak_menu]  # its data: the C file's .data, the original's one unit with its code
       # what pak_menu.c includes for it, extracted here (linked by the line above): the records (IDO starts and pads
       # a unit on 16 bytes; they lie on 4- and 8-byte boundaries), the texts and the images and palettes as
       # PNG-backed arrays; PakMenu_DrawText's two statics, the unit's own, end it (docs/ASSETS.md)
@@ -13976,8 +13975,8 @@ segments:
         type: textrecords
         name: pak_menu_data
         dir: pak_menu_module
-        args: [overlays/pak_menu/pak_menu.h, interface/text.h]
-        include_in: overlays/pak_menu/pak_menu
+        args: [interface/pak_menu/pak_menu.h, interface/text.h]
+        include_in: interface/pak_menu/pak_menu
         hex: [gPakMenuFrameBuffers]
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gPakMenuHandPalette, tlut, HandPalette, 16, 1]
@@ -14034,8 +14033,8 @@ segments:
           - [gPakMenuTextPalette, tlut, TextPalette, 8, 1]
           - [gPakMenuGlyphs, ci4, Glyphs, 64, 204, gPakMenuPalettes]
           - [gPakMenuPalettes, tlut, GlyphPalettes, 4, 7]
-      - [0xDAB5C0, .rodata, overlays/pak_menu/pak_menu]  # the entry's jump table
-      - {start: 0xDAB5F0, type: .bss, vram: 0x80107080, name: overlays/pak_menu/pak_menu}  # the menu's state, 0x280 bytes, in the C unit
+      - [0xDAB5C0, .rodata, interface/pak_menu/pak_menu]  # the entry's jump table
+      - {start: 0xDAB5F0, type: .bss, vram: 0x80107080, name: interface/pak_menu/pak_menu}  # the menu's state, 0x280 bytes, in the C unit
   - name: title_overlay  # 0xDAB5F0-0xDC62B0: title overlay (game mode 3)
     type: code
     start: 0xDAB5F0
@@ -14045,12 +14044,12 @@ segments:
     exclusive_ram_id: mode_overlay
     symbol_name_format: $VRAM_$ROM
     subsegments:
-      - [0xDAB5F0, c, overlays/title/title_screen]  # the screen's logic (src/overlays/title/title_screen.c): three source files, each section padded to 16
-      - [0xDAC190, c, overlays/title/title_menu]  # the drawing: TitleScreen_DrawMenu
-      - [0xDAE420, c, overlays/title/title_fade]  # the fade: TitleScreen_UpdateFade, TitleScreen_DrawFade
-      - [0xDAE700, .data, overlays/title/title_screen]
-      - [0xDAE720, .data, overlays/title/title_menu]
-      - [0xDAEA10, .data, overlays/title/title_fade]
+      - [0xDAB5F0, c, interface/title/title_screen]  # the screen's logic (src/interface/title/title_screen.c): three source files, each section padded to 16
+      - [0xDAC190, c, interface/title/title_menu]  # the drawing: TitleScreen_DrawMenu
+      - [0xDAE420, c, interface/title/title_fade]  # the fade: TitleScreen_UpdateFade, TitleScreen_DrawFade
+      - [0xDAE700, .data, interface/title/title_screen]
+      - [0xDAE720, .data, interface/title/title_menu]
+      - [0xDAEA10, .data, interface/title/title_fade]
       - [0xDAEA30, rgba16, title_overlay/PromptIconsPalette.tlut.rgba16, 16, 16]  # gTitlePromptIconsPalette: 256 colours, TitleScreen_DrawMenu loads all
       - [0xDAEC30, ci8tex, title_overlay/PromptIcons.ci8, 128, 14, 0xDAEA30]  # gTitlePromptIcons: the prompts' pointer, a 128 x 14 CI8 sheet
       - [0xDAF330, rgba16, title_overlay/PushStartPalette.tlut.rgba16, 16, 16]  # gTitlePushStartPalette: 256 colours, gTitlePushStartDL loads all
@@ -14067,7 +14066,7 @@ segments:
       - [0xDB06C0, bin, title_overlay/DB06C0]  # an end-command word after the cursor (between stored items; no reader: docs/ASSETS.md)
       - [0xDB06C8, rgba16, title_overlay/CursorPalette.tlut.rgba16, 16, 1]  # gTitleCursorPalette: 16 colours, all the title loads of its table
       - [0xDB06E8, bin, title_overlay/DB06E8]  # the rest of the cursor's 256-colour table (unread), but for its last 8 bytes
-      - {start: 0xDB08C0, type: textrecords, name: title_texts, dir: title_overlay, args: [title_data.h]}  # one C unit: the cursor's table's last 8 bytes, then the seven prompt texts (texts in assets/title_overlay/title_texts.strings.txt)
+      - {start: 0xDB08C0, type: textrecords, name: title_texts, dir: title_overlay, args: [interface/title/title_data.h]}  # one C unit: the cursor's table's last 8 bytes, then the seven prompt texts (texts in assets/title_overlay/title_texts.strings.txt)
       - [0xDB0A70, rgba16, title_overlay/LogoPalette.tlut.rgba16, 16, 16]  # gTitleLogoPalette: 256 colours
       - [0xDB0C70, ci8tex, title_overlay/Logo.ci8, 194, 76, 0xDB0A70]  # gTitleLogo: the logo, 194 x 76 CI8
       - [0xDB4608, bin, title_overlay/DB4608]  # 8 bytes after the logo
@@ -14080,12 +14079,12 @@ segments:
       - [0xDC6230, bin, title_overlay/DC6230]  # an end-command word after the first window tile (between stored items; no reader: docs/ASSETS.md)
       - [0xDC6238, ci8tex, title_overlay/WindowTile1.ci8, 4, 4, 0xDC6018]  # gTitleWindowTile1: a prompt window tile, 4 x 4 CI8
       - [0xDC6248, bin, title_overlay/DC6248]  # 8 bytes after the second window tile
-      - [0xDC6250, .rodata, overlays/title/title_screen]  # TitleScreen_Step's jump table
-      - [0xDC6270, .rodata, overlays/title/title_menu]  # TitleScreen_DrawMenu's jump table
-      - [0xDC62B0, .rodata, overlays/title/title_fade]  # empty
-      - { start: 0xDC62B0, type: .bss, vram: 0x80226D90, name: overlays/title/title_screen }
-      - { start: 0xDC62B0, type: .bss, vram: 0x80226DB0, name: overlays/title/title_menu }
-      - { start: 0xDC62B0, type: .bss, vram: 0x80226DC0, name: overlays/title/title_fade }
+      - [0xDC6250, .rodata, interface/title/title_screen]  # TitleScreen_Step's jump table
+      - [0xDC6270, .rodata, interface/title/title_menu]  # TitleScreen_DrawMenu's jump table
+      - [0xDC62B0, .rodata, interface/title/title_fade]  # empty
+      - { start: 0xDC62B0, type: .bss, vram: 0x80226D90, name: interface/title/title_screen }
+      - { start: 0xDC62B0, type: .bss, vram: 0x80226DB0, name: interface/title/title_menu }
+      - { start: 0xDC62B0, type: .bss, vram: 0x80226DC0, name: interface/title/title_fade }
   - name: intro_overlay  # 0xDC62B0-0xE22690: splash and intro overlay (game mode 4)
     type: code
     start: 0xDC62B0
@@ -14095,11 +14094,11 @@ segments:
     exclusive_ram_id: mode_overlay
     symbol_name_format: $VRAM_$ROM
     subsegments:
-      - [0xDC62B0, c, overlays/intro/intro]  # the entry, the state machine, the scene player, the 18 functions the ending also holds, the drawing
-      - [0xDC9350, c, overlays/intro/intro_screens]  # ten functions the state machine calls (the first file's last function ends with two padding words)
-      - [0xDCC410, .data, overlays/intro/intro]  # its variables: the splash timer and Intro_Update's state
-      - [0xDCC430, .data, overlays/intro/intro_screens]  # its variables: the splash fade and the question screens' state
-      - [0xDCC450, .data, overlays/intro/intro_data]  # the third file, data only: the display lists and the scene tables
+      - [0xDC62B0, c, cutscenes/intro/intro]  # the entry, the state machine, the scene player, the 18 functions the ending also holds, the drawing
+      - [0xDC9350, c, cutscenes/intro/intro_screens]  # ten functions the state machine calls (the first file's last function ends with two padding words)
+      - [0xDCC410, .data, cutscenes/intro/intro]  # its variables: the splash timer and Intro_Update's state
+      - [0xDCC430, .data, cutscenes/intro/intro_screens]  # its variables: the splash fade and the question screens' state
+      - [0xDCC450, .data, cutscenes/intro/intro_data]  # the third file, data only: the display lists and the scene tables
       - [0xDD12E0, rgba16, intro_overlay/WhiteStripPalette.tlut.rgba16, 16, 16]  # gIntroWhiteStripPalette: 256 colours
       - [0xDD14E0, ci8tex, intro_overlay/WhiteStrip.ci8, 320, 6, 0xDD12E0]  # gIntroWhiteStrip: a white strip, 320 x 6 CI8, 40 sprites tile it into the white-out before the closing emblem
       - [0xDD1C60, rgba16, intro_overlay/BlackStripPalette.tlut.rgba16, 16, 16]  # gIntroBlackStripPalette: the black strip's 256 colours, all of which its load reads
@@ -14207,10 +14206,10 @@ segments:
       - [0xE22458, bin, intro_overlay/E22458]  # an end-command word (between stored items; no reader: docs/ASSETS.md)
       - [0xE22460, rgba16, intro_overlay/CursorPalette.tlut.rgba16, 16, 1]  # gIntroCursorPalette: 16 colours, all its loads read of its table, the title's gTitleCursorPalette's
       - [0xE22480, bin, intro_overlay/E22480]  # the rest of its 256-colour table (unread zeros; no end command, the overlay's .rodata follows)
-      - [0xE22660, .rodata, overlays/intro/intro]  # a debug string and Intro_Update's jump table (splat migrates both into its assembly)
-      - [0xE22690, .rodata, overlays/intro/intro_screens]  # empty
-      - { start: 0xE22690, type: .bss, vram: 0x802684B0, name: overlays/intro/intro }
-      - { start: 0xE22690, type: .bss, vram: 0x80277080, name: overlays/intro/intro_screens }
+      - [0xE22660, .rodata, cutscenes/intro/intro]  # a debug string and Intro_Update's jump table (splat migrates both into its assembly)
+      - [0xE22690, .rodata, cutscenes/intro/intro_screens]  # empty
+      - { start: 0xE22690, type: .bss, vram: 0x802684B0, name: cutscenes/intro/intro }
+      - { start: 0xE22690, type: .bss, vram: 0x80277080, name: cutscenes/intro/intro_screens }
   - name: credits_overlay  # 0xE22690-0xE420D0: the epilogue overlay (game mode 5); the segment keeps its historical name, though the credits are game mode 7
     type: code
     start: 0xE22690
@@ -14220,9 +14219,9 @@ segments:
     exclusive_ram_id: mode_overlay
     symbol_name_format: $VRAM_$ROM
     subsegments:
-      - [0xE22690, c, overlays/epilogue/epilogue]  # its code: one source file in src/overlays/epilogue/ (the segment takes no dir:, so its assets stay in assets/)
-      - [0xE25C50, .data, overlays/epilogue/epilogue]  # its initialised variables: the list and its spawned flag, then Epilogue_Update's and the backdrop's statics (0x30 bytes with the unit's padding)
-      - [0xE25C80, records, epilogue_tables, epilogue_data.h]  # one C unit: the display lists, the cues, the cue lists, the sprites, the header (include/scene2d.h), the backdrop's picture table
+      - [0xE22690, c, cutscenes/epilogue/epilogue]  # its code: one source file in src/cutscenes/epilogue/ (the segment takes no dir:, so its assets stay in assets/)
+      - [0xE25C50, .data, cutscenes/epilogue/epilogue]  # its initialised variables: the list and its spawned flag, then Epilogue_Update's and the backdrop's statics (0x30 bytes with the unit's padding)
+      - [0xE25C80, records, epilogue_tables, cutscenes/epilogue/epilogue_data.h]  # one C unit: the display lists, the cues, the cue lists, the sprites, the header (src/cutscenes/scene2d.h), the backdrop's picture table
       - [0xE26DD0, rgba16, epilogue_PaintingPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingPalette: the painting's 256 colours (33 sprites)
       - [0xE26FD0, ci8tex, epilogue_Painting.ci8, 304, 224, 0xE26DD0]  # gEpiloguePainting: the painting, 304 x 224 CI8
       - [0xE379D0, rgba16, epilogue_PaintingSepiaPalette.tlut.rgba16, 16, 16]  # gEpiloguePaintingSepiaPalette: the painting's sepia colours (33 sprites: the picture turns sepia)
@@ -14230,8 +14229,8 @@ segments:
       - [0xE37BD8, ci4tex, epilogue_Narration.ci4, 272, 310, 0xE42090]  # gEpilogueNarration: the narration, CI4 stored 272 x 310 (its sprites draw 267 wide)
       - [0xE42088, bin]  # an end-command word after the narration (between stored items; no reader: docs/ASSETS.md)
       - [0xE42090, rgba16, epilogue_NarrationPalette.tlut.rgba16, 16, 1]  # gEpilogueNarrationPalette: the narration's 16 colours
-      - [0xE420B0, .rodata, overlays/epilogue/epilogue]  # its floating-point constants (splat migrates each into the function that uses it)
-      - { start: 0xE420D0, type: .bss, vram: 0x8022BB10, name: overlays/epilogue/epilogue }
+      - [0xE420B0, .rodata, cutscenes/epilogue/epilogue]  # its floating-point constants (splat migrates each into the function that uses it)
+      - { start: 0xE420D0, type: .bss, vram: 0x8022BB10, name: cutscenes/epilogue/epilogue }
   - name: event_blob_a  # 0xE420D0-0xE43780: the ending's data (EndingLoop loads it to gEventBlob), built from typed sources: its texts, NPC records, timed text pages and seven scenes
     type: code
     start: 0xE420D0
@@ -14241,7 +14240,7 @@ segments:
     subalign: 8
     dir: event_blob_a
     subsegments:
-      - [0xE420D0, textrecords, ending, ending_data.h]  # one C unit: the texts and speakers' names (assets/event_blob_a/ending.strings.txt), the NPC records, the timed text pages, gEndingScenes
+      - [0xE420D0, textrecords, ending, cutscenes/ending_data.h]  # one C unit: the texts and speakers' names (assets/event_blob_a/ending.strings.txt), the NPC records, the timed text pages, gEndingScenes
   - name: event_blob_b  # 0xE43780-0xE5BF60: the staff credits' data (StaffCreditsLoop loads it to gEventBlob), built from typed sources: the camera paths, the credit images and their palettes, the image lists, the scenes
     type: code
     start: 0xE43780
@@ -14251,7 +14250,7 @@ segments:
     subalign: 8
     dir: event_blob_b
     subsegments:
-      - [0xE43780, records, paths, staff_credits_data.h]  # the fourteen camera paths, each its keys and its header (CameraPath): one C unit
+      - [0xE43780, records, paths, cutscenes/staff_credits_data.h]  # the fourteen camera paths, each its keys and its header (CameraPath): one C unit
       - [0xE44590, bin]  # an end-command word after the camera paths (between stored items; no reader: docs/ASSETS.md)
       - [0xE44598, bin]  # 576 bytes no record names and no code reads (raw; they look like a 4-bit image)
       - [0xE447D8, bin]  # an end-command word after it (between stored items; no reader: docs/ASSETS.md)
@@ -14499,7 +14498,7 @@ segments:
       - [0xE5B5A8, bin]  # an end-command word after gCreditScene12Image1 (between stored items; no reader: docs/ASSETS.md)
       - [0xE5B5B0, rgba16, Scene12Image1Palette.tlut.rgba16, 16, 1]  # scene 12, image 1's 16 colours, which gDPLoadTLUT_pal16 loads; DrawCreditImages clears colour 0 when the image starts
       - [0xE5B5D0, bin]  # the rest of gCreditScene12Image1Palette's 256-colour table (zeros; no code reads it)
-      - [0xE5B7B0, records, lists, staff_credits_data.h]  # the fourteen image lists and gSceneSequence: one C unit
+      - [0xE5B7B0, records, lists, cutscenes/staff_credits_data.h]  # the fourteen image lists and gSceneSequence: one C unit
   - name: instrument_ctl  # 0xE5BF60-0xE5ED70: the music bank's .ctl, built from typed records (tools/splat_ext/audiobank.py); linked at address 0: a pointer or label in it is its offset in the file, as the game's loader expects
     type: code
     start: 0xE5BF60

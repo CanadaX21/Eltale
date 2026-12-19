@@ -7,8 +7,8 @@ BSS_ORDER_PAD(0)
 #include "actors/npc_enemy.h"
 #include "world/map.h"
 #include "actors/player.h"
-#include "ids.h"
-#include "dialogue.h"
+#include "world/map_ids.h"
+#include "interface/dialogue.h"
 /* A file of its own in the original: each IDO object pads its .rodata to 16, and the zero words before this file's first
    literal mark the boundary. */
 /* the signs, doors and shelves Brian can read, by map and submap (LoadRoomSigns): map, submap, x, z, yaw,

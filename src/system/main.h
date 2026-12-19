@@ -126,4 +126,28 @@ extern u64 gLastFrameTime;   /* osGetTime() when the last frame went out */
 extern u64 gFrameTime;   /* osGetTime() this frame */
 extern u64 gFrameDeltaMicros;   /* the microseconds in between */
 
+/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
+ * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+extern Gfx gFrameSetupDL[];   /* segment 1: the frame's setup, the first list of every frame (BuildFrame) */
+
+/* Segment 2 is the frame's own FrameDynamic: these are its matrices (FrameDynamic.mtx), by their segment address */
+extern Mtx gSegment2Matrices[];   /* segment 2: FrameDynamic.mtx, the frame's matrices: [0] the projection, [3 + n] drawMtx[n] */
+
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern u8 gPakManagerBuffer[];   /* where mainproc loads the Controller Pak manager at boot, before any map (0x80100000) */
+extern u8 gEventBlob[];   /* the ending's data, the staff credits' data, or the file of the Map page on show (0x801C0000) */
+extern u16 gDepthBuffer[];   /* the depth buffer */
+extern u64 gRspDramStack[];   /* the RSP's DRAM stack */
+extern u64 gRspYieldBuffer[];   /* its yield buffer */
+extern GfxFrame gFrames[2];   /* the two frames' graphics tasks */
+extern u8 gGfxFifoBuffer[];   /* the graphics microcode's output buffer, 0x8000 bytes (0x8031C5A0) */
+extern u16 gFramebuffer0[320 * 240];   /* framebuffer 0 */
+extern u16 gFramebuffer1[320 * 240];   /* framebuffer 1 */
+extern u8 gSegment1Gfx[];   /* link name: ALIGN (main_BSS_END, 0x10 */
+extern u8 gEffectsBlock[];   /* link name: spell_bank_VRAM */
+
+/* The graphics microcode, kept as its binary pieces */
+extern u64 gspF3DEXTextStart[];   /* the graphics microcode (its data says F3DEX 1.23): text at the address where the boot code ends */
+extern u64 gspF3DEXDataStart[];   /* link name: main_VRAM + (main_tail_ROM_START - main_ROM_START)) + 0x910 */
+
 #endif

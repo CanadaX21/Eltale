@@ -2,7 +2,7 @@
 #include "common.h"
 BSS_ORDER_PAD(0)
 #include "system/controller.h"
-#include "save_format.h"
+#include "interface/save_format.h"
 
 /* The data this file defines (.data), in its storage order. */
 u8 gSaveNoteName[16] = { 0x53, 0x78, 0x62, 0x51, 0x78 };   /* the pak's character set: the katakana for "Eltale" */

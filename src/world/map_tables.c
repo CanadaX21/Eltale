@@ -4,9 +4,7 @@
 #include "common.h"
 #include "world/map_tables.h"
 #include "segment_symbols.h"
-#include "maps.h"
-#include "ids.h"
-#include "map_format.h"
+#include "world/map_data.h"
 
 sMapData gMapTable[] = {   /* flags, ROM block, load address, then pointers into the map as loaded, encounters, encounterSets, NPC list, region block, unk40 */
     /*  0 MAP_MELRODE */

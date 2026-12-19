@@ -40,7 +40,7 @@ graphics](#how-the-original-stored-its-graphics) · [Limits](#limits)
 | the resident bank's interface part | (`assets/` itself) | the HUD's images and palettes (`hud_*.png`); the item records, names and descriptions as one C unit (`items.textrecords.inc.c`) with its texts as source text (`items.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
 | the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
 | the Map page | `map_image_<n>/`, `map_card_jp_<n>/` | the six region maps and the four word cards: each a palette (`pal.tlut.rgba16.png`) and its CI8 image (`image.ci8.png`) | [INTERFACE.md](INTERFACE.md) |
-| the Controller Pak manager's data | `pak_menu_module/` | `pak_menu_data.textrecords.inc.c`, which `src/overlays/pak_menu/pak_menu.c` includes as its .data: the five sprite lists, the frame count and the two frame buffers' addresses, the font metrics; the six messages as source text (`pak_menu_data.strings.txt`); its 37 images and 17 palettes as PNG-backed arrays (`*.ci4.png`, `*.tlut.rgba16.png`; below) | [SAVE.md](SAVE.md) |
+| the Controller Pak manager's data | `pak_menu_module/` | `pak_menu_data.textrecords.inc.c`, which `src/interface/pak_menu/pak_menu.c` includes as its .data: the five sprite lists, the frame count and the two frame buffers' addresses, the font metrics; the six messages as source text (`pak_menu_data.strings.txt`); its 37 images and 17 palettes as PNG-backed arrays (`*.ci4.png`, `*.tlut.rgba16.png`; below) | [SAVE.md](SAVE.md) |
 | the effects' art in main's data | `effects/` | the flames' palettes and frames, the map dust's palette and frames, the second dust's texture, the spirit sparkle's frames: PNGs of the records files `src/world/map_tables.c` and `src/world/spirits.c` include in their .data (`flame_art`, `map_dust_art`, `dust2_art`, `sparkle_art`) | [EFFECTS.md](EFFECTS.md) |
 | the opening speech | (`assets/` itself) | `opening_speech.textrecords.inc.c`, which `src/actors/npc_enemy_tables.c` includes in its .data, its text as source text (`opening_speech.strings.txt`) | [TEXT.md](TEXT.md) |
 | the sound banks, their samples and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C, each wavetable naming its sample; `music_samples.samplebank.s`, `sfx_samples.samplebank.s`: the two sample tables, each sample an `.incbin` of the build's encoding of its PCM file `samples/music/sample_NN.wav` or `samples/sfx/sample_NN.wav` (75 WAV files; `tools/vadpcm.py`); `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf` | [AUDIO.md](AUDIO.md) |
@@ -51,10 +51,10 @@ uses by the game's lists, code and tables, and the checks that hold its definiti
 tables, every block with where the build put it, and the layouts of the records the tables lead to
 ([CATALOGUE.md](CATALOGUE.md), "Records").
 
-Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`include/boss_files.h`,
-`monster_sets.h`, `maps.h`, `npcs.h`, `brian.h`, `spell_bank.h`, `interface_data.h`); the images' and raw pieces' names
-are in `undefined_syms.jp.txt`. The names are structural: by file, set, map or model and index
-(`gMonSet0Mon10Anim0Part00Keys`, `gMonSet0BaseData`).
+Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`src/world/map_data.h`,
+`src/battle/spell_data.h`, `src/interface/interface_data.h`; in `src/actors/`, `npc_data.h`, `monster_data.h`,
+`boss_data.h` and `player_model.h`); the images' and raw pieces' names are in `undefined_syms.jp.txt`. The names are
+structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`, `gMonSet0BaseData`).
 
 **What stays binary pieces of the ROM** is content that nothing in the game reads, the end-command words between stored
 items, padding, and the SDK's code and data. `python3 tools/check_raw_pieces.py` accounts for every one of them from
@@ -184,7 +184,7 @@ where one was also tried in a build, the page says so.
 | a person, what they say | the maps' NPC records, `npc_blob_<n>/`, `dialogue_bank/` | [NPCS.md](NPCS.md#changing-an-npc) |
 | Brian: his animations, size and speed | `brian_anim_<nn>/`, `brian_model/`, `src/` | [PLAYER.md](PLAYER.md#changing-brian), [MOVEMENT.md](MOVEMENT.md#changing-movement-and-collision) |
 | an item, the size of the inventory, a window, a menu page | `items.textrecords.inc.c`, `src/` | [INTERFACE.md](INTERFACE.md#changing-the-interface) |
-| what a save holds | `include/save_format.h` | [SAVE.md](SAVE.md#to-save-more) |
+| what a save holds | `src/interface/save_format.h` | [SAVE.md](SAVE.md#to-save-more) |
 | the intro, the ending, the epilogue, the staff credits | `event_blob_a/`, `event_blob_b/`, `epilogue_tables.records.inc.c`, the overlays | [PRESENTATION.md](PRESENTATION.md#changing-a-scene) |
 | a sound or a song | `audio/` | [AUDIO.md](AUDIO.md#changing-the-audio) |
 | the rules of a battle | `src/` | [BATTLE.md](BATTLE.md#changing-the-battle) |
@@ -222,8 +222,9 @@ may change length: the arrays after it move, and every pointer to one follows.
   header says, and fills up with zeros where there are fewer. (The sixteen animations whose parts are raw data, since
   nothing plays them, keep a number.) Floats are the shortest decimals that give the same bits.
 - **A number that stands for something is written as its name:** a map, an item, a spell, a monster or a boss by its id
-  (`ITEM_FRESH_BREAD`, `include/ids.h`), a kind or a set of flag bits by the names the code tests (`NPC_TALK_ITEM`,
-  `DOOR_THROUGH | DOOR_NEEDS_ITEM`). To the compiler a name and its number are the same, so an edit may use either.
+  (`ITEM_FRESH_BREAD`, `src/interface/item_ids.h`), a kind or a set of flag bits by the names the code tests
+  (`NPC_TALK_ITEM`, `DOOR_THROUGH | DOOR_NEEDS_ITEM`). To the compiler a name and its number are the same, so an edit
+  may use either.
 - **`tools/record_columns.tsv` says what every whole number is,** field by field, for every record type: a quantity, a
   yes or no, the number of a row in a table, a name, a set of bits, something another field decides, or a field that no
   code reads. Its notes say what else there is to know: the fields that are read only where another says so, and may
@@ -262,10 +263,10 @@ This half is for whoever changes the extraction or the configuration. An edit of
 - **Data in its code's unit.** IDO starts and pads every unit's sections on 16 bytes. Where the original compiled data
   into one unit with its code, records on 4- and 8-byte boundaries can be no unit of their own, and a function's statics
   stay in its unit after them: the Controller Pak manager is the case. Its records file is written as any other, but
-  `src/overlays/pak_menu/pak_menu.c` includes it before its functions (the yaml's `include_in`), so the records are that
-  unit's .data in the original's order and `PakMenu_DrawText`'s font and spacing, its statics, follow them. The yaml
-  gives the C file's own `.data` line, then the records unit at the same address; configure.py builds no object of the
-  records file (its first line says it is included).
+  `src/interface/pak_menu/pak_menu.c` includes it before its functions (the yaml's `include_in`), so the records are
+  that unit's .data in the original's order and `PakMenu_DrawText`'s font and spacing, its statics, follow them. The
+  yaml gives the C file's own `.data` line, then the records unit at the same address; configure.py builds no object of
+  the records file (its first line says it is included).
 
   The resident bank's HUD is the same case without code: every image from the HUD font's first palette on lies 8 bytes
   past a 16-byte boundary, so the HUD's records (0x803A86F8) can start no unit; one records unit runs from the font, the
@@ -275,11 +276,9 @@ This half is for whoever changes the extraction or the configuration. An edit of
   definitions on 4- and 8-byte boundaries (main's effects' art in `map_tables.c` and `spirits.c`). The C file includes
   it where that data stands, and the yaml gives, after the records unit, a `cdata` line at the address where the file's
   own definitions resume. (`tools/splat_ext/cdata.py` ends the records unit's range there; it links nothing and writes
-  nothing.) A record only its own C file reads is declared in `include/included_data.h`, which only the records files
-  include, so no other unit's IDO block numbers move (include/bss_order.h); a record other units read is declared once,
-  in their header (`src/actors/npc_enemy_tables.h`, `src/world/map_tables.h`, `src/world/spirits.h`), which the records
-  writer also reads (`DECL_HEADERS`, `tools/splat_ext/anim.py`). A header that gains or loses declarations needs
-  `python3 tools/bss_order.py fix`.
+  nothing.) The records are declared in that C file's header (`src/actors/npc_enemy_tables.h`, `src/world/map_tables.h`,
+  `src/world/spirits.h`), which the records writer reads too (`DECL_HEADERS`, `tools/splat_ext/anim.py`). A header that
+  gains or loses declarations needs `python3 tools/bss_order.py fix`.
 - **PNG-backed arrays.** An image or a palette among such records is written `TYPE NAME[] = NAME_PNG;   /* FILE */`
   (TYPE the element type its readers use: `u8` an image, `u16` a palette, `u32` the Controller Pak manager's glyph
   sheet; a wider TYPE also sets the array's alignment, and so where it lands when what comes before it changes size:

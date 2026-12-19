@@ -641,9 +641,9 @@ class World:
         return region
 
     def item_id(self, i):
-        """an item's name in the source (include/ids.h)"""
+        """an item's name in the source (src/interface/item_ids.h)"""
         if not hasattr(self, '_item_ids'):
-            text = open(os.path.join(self.root, 'include', 'ids.h'), encoding='utf-8').read()
+            text = open(os.path.join(self.root, 'src', 'interface', 'item_ids.h'), encoding='utf-8').read()
             self._item_ids = {int(n): x for x, n in re.findall(r'^#define (ITEM_\w+) +(\d+)\b', text, re.M)}
         return '`%s`' % self._item_ids[i] if i in self._item_ids else 'item %d' % i
 
@@ -698,7 +698,7 @@ class World:
         T['regions'] = t
         # the maps
         t = head('Map', 'Name', 'In the source', 'Kind', 'Rooms', 'Characters', 'Chests', 'Spirits', 'Rooms with fights')
-        text = open(os.path.join(self.root, 'include', 'ids.h'), encoding='utf-8').read()             # tools/ids.py checks it against the build
+        text = open(os.path.join(self.root, 'src', 'world', 'map_ids.h'), encoding='utf-8').read()             # tools/ids.py checks it against the build
         ids = {int(n): x for x, n in re.findall(r'^#define (MAP_\w+) +(\d+)\b', text, re.M)}
         for m in self.maps:
             rs = [r for r in self.rooms.values() if r['map'] == m['id']]

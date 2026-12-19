@@ -1,5 +1,5 @@
 {
- "about": "The save format of Eltale Monsters (the Japanese original), derived from the decomp's source by tools/save_format.py (include/save_format.h, which defines SaveSlot and SaveData; BrianData1 in include/game_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note's start; every value is big-endian; f32 is IEEE single.",
+ "about": "The save format of Eltale Monsters (the Japanese original), derived from the decomp's source by tools/save_format.py (src/interface/save_format.h, which defines SaveSlot and SaveData; BrianData1 in src/actors/actor_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note's start; every value is big-endian; f32 is IEEE single.",
  "note": {
   "company_code": 14659,
   "company_code_text": "9C",

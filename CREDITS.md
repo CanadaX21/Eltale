@@ -46,10 +46,10 @@ names are this project's.
 | schooliedee (vbhayden) | 2 data names | `gBattleIntroStep`, `gBattleIntroTimer` |
 | the Quest 64 decomps (Mallos31/Quest, Rainchus/Quest64-Decomp, EltaleLibrarian/Quest64-Decomp) | 16 data names | `gGameState`, `gEnemies`, `gInventory`, `gLastAutoHitEnemy`, `gBattleState`, `gGroundSample`, `gSpellCameraTarget`, `gBattleCameraYawOffset`, `gRunFootstepTimer`, `gWallNavmeshActors`, `gWallNavmeshCamera`, `gCollisionRadius`, `gMonsterFileBuffer`, `gRandomSeed`, `gProjAnims`, `gMapModelData` |
 
-**The shared types.** Many types of `include/game_types.h` began as those of Mallos31/Quest (revision 401fe0e). The
-header was once sorted by the Quest 64 file a type came from; these are the types that stood under each. They were
-checked and completed against this game's code, so the members, sizes and comments are this game's, and a type that this
-project added may stand among them.
+**The shared types.** Many types of `include/game_types.h` and of the systems' `_types.h` files began as those of
+Mallos31/Quest (revision 401fe0e). They once stood in one header, sorted by the Quest 64 file a type came from; these
+are the types that stood under each. They were checked and completed against this game's code, so the members, sizes and
+comments are this game's, and a type that this project added may stand among them.
 
 | Quest 64's file | Types |
 |---|---|
@@ -149,14 +149,14 @@ Leads, each checked against this game's code before use:
   draw distances, the lights, the fog and the palette systems; each verified in this source or measured in an emulator,
   and documented with that evidence; none of its code or text is used (Acranon/eltale-pc-port 7e2a86ecd929 (a native PC
   port of Eltale Monsters), its renderer notes)
-- the intro overlay's .data in three units (src/overlays/intro/intro.c, intro_screens.c, intro_data.c): its file layout,
-  which agrees with the statics' places in the original's .data, the evidence the split rests on; none of its data
-  definitions is used (Acranon/eltale-decomp 2f24c69bb11e, src/overlays/intro (intro.c, intro_screens.c, intro_data.c:
-  the variables and the functions' statics in the code files, the tables and images in a data file))
-- the Controller Pak manager's data as its one unit's .data (src/overlays/pak_menu/pak_menu.c): the unit's layout, which
-  this project's own compiler experiment confirmed; the data typed from the ROM and the code (Acranon/eltale-decomp
-  2f24c69bb11e, src/overlays/pakmenu/pakmenu.c (CC0): the module's data as the one file's arrays in ROM order,
-  PakMenu_DrawText's two statics after them, its font metrics one record)
+- the intro overlay's .data in three units (src/cutscenes/intro/intro.c, intro_screens.c, intro_data.c): its file
+  layout, which agrees with the statics' places in the original's .data, the evidence the split rests on; none of its
+  data definitions is used (Acranon/eltale-decomp 2f24c69bb11e, src/overlays/intro (intro.c, intro_screens.c,
+  intro_data.c: the variables and the functions' statics in the code files, the tables and images in a data file))
+- the Controller Pak manager's data as its one unit's .data (src/interface/pak_menu/pak_menu.c): the unit's layout,
+  which this project's own compiler experiment confirmed; the data typed from the ROM and the code
+  (Acranon/eltale-decomp 2f24c69bb11e, src/overlays/pakmenu/pakmenu.c (CC0): the module's data as the one file's arrays
+  in ROM order, PakMenu_DrawText's two statics after them, its font metrics one record)
 - ControllerPakMenu (the boot-time Controller Pak manager's entry; kept assembly): its C as the reference form, compared
   in this source's names: three of its four matching constructs given ordinary forms, the fourth (an empty block)
   documented as the barrier (Acranon/eltale-decomp 2f24c69bb11e, src/overlays/pakmenu/pakmenu.c, PakMenu_Run (CC0))

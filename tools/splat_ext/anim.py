@@ -15,7 +15,7 @@ type, tools/splat_ext/records.py, is this writer under another name, for records
     same bits; above each record, the field names in initializer order and the note on its symbol_addrs.txt line (text
     in parentheses). A u8 array (a name string: the monster sets' are in the HUD font's encoding,
     text/hud_font.json) is written as bytes, 16 a line.
-  - A whole number that stands for something is written as its name: an id (include/ids.h), a kind, a set of bits.
+  - A whole number that stands for something is written as its name: an id (src/<system>/<what>_ids.h), a kind, a set of bits.
     tools/record_columns.tsv says of every integer field what its number is, and tools/splat_ext/columns.py writes it; a
     field without a row there, or a value the row does not cover, stops the extraction. What other records name by its
     number, a vertex or a placed model, carries that number in a comment before its row, or the id the number has. A
@@ -98,22 +98,24 @@ columns = _beside("columns")
 _columns = None                 # the one reading of tools/record_columns.tsv, made at the first file
 
 # the headers whose typedefs give the records' layouts, and the headers that declare each record with its type
-TYPE_HEADERS = ('include/structs.h', 'include/game_types.h', 'include/map_format.h', 'include/spell_burst.h',
-                'include/proj_material.h', 'src/interface/save_menu.h', 'src/ending/ending_text.h',
-                'src/ending/staff_credits.h', 'include/scene2d.h',
-                'src/interface/text.h', 'src/overlays/pak_menu/pak_menu.h',   # FontMetrics; PakSprite
+TYPE_HEADERS = ('include/game_types.h', 'src/actors/actor_types.h', 'src/battle/battle_types.h', 'src/graphics/graphics_types.h',
+                'src/world/world_types.h', 'src/interface/interface_types.h', 'src/system/system_types.h',
+                'src/interface/save_menu.h', 'src/cutscenes/ending_text.h',
+                'src/cutscenes/staff_credits.h', 'src/cutscenes/scene2d.h',
+                'src/interface/text.h', 'src/interface/pak_menu/pak_menu.h',   # FontMetrics; PakSprite
                 'src/interface/hud_items.h',   # IconRect
-                'include/epilogue_data.h')   # EpilogueBackdropPicture
-DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
-                'include/npcs.h', 'include/brian.h', 'include/interface_data.h', 'include/ending_data.h',
-                'src/ending/ending_text.h', 'include/staff_credits_data.h', 'src/ending/staff_credits.h',
-                'include/title_data.h', 'include/epilogue_data.h',
-                'src/overlays/pak_menu/pak_menu.h',   # the Controller Pak manager's data (its records are pak_menu.c's .data)
-                'include/included_data.h',   # main's records its C units include in their .data (cdata)
+                'src/cutscenes/epilogue/epilogue_data.h')   # EpilogueBackdropPicture
+DECL_HEADERS = ('src/actors/boss_data.h', 'src/actors/monster_data.h', 'src/world/map_data.h', 'src/battle/spell_data.h',
+                'src/actors/npc_data.h', 'src/actors/player_model.h', 'src/interface/interface_data.h', 'src/cutscenes/ending_data.h',
+                'src/cutscenes/ending_text.h', 'src/cutscenes/staff_credits_data.h', 'src/cutscenes/staff_credits.h',
+                'src/interface/title/title_data.h', 'src/cutscenes/epilogue/epilogue_data.h',
+                'src/interface/pak_menu/pak_menu.h',   # the Controller Pak manager's data (its records are pak_menu.c's .data)
+                # the records that main's C files include in their .data (cdata)
                 'src/actors/npc_enemy_tables.h', 'src/world/map_tables.h', 'src/world/spirits.h',
                 'src/actors/boss_tables.h',   # the bosses' data in the resident bank
                 'src/interface/hud_items.h',   # the HUD's art and records in the resident bank   # those records other units read
-                'include/variables.h')   # main's names for segment 1's lists (records of its first units)
+                # main's names for segment 1's lists (records of its first units)
+                'src/system/main.h', 'src/actors/player.h', 'src/world/map.h', 'src/graphics/shadow.h')
 # a records unit's `images` (the module's notes): the PNG each kind is written as, and its bits a texel
 PNG_KINDS = {'ci4': ('.ci4.png', 4), 'ci8': ('.ci8.png', 8), 'tlut': ('.tlut.rgba16.png', 16),
              'i8': ('.i8.png', 8), 'rgba16': ('.rgba16.png', 16)}
@@ -149,7 +151,7 @@ GROUPS = {('SpellDef', 'lifetime'): 'lifetime, power, hit rate', ('SpellDef', 'r
 # arrays whose length the game's code takes from a named count, not from the array: EndingLoop and
 # FadeSceneMusic step through ENDING_SCENE_COUNT ending scenes, StepSequenceScene and EndSequenceScene through
 # CREDIT_SCENE_COUNT staff-credit scenes; and tables one index reads alike: the item names,
-# descriptions and records, by item id (ITEM_COUNT, ITEM_RECORD_COUNT: include/interface_data.h). The written file checks the array's rows against the count when it builds:
+# descriptions and records, by item id (ITEM_COUNT, ITEM_RECORD_COUNT: src/interface/interface_data.h). The written file checks the array's rows against the count when it builds:
 # two extern declarations of one name, the second sized 1 when they agree and 2 when not, which IDO stops on as a
 # redeclaration (a negative array size is only its warning 654). No symbol, no data. A row added or removed
 # without the count, or the count changed without the rows, stops the build.
@@ -158,9 +160,9 @@ COUNT_CHECKS = {'gEndingScenes': 'ENDING_SCENE_COUNT', 'gSceneSequence': 'CREDIT
 # the checks whose count no code reads: a table one index reads alike with the others (the written comment says so)
 COUNT_ALIKE = {'gItemNamePtrs', 'gItemDescriptionPtrs', 'gItemData'}
 # fields that hold a string's offset in the dialogue bank's NPC part, written as the string's name
-# (include/dialogue.h, DLG_NPC_<offset>: the build's offset, so the field follows a string that moves): an NPC
+# (src/interface/dialogue.h, DLG_NPC_<offset>: the build's offset, so the field follows a string that moves): an NPC
 # record's message, which StartNPCTalk reads for every talk type, and its altMessage where StartNPCTalk reads it
-# (the talk types NPC_TALK_ITEM and NPC_TALK_BOSS_FLAG, which _definitions reads from include/game_types.h, the one
+# (the talk types NPC_TALK_ITEM and NPC_TALK_BOSS_FLAG, which _definitions reads from src/actors/actor_types.h, the one
 # definition the C uses; elsewhere the field stays the number it holds)
 DIALOGUE = {('NpcRecord', 'message'): None,
             ('NpcRecord', 'altMessage'): ('talkType', ('NPC_TALK_ITEM', 'NPC_TALK_BOSS_FLAG'))}
@@ -232,7 +234,7 @@ class N64SegAnim(CommonSegCodeSubsegment):
     WHAT = "animation records"
     WRITER = "tools/splat_ext/anim.py"
     TYPES = "AnimEntry, ModelPart, ModelKeyFrame"
-    TYPES_HEADER = "include/game_types.h"   # where TYPES are defined (the file's comment names it)
+    TYPES_HEADER = "src/actors/actor_types.h"   # where TYPES are defined (the file's comment names it)
     EXTRA_INCLUDES = ""             # headers a type's files need besides the preamble (the spell bank's types)
     TEXT = False                    # u8 arrays are texts in the dialogue's encoding (textrecords.py)
 
@@ -311,12 +313,12 @@ class N64SegAnim(CommonSegCodeSubsegment):
         layouts = c_layout.Layouts([self._read(h) for h in TYPE_HEADERS])
         # the values of the named talk types in DIALOGUE, from the header that defines them (once)
         defines = {m.group(1): int(m.group(2), 0) for m in re.finditer(
-            r'^#define\s+(\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b', self._read('include/game_types.h'), re.M)}
+            r'^#define\s+(\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b', self._read('src/actors/actor_types.h'), re.M)}
         for key, cond in list(DIALOGUE.items()):
             if cond and isinstance(cond[1][0], str):
                 missing = [n for n in cond[1] if n not in defines]
                 if missing:
-                    _fail(f"include/game_types.h does not define {', '.join(missing)}", self)
+                    _fail(f"src/actors/actor_types.h does not define {', '.join(missing)}", self)
                 DIALOGUE[key] = (cond[0], tuple(defines[n] for n in cond[1]))
         decls, self.sized = {}, set()
         for h in DECL_HEADERS:

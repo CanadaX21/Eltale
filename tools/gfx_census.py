@@ -6,7 +6,7 @@ census").
       (PyYAML reads the splat configuration: the build's .venv has it; the other two modes need only the standard
       library.) What part of the ROM holds: every `gfx` subsegment of eltail.jp.yaml (the typed display-list files of the
       maps, the shared world blocks, the NPC files, the monster sets, the bosses, Brian's model and segment 1's sky lists), each decoded from its start in
-      baserom.jp.z64 to its G_ENDDL, and the segment-1 lists include/variables.h names (extern Gfx D_1xxxxxx[]),
+      baserom.jp.z64 to its G_ENDDL, and the segment-1 lists that the modules' headers name (`extern Gfx ...[];   /* segment 1:`),
       decoded from segment 1's ROM start. Each list counts once, however often the game draws it, and a list is not
       followed into the lists it calls or branches to. Not decoded: the Gfx arrays typed inside record files
       (`gfxrecords`, `spellrecords`, `maprecords`: Brian's branching lists, the spell bank's effect lists, the maps'
@@ -233,11 +233,12 @@ def static(fork, out):
                 T.note('static all', w0, w1)
                 if w0 >> 24 == 0xB8:
                     break
-    names = sorted(set(re.findall(r'extern Gfx (D_1[0-9A-F]{6})\[\]',
-                                  open(os.path.join(fork, 'include', 'variables.h'), encoding='utf-8').read())))
+    heads = ''.join(open(os.path.join(dp, f), encoding='utf-8').read() for dp, _, fs in os.walk(os.path.join(fork, 'src')) for f in sorted(fs) if f.endswith('.h'))
+    place = dict(re.findall(r'(?m)^(\w+) = 0x01([0-9A-F]{6});', open(os.path.join(fork, 'symbol_addrs.txt'), encoding='utf-8').read()))
+    names = sorted(set(re.findall(r'extern Gfx (\w+)\[\]; +/\* segment 1:', heads)), key=lambda n: place[n])
     for n in names:
         scope = 'segment 1 ' + n
-        for o in range(seg1 + (int(n[2:], 16) & 0xFFFFFF), seg1 + 0x4000, 8):
+        for o in range(seg1 + int(place[n], 16), seg1 + 0x4000, 8):
             w0, w1 = words(rom, o)
             T.note(scope, w0, w1)
             T.note('static all', w0, w1)

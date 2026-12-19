@@ -11,11 +11,11 @@ ending, the epilogue and the staff credits. Each of the five is built from typed
 
 | What | Mode, loader | Segment, RAM | Files in `assets/` | Types, declarations |
 |---|---|---|---|---|
-| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `include/scene2d.h`; `overlays/intro/intro.h` |
-| the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `title_overlay/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `include/title_data.h` |
-| the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `event_blob_a/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`ending/ending_text.h`); `include/ending_data.h` |
-| the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `epilogue_tables.records.inc.c`, `epilogue_*.png` | `include/scene2d.h`; `include/epilogue_data.h` |
-| the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `event_blob_b/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`ending/staff_credits.h`); `include/staff_credits_data.h` |
+| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `src/cutscenes/scene2d.h`; `cutscenes/intro/intro.h` |
+| the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `title_overlay/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `src/interface/title/title_data.h` |
+| the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `event_blob_a/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`cutscenes/ending_text.h`); `src/cutscenes/ending_data.h` |
+| the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `epilogue_tables.records.inc.c`, `epilogue_*.png` | `src/cutscenes/scene2d.h`; `src/cutscenes/epilogue/epilogue_data.h` |
+| the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `event_blob_b/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`cutscenes/staff_credits.h`); `src/cutscenes/staff_credits_data.h` |
 
 Every pointer in these files is a name, so a record, a text or an image may change size and what points at it follows. A
 count stored beside its list's pointer is written `ARRAY_COUNT` of that list; the epilogue header's count of cue lists,
@@ -32,9 +32,9 @@ credits](#the-staff-credits) · [Changing a scene](#changing-a-scene) · [For a 
 The splash-and-intro overlay (`intro_overlay`, `MODE_SPLASH`, loaded to the overlay slot by `LoadOvl_Splash_and_Intro`)
 runs first. `IntroLoop` calls its entry, `Intro_Init`, and `BuildFrame` calls `Intro_Update` once a frame: 2 keeps the
 intro running, 0 (its scene has ended) and 1 (START skipped it) go on to the title, 1 with main's `D_8006CC80` set. Its
-code is two files (`overlays/intro/intro.h`): `src/overlays/intro/intro.c` (the entry, `Intro_Update`, the scene player
-and its drawing, its copy of the 2D scene engine) and `intro_screens.c` (the screens below). Its data: each code file's
-own variables and its functions' statics, then a third file, `intro_data.c`, data only: the display lists and the
+code is two files (`cutscenes/intro/intro.h`): `src/cutscenes/intro/intro.c` (the entry, `Intro_Update`, the scene
+player and its drawing, its copy of the 2D scene engine) and `intro_screens.c` (the screens below). Its data: each code
+file's own variables and its functions' statics, then a third file, `intro_data.c`, data only: the display lists and the
 scene's tables typed (`scene2d.h`); its images and palettes follow, typed (below). What `Intro_Update` does, read from
 its code:
 
@@ -62,7 +62,7 @@ its code:
   fades the whole screen to black (a black image drawn over it, its alpha 10 more a frame) and ends the intro (the 1
   above).
 
-**The images** are in `assets/intro_overlay/`, each named in `overlays/intro/intro.h` where the C uses it. First come
+**The images** are in `assets/intro_overlay/`, each named in `cutscenes/intro/intro.h` where the C uses it. First come
 the scene's, in the order it shows them:
 - a staff over a round emblem (`gIntroStaffEmblem`, 304 x 224 CI8), with two palettes: the intro opens on its grey one
   and fades to its own;
@@ -106,7 +106,7 @@ left of the chosen one. PUSH START stands at 114, 160. Each image has its palett
 cursor and the menu words load 16 colours, the others 256. The rest of each 256-colour table the title loads 16 of (the
 copyright line's, the cursor's) is a labelled binary piece.
 
-- PUSH START and the menu words are drawn by display lists in `src/overlays/title/title_menu.c` (`gTitlePushStartDL`,
+- PUSH START and the menu words are drawn by display lists in `src/interface/title/title_menu.c` (`gTitlePushStartDL`,
   `gTitleMenuWord0DL` to `gTitleMenuWord2DL`): their sizes live there, so they can change size with their list. The
   other images are drawn by `TitleScreen_DrawMenu`, with their sizes in its code: an image of another size needs them
   changed with it.
@@ -174,10 +174,10 @@ depends on its rows as well as its `\f`s: a part longer than 3 rows takes more t
 
 ## The epilogue
 
-The epilogue overlay plays one 2D scene, in the format the intro's overlay uses too (`include/scene2d.h`). Its header
-`gEpilogueScene` holds a list of the sprites and their count; the word at +0x8 is the number of such lists the code
-steps through (1: a second list would lie where that word is), and the word at +0xC the number of cue lists (8), which
-no code reads (the code names the lists). After the header come:
+The epilogue overlay plays one 2D scene, in the format the intro's overlay uses too (`src/cutscenes/scene2d.h`). Its
+header `gEpilogueScene` holds a list of the sprites and their count; the word at +0x8 is the number of such lists the
+code steps through (1: a second list would lie where that word is), and the word at +0xC the number of cue lists (8),
+which no code reads (the code names the lists). After the header come:
 - 97 sprites (`Scene2DSprite`). Each has an image with its palette and size, a rectangle of it and the rectangle's
   place, its cue list, and its delay: the frames after the previous spawn before it spawns, 0 for the same frame as a
   member of that sprite's group;
@@ -190,7 +190,7 @@ no code reads (the code names the lists). After the header come:
   (`gEpiloguePaintingPalette`, `gEpiloguePaintingSepiaPalette`), 33 sprites each: the picture turns sepia by palette.
   The sprites, strips of 6 rows, cover rows 0 to 197 of its 224.
 - **The narration** (`gEpilogueNarration`, CI4 stored 272 x 310, its sprites drawing 267 wide) has 16 colours.
-- Its code is one source file, `src/overlays/epilogue/epilogue.c` (`overlays/epilogue/epilogue.h`). 3 of its 23
+- Its code is one source file, `src/cutscenes/epilogue/epilogue.c` (`cutscenes/epilogue/epilogue.h`). 3 of its 23
   functions are assembly in the original build, each with equivalent C
   ([PORTING.md](PORTING.md#the-non-matching-configuration)):
   - its frame, `Epilogue_Update`, draws each frame into one of two display lists of its own (`gEpilogueDisplayLists`),
@@ -211,7 +211,7 @@ defeat through the epilogue confirms it.
 
 The file's .data is its own: the list and its spawned flag, then the frame's and the backdrop's statics (the tables,
 generated, start at ROM 0xE25C80). Its entry and its drawing are C, and so are the 18 functions it holds word for word
-with the intro's overlay, the 2D scene engine, from one source both overlays include (`src/overlays/scene2d.inc.c`).
+with the intro's overlay, the 2D scene engine, from one source both overlays include (`src/cutscenes/scene2d.inc.c`).
 
 Change an image at its drawn size: the sprites' rectangles say what is drawn, their delays and cues when. An image may
 still grow (rows below the drawn part, as the modification test adds): what lies after it, the overlay's floating-point
@@ -222,10 +222,10 @@ constants (the unit's .rodata) and its .bss move with it.
 ## The 2D scene engine
 
 The intro's scene and the epilogue are played by one engine, compiled into each overlay from one source
-(`src/overlays/scene2d.inc.c`, each overlay's copy named `Intro_` or `Epilogue_`; its types and flags in
-`include/scene2d.h`). A scene is a header (`Scene2DHeader`) with its lists of sprites, played one after another (each
-overlay's scene has one list), and each overlay's table of cue lists, which the scene player reads by its name (the
-header's count of them is read by no code). Each frame the scene player (`Intro_PlayScene`, `Epilogue_PlayScene`,
+(`src/cutscenes/scene2d.inc.c`, each overlay's copy named `Intro_` or `Epilogue_`; its types and flags in
+`src/cutscenes/scene2d.h`). A scene is a header (`Scene2DHeader`) with its lists of sprites, played one after another
+(each overlay's scene has one list), and each overlay's table of cue lists, which the scene player reads by its name
+(the header's count of them is read by no code). Each frame the scene player (`Intro_PlayScene`, `Epilogue_PlayScene`,
 assembly in the original build, equivalent C for the non-matching one) does three things:
 
 - **It spawns** the list's next sprites into free slots (150 `Scene2DSlot`s). A sprite (`Scene2DSprite`) spawns once the

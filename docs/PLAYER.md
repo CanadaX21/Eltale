@@ -9,7 +9,7 @@ plays them, how this source builds them, how to change them, and what in them is
 
 **Where to find the rest.** [MOVEMENT.md](MOVEMENT.md) has how he walks, turns and goes through doors,
 [BATTLE.md](BATTLE.md) what he does in a battle, [NPCS.md](NPCS.md) the other characters. The record types are
-`AnimEntry`, `ModelPart` and `ModelKeyFrame` in `include/game_types.h`.
+`AnimEntry`, `ModelPart` and `ModelKeyFrame` in `src/actors/actor_types.h`.
 
 **On this page:** [Where the files live in RAM](#where-the-files-live-in-ram) · [How the game loads, selects and plays
 an animation](#how-the-game-loads-selects-and-plays-an-animation) · [Which state plays which
@@ -52,7 +52,7 @@ room stops the link with its name.
   more), so it is a named constant, not a symbol; the model's address is a symbol (`brian_model_VRAM`), and follows a
   change of layout.
 - **Selecting.** `gBrianAnims[modelID]` (`src/actors/player_tables.c`, one row) is the model's animation table,
-  `gBrianModelAnims` (`src/brian_model/brian_model.c`). The game sets an animation with
+  `gBrianModelAnims` (`src/actors/player_model.c`). The game sets an animation with
   `SetAnimation(transform, anim, rate, afterAnim, afterRate, flags)` (`src/actors/model.c`); the IDs it sets are named
   `BRIAN_ANIM_...` in `src/actors/player.h`. Every `SetAnimation` call in the ROM is main's C, and Brian's are in
   `src/actors/player.c` and once in `src/system/main.c`. `PlayerState.animCue` is only ever 0, `BRIAN_ANIM_DOOR_PUSH` or
@@ -183,7 +183,7 @@ But no code sets it, so no code indexes either table with them in normal play. (
 [METHODOLOGY.md](METHODOLOGY.md#how-the-data-was-found), reads them as it reads the others, and marks them as recognised
 by their content alone.) They are typed source, and their notes say so ("not played"). This is a distinction between
 structural understanding and runtime use; it is not a rule for other unplayed data (the NPC files and the monster sets
-declare the records only an unplayed entry reaches raw: [NPCS.md](NPCS.md), `include/monster_sets.h`).
+declare the records only an unplayed entry reaches raw: [NPCS.md](NPCS.md), `src/actors/monster_data.h`).
 
 Animations 3 (the cast), 4, 7 (the dodge), 8 (the hit), 18 (the battle start) and 22 have 24 parts: the 24th (part 23)
 hangs from part 21 and draws no list.
@@ -192,7 +192,7 @@ hangs from part 21 and draws no list.
 
 | Offset | Holds | In the source |
 |---|---|---|
-| +0x000 | the display-list table, 25 lists by index (index 22 holds none) | `gBrianModelDLists`, `src/brian_model/brian_model.c` |
+| +0x000 | the display-list table, 25 lists by index (index 22 holds none) | `gBrianModelDLists`, `src/actors/player_model.c` |
 | +0x064 | the animation table, 30 entries (part count, frames, part table, display-list table) | `gBrianModelAnims`, the same file |
 | +0x1CC | part 0's display list per drawn frame, 80 entries | `gBrianModelDlFrames`, the same file |
 | +0x30C | 41 words no part points at (raw) | `gBrianModelRaw_0030C`, the same file |
@@ -208,21 +208,21 @@ changes per frame.
 
 - `brian_model` is a code segment in a RAM family of its own, extracted at 0x80206000 (its yaml `vram`) and linked at
   `brian_model_LINK`, which `configure.py` writes into the linker script (the original's 0x80206000; `brian_model_VRAM`
-  is wherever the link puts it). Its first 0x3B0 bytes are the C unit `src/brian_model/brian_model.c`, written once from
-  the ROM and kept as source. Its animation table names, entry by entry, the part table of the file that `gBrianAnimRom`
+  is wherever the link puts it). Its first 0x3B0 bytes are the C unit `src/actors/player_model.c`, written once from the
+  ROM and kept as source. Its animation table names, entry by entry, the part table of the file that `gBrianAnimRom`
   loads for that ID, which no address could tell apart: all thirty files are linked at the same address. It counts each
-  entry's parts with `ARRAY_COUNT` against the size `include/brian.h` declares, so an animation file whose part table
-  has another length does not compile. The rest is written from the ROM at extraction: each texture an image, each
-  vertex run `vtx`, each display list `gfx`, and lists 0, 23 and 24 with the list they branch to as one `gfxrecords`
-  unit (they follow one another with no 16-byte boundary between them, and every C unit pads itself to 16).
+  entry's parts with `ARRAY_COUNT` against the size `src/actors/player_model.h` declares, so an animation file whose
+  part table has another length does not compile. The rest is written from the ROM at extraction: each texture an image,
+  each vertex run `vtx`, each display list `gfx`, and lists 0, 23 and 24 with the list they branch to as one
+  `gfxrecords` unit (they follow one another with no 16-byte boundary between them, and every C unit pads itself to 16).
 - Each `brian_anim_NN` is a code segment at `BRIAN_ANIM_BUFFER` in the `brian_anim` RAM family, one `anim` run: each
   part's keys (`gBrianAnimNNPartPPKeys`), then its part table (`gBrianAnimNNParts`). A part that uses the per-frame
   table names `gBrianModelDlFrames`.
 - Names are structural: by animation and part, by display-list index, and by offset in the model for textures and vertex
   runs (`gBrianModelTex_01F60` is the texture NPC area 0's lists, Auden's and Gylmyne's, take from the model: a record
   of the model, so it follows it).
-- `include/brian.h` declares the records; the model's unit, the generated files and any game unit that uses a record
-  include it.
+- `src/actors/player_model.h` declares the records; the model's unit, the generated files and any game unit that uses a
+  record include it.
 - The definitions were checked against the ROM walk, which reads each entry of the model's table with its file at the
   buffer.
 
@@ -232,8 +232,8 @@ changes per frame.
   `python3 tools/asset_patches.py save <file>`. A part's key count follows its array (`ARRAY_COUNT`). A file may grow
   until it reaches the model; the link says so if it does not fit.
 - **Textures, vertices and lists:** edit the files in `assets/brian_model/` and keep them the same way (an image whole).
-- **The model's tables:** edit `src/brian_model/brian_model.c` (source). An entry must keep pointing at its own file's
-  part table: the loader loads file k for animation k.
+- **The model's tables:** edit `src/actors/player_model.c` (source). An entry must keep pointing at its own file's part
+  table: the loader loads file k for animation k.
 - **More room for the model:** lower `brian_model_LINK` (`undefined_syms.jp.txt`); the model may then grow by as much,
   as long as it stays above the largest animation file (the link asserts both ends). Nothing else changes: every
   reference into the model is a name. Leave the segment's `vram` in `eltail.jp.yaml` as it is: it is the address splat

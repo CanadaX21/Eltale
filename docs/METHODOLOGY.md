@@ -162,9 +162,9 @@ the spans the C reads from your ROM. `tools/verify.py` measures the code figures
 Code elsewhere in the ROM is outside these figures. The RSP microcode that follows the CPU code (from `0x4C580`) is
 copied from your ROM as binary data. Of the blocks the game loads at run time:
 - the title screen overlay, the splash and intro overlay, the epilogue overlay (its segment keeps the historical name
-  `credits_overlay`) and the Controller Pak manager are C units (`src/overlays/title/`, `src/overlays/intro/`,
-  `src/overlays/epilogue/`, `src/overlays/pak_menu/`); the intro and the epilogue share the 2D scene engine's source
-  (`src/overlays/scene2d.inc.c`);
+  `credits_overlay`) and the Controller Pak manager are C units (`src/interface/title/`, `src/cutscenes/intro/`,
+  `src/cutscenes/epilogue/`, `src/interface/pak_menu/`); the intro and the epilogue share the 2D scene engine's source
+  (`src/cutscenes/scene2d.inc.c`);
 - their functions that are not in C (3 of the intro's 32, 3 of the epilogue's 23, one of the Controller Pak manager's
   16; the title's 8 are all C) are disassembled from your ROM during the build;
 - `tools/verify.py` counts them apart:

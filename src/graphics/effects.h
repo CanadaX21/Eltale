@@ -6,7 +6,6 @@
  * What src/graphics/effects.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
-#include "proj_material.h"
 
 typedef struct {
     s32 timer;                      /* counts down; a puff on odd frames */
@@ -26,7 +25,7 @@ typedef struct {
     u16 period;             /* 0x02: its start, to loop (flags 1) */
     u16 age;                /* 0x04: frames so far */
     u16 colour;             /* 0x06: into gParticleColours */
-    u16 flags;              /* 0x08: EFFECT_ (game_types.h) */
+    u16 flags;              /* 0x08: EFFECT_ (battle/battle_types.h) */
     u16 unkA;
     f32 x;
     f32 y;
@@ -146,5 +145,8 @@ extern f32 gRunDustScales[12];
 extern u8 gRunDustAlphas[12];
 extern Dust gFadingPuffTemplate;   /* the fading puff template */
 extern u8 gLevelUpPuffAlphas[48];
+
+/* Pictures of the resident bank that the C reads by name (undefined_syms.jp.txt) */
+extern u16 gDigitSheet[];   /* the digit sheet: 128 x 10, RGBA16 */
 
 #endif

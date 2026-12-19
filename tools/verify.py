@@ -7,12 +7,12 @@ It uses only the Python standard library and reads only your baserom.jp.z64, the
 outputs (the ROM, the linker map and the compiled objects). It checks that:
 
   1. build/eltail.jp.z64 is byte-identical to baserom.jp.z64, with the SHA-1 in eltail.jp.sha1;
-  2. no C file of the main code (src/ without overlays/ and brian_model/) and no project header has active
+  2. no C file of the main code (src/ without the folders inside a system's folder and player_model.c) and no project header has active
      assembly: no GLOBAL_ASM pragma, no INCLUDE_ASM / INCLUDE_RODATA macro, no asm statement, and a GLOBAL_ASM block
      holds only data included from your ROM (.section .data or .rodata, glabel, .incbin of baserom.jp.z64, alignment:
      no instruction), counted in the report. Comments are ignored; the SDK headers in include/2.0I are not project
-     code and are not scanned. The overlays' C files (src/overlays/title, src/overlays/intro, src/overlays/epilogue,
-     src/overlays/pak_menu, and src/overlays/scene2d.inc.c, the 2D scene engine the intro's and the epilogue's units each include) may
+     code and are not scanned. The overlays' C files (src/interface/title, src/interface/pak_menu, src/cutscenes/intro,
+     src/cutscenes/epilogue, and src/cutscenes/scene2d.inc.c, the 2D scene engine the intro's and the epilogue's units each include) may
      also include a function still in assembly with a GLOBAL_ASM pragma: they are game code outside the main code
      region, counted on their own at the end;
   3. the splat config (eltail.jp.yaml) splits the code region into C translation units and assembly as stated:
@@ -32,10 +32,12 @@ EXPECTED = dict(
     entry_bytes=80, sdk_asm_segments=121, sdk_asm_bytes=83_664,
     # the game code outside the main code region, by folder: (functions compiled from C, functions in all); a folder
     # whose objects hold no code (Brian's model's tables) is data and is not counted
-    overlays={'overlays/title': (8, 8), 'overlays/intro': (29, 32), 'overlays/epilogue': (20, 23),
-              'overlays/pak_menu': (15, 16)},
+    overlays={'interface/title': (8, 8), 'cutscenes/intro': (29, 32), 'cutscenes/epilogue': (20, 23),
+              'interface/pak_menu': (15, 16)},
 )
-OUTSIDE_MAIN = ('src/overlays/', 'src/brian_model/', 'src/mods/')   # everything else under src/ is the main program
+# the programs that the game loads only at times, the tables of Brian's model, and files of your own; everything else under src/ is the main program
+OUTSIDE_MAIN = ('src/interface/title/', 'src/interface/pak_menu/', 'src/cutscenes/intro/', 'src/cutscenes/epilogue/',
+                'src/actors/player_model.', 'src/mods/')
 ROM_BASE, VRAM_BASE = 0x1000, 0x80000400          # the main code segment: ROM offset 0x1000 runs at 0x80000400
 
 results = []
@@ -208,10 +210,10 @@ def main():
     # 6. the overlays ------------------------------------------------------------------------------------------------
     ovl = {}
     for o in objs:
-        rel = o[len('build/'):-2]                                # src/overlays/title/title_screen.c
+        rel = o[len('build/'):-2]                                # src/interface/title/title_screen.c
         if not rel.startswith(OUTSIDE_MAIN):
             continue
-        folder = '/'.join(rel.split('/')[1:-1])                # overlays/title; brian_model
+        folder = '/'.join(rel.split('/')[1:-1])                # interface/title; actors
         tsize, funcs = read_elf_functions(o)
         if not tsize and not funcs:
             continue                                             # a data unit (Brian's model's tables): no code

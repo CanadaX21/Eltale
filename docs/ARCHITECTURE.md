@@ -23,22 +23,22 @@ decompilations](#names-kept-from-the-quest-64-decompilations) · [What is not in
 | To find | Look at |
 |---|---|
 | where the game starts | the boot entry at ROM 0x1000 (`asm/entry.s`), `boot` and `idle` in `src/system/boot.c`, then `mainproc` in `src/system/main.c`: the start-up, then a loop that runs one game mode at a time (`gGameMode`): `FieldLoop` for play, `TitleLoop`, `IntroLoop`, `MenuLoop`, `EndingLoop` (the ending's scenes), `EpilogueLoop`, `StaffCreditsLoop` ([GAME_FLOW.md](GAME_FLOW.md)) |
-| the game's types, structures and constants | `include/game_types.h`, and the header beside each module's C file in `src/` |
+| the game's types, structures and constants | its system's `_types.h`: `src/actors/actor_types.h`, `src/battle/battle_types.h`, `src/graphics/graphics_types.h`, `src/world/world_types.h`, `src/interface/interface_types.h`, `src/system/system_types.h`; the vectors and matrices in `include/game_types.h`; what one module alone uses in the header beside its C file |
 | a function's or a variable's declaration | its module's header, beside the C file: `src/actors/player.h` for `src/actors/player.c` ([DECLARATIONS.md](DECLARATIONS.md) says where every kind is declared and lists the few exceptions) |
 | a function or a variable by name or address | `symbol_addrs.txt` (names and addresses for splat and the linker); `undefined_syms.jp.txt` (link names the C uses that the split does not define, and the linker's checks) |
 | what is where in the ROM, and which function loads it | `eltail.jp.yaml`, whose comments give every segment; the blocks in short: [ROM_MAP.md](ROM_MAP.md) |
-| the maps, the NPCs, the monsters and bosses, the spells, Brian's model, the dialogue | the files `./configure` writes in `assets/`, declared in `include/maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h`, `brian.h`, `dialogue.h` ([ASSETS.md](ASSETS.md)) |
+| the maps, the NPCs, the monsters and bosses, the spells, Brian's model, the dialogue | the files `./configure` writes in `assets/`, declared in `src/world/map_data.h`, `src/actors/` (`npc_data.h`, `monster_data.h`, `boss_data.h`, `player_model.h`), `src/battle/spell_data.h` and `src/interface/dialogue.h` ([ASSETS.md](ASSETS.md)) |
 | which places, people, items, chests and spirits the game has, where each is, and what opens the way | [WORLD.md](WORLD.md), [WORLD_INDEX.md](WORLD_INDEX.md); `tools/world.py` gives the same as JSON |
 | which monsters, bosses and spells the game has, what each does, and from where it can reach | [MONSTERS.md](MONSTERS.md), [SPELLS.md](SPELLS.md); `tools/combat.py` gives the same as JSON |
 | how a spell flies, how an enemy moves and attacks, how an animation is played: the algorithms | [SPELLS.md](SPELLS.md#how-a-spell-travels), [BATTLE.md](BATTLE.md#what-the-enemies-do), [PLAYER.md](PLAYER.md#how-the-game-loads-selects-and-plays-an-animation) |
 | what a Japanese name in the source refers to | [WORLD.md](WORLD.md), `tools/world_names.tsv` |
-| what a number in the extracted data is | `tools/record_columns.tsv`, `include/ids.h` |
+| what a number in the extracted data is | `tools/record_columns.tsv`; the names in `src/world/map_ids.h`, `src/interface/item_ids.h`, `src/battle/spell_ids.h`, `src/actors/enemy_ids.h` |
 | the game's text and its two fonts | [TEXT.md](TEXT.md), `text/`, `tools/text_codec.py` |
-| the menus, the HUD, the message windows and the items | [INTERFACE.md](INTERFACE.md), `include/interface_data.h` |
+| the menus, the HUD, the message windows and the items | [INTERFACE.md](INTERFACE.md), `src/interface/interface_data.h` |
 | the sounds, the songs and the samples | [AUDIO.md](AUDIO.md), `src/audio/sound_ids.h`; the samples' WAV files `./configure` writes in `assets/audio/samples/` |
 | the camera, the lights and how a frame is drawn | [VIEW.md](VIEW.md), `tools/gfx_census.py` |
 | how Brian and the actors move, and what the maps' collision data means | [MOVEMENT.md](MOVEMENT.md), `src/world/collision.h` |
-| the splash and intro, the title, the ending's scenes, the epilogue and the staff credits | [PRESENTATION.md](PRESENTATION.md), `include/scene2d.h` (the 2D scene format the intro and the epilogue share) |
+| the splash and intro, the title, the ending's scenes, the epilogue and the staff credits | [PRESENTATION.md](PRESENTATION.md), `src/cutscenes/scene2d.h` (the 2D scene format the intro and the epilogue share) |
 | every image and palette, with a stable identity and what loads it; the records' layouts, regions, blocks and root tables | [CATALOGUE.md](CATALOGUE.md); `ninja -f catalogue.ninja build/eltail.jp.catalogue.json` writes it |
 | the effects: the particles, the flames, the dust and their art | [EFFECTS.md](EFFECTS.md) |
 | what is in RAM, where and when, and what can grow | [MEMORY.md](MEMORY.md), `tools/memory_layout.tsv` |
@@ -58,8 +58,8 @@ decompilations](#names-kept-from-the-quest-64-decompilations) · [What is not in
 - **The frame.** Each mode's loop reads the controller, updates the systems, builds the frame's display list
   (`BuildFrame`), waits for the scheduler and sends the frame to it, then swaps `gCurrentFrame`. There are two frames,
   `gFrames[2]`. The display lists name some data by RSP segment: segment 2 holds the frame's matrices
-  (`gSegment2Matrices`), segment 1 shared display lists such as Brian's render setup and the shadow quad
-  (`include/variables.h`).
+  (`gSegment2Matrices`, `src/system/main.h`), segment 1 shared display lists such as Brian's render setup and the shadow
+  quad, each declared in the header of the module that draws it.
 - **Modes.** `gGameMode` picks the loop: field, menu, title, splash, the ending's scenes, the epilogue, the staff
   credits ([GAME_FLOW.md](GAME_FLOW.md)).
 
@@ -68,7 +68,7 @@ whole layout, its one definition (`tools/memory_layout.tsv`), when each region i
 
 | RAM | What | Where it is described |
 |---|---|---|
-| 0x800C0000 | the spell bank, resident (`gEffectsBlock`) | the spell records' types: `include/structs.h`, `include/spell_bank.h` |
+| 0x800C0000 | the spell bank, resident (`gEffectsBlock`) | the spell records' types: `src/battle/battle_types.h`, `src/battle/spell_data.h` |
 | 0x80100000 | in play, `gameplay_common`, a block every map uses; at boot, the Controller Pak manager | [MAPS.md](MAPS.md), [SAVE.md](SAVE.md) |
 | 0x8010FE00 | an outdoor map; or `interiors_common`, with an interior map after it at 0x801539F0 | [MAPS.md](MAPS.md) |
 | 0x801C0000 | `gEventBlob`: the ending's data (two pieces, one for the ending's scenes, one for the staff credits); while the Start menu is open, the Map page's file on show | [GAME_FLOW.md](GAME_FLOW.md), [INTERFACE.md](INTERFACE.md) |
@@ -79,14 +79,16 @@ whole layout, its one definition (`tools/memory_layout.tsv`), when each region i
 | 0x802A0000, 0x802A7BC0 | Shannon's block; the boss file (`gBossVAddr`) | [NPCS.md](NPCS.md), [BATTLE.md](BATTLE.md) |
 | 0x8039ADB0 | the resident bank (below), then the item icons' palettes (`gInventoryPalette`) | [MEMORY.md](MEMORY.md), [INTERFACE.md](INTERFACE.md) |
 
-The framebuffers, the depth buffer, the audio heap and the RSP's buffers are at fixed addresses, declared in
-`include/variables.h` and listed in [MEMORY.md](MEMORY.md).
+The framebuffers, the depth buffer, the audio heap and the RSP's buffers are at fixed addresses, declared in the header
+of the module that uses them (`src/system/main.h`, `src/audio/audio.h`) and listed in [MEMORY.md](MEMORY.md).
 
 ## The source files
 
-`src/` has a folder for each system, and a module's header stands beside its C file. [`src/README.md`](../src/README.md)
-is this table in short, with the places where common changes begin. `include/` holds what no single module owns
-([`include/README.md`](../include/README.md)).
+`src/` has a folder for each system with everything that belongs to it: the C files, each with its header beside it, the
+system's types (`*_types.h`), the names of the game's numbers (`*_ids.h`) and the declarations of the extracted data
+(`*_data.h`). A folder inside one of them, such as `interface/title/`, is a program of its own, which the game loads
+only when it needs it. [`src/README.md`](../src/README.md) is this table in short, with the places where common changes
+begin. `include/` holds what belongs to no one system ([`include/README.md`](../include/README.md)).
 
 The ROM does not record the original file names. The files follow the original's compilation units as far as the ROM
 shows them ([below](#how-the-rom-shows-where-a-file-ended)); their names and folders are this project's, but for the
@@ -133,15 +135,15 @@ name a file by its ROM offset, so the table gives it. Where each kind of declara
 | `src/interface/save_menu.c` | 0x30600 | the save pages (load, save, delete) and the save records (`WriteSaveRecord`, `ReadSaveRecord`) |
 | `src/interface/message.c` | 0x337B0 | message windows and the dialogue box |
 | `src/interface/text.c` | 0x35EC0 | the font and string drawing |
-| `src/ending/ending_text.c` | 0x3B40 | the ending's seven scenes (`LoadEndingScene`) and their timed text pages |
-| `src/ending/staff_credits.c` | 0x36E60 | the staff credits' scenes (`gSceneSequence`: `StartSequenceScene`, `StepSequenceScene`, `EndSequenceScene`), camera paths, the credit images |
-| `src/overlays/title/` | `title_screen.c` 0xDAB5F0, `title_menu.c` 0xDAC190, `title_fade.c` 0xDAE420 | the title screen, three files (`overlays/title/title.h`) |
-| `src/overlays/intro/` | `intro.c` 0xDC62B0, `intro_screens.c` 0xDC9350, `intro_data.c` 0xDCC450 (data) | the splash and intro: two files of code and one of data (`overlays/intro/intro.h`); 3 of its 32 functions are assembly in the original build, each with equivalent C ([PORTING.md](PORTING.md#the-non-matching-configuration)) |
-| `src/overlays/epilogue/epilogue.c` | 0xE22690 | the epilogue, one file (`overlays/epilogue/epilogue.h`; its segment keeps the historical name `credits_overlay`); 3 of its 23 functions are assembly in the original build, each with equivalent C |
-| `src/overlays/scene2d.inc.c` | in both overlays | the 2D scene engine: the functions the intro and the epilogue hold word for word, one source each overlay's first file includes and compiles as its own (`Intro_<name>`, `Epilogue_<name>`; `include/scene2d.h`); all 18 in C |
-| `src/overlays/pak_menu/pak_menu.c` | 0xDA4570 | the boot-time Controller Pak manager (`overlays/pak_menu/pak_menu.h`) |
+| `src/cutscenes/ending_text.c` | 0x3B40 | the ending's seven scenes (`LoadEndingScene`) and their timed text pages |
+| `src/cutscenes/staff_credits.c` | 0x36E60 | the staff credits' scenes (`gSceneSequence`: `StartSequenceScene`, `StepSequenceScene`, `EndSequenceScene`), camera paths, the credit images |
+| `src/interface/title/` | `title_screen.c` 0xDAB5F0, `title_menu.c` 0xDAC190, `title_fade.c` 0xDAE420 | the title screen, three files (`interface/title/title.h`) |
+| `src/cutscenes/intro/` | `intro.c` 0xDC62B0, `intro_screens.c` 0xDC9350, `intro_data.c` 0xDCC450 (data) | the splash and intro: two files of code and one of data (`cutscenes/intro/intro.h`); 3 of its 32 functions are assembly in the original build, each with equivalent C ([PORTING.md](PORTING.md#the-non-matching-configuration)) |
+| `src/cutscenes/epilogue/epilogue.c` | 0xE22690 | the epilogue, one file (`cutscenes/epilogue/epilogue.h`; its segment keeps the historical name `credits_overlay`); 3 of its 23 functions are assembly in the original build, each with equivalent C |
+| `src/cutscenes/scene2d.inc.c` | in both overlays | the 2D scene engine: the functions the intro and the epilogue hold word for word, one source each overlay's first file includes and compiles as its own (`Intro_<name>`, `Epilogue_<name>`; `src/cutscenes/scene2d.h`); all 18 in C |
+| `src/interface/pak_menu/pak_menu.c` | 0xDA4570 | the boot-time Controller Pak manager (`interface/pak_menu/pak_menu.h`) |
 | `src/sched/nnsched.c` | 0x1130 | the SDK sample scheduler |
-| `src/brian_model/brian_model.c` | 0x869620 (data) | Brian's model's tables (`include/brian.h`) |
+| `src/actors/player_model.c` | 0x869620 (data) | Brian's model's tables (`src/actors/player_model.h`) |
 | `src/libultra/initialize.c` to `src/libultra/visetevent.c` | `initialize.c` 0x376C0, `createthread.c` 0x37980, `startthread.c` 0x37AD0, `pimgr.c` 0x37C20, `createmesgqueue.c` 0x37E10, `visetevent.c` 0x37E40 | six libultra modules written in C |
 
 The epilogue overlay's data and the intro overlay's images are typed ([PRESENTATION.md](PRESENTATION.md)). The SDK
@@ -177,7 +179,7 @@ them. So they were probably files of their own in the original too. The bytes ar
 | Brian | `src/actors/player.c`, `src/actors/model.c` | `brian_model`, `brian_anim_NN`, `gBrianStats`, `src/actors/player_tables.c` | [PLAYER.md](PLAYER.md), [BATTLE.md](BATTLE.md) |
 | NPCs and talk | `src/actors/npc_enemy.c` (first half), `src/interface/message.c`, `src/interface/text.c` | the NPC files, the maps' NPC lists, the dialogue bank | [NPCS.md](NPCS.md) |
 | Battles | `src/battle/encounter.c`, `src/actors/npc_enemy.c` (second half), `src/battle/spells.c`, `src/actors/player.c`, `src/actors/boss.c`, `src/interface/hud_items.c`, `src/graphics/effects.c` | the monster sets, the boss files, the spell bank, `src/actors/npc_enemy_tables.c` | [BATTLE.md](BATTLE.md) |
-| Items | `src/interface/hud_items.c` | the item records, names and descriptions (the resident bank's item tail, typed: `assets/items.textrecords.inc.c`, `assets/items.strings.txt`); the check and use handler tables (`src/interface/hud_items.c`'s .data); the icons (`assets/item_icons/`) | `ITEM_TYPE_` and `ITEM_USE_` (`include/game_types.h`), [INTERFACE.md](INTERFACE.md), [BATTLE.md](BATTLE.md) |
+| Items | `src/interface/hud_items.c` | the item records, names and descriptions (the resident bank's item tail, typed: `assets/items.textrecords.inc.c`, `assets/items.strings.txt`); the check and use handler tables (`src/interface/hud_items.c`'s .data); the icons (`assets/item_icons/`) | `ITEM_TYPE_` and `ITEM_USE_` (`src/interface/interface_types.h`), [INTERFACE.md](INTERFACE.md), [BATTLE.md](BATTLE.md) |
 | Movement and the world collision | `src/world/collision.c` (the collision service, the doors), `src/actors/player.c` (`BrianFieldMovement`, the field states, `MoveBrian`), `src/actors/npc_enemy.c` (`MoveActorWithCollision`, `MoveEnemy`) | the maps' collision faces and walls | [MOVEMENT.md](MOVEMENT.md) |
 | Maps and places | `src/world/map.c`, `src/world/map_tables.c`, `src/world/collision.c`, `src/world/map_objects.c`, `src/world/spirits.c`, `src/world/signs.c`, `src/graphics/lighting.c`, `src/graphics/camera.c` | the 36 maps, the shared blocks, `gMapTable` (`src/world/map_tables.c`) | [MAPS.md](MAPS.md) |
 | The effects | `src/graphics/dust.c` (the particle pool), `src/graphics/effects.c`, `src/world/map.c` (the flames, the dust emitters, the spinning props), `src/world/spirits.c` (the spirits' sparkles) | the spell bank's particle art and projectiles; `assets/effects/` (the flames', the dusts' and the sparkle's art in main's data) | [EFFECTS.md](EFFECTS.md) |
@@ -186,7 +188,7 @@ them. So they were probably files of their own in the original too. The bytes ar
 | Menus and the HUD | `src/interface/start_menu.c`, `src/interface/save_menu.c`, `src/interface/message.c`, `src/interface/hud_items.c` | main's interface block (the window art, the menu sheet, the background, the gauges; the save pages' texts and tables), the HUD art (resident bank) | [INTERFACE.md](INTERFACE.md) |
 | Audio | `src/audio/audio.c`, `src/audio/sound.c` (the requests) | the two sound banks and the sequence bank (`assets/audio/`), the sound scripts (`src/audio/audio.c`), `gMapBgmTable`; the names in `src/audio/sound_ids.h` | [AUDIO.md](AUDIO.md) |
 | The view: the frame, the camera, lights and the time of day | `src/system/main.c` (`BuildFrame`), `src/graphics/camera.c`, `src/graphics/lighting.c`, `src/world/map.c` (the map's drawing, its palette), `src/system/math.c` (`WorldToScreen`), `src/graphics/shadow.c` | the maps' camera setups and light records, segment 1's display lists, the frame blocks (`gFrames`); the names in `src/graphics/camera.h`, `src/graphics/lighting.h` | [VIEW.md](VIEW.md) |
-| The title, the ending's scenes, the epilogue, the staff credits | `src/overlays/title/`, `src/ending/ending_text.c`, the epilogue overlay, `src/ending/staff_credits.c` | the title's art and prompts; `gEventBlob`'s two files (`gEndingScenes`, `gSceneSequence`); the epilogue's 2D scene: all typed | [PRESENTATION.md](PRESENTATION.md), [GAME_FLOW.md](GAME_FLOW.md) |
+| The title, the ending's scenes, the epilogue, the staff credits | `src/interface/title/`, `src/cutscenes/ending_text.c`, `src/cutscenes/epilogue/`, `src/cutscenes/staff_credits.c` | the title's art and prompts; `gEventBlob`'s two files (`gEndingScenes`, `gSceneSequence`); the epilogue's 2D scene: all typed | [PRESENTATION.md](PRESENTATION.md), [GAME_FLOW.md](GAME_FLOW.md) |
 
 ## Words the source uses
 
@@ -248,9 +250,10 @@ them. So they were probably files of their own in the original too. The bytes ar
   fourteen scenes of the world with the credit images, then End), then a new game. The epilogue's overlay keeps its
   segment's historical name, `credits_overlay`, which does not describe what it shows. One song (20) runs from the
   epilogue to the end of the staff credits ([GAME_FLOW.md](GAME_FLOW.md)).
-- **ids.** What the ROM numbers (the maps, the items, the spells, the monsters of each set, the bosses) has a name in
-  `include/ids.h`: `MAP_DONDORAN`, `ITEM_FRESH_BREAD`, `SPELL_FIRE_BALL_1`, `MONSTER0_WERE_HARE`, `BOSS_SOLVARING`.
-  Where each name comes from: [WORLD.md](WORLD.md#names).
+- **ids.** What the ROM numbers (the maps, the items, the spells, the monsters of each set, the bosses) has a name in a
+  file of its system (`src/world/map_ids.h`, `src/interface/item_ids.h`, `src/battle/spell_ids.h`,
+  `src/actors/enemy_ids.h`): `MAP_DONDORAN`, `ITEM_FRESH_BREAD`, `SPELL_FIRE_BALL_1`, `MONSTER0_WERE_HARE`,
+  `BOSS_SOLVARING`. Where each name comes from: [WORLD.md](WORLD.md#names).
 - **typed sources, raw, inferred length.** Asset files built from C types (the maps, NPC files, monster sets, boss
   files, the spell bank, Brian); bytes no evidence types are labelled raw; a table whose length no code states says
   "inferred length" ([MAPS.md](MAPS.md), [NPCS.md](NPCS.md)).
@@ -260,9 +263,9 @@ them. So they were probably files of their own in the original too. The bytes ar
 This game shares much of its code with Quest 64, and many names come from the Quest 64 decompilations, checked against
 this game's code. A Quest name is kept where it is accurate enough. That covers `EnemyAction`, `MonsterBattleData` and
 `BrianData1` above, the lower-case function names (`getRandomNumber`, `dma_write`, `string_copy`) and many types and
-members in `include/game_types.h`, whose comments say where one came from. A Quest name that the code contradicts is
-replaced, with the Quest name in the comment: for example `MODE_MENU` (`MODE_PAUSED`), `MODE_EPILOGUE` (`MODE_CREDITS`)
-and the screen fade's flags.
+members in `include/game_types.h` and the systems' `_types.h` files, whose comments say where one came from. A Quest
+name that the code contradicts is replaced, with the Quest name in the comment: for example `MODE_MENU` (`MODE_PAUSED`),
+`MODE_EPILOGUE` (`MODE_CREDITS`) and the screen fade's flags.
 
 ## What is not in C
 
@@ -271,8 +274,7 @@ and the screen fade's flags.
   the epilogue overlay's 23 (its frame, its scene player and its scrolling backdrop; segment `credits_overlay`) and the
   Controller Pak manager's entry, `ControllerPakMenu`;
 - the SDK library code;
-- data defined only in assembly (`asm/data/`): six doubles (`include/variables.h`, "Storage defined by assembly") and
-  libultra's own data;
+- data defined only in assembly (`asm/data/`): six doubles (declared in `src/system/math.h`) and libultra's own data;
 - main's binary pieces: the RSP microcode's text, libultra's data, the end-command words between stored items and a few
   interface pieces (two stored blocks of the menu sheet no view names, eight-byte sprite stubs that nothing draws).
   Main's game `.data` is all C. `tools/check_main_data.py` checks that after a build: no name resolves into a binary

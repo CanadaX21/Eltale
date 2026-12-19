@@ -43,12 +43,12 @@ optO2_files = ['pimgr.c']  # libultra pimgr.o: -O2 without -g
 
 optO1_files = ['initialize.c', 'createthread.c', 'startthread.c', 'createmesgqueue.c', 'visetevent.c']  # libultra os/ objects built -O1 (Quest's build has createthread, startthread, pimgr, createmesgqueue and visetevent -O1; pimgr is -O2 here, above)
 
-optg0_files = ['title_screen.c', 'title_menu.c', 'title_fade.c', 'brian_model.c', 'intro.c', 'intro_screens.c', 'intro_data.c', 'epilogue.c']  # the title overlay's files (Quest 64's build compiles its title overlay -O2 -g0), brian_model.c, Brian's model tables, and the intro's two files and the epilogue's first (the 2D scene engine's FindSprite matches in both overlays only at -g0, as the intro's splash screens do)
+optg0_files = ['title_screen.c', 'title_menu.c', 'title_fade.c', 'player_model.c', 'intro.c', 'intro_screens.c', 'intro_data.c', 'epilogue.c']  # the title overlay's files (Quest 64's build compiles its title overlay -O2 -g0), player_model.c, Brian's model tables, and the intro's two files and the epilogue's first (the 2D scene engine's FindSprite matches in both overlays only at -g0, as the intro's splash screens do)
 
 c_files = []
 for root, dirs, files in os.walk(dir_path):
     for file in files:
-        # an .inc.c file is source a unit includes (src/overlays/scene2d.inc.c, which both 2D-scene overlays include),
+        # an .inc.c file is source a unit includes (src/cutscenes/scene2d.inc.c, which both 2D-scene overlays include),
         # not a unit of its own
         if file.endswith('.c') and not file.endswith('.inc.c'):
             c_files.append(os.path.join(root, file))
@@ -190,7 +190,7 @@ for root, dirs, files in _walk_assets():
 
 # the dialogue bank (splat's dialogue type): each part's source text is encoded at build time (tools/text_build.py)
 # into its object and a header of its strings' names (build/include/dialogue/<part>.h), which the records that
-# name a string include through include/dialogue.h: every C compile waits for the headers (order-only), and
+# name a string include through src/interface/dialogue.h: every C compile waits for the headers (order-only), and
 # a header is rewritten only when a name's value changes
 dialogue_files = []
 for root, dirs, files in _walk_assets():
@@ -558,18 +558,18 @@ for s_file in s_files:
 for f, h in zip(dialogue_files, dialogue_headers):
     ninja_file.build("build/" + append_extension(f), "dialogue_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
-                               'include/game_types.h'],      # MESSAGE_TEXT_SIZE: text_build.py checks it
+                               'src/interface/interface_types.h'],      # MESSAGE_TEXT_SIZE: text_build.py checks it
                      implicit_outputs=[h], variables={'hdr': h})
 for f, h in zip(strings_files, strings_headers):
     ninja_file.build(h, "strings_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
-                               'include/game_types.h'])     # the copies' limits (COPY_LIMITS) it checks
+                               'src/interface/interface_types.h'])     # the copies' limits (COPY_LIMITS) it checks
 for f, h, pngs in zip(png_sources, png_headers, png_inputs):
     ninja_file.build(h, "png_arrays", f, implicit=pngs + ['tools/png_arrays.py', 'tools/image_converter.py'])
 for f in npcnames_files:
     ninja_file.build("build/" + append_extension(f), "npcnames_build", f,
                      implicit=['text/encoding.json', 'tools/text_codec.py', 'tools/text_build.py',
-                               'include/game_types.h'])     # SPEAKER_NAME_SIZE: text_build.py checks it
+                               'src/interface/interface_types.h'])     # SPEAKER_NAME_SIZE: text_build.py checks it
 for bin_file in bin_files:
     ninja_file.build("build/" + append_extension(bin_file), "bin_file", bin_file)
     
@@ -607,7 +607,8 @@ for f in sorted(os.listdir("asm/data")):
         storage_inputs.append(os.path.join("asm/data", f))
 ninja_file.build("build/check_storage.ok", "check_storage", [], implicit=storage_inputs)
 save_format_inputs = ["tools/save_format.py", "tools/c_layout.py", "tools/save_format.json",
-                      "include/save_format.h", "include/game_types.h", "undefined_syms.jp.txt"] + c_files
+                      "src/interface/save_format.h", "src/actors/actor_types.h", "src/interface/interface_types.h",
+                      "undefined_syms.jp.txt"] + c_files
 # (the note's name and extension templates are src/system/controller.c's .data, among c_files)
 ninja_file.build("build/check_save_format.ok", "check_save_format", [], implicit=save_format_inputs)
 ninja_file.rule("memory_layout_ld", command="$PYTHON tools/memory_layout.py ld $out",
@@ -627,7 +628,7 @@ ninja_file.rule("check_signs", command="$PYTHON tools/check_signs.py build/eltai
                 description="Checking the signs")
 ninja_file.build("build/check_signs.ok", "check_signs", "build/eltail.jp.elf",
                  implicit=["tools/check_signs.py", "tools/text_codec.py", "tools/c_layout.py", "tools/asset_catalogue.py",
-                           "text/encoding.json", "include/structs.h", "include/game_types.h"])
+                           "text/encoding.json", "src/world/world_types.h"])
 ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf",
                  implicit=["build/memory_layout.ok", "build/check_signs.ok"])
 if not (NON_MATCHING or MOD_UNITS or MOD_BLOCKS):

@@ -11,10 +11,11 @@ calculated, how it ends, what differs for a boss, which data it reads, and where
 bosses with their moves. [PLAYER.md](PLAYER.md) has Brian's animations, [MAPS.md](MAPS.md) the maps' encounter data,
 [SAVE.md](SAVE.md) what a save keeps.
 
-**The names** are the source's. The constants are in `src/battle/encounter.h` (`BATTLE_`), `include/game_types.h`
-(`STATUS_`, `HIT_`, `ENEMY_ACTION_`, `ENEMY_FLAG_`, `PLAYER_`, `ITEM_`, `ELEMENT_`, `MONSTER_AI_RANDOM`),
-`include/structs.h` (`SPELL_` on `SpellDef`), `src/battle/spells.h` (`SPELLSLOT_`, `SPELL_DIR_`, GetSpellAvailability's
-results), `src/actors/player.h` (`BRIAN_STATE_`, `BRIAN_ANIM_`) and `src/system/main.h` (`GAME_STATE_`).
+**The names** are the source's. The constants are in `src/battle/encounter.h` (`BATTLE_`), `src/actors/actor_types.h`
+(`STATUS_`, `HIT_`, `ENEMY_ACTION_`, `ENEMY_FLAG_`, `PLAYER_`, `ELEMENT_`, `MONSTER_AI_RANDOM`),
+`src/interface/interface_types.h` (`ITEM_`), `src/battle/battle_types.h` (`SPELL_` on `SpellDef`), `src/battle/spells.h`
+(`SPELLSLOT_`, `SPELL_DIR_`, GetSpellAvailability's results), `src/actors/player.h` (`BRIAN_STATE_`, `BRIAN_ANIM_`) and
+`src/system/main.h` (`GAME_STATE_`).
 
 **How it is known.** Each rule is marked:
 - **[traced]**: the original game was run in an emulator with breakpoints on the functions named. An independent
@@ -492,7 +493,7 @@ entries 7 and 8).
 - **Most repeat an animation the game plays:** 124 of the 149 name a part table that a played entry of the same set uses
   (entries 2 and 4 usually repeat 1 and 3), so only 25 hold keyframes the game never plays.
 - **The tables' ends:** in 12 models, 19 of them come after the last entry set, and only the table's structure says they
-  are animations. The build keeps those raw (`include/monster_sets.h`, "Inferred lengths").
+  are animations. The build keeps those raw (`src/actors/monster_data.h`, "Inferred lengths").
 - **Two more are set but never shown** [static timing, not run]. Set 2's model 1 names 5 and 6 as the animations to
   follow its cast (9, 31 frames), but its recover animation replaces the cast after 23 frames (the delay of 22 and a
   hold of 1), before the cast ends. That holds while the enemy's logic and its drawing advance once each per frame.
@@ -756,16 +757,16 @@ stick: 1 MP about every 150 frames).
 
 | Data | Where | Reader |
 |---|---|---|
-| monster records (`MonsterBaseData`: HP, agility, defence, attack, element, experience, stone, drop, AI options) | the monster sets (`include/monster_sets.h`) | `SpawnEnemy`, the AI, the damage |
+| monster records (`MonsterBaseData`: HP, agility, defence, attack, element, experience, stone, drop, AI options) | the monster sets (`src/actors/monster_data.h`) | `SpawnEnemy`, the AI, the damage |
 | AI options (`EnemyAIOption`) | the monster sets | `PickEnemyAIOption`, `CommitEnemyAIOption`, `EnemyMeleeAttack` |
 | boss records `gBossBaseData`, names, talk radii, scene names | the resident bank, typed (`src/actors/boss_tables.h`) | `SpawnBoss`, `IsNearBoss`, `StartBossScene`, `OnBossDefeated` |
 | `gBossBattleRadii` (`src/battle/encounter.c`), `gBossHpBonus`, `gBossMpBonus` (`src/actors/boss.c`), by placement row | C data | the boss start, `OnBossDefeated` |
 | encounter fight spots, zones, packs | each map's typed data ([MAPS.md](MAPS.md)) | the encounter functions |
-| spells `gSpellDefs[element][index]` (the bosses' in a fifth row), `gSpellMpCosts` | the spell bank (`include/spell_bank.h`) | casting, `CalcSpellPower`, the effects |
+| spells `gSpellDefs[element][index]` (the bosses' in a fifth row), `gSpellMpCosts` | the spell bank (`src/battle/spell_data.h`) | casting, `CalcSpellPower`, the effects |
 | `gElementMasks` (`src/actors/npc_enemy.c`), `gElementPowerOrder`, `gAccuracyResults`, `gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf` (`src/battle/spells.c`) | C data | the damage, spell power, accuracy, statuses |
 | `gXPTable`, `gSpiritExpTable` | `src/actors/player_tables.c` | `UpdateBrianGrowth`, the status page |
 | `gStaffSpiritScale` | `src/actors/player.c` | `CalcStaffPower` |
-| item records `gItemData`, `gWingData` | the resident bank, typed (`include/interface_data.h`) | item use |
+| item records `gItemData`, `gWingData` | the resident bank, typed (`src/interface/interface_data.h`) | item use |
 | Brian's animations by state | [PLAYER.md](PLAYER.md) | his battle states |
 
 None of it loads at the battle's start. The area's monster set loads with the room (`ResetEnemies`, at every load of a
@@ -845,20 +846,20 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
 
 ### Limits a change must respect
 
-- **The status slots** are `STATUS_SLOT_COUNT` (12, `include/structs.h`): a spell record's `effects[]`, the four tables
-  a slot indexes (`gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf`, `gApplyStatusHandlers`) and the two
-  loops over them (`UpdateSpells`, `CountDownStatuses`) follow it. The compiler refuses a table with more rows than it,
-  and `tools/check_decls.py` one with fewer (the compiler would fill the missing rows with zeros: a missing handler
-  would be called as NULL). A thirteenth slot also changes the spell records' layout (0x44 bytes each, the spell
+- **The status slots** are `STATUS_SLOT_COUNT` (12, `src/battle/battle_types.h`): a spell record's `effects[]`, the four
+  tables a slot indexes (`gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf`, `gApplyStatusHandlers`) and
+  the two loops over them (`UpdateSpells`, `CountDownStatuses`) follow it. The compiler refuses a table with more rows
+  than it, and `tools/check_decls.py` one with fewer (the compiler would fill the missing rows with zeros: a missing
+  handler would be called as NULL). A thirteenth slot also changes the spell records' layout (0x44 bytes each, the spell
   bank's), and needs a status bit and a timer: an actor's `statusFlags` has 16 bits and it has 16 `statusTimers`, so 16
   slots at most.
-- **The boss rows** are `BOSS_COUNT` (8, `include/game_types.h`): the placement rows (`gBossPlacements`) and the main
-  tables a row indexes (`gBossHpBonus`, `gBossMpBonus`, `gBossBattleRadii`) follow it. The resident bank's tables a row
-  indexes are generated records with 8 rows each, the base records `SpawnBoss` reads (`gBossBaseData`), the talk radii
-  (`gBossTalkRadii`), the camera setups (`gBossCameraSetups`) and the scene names (`gBossSceneNames`): a ninth row needs
-  a record in each. A row's defeat is a bit of `gStoryFlags` (4 bytes, 32 rows), but a save keeps only `gStoryFlags[0]`:
-  a ninth row's defeat would not survive a load. `LAST_BOSS` (row 7) leads to the ending, and its bonuses are never
-  read.
+- **The boss rows** are `BOSS_COUNT` (8, `src/actors/actor_types.h`): the placement rows (`gBossPlacements`) and the
+  main tables a row indexes (`gBossHpBonus`, `gBossMpBonus`, `gBossBattleRadii`) follow it. The resident bank's tables a
+  row indexes are generated records with 8 rows each, the base records `SpawnBoss` reads (`gBossBaseData`), the talk
+  radii (`gBossTalkRadii`), the camera setups (`gBossCameraSetups`) and the scene names (`gBossSceneNames`): a ninth row
+  needs a record in each. A row's defeat is a bit of `gStoryFlags` (4 bytes, 32 rows), but a save keeps only
+  `gStoryFlags[0]`: a ninth row's defeat would not survive a load. `LAST_BOSS` (row 7) leads to the ending, and its
+  bonuses are never read.
 - **The spell handlers** (`gSpellOriginHandlers` and the rest, `src/battle/spells.c`) are indexed by a spell record's
   16-bit fields with no bound check: a new kind is a function and a row, and a record that names a row past the table's
   end calls what lies after it.

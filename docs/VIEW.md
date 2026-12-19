@@ -41,7 +41,8 @@ view](#changing-the-view) · [For a port](#for-a-port) · [Limits](#limits)
 | `src/actors/model.c` | drawing a model; `AdvanceAnimation` |
 | `src/graphics/camera.h` | the camera's modes, flags and shake kinds |
 | `src/graphics/lighting.h` | the day's constants |
-| `include/game_types.h` | `Camera`, `CameraSetup`, `FrameDynamic`, `MapLight` and its flags |
+| `src/graphics/graphics_types.h` | `Camera`, `CameraSetup`, `MapLight` and its flags |
+| `src/system/system_types.h` | `FrameDynamic` |
 
 ## The frame
 
@@ -867,7 +868,7 @@ the findings a port must handle.
   - settings that stay from one draw to the next ("What a draw finds");
   - fill rectangles: in FILL mode for the frame's two clears and for the lines that frame the item menu
     (`src/interface/hud_items.c`), and in 1-cycle mode, blended, for the title screen's fade
-    (`src/overlays/title/title_fade.c`).
+    (`src/interface/title/title_fade.c`).
 
   The census lists what the decoded lists and the captured frames used.
 

@@ -3,6 +3,92 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## Snapshot 27, 2026-12-19: Everything of a system in one folder
+
+The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed. The
+linked program is the same one: every loaded byte, and the address of every symbol.
+
+- **A system's headers stand in its folder.** `include/` held 27 headers of its own; it has five now, which belong to no
+  one system ([`include/README.md`](include/README.md)). What belongs to one system stands with its code: the sound
+  banks' format in `src/audio/`, the save format and the items' names in `src/interface/`.
+- **The folders follow what you may want to change.** The title screen and the Controller Pak manager are with the other
+  menus in `src/interface/`. The intro, the ending, the epilogue and the staff credits are in `src/cutscenes/`. The
+  tables of Brian's model are beside his code in `src/actors/`. `overlays/`, `ending/` and `brian_model/` are gone.
+- **A folder inside a system's folder** is a program of its own, which the game loads only when it needs it:
+  `interface/title/`, `interface/pak_menu/`, `cutscenes/intro/`, `cutscenes/epilogue/`.
+- **A header's name says what it holds:** `*_types.h` a system's structures and constants, `*_ids.h` the names of the
+  game's numbers, `*_data.h` the records that `./configure` writes to `assets/`.
+- **Four mixed headers are divided by system.** `game_types.h` keeps the vectors and matrices; the rest of it, and
+  `structs.h`, went to the systems' `_types.h` files. Each list of `ids.h` is a file of its own. Each variable of
+  `variables.h` is declared in the header of the module that uses it.
+
+| In Snapshot 25 (`0393e5b`, the state first tagged `v1.0`) | Now |
+|---|---|
+| `src/game/`, `include/game/`: `player`, `boss`, `boss_tables`, `boss_anims`, `model` | `src/actors/` |
+| `enemy.c`, `enemy.h` | `src/actors/npc_enemy.c`, `npc_enemy.h` |
+| `audio`, `sound`, `sound_ids.h` | `src/audio/` |
+| `encounter`, `spells` | `src/battle/` |
+| `ending_text`, `staff_credits` | `src/cutscenes/` |
+| `camera`, `lighting`, `shadow`, `effects`, `dust`, `screen_fade` | `src/graphics/` |
+| `start_menu`, `save_menu`, `message`, `text`, `save_format.h` | `src/interface/` |
+| `hud.c`, `hud.h` | `src/interface/hud_items.c`, `hud_items.h` |
+| `boot`, `main`, `dma`, `math`, `spline`, `controller`, `overlay` | `src/system/` |
+| `map`, `collision`, `map_objects`, `spirits`, `signs` | `src/world/` |
+| the tables in `sound.c` | `src/actors/player_tables.c`, `src/actors/npc_enemy_tables.c`, `src/world/map_tables.c` |
+| `src/overlays/title/`, `pak_menu/` | `src/interface/title/`, `pak_menu/` |
+| `src/overlays/intro/`, `epilogue/`, `scene2d.inc.c` | `src/cutscenes/` |
+| `src/brian_model/brian_model.c`, `include/brian.h` | `src/actors/player_model.c`, `player_model.h` |
+| `include/sched/nnsched.h` | `src/sched/nnsched.h` |
+| `include/`: `maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h` | `src/world/map_data.h`; `src/actors/npc_data.h`, `monster_data.h`, `boss_data.h`; `src/battle/spell_data.h` |
+| `interface_data.h`, `dialogue.h`, `title_data.h` | `src/interface/`, `src/interface/title/` |
+| `ending_data.h`, `staff_credits_data.h`, `epilogue_data.h`, `scene2d.h` | `src/cutscenes/`, `src/cutscenes/epilogue/` |
+| `audiobank.h` | `src/audio/` |
+| `ids.h` | `src/world/map_ids.h`, `src/interface/item_ids.h`, `src/battle/spell_ids.h`, `src/actors/enemy_ids.h` |
+| `game_types.h`, `structs.h`, `map_format.h`, `spell_burst.h`, `proj_material.h` | the systems' `_types.h`, which `common.h` includes |
+| `variables.h`, `included_data.h` | the headers of the modules |
+
+**If you have changes of your own:** commit them, then merge or rebase as usual. Git follows the files to their new
+places. Three kinds of change can need your hand:
+- a change inside the old `sound.c`: Git takes `map_tables.c` for that file. In a merge, take the new version
+  (`git checkout --theirs src/world/map_tables.c`) and make your change again in `sound.c` or in the file that has the
+  table now;
+- a line in `ids.h`, `game_types.h`, `structs.h` or `variables.h`: it goes into the file that the table above names;
+- an `#include` line that you added beside one that changed: keep both, with the new names.
+
+For files of your own in `src/mods/` this rewrites the `#include` lines, from Snapshot 25 as from Snapshot 26. It also
+fits the changes you keep in `asset_patches/` to the new files, because a patch quotes the lines around its place:
+
+```sh
+sed -i -E \
+  -e 's#"(game|overlays/[a-z_]+)/(title|pak_menu)\.h"#"interface/\2/\2.h"#' \
+  -e 's#"(game|overlays/[a-z_]+)/(intro|epilogue)\.h"#"cutscenes/\2/\2.h"#' \
+  -e 's#"(game|ending)/(ending_text|staff_credits)\.h"#"cutscenes/\2.h"#' \
+  -e 's#"game/(boot|main|dma|math|spline|controller|overlay)\.h"#"system/\1.h"#' \
+  -e 's#"game/(audio|sound|sound_ids)\.h"#"audio/\1.h"#' \
+  -e 's#"game/(map|collision|map_objects|spirits|signs)\.h"#"world/\1.h"#' \
+  -e 's#"game/(player|boss|boss_tables|boss_anims|model)\.h"#"actors/\1.h"#' \
+  -e 's#"game/enemy\.h"#"actors/npc_enemy.h"#' -e 's#"game/hud\.h"#"interface/hud_items.h"#' \
+  -e 's#"game/(encounter|spells)\.h"#"battle/\1.h"#' \
+  -e 's#"game/(camera|lighting|shadow|effects|dust|screen_fade)\.h"#"graphics/\1.h"#' \
+  -e 's#"game/(start_menu|save_menu|message|text)\.h"#"interface/\1.h"#' \
+  -e 's#"(game/)?save_format\.h"#"interface/save_format.h"#' -e 's#"audiobank\.h"#"audio/audiobank.h"#' \
+  -e 's#"(interface_data|dialogue)\.h"#"interface/\1.h"#' -e 's#"title_data\.h"#"interface/title/title_data.h"#' \
+  -e 's#"(ending_data|staff_credits_data|scene2d)\.h"#"cutscenes/\1.h"#' \
+  -e 's#"epilogue_data\.h"#"cutscenes/epilogue/epilogue_data.h"#' -e 's#"brian\.h"#"actors/player_model.h"#' \
+  -e 's#"maps\.h"#"world/map_data.h"#' -e 's#"npcs\.h"#"actors/npc_data.h"#' -e 's#"spell_bank\.h"#"battle/spell_data.h"#' \
+  -e 's#"monster_sets\.h"#"actors/monster_data.h"#' -e 's#"boss_files\.h"#"actors/boss_data.h"#' \
+  -e 's#^.include "ids\.h"#\#include "world/map_ids.h"\n\#include "interface/item_ids.h"\n\#include "battle/spell_ids.h"\n\#include "actors/enemy_ids.h"#' \
+  -e '/^.include "(game_types|structs|variables|map_format|spell_burst|proj_material)\.h"/d' \
+  $(find src/mods asset_patches -name '*.[ch]' -o -name '*.patch')
+```
+
+A file that uses one of the tables that left `sound.c` (`gMapTable`, `gMonsterSets`, `gXPTable` and their like) also
+needs `"world/map_tables.h"`, `"actors/npc_enemy_tables.h"` or `"actors/player_tables.h"`, and one that uses a variable
+of the old `variables.h` (`gFrames`, `gOverlaySlot`) the header of its module. Headers in `include/mods/` still work; a
+new one can stand beside its C file. `./configure` names a kept change that no longer fits.
+
+**Corrected:** `tools/gfx_census.py static` had left out the display lists of segment 1 since their names changed.
+
 ## Snapshot 26, 2026-12-19: The source by system; pages that start with what you want to change
 
 The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed. The
@@ -13,8 +99,6 @@ new files make unnecessary.
 
 - **`src/` has a folder for each system of the game,** and each module's header stands beside its C file.
   [`src/README.md`](src/README.md) says what is where and where common changes begin.
-- **`include/` holds what no single module owns:** the shared types, the names of maps, items and spells, the save
-  format, the declarations of the extracted data. [`include/README.md`](include/README.md) lists its headers.
 - **Two files are named for both things they hold:** `npc_enemy.c` (the people, then the enemies) and `hud_items.c` (the
   HUD, then the inventory and the use of items). Each stays one file, because the ROM does not show that the original
   had two ([Architecture](docs/ARCHITECTURE.md#the-source-files)).
@@ -22,48 +106,8 @@ new files make unnecessary.
   its data. They are files of their own beside the code that reads them: `player_tables.c`, `npc_enemy_tables.c` and
   `map_tables.c`.
 
-| Before, in `src/game/` and `include/game/` | Now, both files |
-|---|---|
-| `boot`, `main`, `dma`, `math`, `spline`, `controller`, `overlay` | `src/system/` |
-| `audio`, `sound`, `sound_ids.h` | `src/audio/` |
-| `map`, `collision`, `map_objects`, `spirits`, `signs` | `src/world/` |
-| `player`, `boss`, `boss_tables`, `boss_anims`, `model` | `src/actors/` |
-| `enemy` | `src/actors/`, as `npc_enemy` |
-| `encounter`, `spells` | `src/battle/` |
-| `camera`, `lighting`, `shadow`, `effects`, `dust`, `screen_fade` | `src/graphics/` |
-| `start_menu`, `save_menu`, `message`, `text` | `src/interface/` |
-| `hud` | `src/interface/`, as `hud_items` |
-| `ending_text`, `staff_credits` | `src/ending/` |
-| `title.h`, `intro.h`, `epilogue.h`, `pak_menu.h` | beside their C files in `src/overlays/` |
-| `save_format.h` | `include/save_format.h` |
-| `include/sched/nnsched.h` | `src/sched/nnsched.h` |
-
-**If you have changes of your own:** commit them, then merge or rebase as usual. Git follows the files to their new
-places, the two renamed ones too. Only a change inside the old `sound.c` needs your hand: Git takes `map_tables.c` for
-that file, because most of its lines went there, and reports a conflict. In a merge, take the new version
-(`git checkout --theirs src/world/map_tables.c`) and make your change again in `sound.c` or in the file that has the
-table now. An `#include` line now names the system, `"actors/npc_enemy.h"` for `"game/enemy.h"`. For files of your own
-in `src/mods/` this rewrites them:
-
-```sh
-sed -i -E \
-  -e 's#"game/(boot|main|dma|math|spline|controller|overlay)\.h"#"system/\1.h"#' \
-  -e 's#"game/(audio|sound|sound_ids)\.h"#"audio/\1.h"#' \
-  -e 's#"game/(map|collision|map_objects|spirits|signs)\.h"#"world/\1.h"#' \
-  -e 's#"game/(player|boss|boss_tables|boss_anims|model)\.h"#"actors/\1.h"#' \
-  -e 's#"game/enemy\.h"#"actors/npc_enemy.h"#' -e 's#"game/hud\.h"#"interface/hud_items.h"#' \
-  -e 's#"game/(encounter|spells)\.h"#"battle/\1.h"#' \
-  -e 's#"game/(camera|lighting|shadow|effects|dust|screen_fade)\.h"#"graphics/\1.h"#' \
-  -e 's#"game/(start_menu|save_menu|message|text)\.h"#"interface/\1.h"#' \
-  -e 's#"game/(ending_text|staff_credits)\.h"#"ending/\1.h"#' \
-  -e 's#"game/(title|intro|epilogue|pak_menu)\.h"#"overlays/\1/\1.h"#' \
-  -e 's#"game/save_format\.h"#"save_format.h"#' \
-  src/mods/*.c
-```
-
-A file that uses one of the moved tables (`gMapTable`, `gMonsterSets`, `gXPTable` and their like) also needs
-`"world/map_tables.h"`, `"actors/npc_enemy_tables.h"` or `"actors/player_tables.h"`. Headers in `include/mods/` still
-work; a new one can stand beside its C file. Changes kept in `asset_patches/` apply as before.
+Where each file went, and how to bring changes of your own along, is in the entry above, which took the same step for
+the headers.
 
 ### The pages
 

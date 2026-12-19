@@ -8,7 +8,7 @@ BSS_ORDER_PAD(0)
 #include "actors/npc_enemy.h"
 #include "system/main.h"
 #include "interface/save_menu.h"
-#include "interface_data.h"
+#include "interface/interface_data.h"
 
 /* The data this file defines (.data), in its storage order. */
 s8 gTextSpeedFactors[8] = { -1, 0, 1, 2, 4, 8, 16, 30 };

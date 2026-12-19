@@ -277,7 +277,7 @@ code.) Thirteen such variables are recorded:
   `src/graphics/effects.c`, which the build's symbols keep because `configure.py` lists that file in `KEEP_STATICS`.
 - **The Controller Pak menu's five sprite lists** (`gPakMenuScreenSprites`, `gPakMenuDialogWindow`,
   `gPakMenuDialogChoices`, `gPakMenuArrowUp`, `gPakMenuArrowDown`): `PakMenu_DrawSprites` draws each record with
-  `PakMenu_DrawImage`'s mode 2 (`src/overlays/pak_menu/pak_menu.c`), on the CPU into the menu's frame buffer: 4-bit
+  `PakMenu_DrawImage`'s mode 2 (`src/interface/pak_menu/pak_menu.c`), on the CPU into the menu's frame buffer: 4-bit
   pixels, two a byte, `w` x `h`, colour 0 left out. The up arrow's record draws 16 x 22 from a 16 x 15 image, so its
   last 7 rows are the down arrow image's first 7, its dot (a read past the end, accepted).
 

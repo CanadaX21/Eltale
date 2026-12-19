@@ -24,7 +24,7 @@ import c_layout                                         # noqa: E402
 import text_codec                                       # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-HEADERS = ('include/structs.h', 'include/game_types.h')
+HEADERS = ('src/world/world_types.h',)          # SignObject, SignSlot
 
 
 def main(elf_path, out):

@@ -16,7 +16,7 @@ type). Definitions it is not asked for are never examined. An array size is a nu
 defined twice with different values, an integer in one header and an expression in another, or any other expression,
 stops it too (a #define inside `#if 0` still counts: this module does not evaluate #if).
 
-    layouts = c_layout.Layouts([open('include/structs.h').read(), open('include/game_types.h').read()])
+    layouts = c_layout.Layouts([open('include/game_types.h').read(), open('src/actors/actor_types.h').read()])
     part = layouts.get('ModelPart')          # .size, .align, .members (Member: name, offset, type)
     part.member('keyCount').offset           # 4
     layouts.leaf_names('ModelKeyFrame')      # the scalar fields in initializer order

@@ -1,13 +1,12 @@
 #ifndef INTERFACE_HUD_ITEMS_H
 #define INTERFACE_HUD_ITEMS_H
 
-#include "raw_data.h"
-
 /* The HUD: gauges, spirits, compass, the enemy's card, status marks, the MISS label. Then the items: the inventory,
  * the item bar, using one. (docs/INTERFACE.md)
  * What src/interface/hud_items.c gives the others, declared once for every file that uses it. */
 
 #include "common.h"
+#include "raw_data.h"
 
 void ResetHUD(void);
 void DrawHUD(mkst* dyn);
@@ -200,5 +199,21 @@ extern Gfx gItemBoxGfx[];   /* the item box (DrawItemBox) */
 extern Gfx gItemLabelGfx[];   /* draws the item box's label, "Item" (ItemMenu) */
 extern Gfx gItemNameLabelGfx[];   /* draws the name box's label, "Name" (ItemMenu) */
 extern Gfx gItemIconGreyGfx[];   /* loads the item icons' grey palette, &gInventoryPalette[256], before ItemMenu draws them */
+
+/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
+ * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+extern Gfx gItemTextSetupDL[];   /* segment 1: the setup before an item's name and description (ItemMenu) */
+
+/* A place in the frame's FrameDynamic, by its segment address */
+extern Mtx gSegment2OrthoMtx;   /* segment 2: its matrix 1, the HUD's orthographic projection */
+
+/* Pictures of the resident bank that the C reads by name (undefined_syms.jp.txt) */
+extern u8 gNumberPalette[];   /* the HUD sheet's palette, 256 RGBA16 (0x8039ADB0) */
+extern u8 gHudTexture[];   /* the HUD sheet, CI8 176 x 74 (0x8039AFB0) */
+extern u8 gInfoWindowPalette[];   /* the info window's palette (0x8039EC90) */
+extern u8 gInfoWindowTexture[];   /* the info window, CI8 216 x 80 (gInfoWindowImage) */
+
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern u16 gInventoryPalette[];   /* the item icons' two palettes, after the resident bank (tools/memory_layout.tsv; 0x803AC460 in the original) */
 
 #endif

@@ -67,7 +67,7 @@ extern WindowOrder gEmptyWindowOrder;   /* all -1: DrawDialogueBox's starting dr
 extern QuillOffsets gQuillLift;   /* the more-text quill's lift per frame */
 extern QuillOffsets gQuillWidth;   /* its width per frame */
 extern QuillOffsets gQuillShift;   /* its shift per frame */
-extern BoxTextureImages gBoxTextureImages;   /* the window art's five images (include/interface_data.h), copied to the stack */
+extern BoxTextureImages gBoxTextureImages;   /* the window art's five images (src/interface/interface_data.h), copied to the stack */
 extern BoxTextures gBoxTextures;   /* their sizes and wrap modes, copied to the stack */
 
 #endif

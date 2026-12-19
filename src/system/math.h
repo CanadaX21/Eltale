@@ -34,4 +34,12 @@ extern MtxF gScratchMtxF;
 extern u8 gBitMasks[8];   /* bit n of a flag byte (story and map object flags) */
 extern u32 gRandomSeed;   /* the random seed (Quest D_8004D748) */
 
+/* Constants defined by assembly: math.c's six doubles, which the build takes from your ROM; that file says why */
+extern f64 gArctanHalfPi;   /* pi / 2: calc_arctan_in_radians, for an argument above 1 */
+extern f64 gArctanMinusHalfPi;   /* -pi / 2: the same, below -1 */
+extern f64 gAtan2HalfPi;   /* pi / 2: Atan2, x 0 and y not negative */
+extern f64 gAtan2MinusHalfPi;   /* -pi / 2: Atan2, x 0 and y negative */
+extern f64 gAtan2PiSubtracted;   /* pi: Atan2 subtracts it, x negative and y not positive */
+extern f64 gAtan2PiAdded;   /* pi: Atan2 adds it, x negative and y positive */
+
 #endif

@@ -27,12 +27,12 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 
 | System | What the example adds | Where it is written | What links it | Its limits |
 |---|---|---|---|---|
-| Item id | `ITEM_HERB_TEA`, 26 | `include/ids.h` | the name stands for the number wherever a record or the code means the item | one byte; 0xFF (`ITEM_NONE`) is no item |
-| Item records | item 26's record; item 25's first | `assets/items.textrecords.inc.c` (`gItemData`) | the item id: `gItemData[id]` | `ITEM_RECORD_COUNT` rows (`include/interface_data.h`); the use bits and type the item code reads ([INTERFACE.md](INTERFACE.md)) |
+| Item id | `ITEM_HERB_TEA`, 26 | `src/interface/item_ids.h` | the name stands for the number wherever a record or the code means the item | one byte; 0xFF (`ITEM_NONE`) is no item |
+| Item records | item 26's record; item 25's first | `assets/items.textrecords.inc.c` (`gItemData`) | the item id: `gItemData[id]` | `ITEM_RECORD_COUNT` rows (`src/interface/interface_data.h`); the use bits and type the item code reads ([INTERFACE.md](INTERFACE.md)) |
 | Item texts | a name and a description | `assets/items.strings.txt`; the two arrays and the two table rows in the records file | `gItemNamePtrs[id]`, `gItemDescriptionPtrs[id]` | `ITEM_COUNT` rows each; a description line holds 16 glyphs (the original's longest) |
 | Item icon | slot 26 | `assets/item_icons/item_icon_26.ci8.png` | `ItemMenu` reads slot id from the ROM | 32 slots (an id past them reads the text palettes); the icons' shared palette |
 | Dialogue | two strings | `assets/dialogue_bank/npc.dialogue.txt`, at its end | `NpcRecord.message`, `.altMessage`: u16 offsets, written as the strings' names | `MESSAGE_TEXT_SIZE` bytes a string; the NPC part below 64 KiB |
-| NPC name | one name | `assets/npc_blob_0/names.npcnames.txt`, at its end; declared in `include/npcs.h` | `NpcRecord.name`, an address in the area's file | `SPEAKER_NAME_SIZE` (0x20) bytes |
+| NPC name | one name | `assets/npc_blob_0/names.npcnames.txt`, at its end; declared in `src/actors/npc_data.h` | `NpcRecord.name`, an address in the area's file | `SPEAKER_NAME_SIZE` (0x20) bytes |
 | NPC | one record | `assets/map_13/records_456C0.maprecords.inc.c` (`gMap13Npcs`); the model's scope to map 13 in `symbol_addrs.txt` | the map header's NPC list (its count is the list's `ARRAY_COUNT`) | `NPC_MAX` (16) records one submap; a model of the submap's area file |
 | Inventory | nothing | | the item id, one byte | `INVENTORY_SIZE` (150) slots; 0xFF is an empty slot, so ids stop at 0xFE |
 | Save | nothing | | the inventory, saved whole ([SAVE.md](SAVE.md)) | the format is unchanged |
@@ -41,8 +41,8 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 
 - **The item id** is one byte everywhere: the inventory's slots, an NPC's gift (`talkParam`'s low byte), a map object's
   `item`, a monster's `itemDrop`. The same id indexes the records, the names, the descriptions and the icon block.
-  `ITEM_COUNT` and `ITEM_RECORD_COUNT` (`include/interface_data.h`) count the ids and the records, and the generated
-  tables check their rows against them as they build: a table of another length stops the build.
+  `ITEM_COUNT` and `ITEM_RECORD_COUNT` (`src/interface/interface_data.h`) count the ids and the records, and the
+  generated tables check their rows against them as they build: a table of another length stops the build.
 - **Item 25 first.** The original's records stop at item 24: item 25 (闇の牢獄のカギ, `gMap34Npcs[0]`'s gift) has a name, a
   description and an icon, but `gItemData[25]` reads the first name's bytes ([INTERFACE.md](INTERFACE.md), "Memory
   hazards"). A new id 26 needs a record for 25 before it. An all-zero record keeps item 25 as it plays: it has no use
@@ -75,9 +75,9 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
   part stays below 64 KiB (the build stops past it), and a string is at most `MESSAGE_TEXT_SIZE` bytes. The sign part
   after it moves, and `LoadSignText`'s base (`gDialogueSignsRom`) with it. `StartNPCText` always reads 0x4B0 bytes, so
   the last strings' reads run on into the sign part; the message stops at its end mark.
-- **Names.** A new name goes at the end of its area's pool and is declared in `include/npcs.h`. Its 0x20-byte copy
-  (`SPEAKER_NAME_SIZE`) reads past the file's end, as the pools' last names always have; the window shows a name to its
-  0xFF.
+- **Names.** A new name goes at the end of its area's pool and is declared in `src/actors/npc_data.h`. Its 0x20-byte
+  copy (`SPEAKER_NAME_SIZE`) reads past the file's end, as the pools' last names always have; the window shows a name to
+  its 0xFF.
 - **Texts.** Every text here is in the dialogue font's encoding, and only the glyph table's characters encode: the build
   stops on any other (庭 and 茶, for example, are not in the font).
 - **The icon.** Slots 26 to 31 of the icon block are empty in the original. The icons share two palettes, colour for the
@@ -103,10 +103,11 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 
 1. Set the repository up as for the original build: clone it, put your ROM into it as `baserom.jp.z64`, and run
    `tools/setup.sh`, then `./configure`.
-2. The tracked files: in `include/ids.h`, the new item's id, `#define ITEM_HERB_TEA 26`, on a line of its own under the
-   last item's; in `include/interface_data.h`, `ITEM_COUNT` 27 and `ITEM_RECORD_COUNT` 27, and declarations of
-   `gItemName26` and `gItemDescription26`; in `include/npcs.h`, the new name's; in `symbol_addrs.txt`, the model scoped
-   to map 13 (`gNpcArea0Chr0D288Anims = 0x8021B978; // segment:map_13 defined:True`, beside its map 0 line).
+2. The tracked files: in `src/interface/item_ids.h`, the new item's id, `#define ITEM_HERB_TEA 26`, on a line of its own
+   under the last item's; in `src/interface/interface_data.h`, `ITEM_COUNT` 27 and `ITEM_RECORD_COUNT` 27, and
+   declarations of `gItemName26` and `gItemDescription26`; in `src/actors/npc_data.h`, the new name's; in
+   `symbol_addrs.txt`, the model scoped to map 13
+   (`gNpcArea0Chr0D288Anims = 0x8021B978; // segment:map_13 defined:True`, beside its map 0 line).
 3. The generated files:
    - `assets/items.textrecords.inc.c`: after the last record item 25's, all zeros, and item 26's,
      `{ ITEM_USE_FIELD | ITEM_USE_BATTLE, ITEM_TYPE_HEAL, 30, 5, 0, 0 }`; the arrays `gItemName26` and
@@ -123,7 +124,7 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 5. Build: `ninja`. The ROM step's SHA-1 check fails, as for any modified build. The header edits also reorder a unit's
    .bss as IDO lays it out (here `src/interface/start_menu.c`'s): the same step prints a `FAIL` line naming it, and
    main's variables would move. Run `python3 tools/bss_order.py fix`, which sets the pads that keep every unit's .bss at
-   the original's offsets ([DECLARATIONS.md](DECLARATIONS.md)): here the unit's own `BSS_ORDER_PAD` slot, 70 to 68 in
+   the original's offsets ([DECLARATIONS.md](DECLARATIONS.md)): here the unit's own `BSS_ORDER_PAD` slot, 69 to 67 in
    `src/interface/start_menu.c`. Then `ninja` again: now the SHA-1 check alone fails. Then
    `python3 tools/n64crc.py build/eltail.jp.z64`.
 6. To hand the change on: the `asset_patches/` folder and the tracked files' diff (the three headers,

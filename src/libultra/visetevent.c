@@ -1,5 +1,6 @@
 /* The SDK's library, built as C: osViSetEvent. (docs/PLATFORM.md) */
 #include "common.h"
+#include "libultra/libultra_types.h"
 extern __OSViContext *__osViNext;
 
 void osViSetEvent(OSMesgQueue *mq, OSMesg m, u32 retraceCount)

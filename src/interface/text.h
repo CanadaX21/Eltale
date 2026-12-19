@@ -44,4 +44,8 @@ extern FontMetrics gFontMetrics[1];   /* the font's cell, advance and line heigh
 extern Gfx gMenuRenderDL[];   /* the render state for text and menu sprites */
 extern s32 D_800617E8[8];   /* nothing references it */
 
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern FontStrip gFontSheet[];   /* the text font's glyph sheet (0x803245A0) */
+extern u16 gTextPalettes[];   /* four palettes of 16 RGBA5551 colours */
+
 #endif

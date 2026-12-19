@@ -5,7 +5,7 @@ BSS_ORDER_PAD(0)
 #include "audio/sound.h"
 #include "audio/audio.h"
 #include "interface/start_menu.h"
-#include "ids.h"
+#include "world/map_ids.h"
 /* The Start menu's code follows this file's in the ROM, in a file of its own (start_menu.c): this file's
    .bss ends eight bytes before the menu's, as a .bss padded to sixteen does, and the menu's first function starts
    on a sixteen-byte boundary. */

@@ -65,7 +65,7 @@ extern s32 D_8007ABAC;   /* unreferenced */
 extern ActorTransform* gNpcsDrawnList[NPC_MAX];   /* their transforms */
 extern Npc gNpcs[NPC_MAX];   /* the submap's NPCs, 0x84 each */
 extern u8 gTextBuffer[MESSAGE_TEXT_SIZE];   /* one message's text: npc_enemy.c, ending_text.c and boss.c fill it */
-extern u8 gSpeakerName[SPEAKER_NAME_SIZE];   /* the next message's speaker name (SPEAKER_NAME_SIZE: game_types.h) */
+extern u8 gSpeakerName[SPEAKER_NAME_SIZE];   /* the next message's speaker name (SPEAKER_NAME_SIZE: interface/interface_types.h) */
 extern s32 gEnemyCount;   /* enemies in battle */
 extern EnemyAction gEnemies[6];   /* the enemies in battle, 0x130 each (Quest D_8007C998) */
 extern EnemyAction* gCardEnemy;   /* the enemy on the info card: the one whose turn started last (EnemyIdle) */
@@ -89,5 +89,12 @@ extern u8 gSaveChoiceYes[];   /* the save prompt's yes (はい), in the dialogue
 extern u8 gSaveChoiceNo[];   /* and its no (いいえ) */
 extern EnemyActionHandler gEnemyActionHandlers[];   /* by EnemyAction.actionID (UpdateEnemies; Quest D_8004C290) */
 extern s32 gElementMasks[];   /* by element, one bit each (DamageEnemy's pair rule) */
+
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern u8 gMonsterFileBuffer[];   /* the area's monster set (LoadMonsterSet) (Quest gMonsterFileBuffer) */
+extern u8 gNpcFileBuffer[];   /* the NPC area's file (LoadNPCArea), right after the held objects: a set and an NPC area
+                                 are never loaded together, and both start at 0x8020E6F0 in the original
+                                 (tools/memory_layout.tsv) */
+extern u8 gShannonActorData[];   /* Shannon's block (tools/memory_layout.tsv; 0x802A0000) */
 
 #endif

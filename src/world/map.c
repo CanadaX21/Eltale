@@ -1,7 +1,7 @@
 /* The map: loading one (LoadMap, which also keeps the points that the Return and Exit spells lead to) and drawing it:
  * its models, doors, flames, dust, water, turning palettes and sky. (docs/MAPS.md, docs/VIEW.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "world/map.h"
 #include "audio/audio.h"
 #include "world/collision.h"
@@ -18,9 +18,9 @@ BSS_ORDER_PAD(0)
 #include "system/main.h"
 #include "actors/player.h"
 #include "segment_symbols.h"
-#include "ids.h"
-#include "maps.h"
-BSS_ORDER_PAD(109)
+#include "world/map_ids.h"
+#include "world/map_data.h"
+BSS_ORDER_PAD(40)
 
 
 /* ---- map.c's .bss (0x8007C280-0x800842F0). Defined in address order, the order world/map.h declares

@@ -9,7 +9,7 @@ happens when Brian talks to one, how the parts of any figure are put together, h
 what in them is known not to be typed.
 
 **Where to find the rest.** The records that place the people belong to the maps ([MAPS.md](MAPS.md)); their type is
-`NpcRecord` in `include/game_types.h`. [WORLD_INDEX.md](WORLD_INDEX.md) lists every character by name.
+`NpcRecord` in `src/actors/actor_types.h`. [WORLD_INDEX.md](WORLD_INDEX.md) lists every character by name.
 
 **On this page:** [Where the files live in RAM](#where-the-files-live-in-ram) · [What places an
 NPC](#what-places-an-npc) · [What an NPC does when talked to](#what-an-npc-does-when-talked-to) · [A model](#a-model) ·
@@ -104,9 +104,9 @@ for the others it stays the number it holds, 0.
 
 **A message is always copied whole: 0x4B0 bytes** (`MESSAGE_TEXT_SIZE`), whatever its text's length.
 - `StartNPCText` reads them from the ROM by DMA, from the string's start in the dialogue bank.
-- `StartNPCTextFromRAM`, the ending's scenes (`CopyEndingSpeakerName`, `src/ending/ending_text.c`) and the boss scenes
-  (`src/actors/boss.c`: `gBossSceneTexts`, and `gLastBossDefeatText` in `OnBossDefeated`) copy them into `gTextBuffer`
-  by loop.
+- `StartNPCTextFromRAM`, the ending's scenes (`CopyEndingSpeakerName`, `src/cutscenes/ending_text.c`) and the boss
+  scenes (`src/actors/boss.c`: `gBossSceneTexts`, and `gLastBossDefeatText` in `OnBossDefeated`) copy them into
+  `gTextBuffer` by loop.
 - These sources are shorter than the copy, which reads on past them into other data:
   - the opening speech, `gOpeningSpeechText` (0x2F8 bytes in main's data; `SetupNPCs` hands it to
     `StartNPCTextFromRAM`): the copy also reads the 0x1B8 bytes of the maps' tables after it;
@@ -126,7 +126,7 @@ This was verified in this source; [CREDITS.md](../CREDITS.md) says where the lea
 ## A model
 
 A model is the monster sets' and the bosses' format (`AnimEntry`, `ModelPart`, `ModelKeyFrame` in
-`include/game_types.h`, drawn by `DrawModel`, `src/actors/model.c`):
+`src/actors/actor_types.h`, drawn by `DrawModel`, `src/actors/model.c`):
 
 - an animation table: one `AnimEntry` per animation (its part count, its frame count, its part table, the model's
   display-list table);
@@ -266,9 +266,9 @@ Names: a model's records are named from its area and its animation table's offse
 (`gNpcArea0Chr06984Anims`, `...Anim0Part00Keys`, `...DLists`, `...DL_03`, `...Vtx_03`), which is the identity the map
 records use; Shannon's block holds one model (`gShannonAnims` ...); a name string keeps its offset in the original file
 (`gNpcArea0Name_5FB20`, as the dialogue's `DLG_NPC_<offset>`); textures are numbered per file (`gNpcArea0Tex_000`), the
-held objects' records in ROM order (`gNpcHeldTex_00`, `gNpcHeldDL_01`). `include/npcs.h` declares every record with its
-type. Where a model is placed by a map record, its note says which (`map 0 NPC 0 labelled Edgar`): the labels are
-English labels by record, not the ROM's names, which are the name pools' Japanese text.
+held objects' records in ROM order (`gNpcHeldTex_00`, `gNpcHeldDL_01`). `src/actors/npc_data.h` declares every record
+with its type. Where a model is placed by a map record, its note says which (`map 0 NPC 0 labelled Edgar`): the labels
+are English labels by record, not the ROM's names, which are the name pools' Japanese text.
 
 **Typed or raw.** A record is typed where the game's C code is shown to reach it. A table the code indexes is typed over
 the range its indices reach, and its note starts "inferred length". Everything else is raw data, with a note saying why:
@@ -304,7 +304,7 @@ again and puts kept changes back):
 - textures: the PNG files (same size; where one load reads several images as one picture, as above, keep them as they
   are or change that load too);
 - names: `names.npcnames.txt` (text; the build stops on a name longer than 0x20 bytes, `SPEAKER_NAME_SIZE`); a new name
-  goes at the end of the pool and is declared in `include/npcs.h`.
+  goes at the end of the pool and is declared in `src/actors/npc_data.h`.
 
 A change that alters a record's size moves every later record of the file, and every reference follows: the maps' and
 the ending's records name the models and names, the area files name the held objects' records, and gNpcBlobs names the

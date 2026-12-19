@@ -42,7 +42,7 @@ art](#the-art) · [Changing the effects](#changing-the-effects) · [Limits](#lim
 | `src/system/main.c` | the field loop, which resets the effects on a map's load and draws them each frame |
 | the spell bank (`assets/spell_bank/`) | the particles' textures and lists (puff, burst, ring, glow, staff hit), the projectiles' models, animations and materials, `gParticleColours` |
 | `assets/effects/` | the flames', the map dust's, the second dust's and the spirit sparkle's art as PNGs, written by `./configure`: the records files map_tables.c and spirits.c include |
-| `src/graphics/effects.h`, `include/game_types.h` | the slots' records (`DustEmitter`, `SmokeTimer`, `SparkleBurst`, `StaffHitSlot`, `GlowSlot`, `ProjSlot`, `GroundRing`), `Dust`, `EFFECT_MATRIX_LIMIT` |
+| `src/graphics/effects.h`, `src/graphics/graphics_types.h`, `src/system/system_types.h` | the slots' records (`DustEmitter`, `SmokeTimer`, `SparkleBurst`, `StaffHitSlot`, `GlowSlot`, `ProjSlot`, `GroundRing`), `Dust`, `EFFECT_MATRIX_LIMIT` |
 
 ## The frame
 

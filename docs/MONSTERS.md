@@ -26,7 +26,7 @@ items. [MAPS.md](MAPS.md) has the encounter data's format.
 
 **Where the numbers come from.**
 - **Stored values** are read from the build's own records by `tools/combat.py`, which writes the tables below:
-  `MonsterBaseData` and `EnemyAIOption` (`include/game_types.h`) in the six monster sets and, for the bosses,
+  `MonsterBaseData` and `EnemyAIOption` (`src/actors/actor_types.h`) in the six monster sets and, for the bosses,
   `gBossBaseData`.
 - **Distances** are between the centres of the enemy and Brian. From where a move is picked and from where it reaches
   are worked out by the same tool, by the rules of `src/actors/npc_enemy.c` and `src/battle/spells.c`, on level ground.
@@ -40,8 +40,8 @@ items. [MAPS.md](MAPS.md) has the encounter data's format.
   ([WORLD.md](WORLD.md), "Names"). Where they differ, the first table gives Quest 64's too.
 
 Monsters are numbered `set.number`: the monster set an area loads (`gMonsterSets`), and the record in it. Bosses are
-numbered by their row in `gBossPlacements`, 0 to 7, as everywhere in the source. `include/ids.h` names both: 3.6 is
-`MONSTER3_OGRE`, boss 1 `BOSS_ZELSE`. Rooms are numbered `map.room`, as in [WORLD_INDEX.md](WORLD_INDEX.md).
+numbered by their row in `gBossPlacements`, 0 to 7, as everywhere in the source. `src/actors/enemy_ids.h` names both:
+3.6 is `MONSTER3_OGRE`, boss 1 `BOSS_ZELSE`. Rooms are numbered `map.room`, as in [WORLD_INDEX.md](WORLD_INDEX.md).
 
 **On this page:** [What a record says](#what-a-record-says) · [The monsters](#the-monsters) · [The bosses](#the-bosses)
 · [Where they are met](#where-they-are-met) · [How an enemy picks its move](#how-an-enemy-picks-its-move) · [What a move

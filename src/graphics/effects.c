@@ -12,10 +12,9 @@ BSS_ORDER_PAD(0)
 #include "graphics/lighting.h"
 #include "system/main.h"
 #include "actors/player.h"
-#include "spell_bank.h"
+#include "battle/spell_data.h"
 
 
-#include "proj_material.h"
 
 
 /* ---- effects.c's .bss (0x800863F0-0x80087E30), in address order. IDO 5.3 lays a unit's .bss

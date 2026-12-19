@@ -108,4 +108,9 @@ extern void (*gCameraModeHandlers[])(Camera*);
 extern MapRef gCameraBobRooms[];
 extern f32 gCameraShakeOffsets[];   /* pairs of floats (StartCameraShake) */
 
+/* Places in the frame's FrameDynamic, by their segment address */
+extern Mtx gSegment2ViewMtx;   /* segment 2: its matrix 2, the view (UpdateCamera) */
+extern Light gSegment2LookAtX;   /* segment 2: FrameDynamic.lookat, its x half */
+extern Light gSegment2LookAtY;   /* segment 2: FrameDynamic.lookat, its y half */
+
 #endif

@@ -7,6 +7,12 @@
 #include "common.h"
 #include "audio/sound_ids.h"
 
+typedef struct {
+    u8 delay;
+    s8 id;
+    u8 volume;
+} DelayedSound;
+
 void InitializeSoundData(void);
 void UpdateSound(void);   /* sound update (sound.c) */
 void RequestMusic(s8 song);   /* music request (sound.c) */

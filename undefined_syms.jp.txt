@@ -3650,7 +3650,7 @@ ASSERT(brian_model_VRAM + (brian_model_ROM_END - brian_model_ROM_START) <= npc_h
    addiu as one value; fixed, so it is no record of Brian's animation files (symbol_addrs.txt) */
 D_80200010 = 0x80200010;
 
-/* the save system's record read (src/interface/save_menu.c, include/save_format.h): ScanSaveList reads a note's whole 0x80-byte record into
+/* the save system's record read (src/interface/save_menu.c, src/interface/save_format.h): ScanSaveList reads a note's whole 0x80-byte record into
    gSaveRecordBuffer, which gSaveRecordBufferTail follows (the two sized to SAVE_RECORD_BYTES): no other variable may lie in
    those 0x80 bytes, or a load would overwrite it */
 ASSERT(gSaveRecordBufferTail == gSaveRecordBuffer + 0x68,
@@ -4064,7 +4064,7 @@ ASSERT(map_card_jp_7_VRAM % 16 == 0, "map_card_jp_7 is not linked on a 16-byte b
 ASSERT(map_card_jp_8_VRAM % 16 == 0, "map_card_jp_8 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 ASSERT(map_card_jp_9_VRAM % 16 == 0, "map_card_jp_9 is not linked on a 16-byte boundary: splat names each of its pieces before aligning the piece to 16, so its palette's name would not be where its bytes are, and DrawMapPage DMAs the file to its link address and loads the palette from the name");
 /* credits_overlay (the epilogue overlay): its data from typed sources, each image's and palette's name at its
-   image, so every name follows a layout change; its code's unit (src/overlays/epilogue/epilogue.c) defines the
+   image, so every name follows a layout change; its code's unit (src/cutscenes/epilogue/epilogue.c) defines the
    floating-point constants (.rodata) and the .bss, whose end lies below the depth buffer */
 gEpiloguePaintingPalette = epilogue_PaintingPalette_tlut_rgba16_tlut__rgba16__png;
 gEpiloguePainting = epilogue_Painting_ci8_ci8__png;

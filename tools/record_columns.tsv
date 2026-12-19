@@ -17,7 +17,7 @@
 #          unread   no code of the game reads it. Written as the number.
 # names    identifiers of the headers that tools/splat_ext/columns.py lists. NAME:SHIFT:WIDTH is a field inside the number, written NAME(value);
 #          NAME,NAME@MASK a field inside it that holds one of the names, or 0. @maps, @items, @spells, @monsters and @bosses are the lists of
-#          include/ids.h, @songs the SONG_ names of src/audio/sound_ids.h.
+#          src/<system>/<what>_ids.h, @songs the SONG_ names of src/audio/sound_ids.h.
 # tables   the tables whose rows the number counts: a record type, or a pattern of record names. Over the rows of a generated table their numbers stand in
 #          comments. To find a table, search assets/, src/ and include/ for its name followed by [.
 # left     the values, or the bits, of a named field that stay numbers; `note` says why. Any other value without a name stops the extraction.
@@ -200,7 +200,7 @@ NpcRecord	talkType	name	NPC_TALK_MESSAGE NPC_TALK_ITEM NPC_TALK_BOSS_FLAG NPC_TA
 NpcRecord	kind	name	NPC_KIND_WANDERS		0 1 3	no code tells them apart: the person stays where they stand
 NpcRecord	flags	bits	NPC_REC_WIDE_TALK NPC_REC_NO_TURN
 NpcRecord	talkParam	depends	@items @bosses			by talkType: NPC_TALK_ITEM the item, NPC_TALK_BOSS_FLAG the boss; otherwise unread
-NpcRecord	message	depends				the string, by its name (DLG_NPC_, include/dialogue.h)
+NpcRecord	message	depends				the string, by its name (DLG_NPC_, src/interface/dialogue.h)
 NpcRecord	altMessage	depends				the same, for NPC_TALK_ITEM and NPC_TALK_BOSS_FLAG; otherwise unread
 NpcRecord	unkC	unread
 NpcRecord	talkAnim	row		AnimEntry

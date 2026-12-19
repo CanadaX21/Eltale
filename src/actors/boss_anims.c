@@ -4,7 +4,7 @@
  * names (with a second copy of their table), then the scene texts it includes. */
 #include "common.h"
 #include "actors/boss_anims.h"
-#include "boss_files.h"
+#include "actors/boss_data.h"
 
 /* The same 8 animation tables as gBossAnimTables; no code reference to this copy was found. */
 AnimEntry* gBossAnimTablesCopy[8] = {

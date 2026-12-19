@@ -5,7 +5,7 @@ of a set of names, a set of bits; and for the angles among the fractional fields
 - the text of a value: `text`. A name is looked up by its column, never by its value alone, since 3 is a map in one column and an element in another.
   A value that the table neither names nor lists as left over stops the extraction, so nothing is named by guess and nothing is left out unseen;
 - the comments before a table's rows: `row_labels`. Where other records name a row by its number, the row carries that number; where the number is an
-  id (include/ids.h), the id;
+  id (a name of src/<system>/<what>_ids.h), the id;
 - the unit of an angle: `unit`;
 - the headers that the names used in a file come from: `headers`.
 
@@ -15,13 +15,14 @@ import re
 from pathlib import Path
 
 TABLE = 'tools/record_columns.tsv'
-# where the names are defined. The generated C includes those it uses; common.h brings in the first two
-HEADERS = ('include/game_types.h', 'include/structs.h', 'include/ids.h', 'include/map_format.h', 'src/graphics/camera.h', 'src/battle/spells.h',
-           'src/audio/sound_ids.h', 'include/proj_material.h', 'include/spell_burst.h', 'include/scene2d.h')
-BY_COMMON = HEADERS[:2]
+# where the names are defined. The generated C includes those it uses; common.h brings in the first seven
+BY_COMMON = ('include/game_types.h', 'src/actors/actor_types.h', 'src/battle/battle_types.h', 'src/graphics/graphics_types.h', 'src/world/world_types.h',
+             'src/interface/interface_types.h', 'src/system/system_types.h')
+ID_HEADERS = ('src/world/map_ids.h', 'src/interface/item_ids.h', 'src/battle/spell_ids.h', 'src/actors/enemy_ids.h')
+HEADERS = BY_COMMON + ID_HEADERS + ('src/graphics/camera.h', 'src/battle/spells.h', 'src/audio/sound_ids.h', 'src/cutscenes/scene2d.h')
 KINDS = ('amount', 'angle', 'switch', 'sound', 'row', 'name', 'bits', 'depends', 'own', 'state', 'unread')
 UNITS = ('radians', 'degrees')
-LISTS = {'@maps': 'MAP_', '@items': 'ITEM_', '@spells': 'SPELL_', '@bosses': 'BOSS_'}          # include/ids.h's
+LISTS = {'@maps': 'MAP_', '@items': 'ITEM_', '@spells': 'SPELL_', '@bosses': 'BOSS_'}          # of ID_HEADERS
 # the tables whose rows an id counts: the record's name, the id's prefix, the number of the first row (by the pattern's groups)
 ID_TABLES = (
     (r'g(?:ItemData|ItemNamePtrs|ItemDescriptionPtrs)', '@items', lambda m: 0),
@@ -45,7 +46,7 @@ class Columns(object):
                 self.home.setdefault(name, h)
             for name in re.findall(r'^[ \t]*#define[ \t]+(\w+)\(\w+(?:, *\w+)*\)', read(h), re.M):      # the macros that write a field inside a number
                 self.home.setdefault(name, h)
-        ids = {n: v for n, v in self.value.items() if self.home[n] == 'include/ids.h'}
+        ids = {n: v for n, v in self.value.items() if self.home[n] in ID_HEADERS}
         self.lists = {k: {v: n for n, v in ids.items() if n.startswith(p)} for k, p in LISTS.items()}
         self.lists['@songs'] = {v: n for n, v in self.value.items() if n.startswith('SONG_')}
         for n, v in ids.items():
@@ -76,7 +77,7 @@ class Columns(object):
         return name
 
     def of(self, names, v, what):
-        """the name of v in a list of include/ids.h (or of the songs)"""
+        """the name of v in a list of ID_HEADERS (or of the songs)"""
         t = self.lists[names].get(v) if names in self.lists else None
         if t is None:
             raise ColumnError('%s: no name for %d in %s' % (what, v, names))

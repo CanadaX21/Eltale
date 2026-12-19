@@ -41,4 +41,7 @@ extern s32 D_8007C278[2];   /* unreferenced */
 extern u16 gBossHpBonus[BOSS_COUNT];   /* by placement row: added to Brian's maximum HP when the boss falls (OnBossDefeated) */
 extern u16 gBossMpBonus[BOSS_COUNT];   /* and to his maximum MP */
 
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern void* gBossVAddr;   /* the boss buffer, after Shannon's block (tools/memory_layout.tsv; 0x802A7BC0 in the original) */
+
 #endif

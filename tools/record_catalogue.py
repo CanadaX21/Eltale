@@ -73,7 +73,7 @@ DUST_FORMATS = {0: ('RGBA', 16), 1: ('RGBA', 32), 2: ('I', 8), 3: ('IA', 8), 4: 
 _dust = lambda f: DUST_FORMATS.get(f['texFmt'], (None, None)) + (f['texWidth'], f['texHeight'])
 _material_side = lambda f: 16 if f['flags'] & 1 else 32
 _pak = lambda f: ('CI', 4, f['w'], f['h'])
-_PAK_WHY = ('src/overlays/pak_menu/pak_menu.c: PakMenu_DrawSprites draws each record with PakMenu_DrawImage mode 2: its '
+_PAK_WHY = ('src/interface/pak_menu/pak_menu.c: PakMenu_DrawSprites draws each record with PakMenu_DrawImage mode 2: its '
             'image as 4-bit pixels, two a byte, w wide and h high, on its palette (colour 0 left out)')
 SELECTED_TEXTURES = [
     ('gProjModelDefs', 'ProjModelDef', 'texture',

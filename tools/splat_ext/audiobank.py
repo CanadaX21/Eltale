@@ -4,7 +4,7 @@ libultra's bank format (PR/libaudio.h; the N64 programming manual's chapter 19):
 ALInstruments, the instruments' ALSounds, and the envelopes, keymaps, wavetables, ADPCM codebooks and loops the sounds
 point at. The file stores offsets from its start where the types hold pointers (alBnkfNew turns them into pointers when
 the game has loaded it); the segment is linked at address 0, so a pointer written as a record's name is that offset.
-Every record is one variable, in the file's order, of the record's type wrapped by BANK_RECORD (include/audiobank.h):
+Every record is one variable, in the file's order, of the record's type wrapped by BANK_RECORD (src/audio/audiobank.h):
 the SDK's instrument compiler (ic) put every record on an 8-byte boundary with zero fill, which the wrapper's
 alignment reproduces. A wavetable's sample is named: its base is the sample's label in the bank's sample
 table and its length the label's _len symbol (tools/splat_ext/samplebank.py writes the table, linked at address 0 too,
@@ -214,7 +214,7 @@ class N64SegAudiobank(anim.N64SegAnim):
     WRITER = "tools/splat_ext/audiobank.py"
 
     def cache(self):
-        files = [self.patch_path(), Path(__file__).resolve(), options.opts.base_path / "include" / "audiobank.h"]
+        files = [self.patch_path(), Path(__file__).resolve(), options.opts.base_path / "src" / "audio" / "audiobank.h"]
         digest = hashlib.sha1()
         for p in files:
             digest.update(str(p).encode() + (p.read_bytes() if p.is_file() else b"<none>"))
@@ -263,10 +263,10 @@ class N64SegAudiobank(anim.N64SegAnim):
         lines += [
             f"/* {self.name}: {what}, the bank file (.ctl) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original,",
             f"   as typed records ({self.WRITER} writes this file from the ROM). The format, the address-0 link and the",
-            f"   8-byte records: include/audiobank.h. {len(recs)} records in the file's order; a wavetable's sample is its",
+            f"   8-byte records: src/audio/audiobank.h. {len(recs)} records in the file's order; a wavetable's sample is its",
             f"   label in {tbl} ({SP}NN, linked at address 0: its offset there) and the label's _len symbol (its length).",
             f"   To keep a change: python3 tools/asset_patches.py save <this file> (./configure rewrites it from the ROM). */",
-            '#include "audiobank.h"', '']
+            '#include "audio/audiobank.h"', '']
         for tn, decl in typedefs.items():
             lines.append(f"typedef {decl} {tn};")
         lines.append('')

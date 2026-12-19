@@ -10,7 +10,7 @@ change a song, a sound or a sample.
 | To change | Open | Read on |
 |---|---|---|
 | which song plays in a place | `gMapBgmTable`, `src/audio/sound.c`. The houses of a town are a map of their own (`MAP_DONDORAN_HOUSES`) | [What plays where](#what-plays-where) |
-| the song of a battle, a menu or a scene | the calls of `RequestMusic` and `UpdateBGMDelay` in `src/battle/encounter.c`, `src/system/main.c`, `src/actors/player.c` and `src/ending/ending_text.c` | [How a song starts](#how-a-song-starts) |
+| the song of a battle, a menu or a scene | the calls of `RequestMusic` and `UpdateBGMDelay` in `src/battle/encounter.c`, `src/system/main.c`, `src/actors/player.c` and `src/cutscenes/ending_text.c` | [How a song starts](#how-a-song-starts) |
 | a song itself | `assets/audio/songs/song_NN.cmf`, `NN` the number of its `SONG_` name (`src/audio/sound_ids.h`), through a MIDI editor | [Changing the audio](#changing-the-audio) |
 | a sound effect | its script in `src/audio/audio.c`; its sample and envelope in `assets/audio/` | [The sound scripts](#the-sound-scripts) |
 
@@ -371,7 +371,7 @@ the `ALEnvelope`s, `ALKeyMap`s, `ALWaveTable`s, ADPCM codebooks and loops the so
   turns them into pointers once the game has read the file into the heap. The build links each bank file at address 0,
   so a record's name is its offset: a change of layout keeps every pointer right.
 - **Alignment.** The SDK's instrument compiler (ic) put every record on an 8-byte boundary with zero fill; `BANK_RECORD`
-  (`include/audiobank.h`) gives each record that alignment. Each codebook is 8 bytes longer than its predictors: the
+  (`src/audio/audiobank.h`) gives each record that alignment. Each codebook is 8 bytes longer than its predictors: the
   `tail` member, zeros nothing reads (all 75 codebooks have them; that ic wrote them so is inferred).
 - **Names and comments.** The sound-effect bank's sounds are named by number (`gSfxCtlSound08`) with the game's name
   beside them; the comments say which records use each envelope, keymap, wavetable, loop and codebook.

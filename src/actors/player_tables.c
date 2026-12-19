@@ -4,8 +4,8 @@
 #include "common.h"
 #include "actors/player_tables.h"
 #include "segment_symbols.h"
-#include "ids.h"
-#include "brian.h"
+#include "world/map_ids.h"
+#include "actors/player_model.h"
 
 AnimEntry* gBrianAnims[1] = {        /* his animation table by model (one model): in his model as InitBrian loads it */
     gBrianModelAnims,

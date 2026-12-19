@@ -1,7 +1,7 @@
 /* First the people: setting them up, talking, wandering. Then the enemies of a battle: where they stand, whose turn it
  * is, what they choose and do, damage to them; and the scripts of the bosses' effects. (docs/NPCS.md, docs/BATTLE.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "actors/npc_enemy.h"
 #include "actors/boss.h"
 #include "graphics/camera.h"
@@ -20,9 +20,10 @@ BSS_ORDER_PAD(0)
 #include "actors/npc_enemy_tables.h"
 #include "battle/spells.h"
 #include "system/main.h"
+#include "system/overlay.h"
 #include "world/map.h"
-#include "spell_bank.h"
-#include "ids.h"
+#include "battle/spell_data.h"
+#include "battle/spell_ids.h"
 #include "segment_symbols.h"
 
 /* ---- npc_enemy.c's .bss (0x8007AB70-0x8007C0B0), in address order. IDO 5.3 lays a unit's .bss

@@ -12,7 +12,7 @@ must respect, which memory hazards the original carries, and what a port must re
 
 | To change | Open | Read on |
 |---|---|---|
-| how many items Brian can carry | `INVENTORY_SIZE`, `include/game_types.h` | [What an item's record moves](#what-an-items-record-moves): the limit on drops and the save do not follow |
+| how many items Brian can carry | `INVENTORY_SIZE`, `src/interface/interface_types.h` | [What an item's record moves](#what-an-items-record-moves): the limit on drops and the save do not follow |
 | what an item does | its record in `assets/items.textrecords.inc.c`; `UseItem`, `src/interface/hud_items.c` | [Items, end to end](#items-end-to-end) |
 | a page of the Start menu | `src/interface/start_menu.c` | [The Start menu](#the-start-menu) |
 | a text or a picture | `assets/` | [Changing the interface](#changing-the-interface) |
@@ -52,7 +52,7 @@ The data, all built from typed sources (`./configure` writes them from your ROM;
 | the item icons and their two palettes | ROM 0xD384B0-0xD3A8B0 (read by DMA) | `assets/item_icons/` |
 | the Map page's region maps and word cards | ROM 0xF2FB70-0xF74890, one file at a time loaded to its link address (0x801C0000) | `assets/map_image_<n>/`, `assets/map_card_jp_<n>/` ([The Map page](#the-map-page)) |
 
-The names are declared in `include/interface_data.h` (the typed units') and the units' own headers.
+The names are declared in `src/interface/interface_data.h` (the typed units') and the units' own headers.
 
 ## How the 2D layer draws
 
@@ -163,7 +163,7 @@ returns to play. From the save pages it depends on the save mode: a load returns
 | `gMenuState` (`src/interface/start_menu.h`) | |
 |---|---|
 | `MENU_PAGE` (bits 0-1) | the page: `MENU_PAGE_STATUS`, `_MAP`, `_ELEMENTS`, `_ENVIRONMENT` |
-| `SAVE_MODE_MASK` 0x000C (bits 2-3; `include/save_format.h`) | with `MENU_SAVE`: the save mode (`SAVE_MODE_LOAD` 0, `SAVE_MODE_SAVE` 4, `SAVE_MODE_DELETE` 8) |
+| `SAVE_MODE_MASK` 0x000C (bits 2-3; `src/interface/save_format.h`) | with `MENU_SAVE`: the save mode (`SAVE_MODE_LOAD` 0, `SAVE_MODE_SAVE` 4, `SAVE_MODE_DELETE` 8) |
 | `MENU_SHEET_TLUT` 0x0010 | the sprite sheet's palette is the loaded TLUT (cleared each frame and where another palette is loaded) |
 | `MENU_PAGE_MODE` 0x0020 | a page's own mode holds B and Start: the map's free cursor (A toggles it), the sliders |
 | `MENU_ROW_VOLUME` 0x0100 | the environment page's row: clear the message speed, set the music volume |
@@ -291,10 +291,10 @@ ending opens one window for each of its text records ([PRESENTATION.md](PRESENTA
 
 ### A window's state
 
-Each window's word (`Message.flags`; `MESSAGE_` in `include/game_types.h`) holds its place and its state. Only
-`src/interface/message.c` reads or writes the windows; other units open one (`OpenMessageWindow`), reset them all
-(`ResetMessageWindows`, with `gMessageWindowsOpen = 0`: `src/system/main.c`, `src/ending/ending_text.c`,
-`src/ending/staff_credits.c`), wait on `gMessageWindowsOpen`, and read `gMessageChoice` (`StartNPCTalk` sets it to -1
+Each window's word (`Message.flags`; `MESSAGE_` in `src/interface/interface_types.h`) holds its place and its state.
+Only `src/interface/message.c` reads or writes the windows; other units open one (`OpenMessageWindow`), reset them all
+(`ResetMessageWindows`, with `gMessageWindowsOpen = 0`: `src/system/main.c`, `src/cutscenes/ending_text.c`,
+`src/cutscenes/staff_credits.c`), wait on `gMessageWindowsOpen`, and read `gMessageChoice` (`StartNPCTalk` sets it to -1
 before an inn's question).
 - **The place** (bits 0-2): 1 to 4, the draw order (not the place on screen), 4 the front, drawn last; 0 a free slot. An
   open puts the new window at 4 and moves every open one back a place (none past 1; each that moves loses
@@ -425,11 +425,11 @@ over them. It does not, because the gauges leave the screen while a message is o
 
 Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items-chests-and-spirits).
 
-- **The inventory**: `gInventory`, `INVENTORY_SIZE` (150) slots, each an `ITEM_` id (`include/ids.h`) or `ITEM_NONE`
-  (0xFF) for an empty one. The array has one byte more, the 151st, which `Inventory_Init` clears and the save keeps with
-  the slots. `Inventory_Init` also reads the icons' two palettes (colour for the cursor's item, grey for the others)
-  into `gInventoryPalette` (a RAM buffer right after the resident bank) and empties the eight-slot icon cache
-  (`gVisibleInvItemIDs`, `gItemIconCache`).
+- **The inventory**: `gInventory`, `INVENTORY_SIZE` (150) slots, each an `ITEM_` id (`src/interface/item_ids.h`) or
+  `ITEM_NONE` (0xFF) for an empty one. The array has one byte more, the 151st, which `Inventory_Init` clears and the
+  save keeps with the slots. `Inventory_Init` also reads the icons' two palettes (colour for the cursor's item, grey for
+  the others) into `gInventoryPalette` (a RAM buffer right after the resident bank) and empties the eight-slot icon
+  cache (`gVisibleInvItemIDs`, `gItemIconCache`).
 - **Getting one**: `AddItemToInventory`, from a pickup (a map object's `item`), a monster's drop (`itemDrop`, listed in
   [MONSTERS.md](MONSTERS.md); the roll is [BATTLE.md](BATTLE.md)'s) or an NPC with `NPC_TALK_ITEM` (its `talkParam`,
   given while Brian holds none, `CountItem`). The game's data gives all 26: items 20 to 23 are bosses' drops
@@ -455,7 +455,7 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
   encoding) and the icons (`item_icon_00` to `item_icon_31`, 16 x 16 CI8, 26 used) are by item id too. Slots 26 to 31
   hold zeros, and no item id the game's data gives reaches them (every pickup, drop and gift is 0 to 25): room for six
   more items' icons. An id of 32 or more would read past the icon block, into the text palettes. The two counts are
-  `include/interface_data.h`'s, and the generated tables check their rows against them when they build: a table of
+  `src/interface/interface_data.h`'s, and the generated tables check their rows against them when they build: a table of
   another length stops the build. A new item: [ADDING_CONTENT.md](ADDING_CONTENT.md).
 - **The item bar** (`ItemMenu`, R): the items from `gItemScroll`, the cursor `gItemCursor`; an icon not in the cache is
   read from the ROM (`item_icon_palettes_ROM_START + 0x400 + id * 0x100`). A or Z uses the cursor's item.
@@ -501,17 +501,18 @@ is free (`InventoryHasRoom`); a drop is refused when Brian has three of the kind
 person's gift asks only whether he has none (`StartNPCTalk`). The key items 20 to 23 are drops of bosses, so the second
 rule can lose one for a Brian who carries too much ([GAME_FLOW.md](GAME_FLOW.md)); 24 and 25 are gifts.
 
-**More than 150 items.** `INVENTORY_SIZE` (`include/game_types.h`) sets the number of slots. The array, the code that
-fills, counts and walks it, the item bar and the doors' keys all take it from there. Two things do not follow it:
+**More than 150 items.** `INVENTORY_SIZE` (`src/interface/interface_types.h`) sets the number of slots. The array, the
+code that fills, counts and walks it, the item bar and the doors' keys all take it from there. Two things do not follow
+it:
 - **The drops' limits.** `DROP_INVENTORY_LIMIT`, 141, is a number of its own, beside it. The other one,
   `DROP_SAME_ITEM_LIMIT`, decides how full the inventory can get at all: with 3 of a kind from the monsters, the game's
   data gives 142 items at the most ("The limits on getting one", above). For more, raise it too, or add chests and
   gifts.
-- **The save.** `SaveData.inventory` (`include/save_format.h`) stays 0x97 bytes, 150 items and the end byte, because the
-  story flags stand right behind it: if it grew, every old save would be read wrongly. So a save holds only the first
-  0x97 slots of a larger inventory until the rest has a place. [SAVE.md](SAVE.md), "To save more", gives it one, in an
-  example with 200 items. With fewer than 150 slots the build stops (`tools/save_format.py`): loading copies 0x97 bytes
-  whatever the array's length, and would write past its end.
+- **The save.** `SaveData.inventory` (`src/interface/save_format.h`) stays 0x97 bytes, 150 items and the end byte,
+  because the story flags stand right behind it: if it grew, every old save would be read wrongly. So a save holds only
+  the first 0x97 slots of a larger inventory until the rest has a place. [SAVE.md](SAVE.md), "To save more", gives it
+  one, in an example with 200 items. With fewer than 150 slots the build stops (`tools/save_format.py`): loading copies
+  0x97 bytes whatever the array's length, and would write past its end.
 
 ### Limits of the windows and menus
 

@@ -1,6 +1,6 @@
 /* The sound: its thread, the players of songs and effects, and the scripts that the sound effects are. (docs/AUDIO.md) */
 #include "common.h"
-BSS_ORDER_PAD(0)
+BSS_ORDER_PAD(128)
 #include "audio/audio.h"
 #include "sched/nnsched.h"
 BSS_ORDER_PAD(64)

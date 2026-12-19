@@ -14,15 +14,15 @@ status does. [MONSTERS.md](MONSTERS.md) has the enemies: which spells each casts
 [EFFECTS.md](EFFECTS.md) has what a spell looks like.
 
 **Where the numbers come from.**
-- **Stored values** are read from the build's own records (`gSpellDefs`, `include/spell_bank.h`) by `tools/combat.py`,
-  which writes the tables below.
+- **Stored values** are read from the build's own records (`gSpellDefs`, `src/battle/spell_data.h`) by
+  `tools/combat.py`, which writes the tables below.
 - **Distances and frames** are worked out by the same tool: it steps each spell through the rules of
   `src/battle/spells.c`, frame by frame, at a target that stands still on level ground. They are distances between the
   two actors' centres. The game has been run to check them ("How this was checked", below).
 - **Names** are the game's own, then the official English of Quest 64's US release ([WORLD.md](WORLD.md), "Names"). The
   bosses' spells have no name in the game. The US release's data holds a name for each that it never shows (`SOL_PANCH`,
   `NPT_TURN`); the labels in square brackets are this project's reading of those. The source's identifiers follow these
-  names: 2.2 is `SPELL_HEALING_1`, 4.5 `SPELL_NEPTY_TURN` (`include/ids.h`).
+  names: 2.2 is `SPELL_HEALING_1`, 4.5 `SPELL_NEPTY_TURN` (`src/battle/spell_ids.h`).
 
 A frame is one step of the game's logic, 30 a second when the game keeps up ([ARCHITECTURE.md](ARCHITECTURE.md)). A unit
 is the game's own: Brian is 3.5 units in radius and 11.2 tall, and the circle of a random battle is 100 units in radius.
@@ -38,8 +38,8 @@ checked](#how-this-was-checked) · [The data, for tools](#the-data-for-tools)
 A spell in flight is a projectile: a position, a velocity, a collision radius and a lifetime in frames. `SpawnSpell`
 creates it and `UpdateSpells` steps it once a frame, after the enemies and Brian have acted ([BATTLE.md](BATTLE.md),
 "One frame"), so a shot is first updated in the frame it is cast: it moves then, or, if its record gives it a `delay`,
-starts its wait. The record (`SpellDef`) chooses each part; the names of its values are in `include/structs.h`. What
-follows is read from `src/battle/spells.c`; the runs compared each shot's path and the frame it touches in with it
+starts its wait. The record (`SpellDef`) chooses each part; the names of its values are in `src/battle/battle_types.h`.
+What follows is read from `src/battle/spells.c`; the runs compared each shot's path and the frame it touches in with it
 (`brian_spells`, `enemy_reach`, `boss_reach`: "How this was checked").
 
 Positions are x and z on the ground and y up. An actor with yaw θ faces (sin θ, cos θ). An offset given in its own

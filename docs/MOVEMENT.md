@@ -34,7 +34,8 @@ collision](#changing-movement-and-collision) · [For a port](#for-a-port) · [Li
 | `src/graphics/camera.c` | the camera's poll; the camera setup taken from Brian's floor (`InitRoomCamera`, `UpdateCamera`) |
 | `src/system/main.c` | the field loop, which checks the doors each frame |
 | `src/world/collision.h` | the poll's flags and masks (`COLLISION_`, `POLL_MASK_`, `POLL_NO_FLOOR`) |
-| `include/game_types.h` | `CollisionPollingResult`, `GeometryFace` and its flags (`FACE_`, `FLOOR_KIND_`), `NavMeshData`, `MapModelData`, `ActorTransform` (`floorNormalX/Y/Z`, `floorFlags`), `PlayerState` |
+| `src/world/world_types.h` | `CollisionPollingResult`, `GeometryFace` and its flags (`FACE_`, `FLOOR_KIND_`), `NavMeshData`, `MapModelData` |
+| `src/actors/actor_types.h` | `ActorTransform` (`floorNormalX/Y/Z`, `floorFlags`), `PlayerState` |
 
 ## The service: `PollWorldCollision`
 
@@ -126,8 +127,8 @@ Each map's geometry (`ModelGeometry`) holds collision faces (`GeometryFace`: thr
 and vertices beside its display list. The collision mesh is not the drawn one: a change to one does not change the other
 ([MAPS.md](MAPS.md)).
 
-**The faces' flags** (`FACE_` in `game_types.h`). Counted over the 36 maps and `field_shared`: 23,264 faces, 10 distinct
-flags values.
+**The faces' flags** (`FACE_` in `src/world/world_types.h`). Counted over the 36 maps and `field_shared`: 23,264 faces,
+10 distinct flags values.
 
 | Bits | Name | Faces | Meaning |
 |---|---|---|---|

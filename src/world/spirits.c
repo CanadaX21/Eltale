@@ -7,8 +7,8 @@ BSS_ORDER_PAD(0)
 #include "system/math.h"
 #include "system/main.h"
 #include "world/map.h"
-#include "ids.h"
-#include "maps.h"
+#include "world/map_ids.h"
+#include "world/map_data.h"
 /* A file of its own in the original: each IDO object pads its .rodata to 16, and the zero words before this file's first
    literal mark the boundary. */
 /* ---- spirits.c's .bss (0x800859B0-0x80085AB0), in address order, the order world/spirits.h declares

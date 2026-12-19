@@ -6,8 +6,9 @@
 #include "common.h"
 #include "actors/boss_tables.h"
 #include "segment_symbols.h"
-#include "ids.h"
-#include "boss_files.h"
+#include "world/map_ids.h"
+#include "actors/enemy_ids.h"
+#include "actors/boss_data.h"
 
 bossFile gBossFiles[8] = {
     { (s32)boss_solvaring_ROM_START, (s32)boss_solvaring_ROM_END },/* 0 */

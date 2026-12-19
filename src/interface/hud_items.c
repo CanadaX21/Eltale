@@ -19,10 +19,11 @@ BSS_ORDER_PAD(0)
 #include "system/main.h"
 #include "world/map.h"
 #include "interface/start_menu.h"
-#include "spell_bank.h"
+#include "battle/spell_data.h"
 #include "segment_symbols.h"
-#include "ids.h"
-#include "interface_data.h"
+#include "interface/item_ids.h"
+#include "battle/spell_ids.h"
+#include "interface/interface_data.h"
 /* An unreferenced format string: the first item of this file's .rodata, which no code reads. */
 const char D_8006F530[] = "%.4f";
 

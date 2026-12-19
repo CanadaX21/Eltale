@@ -129,4 +129,14 @@ extern Dust gDustEmitterTemplate;   /* the second dust template */
 extern u16 gFlameTexWidths[2];   /* the flame kinds' texture widths (DrawFlames) */
 extern u8 gFlameAlphas[4];
 
+/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
+ * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+extern Gfx gMapSetupDL[];   /* segment 1: the map's render setup (DrawMapFrame) */
+
+/* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */
+extern u8 gGameplayCommonBuffer[];   /* where LoadMap loads gameplay_common, the block every map uses: the same address */
+extern u8 gInteriorsCommonBuffer[];   /* where LoadMap loads interiors_common, right after it (0x8010FE00 in the original) */
+extern u8 gFieldSharedBuffer[];   /* where LoadMap loads field_shared, the block maps 3, 5, 7 and 12 use (0x801E0000) */
+extern u16 gLavaPalette[];   /* a palette map 0x1D loads, rotated here */
+
 #endif

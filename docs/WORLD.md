@@ -594,13 +594,14 @@ Quest 64's spelling is still given wherever a table introduces the thing, so tha
 another of them it is 青のどうくつ, the blue cave (`DLG_NPC_7B08`), as Quest 64 and the translation have it too.
 
 **In the source** the maps, the items, the spells, the monsters and the bosses go by the same English names
-(`include/ids.h`): `MAP_MELRODE_MONASTERY`, `ITEM_EARTH_ORB`, `SPELL_HEALING_1`, `MONSTER3_OGRE`, `BOSS_ZELSE`. They are
-familiar names, not descriptions. Each line of the header quotes the game's own name, and says what that means where the
-English one says something else: `SPELL_ICE_WALL` is アイスガス, "ice gas". A name that is not Quest 64's has Quest 64's
-beside it. For the few spells that do something else than their name lets one expect, the line says what
-(`SPELL_CONFUSION`). A map with rooms in several places is named for the one it was drawn for, or for two
-(`MAP_DONDORAN_HOUSES`), and its line lists them all. `python3 tools/ids.py check` compares the header with the build.
-Symbols that carry a number keep it (`gMap13Npcs`). The songs go by the places that play them (`SONG_GLENCOE_FOREST`).
+(`src/world/map_ids.h`, `src/interface/item_ids.h`, `src/battle/spell_ids.h`, `src/actors/enemy_ids.h`):
+`MAP_MELRODE_MONASTERY`, `ITEM_EARTH_ORB`, `SPELL_HEALING_1`, `MONSTER3_OGRE`, `BOSS_ZELSE`. They are familiar names,
+not descriptions. Each line of these files quotes the game's own name, and says what that means where the English one
+says something else: `SPELL_ICE_WALL` is アイスガス, "ice gas". A name that is not Quest 64's has Quest 64's beside it. For
+the few spells that do something else than their name lets one expect, the line says what (`SPELL_CONFUSION`). A map
+with rooms in several places is named for the one it was drawn for, or for two (`MAP_DONDORAN_HOUSES`), and its line
+lists them all. `python3 tools/ids.py check` compares the header with the build. Symbols that carry a number keep it
+(`gMap13Npcs`). The songs go by the places that play them (`SONG_GLENCOE_FOREST`).
 
 ## Limits
 
