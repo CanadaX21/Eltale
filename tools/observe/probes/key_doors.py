@@ -1,7 +1,7 @@
 """key_doors: every door that tests an item, stood in without the item and with it: does the game take Brian through?
 Class: forced (Brian is set down in each doorway, and the inventory is written).
 
-**The rule** (docs/GAME_FLOW.md, "Through a door"; `src/game/collision.c`). Once a frame, while Brian can act, `CheckDoorTriggers` goes
+**The rule** (docs/GAME_FLOW.md, "Through a door"; `src/world/collision.c`). Once a frame, while Brian can act, `CheckDoorTriggers` goes
 through the room's doors in the order the map lists them. It passes over a door whose item test fails (`CheckDoorKeyItem`:
 `DOOR_NEEDS_ITEM` wants `keyItem` in `gInventory`, `DOOR_REFUSES_ITEM` wants it absent). The first remaining door whose
 rectangle holds Brian is the one he uses, if he faces its way (`SetDoorWarp`). So a shut door does not stop him: the game

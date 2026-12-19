@@ -34,22 +34,22 @@ art](#the-art) · [Changing the effects](#changing-the-effects) · [Limits](#lim
 
 | File | What |
 |---|---|
-| `src/game/dust.c` | the particle pool: `gDust[0x100]`, `ResetDust`, `SpawnDust`, `DrawDust`, `LoadDustTexture`; its default list `gDustDefaultGfx` and the mask table `gTexMaskSides` |
-| `src/game/effects.c` | the effects with slots of their own and the templates of most particles: `ResetEffects`, `UpdateEffects`; the running dust, the smoke puffs, the sparkle bursts, the damage numbers, the staff's hits, the ground rings, the projectiles, the glows |
-| `src/game/map.c` | the map's effect props: `DrawFlames`, the spinning props, the two dust emitters (`UpdateDustEmitter`, `TickDustEmitter`) and their templates; `SortMapModels` sorts the placed models into them |
-| `src/game/spirits.c` | the spirits' sparkles: `UpdateSpiritSparkles`, `DrawSpiritSparkle` and the sparkle's frames |
-| `src/game/sound.c` | the flames' lists and frame tables, the map dust's and the second dust's lists; it includes their art |
-| `src/game/main.c` | the field loop, which resets the effects on a map's load and draws them each frame |
+| `src/graphics/dust.c` | the particle pool: `gDust[0x100]`, `ResetDust`, `SpawnDust`, `DrawDust`, `LoadDustTexture`; its default list `gDustDefaultGfx` and the mask table `gTexMaskSides` |
+| `src/graphics/effects.c` | the effects with slots of their own and the templates of most particles: `ResetEffects`, `UpdateEffects`; the running dust, the smoke puffs, the sparkle bursts, the damage numbers, the staff's hits, the ground rings, the projectiles, the glows |
+| `src/world/map.c` | the map's effect props: `DrawFlames`, the spinning props, the two dust emitters (`UpdateDustEmitter`, `TickDustEmitter`) and their templates; `SortMapModels` sorts the placed models into them |
+| `src/world/spirits.c` | the spirits' sparkles: `UpdateSpiritSparkles`, `DrawSpiritSparkle` and the sparkle's frames |
+| `src/world/map_tables.c` | the flames' lists and frame tables, the map dust's and the second dust's lists; it includes their art |
+| `src/system/main.c` | the field loop, which resets the effects on a map's load and draws them each frame |
 | the spell bank (`assets/spell_bank/`) | the particles' textures and lists (puff, burst, ring, glow, staff hit), the projectiles' models, animations and materials, `gParticleColours` |
-| `assets/effects/` | the flames', the map dust's, the second dust's and the spirit sparkle's art as PNGs, written by `./configure`: the records files sound.c and spirits.c include |
-| `include/game/effects.h`, `include/game_types.h` | the slots' records (`DustEmitter`, `SmokeTimer`, `SparkleBurst`, `StaffHitSlot`, `GlowSlot`, `ProjSlot`, `GroundRing`), `Dust`, `EFFECT_MATRIX_LIMIT` |
+| `assets/effects/` | the flames', the map dust's, the second dust's and the spirit sparkle's art as PNGs, written by `./configure`: the records files map_tables.c and spirits.c include |
+| `src/graphics/effects.h`, `include/game_types.h` | the slots' records (`DustEmitter`, `SmokeTimer`, `SparkleBurst`, `StaffHitSlot`, `GlowSlot`, `ProjSlot`, `GroundRing`), `Dust`, `EFFECT_MATRIX_LIMIT` |
 
 ## The frame
 
-The field loop (`src/game/main.c`) resets every effect when a map loads: `ResetEffects` clears the slots of
-`src/game/effects.c` (the running-dust emitters, the smoke timers, the sparkle bursts, the staff's hits, the glows, the
-damage numbers, the projectiles, the rings) and `ResetDust` the particle pool. Each frame `BuildFrame` draws, in this
-order:
+The field loop (`src/system/main.c`) resets every effect when a map loads: `ResetEffects` clears the slots of
+`src/graphics/effects.c` (the running-dust emitters, the smoke timers, the sparkle bursts, the staff's hits, the glows,
+the damage numbers, the projectiles, the rings) and `ResetDust` the particle pool. Each frame `BuildFrame` draws, in
+this order:
 1. the map (`DrawMapFrame`): its geometry and the spinning props; it also sorts the placed models of the tiles it draws
    (`SortMapModels`), which collects the flames and the translucent models and runs the smoke's timers and the dust
    emitters;
@@ -94,9 +94,9 @@ test ([VIEW.md](VIEW.md), the matrix area).
 
 | Particle | Spawned by | Template, texture | Lives | Update: what changes |
 |---|---|---|---|---|
-| the running dust | `SpawnRunningDust`, from the emitter `StartDustEmitter` starts when Brian goes into a slide (`BrianState_Walk`, `BrianState_Run`); and `BrianFieldMovement` (`src/game/player.c`) at the start of a run: 7 puffs, one each time the run's timer (30 when the run starts) is a multiple of 4 | `gRunDustTemplate`, the puff (16 x 16 I8) | 12 frames | `UpdateRunDust`: moves and slows (x and z 0.8, y 0.9 a frame); size and alpha from `gRunDustScales` and `gRunDustAlphas` by the frames left |
+| the running dust | `SpawnRunningDust`, from the emitter `StartDustEmitter` starts when Brian goes into a slide (`BrianState_Walk`, `BrianState_Run`); and `BrianFieldMovement` (`src/actors/player.c`) at the start of a run: 7 puffs, one each time the run's timer (30 when the run starts) is a multiple of 4 | `gRunDustTemplate`, the puff (16 x 16 I8) | 12 frames | `UpdateRunDust`: moves and slows (x and z 0.8, y 0.9 a frame); size and alpha from `gRunDustScales` and `gRunDustAlphas` by the frames left |
 | the smoke | `UpdateSmokeTimers`, for the smoke sources (map models of `MODEL_KIND_SMOKE`) | `gFadingPuffTemplate`, the puff | 45 frames | `UpdateLevelUpPuff`: drifts up (0.1, 0.25 and 0.05 a frame in x, y and z), grows (0.08 a frame); colour the fog's plus 0x40 each, alpha `gLevelUpPuffAlphas` by the frames left (in, hold, out) |
-| a queued burst's sparkle | `UpdateSparkleBursts`, from a burst `QueueSparkleBurst` queued (the spells, `src/game/spells.c`; `src/game/enemy.c`) | `gBurstTemplate`, the burst (16 x 16 I8) | 20 frames | `UpdateSparkle`: starts on a sphere of the burst's size around its centre and moves in (0.03 of its offset, slowing 0.9 a frame), turns 22.5 degrees a frame; the burst's colour from `gParticleColours`, alpha 0xDC and 0x20 on alternate frames; size 1.3 for its first 10 frames, then 1.0 |
+| a queued burst's sparkle | `UpdateSparkleBursts`, from a burst `QueueSparkleBurst` queued (the spells, `src/battle/spells.c`; `src/actors/npc_enemy.c`) | `gBurstTemplate`, the burst (16 x 16 I8) | 20 frames | `UpdateSparkle`: starts on a sphere of the burst's size around its centre and moves in (0.03 of its offset, slowing 0.9 a frame), turns 22.5 degrees a frame; the burst's colour from `gParticleColours`, alpha 0xDC and 0x20 on alternate frames; size 1.3 for its first 10 frames, then 1.0 |
 | an immediate burst's sparkle | `SpawnSparkleBurst` (the spells): 15 at once | `gBurstDustTemplate`, the burst | 20 frames | `UpdateBurstSparkle`: flies out from the centre (slowing 0.8 a frame); the rest as above |
 | a spirit's sparkle | `UpdateSpiritSparkles`, for each spirit of the submap not yet found | `sFx` (spirits.c), `gSparkleFrames` (four 16 x 16 I8 frames) | 30 frames | `DrawSpiritSparkle`: rises (0.3 a frame) with a sideways wobble; colour `gSparkleEnvColors[frames & 1]`: the same purple at alpha 0xDC and 0x78 on alternate frames (`frames` is the particle's count of frames left) |
 | the map dust | `UpdateDustEmitter`, for a map model of `MODEL_KIND_DUST_PUFFS` | `gMapDustTemplate`, `gMapDustTextures` (8 CI8 32 x 32: a fiery burst with embers) | 35 frames | `UpdateFallingParticle`: thrown up (the template's vy 15) and pushed along the model's angle, pulled down 0.9 a frame: an arc; alpha 220 or 120 by `gLavaFrames`' bit 0, a counter only map 29 (Boil Hole) advances |
@@ -176,7 +176,7 @@ model's angle and spins it about its own z axis, 0.9 degrees a frame, then draws
 ## The shadows
 
 Every shadow is the same soft black disc, laid on the floor. While the actors are drawn, `AddShadow`
-(`src/game/shadow.c`) only notes where each needs one. `DrawShadows` then draws them all, after the last actor and
+(`src/graphics/shadow.c`) only notes where each needs one. `DrawShadows` then draws them all, after the last actor and
 before the dust.
 
 | Whose | The disc's radius | Where |
@@ -206,11 +206,11 @@ A frame holds 64 at most, and a further one is left out without a sign.
 
 | Effect | Slots | Started by | Lives | When the slots are full |
 |---|---|---|---|---|
-| damage numbers | 10 (`gDamageNumbers`) | `SpawnDamageNumber(target, kind, damage)`: the battle (`src/game/spells.c`, `src/game/hud.c`, `src/game/enemy.c`, `src/game/player.c`) | 45 frames | the tenth is taken again |
-| staff's hits | 32 (`gStaffHitSlots`) | `SpawnStaffHitEffect(x, y, z)`: Brian's staff hitting (`src/game/player.c`) and an enemy's melee hit (`EnemyMeleeAttack`, `src/game/enemy.c`): 16 streaks | 10 to 17 frames | the streaks stop at the last slot, which is taken |
-| ground rings | 4 (`gGroundRings`) | `SpawnBattleRing(type, x, y, z, radius)`, `StartGroundRing(index, ...)`: a battle's start and its turns (`src/game/encounter.c`) | 20 or 12 frames growing, then 10 fading | the fourth is taken again |
-| projectiles | 32 (`gProjSlots`) | `AllocProjectileSlot(anim, model, texture, colour, flags, ...)`: the spells (`src/game/spells.c`); the status visuals (`UpdateStatusVisuals`), the healing item's and the Wings' light rings (`UseHealingItem`, `UseWings`; `src/game/hud.c`); an enemy's death burst (`SpawnEnemyLandingBurst`) and the boss effect scripts (`UpdateBossEffectScript`; `src/game/enemy.c`) | the animation's frames, or looping | the thirty-second is taken again |
-| level-up glows | 4 (`gGlowSlots`), one for each stat | `StartLevelUpEffect(stat)`: a stat rising (`src/game/player.c`) | 25 frames | (one slot a stat) |
+| damage numbers | 10 (`gDamageNumbers`) | `SpawnDamageNumber(target, kind, damage)`: the battle (`src/battle/spells.c`, `src/interface/hud_items.c`, `src/actors/npc_enemy.c`, `src/actors/player.c`) | 45 frames | the tenth is taken again |
+| staff's hits | 32 (`gStaffHitSlots`) | `SpawnStaffHitEffect(x, y, z)`: Brian's staff hitting (`src/actors/player.c`) and an enemy's melee hit (`EnemyMeleeAttack`, `src/actors/npc_enemy.c`): 16 streaks | 10 to 17 frames | the streaks stop at the last slot, which is taken |
+| ground rings | 4 (`gGroundRings`) | `SpawnBattleRing(type, x, y, z, radius)`, `StartGroundRing(index, ...)`: a battle's start and its turns (`src/battle/encounter.c`) | 20 or 12 frames growing, then 10 fading | the fourth is taken again |
+| projectiles | 32 (`gProjSlots`) | `AllocProjectileSlot(anim, model, texture, colour, flags, ...)`: the spells (`src/battle/spells.c`); the status visuals (`UpdateStatusVisuals`), the healing item's and the Wings' light rings (`UseHealingItem`, `UseWings`; `src/interface/hud_items.c`); an enemy's death burst (`SpawnEnemyLandingBurst`) and the boss effect scripts (`UpdateBossEffectScript`; `src/actors/npc_enemy.c`) | the animation's frames, or looping | the thirty-second is taken again |
+| level-up glows | 4 (`gGlowSlots`), one for each stat | `StartLevelUpEffect(stat)`: a stat rising (`src/actors/player.c`) | 25 frames | (one slot a stat) |
 
 - **Damage numbers:** the digits (`count_digits`) of the absolute damage, over the target on screen (`WorldToScreen`).
   They stand at its height: a ground monster's height, a flying one's fly height, else 600 x its scale. For its first 15
@@ -305,7 +305,7 @@ its delay. The model's size modes scale each axis of the size (`SpawnEffectObjec
 the top of an actor: a sparkle every other frame for 30 frames (`SPELL_BURST_STEADY`, `QueueSparkleBurst`) or all at
 once (`SPELL_BURST_AT_ONCE`, `SpawnSparkleBurst`), both the particle pool's sparkles (above). Every stage's model is a
 projectile slot (`SpawnEffectObject`, the table above). The spell's start also darkens the place around the fight
-([VIEW.md](VIEW.md#a-spells-darkening)). In `src/game/spells.c`:
+([VIEW.md](VIEW.md#a-spells-darkening)). In `src/battle/spells.c`:
 - **The main stage** (`StartSpellVisual`, from `SpawnSpell`): the model that travels with the spell (`fx`), turned along
   its course, or as the caster faces for a spell that starts still. `UpdateSpells` moves it with the spell every frame;
   at the spell's end a looping one gets 7 more frames. The burst at the caster; the spell's sound.
@@ -325,7 +325,7 @@ projectile slot (`SpawnEffectObject`, the table above). The spell's start also d
 ### What a boss's move draws
 
 13 of the bosses' 17 spells show little or only a part by themselves. The rest of what is seen comes from an effect
-script that runs beside them (`src/game/sound.c`, `gBossEffectScripts`, by the low byte of the move's tag;
+script that runs beside them (`src/actors/npc_enemy_tables.c`, `gBossEffectScripts`, by the low byte of the move's tag;
 `StartBossEffectScript` starts it as the move begins). Four have none (4.4, 4.6, 4.9 and 4.15; nor has the second boss's
 3.6) and are drawn by their records like any spell.
 
@@ -400,8 +400,8 @@ between.)
   colours of their own: they take a row of `gParticleColours`, chosen by the look's `color`. (One, `gProjTex32`, is
   drawn both ways.) Another row recolours one spell; a changed row recolours every effect that uses it ("How an effect
   gets its colour", above).
-- **Sizes the data holds:** a flame frame's width (`gFlameTexWidths`, with the kind's quad in `src/game/sound.c`); a
-  particle's texture size and format (its template's `texFmt`, `texWidth`, `texHeight`); the projectiles' materials.
+- **Sizes the data holds:** a flame frame's width (`gFlameTexWidths`, with the kind's quad in `src/world/map_tables.c`);
+  a particle's texture size and format (its template's `texFmt`, `texWidth`, `texHeight`); the projectiles' materials.
 - **Sizes the code holds:** a flame frame's height (32, `DrawFlames`); the map dust's step between its 8 frames (0x400,
   `UpdateDustEmitter`); the spirit sparkle's count of frames (4: the timer's odd values 1 to 7, `UpdateSpiritSparkles`).
   A picture of another size there needs that code changed too. The sparkle frames' size is data: the template's

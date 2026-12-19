@@ -249,7 +249,7 @@ header = (
     # escaped for ninja: it is the build's one absolute path)
     "PYTHON = " + ninja_syntax.escape(shlex.quote(sys.executable)) + "\n"
     "cflags = -G 0 -Xfullwarn -Xcpluscomm -signed -nostdinc -non_shared -Wab,-r4300_mul -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI -DWIN32 -woff 649,838\n"
-    "include_cflags = -I . -I include -I include/2.0I -I include/2.0I/PR -I build/include\n"
+    "include_cflags = -I . -I include -I src -I include/2.0I -I include/2.0I/PR -I build/include\n"
     "ido_cc = tools/ido_5.3/usr/lib/cc\n"
     "mips_version = -mips2 -o32\n"
     "DEFINES = -D_LANGUAGE_C -DF3DEX_GBI -DNDEBUG" + NM_DEFINE + "\n"
@@ -504,8 +504,8 @@ print (c_files)
 # asm-processor turns a unit's statics into local symbols (from its .mdebug) only when it post-processes the unit,
 # which by default it does only for a unit with a GLOBAL_ASM block. These units have none, and their statics keep
 # their names (the asset catalogue names the display lists among them) with --force. Forcing
-# every unit fails: two statics of one name in a unit stop it (src/game/audio.c's `i`).
-KEEP_STATICS = {'src/game/sound.c', 'src/game/spirits.c', 'src/game/effects.c'}
+# every unit fails: two statics of one name in a unit stop it (src/audio/audio.c's `i`).
+KEEP_STATICS = {'src/world/map_tables.c', 'src/actors/npc_enemy_tables.c', 'src/world/spirits.c', 'src/graphics/effects.c'}
 
 for c_file in c_files:
     keep = {'ASM_PROC_FLAGS': '$ASM_PROC_FLAGS --force'} if c_file in KEEP_STATICS else None
@@ -598,15 +598,17 @@ for j_file in j_files:
        
 # the linker script and the symbol lists are inputs of the link too: an edit to one relinks
 storage_inputs = ["tools/check_storage.py", "tools/c_layout.py", "eltail.jp.yaml"] + c_files
-for root, dirs, files in os.walk("include"):
-    storage_inputs += [os.path.join(root, f) for f in sorted(files) if f.endswith(".h")]
+# a module's header stands beside its C file in src/; what no one module owns is in include/
+for top in ("include", "src"):
+    for root, dirs, files in os.walk(top):
+        storage_inputs += [os.path.join(root, f) for f in sorted(files) if f.endswith(".h")]
 for f in sorted(os.listdir("asm/data")):
     if f.endswith(".bss.s"):
         storage_inputs.append(os.path.join("asm/data", f))
 ninja_file.build("build/check_storage.ok", "check_storage", [], implicit=storage_inputs)
 save_format_inputs = ["tools/save_format.py", "tools/c_layout.py", "tools/save_format.json",
-                      "include/game/save_format.h", "include/game_types.h", "undefined_syms.jp.txt"] + c_files
-# (the note's name and extension templates are src/game/controller.c's .data, among c_files)
+                      "include/save_format.h", "include/game_types.h", "undefined_syms.jp.txt"] + c_files
+# (the note's name and extension templates are src/system/controller.c's .data, among c_files)
 ninja_file.build("build/check_save_format.ok", "check_save_format", [], implicit=save_format_inputs)
 ninja_file.rule("memory_layout_ld", command="$PYTHON tools/memory_layout.py ld $out",
                 description="Writing the RAM layout's link fragment")
@@ -650,7 +652,7 @@ ninja_file.close()
 # error) where a size, an offset or a table's length differs from that reading, compiled as the game's units are.
 # check-src finds the types it checks through the yaml and symbol_addrs.txt too (the root tables, main's arrays
 # declared without a length), so both are its inputs.
-_catalogue_headers = sorted(os.path.join(r, f).replace(os.sep, '/') for r, _, fs in os.walk('include') for f in fs
+_catalogue_headers = sorted(os.path.join(r, f).replace(os.sep, '/') for top in ('include', 'src') for r, _, fs in os.walk(top) for f in fs
                             if f.endswith('.h') and not r.replace(os.sep, '/').startswith('include/2.0I'))
 _catalogue_tools = ('tools/record_catalogue.py tools/record_ids.tsv tools/c_layout.py tools/check_decls.py '
                     'tools/memory_layout.py tools/memory_layout.tsv')

@@ -39,7 +39,7 @@ def _anim():
 
 anim = _anim()
 
-# the sound-effect bank's sounds the game names (include/game/sound_ids.h), for the comments
+# the sound-effect bank's sounds the game names (src/audio/sound_ids.h), for the comments
 SFX_NAMES = {0x00: 'SFX_CURSOR', 0x01: 'SFX_DECIDE', 0x02: 'SFX_CANCEL', 0x03: 'SFX_TYPING', 0x04: 'SFX_SPIRIT_GAIN',
              0x08: 'SFX_DOOR_OPEN', 0x09: 'SFX_DOOR_CLOSE', 0x0A: 'SFX_ENEMY_KNOCKED_OUT', 0x0B: 'SFX_HEAL',
              0x13: 'SFX_SPELL_UNDO', 0x17: 'SFX_SWISH', 0x18: 'SFX_HIT', 0x19: 'SFX_MAP_SOURCE_0',

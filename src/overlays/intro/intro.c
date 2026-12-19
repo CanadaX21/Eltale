@@ -16,13 +16,13 @@
  * The .bss is not cleared by the loader.
  */
 #include "common.h"
-#include "game/intro.h"
+#include "overlays/intro/intro.h"
 #include "scene2d.h"
-#include "game/audio.h"
-#include "game/controller.h"
-#include "game/main.h"
-#include "game/sound.h"
-#include "game/sound_ids.h"
+#include "audio/audio.h"
+#include "system/controller.h"
+#include "system/main.h"
+#include "audio/sound.h"
+#include "audio/sound_ids.h"
 #include "interface_data.h"
 
 /* ---- .data ---- */

@@ -14,7 +14,7 @@ does, and writes nothing else. A probe that uses one is of class `forced`, and i
 the spell. The spell's other write, a point of Brian's MP experience, is a reward rather than part of the transition,
 and is left out.
 
-`wings(map, submap, x, z, yaw)` makes the Wings' writes (`UseWings`, src/game/hud.c) with another destination: the only
+`wings(map, submap, x, z, yaw)` makes the Wings' writes (`UseWings`, src/interface/hud_items.c) with another destination: the only
 transition that sets Brian down at a point of the place rather than at an entrance:
 - `gPendingWarp`'s map and submap, and its entrance -1 (the next field start keeps the spawn point below);
 - `gBrianSpawnX`, `gBrianSpawnZ` and `gBrianSpawnYaw`, where Brian is set down and the way he faces;
@@ -27,8 +27,8 @@ The spell, and the item, are used only while Brian can act: in `MODE_GAMEPLAY`, 
 change of place under way. `warp` and `wings` refuse at any other moment."""
 import struct
 
-RETURN_COUNTDOWN = 0x1E   # SpellEffect_Return's gModeCountdown (src/game/spells.c)
-WINGS_COUNTDOWN = 0x16    # UseWings' gModeCountdown (src/game/hud.c)
+RETURN_COUNTDOWN = 0x1E   # SpellEffect_Return's gModeCountdown (src/battle/spells.c)
+WINGS_COUNTDOWN = 0x16    # UseWings' gModeCountdown (src/interface/hud_items.c)
 
 
 class Forced:
@@ -87,7 +87,7 @@ class Forced:
         self.write('gArrivalFlags = WARP_ARRIVAL', self.arrival, struct.pack('>i', self.WARP_ARRIVAL))
         self.write('gPlayerState.animCue = 0', self.anim_cue, struct.pack('>H', 0))
         self.write('gTransitionStyle = TRANSITION_WHITE', self.transition,
-                   struct.pack('>H', self.TRANSITION_WHITE))          # u16 (include/game/main.h)
+                   struct.pack('>H', self.TRANSITION_WHITE))          # u16 (src/system/main.h)
         self.write('gGameState |= GAME_STATE_MAP_CHANGE', self.gs,
                    struct.pack('>I', self.s.r.u32(self.gs) | self.MAP_CHANGE))
         self.write('gModeCountdown = 0x16', self.countdown, struct.pack('>i', WINGS_COUNTDOWN))

@@ -16,8 +16,8 @@ from pathlib import Path
 
 TABLE = 'tools/record_columns.tsv'
 # where the names are defined. The generated C includes those it uses; common.h brings in the first two
-HEADERS = ('include/game_types.h', 'include/structs.h', 'include/ids.h', 'include/map_format.h', 'include/game/camera.h', 'include/game/spells.h',
-           'include/game/sound_ids.h', 'include/proj_material.h', 'include/spell_burst.h', 'include/scene2d.h')
+HEADERS = ('include/game_types.h', 'include/structs.h', 'include/ids.h', 'include/map_format.h', 'src/graphics/camera.h', 'src/battle/spells.h',
+           'src/audio/sound_ids.h', 'include/proj_material.h', 'include/spell_burst.h', 'include/scene2d.h')
 BY_COMMON = HEADERS[:2]
 KINDS = ('amount', 'angle', 'switch', 'sound', 'row', 'name', 'bits', 'depends', 'own', 'state', 'unread')
 UNITS = ('radians', 'degrees')
@@ -267,6 +267,6 @@ class Columns(object):
 
     def headers(self, have):
         """the #include lines for the names used since the last call, but for the headers that the text `have` includes already"""
-        out = [h[len('include/'):] for h in HEADERS if h not in BY_COMMON and any(self.home[n] == h for n in self.used)]
+        out = [h.split('/', 1)[1] for h in HEADERS if h not in BY_COMMON and any(self.home[n] == h for n in self.used)]
         self.used = set()
         return ['#include "%s"' % h for h in out if '"%s"' % h not in have]

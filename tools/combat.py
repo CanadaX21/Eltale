@@ -18,20 +18,20 @@ It needs the build and its catalogue, as tools/world.py does, and shares that to
 library only.
 
 **Stored and worked out.** A record's values are read from the build through the project's own types. What they do together is worked
-out by the rules of the code, restated here with the function that has each (src/game/spells.c unless named). If one of them is changed in
+out by the rules of the code, restated here with the function that has each (src/battle/spells.c unless named). If one of them is changed in
 the source, change it here:
 - how a spell starts, moves and touches (`Flight`: SpawnSpell, the SpellOrigin_ functions, the SpellMove_ and the SpellTouch_ ones,
   UpdateSpells), step by step in the same arithmetic (single precision where the C's is);
 - a spell's power for a level (`power`: CalcSpellPower);
 - from where an enemy chooses a move, and its whole turn when it has to walk first (`Combat.starting_places`, `choices`, `begins`, `walk`: EnemyIdle,
-  PickEnemyAIOption, SelectEnemyAction, MoveEnemy, PushEnemyOut, src/game/enemy.c), off a room's walls where it is given them (`wall_poll`);
+  PickEnemyAIOption, SelectEnemyAction, MoveEnemy, PushEnemyOut, src/actors/npc_enemy.c), off a room's walls where it is given them (`wall_poll`);
 - how its animations carry it, in the wind-up and for as long as its shots leave or its swing can hit (`act`, `path`, `roots`: EnemyCastAttack,
-  EnemyMeleeAttack, UpdateBossEffectScript; `Animation`: AdvanceAnimation, ApplyRootMotion, src/game/model.c, and SampleSpline);
+  EnemyMeleeAttack, UpdateBossEffectScript; `Animation`: AdvanceAnimation, ApplyRootMotion, src/actors/model.c, and SampleSpline);
 - where the same move takes the enemy in a fight on the map, past what stands about it and off the room's walls, sum for sum as the game has it
-  (`path_in_fight`: CommitEnemyAIOption, GetRootMotionOffset, MoveEnemy, PushEnemyOut; `atan2`: Atan2, src/game/math.c; `sinf`, `cosf`: the SDK's;
-  `off_walls`: PushOutOfWalls, src/game/collision.c);
+  (`path_in_fight`: CommitEnemyAIOption, GetRootMotionOffset, MoveEnemy, PushEnemyOut; `atan2`: Atan2, src/system/math.c; `sinf`, `cosf`: the SDK's;
+  `off_walls`: PushOutOfWalls, src/world/collision.c);
 - where a random fight puts its enemies, seen from Brian, how often, and which way they face (`read_fights`, `from_him`, `headings`:
-  RollRandomEncounter, IsInEncounterCircle, CreateEncounter, src/game/encounter.c);
+  RollRandomEncounter, IsInEncounterCircle, CreateEncounter, src/battle/encounter.c);
 - the sizes of a battle's actors (DrawEnemies: a flying enemy's height; InitBrian, SpawnEnemy, SpawnBoss).
 
 **What the distances are, and are not.** They are the distances between the two actors' centres at which a spell, cast straight at a
@@ -95,7 +95,7 @@ def cosf(x):
 
 
 def atan2(x, z):
-    """Atan2 (src/game/math.c): the direction of x, z in radians from +z, its arc tangent worked out as a continued fraction of twelve steps"""
+    """Atan2 (src/system/math.c): the direction of x, z in radians from +z, its arc tangent worked out as a continued fraction of twelve steps"""
     if z == 0.0:
         return F(math.pi / 2 if x >= 0.0 else -math.pi / 2)
     t, a = F(x / z), 0.0
@@ -109,7 +109,7 @@ def atan2(x, z):
 
 
 def off_walls(walls, x, z, r):
-    """PushOutOfWalls (src/game/collision.c): where the walls, each given as its two ends, put a mover of radius r that comes to x, z. One after another, each that is nearer than r
+    """PushOutOfWalls (src/world/collision.c): where the walls, each given as its two ends, put a mover of radius r that comes to x, z. One after another, each that is nearer than r
     puts it a tenth of a unit farther off than that: from its line, or past an end from the end. (Past the second end it is moved away from the first, as the original's code has it)"""
     for (ax, az), (bx, bz) in walls:
         x0, x1, z0, z1 = min(ax, bx), max(ax, bx), min(az, bz), max(az, bz)

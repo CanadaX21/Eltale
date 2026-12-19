@@ -74,7 +74,7 @@ CLAIMS = ['docs/SAVE.md, "Original and modified builds": a save of the original 
           'docs/AUDIO.md, the hazard table: at most 31 audio DMA buffers in use at once and at most 32 transfers in '
           'one audio frame, in this run (the peaks recorded; scenario.py)']
 
-INN = (15, 5)           # an inn's room: gRespawnLocationTbl's first row (src/game/sound.c), DrawSaveList's first place
+INN = (15, 5)           # an inn's room: gRespawnLocationTbl's first row (src/actors/player_tables.c), DrawSaveList's first place
 LIMIT = 600             # seconds of emulated time, each session
 STICK = 80              # a push well past the 20 every menu tests
 SIDES = (0.0, math.pi, math.pi / 2, -math.pi / 2)   # in front of the innkeeper first, then behind, then the sides

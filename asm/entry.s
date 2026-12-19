@@ -11,7 +11,7 @@
  * from gBootStack on, 8 bytes a step; the size is a linker symbol (undefined_syms.jp.txt, main_bss_clear_size), so
  * the clear follows a change in main's .bss, and the lui and the ori each take the low half of their own symbol,
  * which is exact for any size. Then it jumps to boot with the stack pointer at the top of the boot stack
- * (gBootStack, 0x2000 bytes, src/game/boot.c). */
+ * (gBootStack, 0x2000 bytes, src/system/boot.c). */
 
 glabel entrypoint
     lui        $t0, %hi(gBootStack)

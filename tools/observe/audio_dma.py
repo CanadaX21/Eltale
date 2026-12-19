@@ -1,7 +1,7 @@
 """audio_dma.py: the synthesizer's sample buffers (docs/AUDIO.md: "The synthesizer reads samples through `__amDma`"
 and its hazard table), read at each transfer `__amDma` starts.
 
-**What the game does** (src/game/audio.c):
+**What the game does** (src/audio/audio.c):
 - `__amDmaNew` links 32 buffers (`dmaBuffs`) into a free list in index order and gives memory to the first 31, 0x500
   bytes each from 0x8035DD40; the 32nd keeps a NULL buffer.
 - `__amDma` serves a read of sample data from a buffer in use that already holds it. Otherwise it takes the free

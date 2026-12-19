@@ -24,7 +24,7 @@ D_8004E6A4 = gSigns + 0x4; /* 0x8004E6A4 as built: inside gSigns (signs.c's .dat
 D_8004E6C0 = gSigns + 0x20; /* 0x8004E6C0 as built: inside gSigns (signs.c's .data) */
 D_8004E6C4 = gSigns + 0x24; /* 0x8004E6C4 as built: inside gSigns (signs.c's .data) */
 D_8004E6E0 = gSigns + 0x40; /* 0x8004E6E0 as built: inside gSigns (signs.c's .data) */
-D_8005685A = gEnemySpellEffects + 0x142; /* 0x8005685A as built: inside gEnemySpellEffects (sound.c); nothing built reads it */
+D_8005685A = gEnemySpellEffects + 0x142; /* 0x8005685A as built: inside gEnemySpellEffects (npc_enemy_tables.c); nothing built reads it */
 __osPiDevMgr = _6D920_bin + 0x0; /* 0x8006CD20 as built: in main's binary piece at ROM 0x6D920 */
 D_8006CD28 = _6D920_bin + 0x8; /* 0x8006CD28 as built: in main's binary piece at ROM 0x6D920 */
 D_8006CDF0 = _6D950_bin + 0xA0; /* 0x8006CDF0 as built: in main's binary piece at ROM 0x6D920 */
@@ -3650,7 +3650,7 @@ ASSERT(brian_model_VRAM + (brian_model_ROM_END - brian_model_ROM_START) <= npc_h
    addiu as one value; fixed, so it is no record of Brian's animation files (symbol_addrs.txt) */
 D_80200010 = 0x80200010;
 
-/* the save system's record read (src/game/save_menu.c, include/game/save_format.h): ScanSaveList reads a note's whole 0x80-byte record into
+/* the save system's record read (src/interface/save_menu.c, include/save_format.h): ScanSaveList reads a note's whole 0x80-byte record into
    gSaveRecordBuffer, which gSaveRecordBufferTail follows (the two sized to SAVE_RECORD_BYTES): no other variable may lie in
    those 0x80 bytes, or a load would overwrite it */
 ASSERT(gSaveRecordBufferTail == gSaveRecordBuffer + 0x68,

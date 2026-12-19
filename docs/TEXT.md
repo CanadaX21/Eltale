@@ -36,11 +36,11 @@ selects. Every tool that reads or writes the game's text goes through the one co
 | 0xFE | a menu |
 | 0xFF | the end of the string |
 
-The source names the codes the message windows act on: `TEXT_` in `include/game/text.h`. A window's typing acts on 0xF0,
-0xF2 and 0xFF only at the start of a step, after a glyph or after one of the three; after any other code, and before a
-later page's first glyph, it types them without acting ([INTERFACE.md](INTERFACE.md#a-windows-state)). An end then runs
-on past the text unless its page is full there (a blank text, or one ending in a new line), a page code can cost the
-next page a glyph, and a question opens no choice box.
+The source names the codes the message windows act on: `TEXT_` in `src/interface/text.h`. A window's typing acts on
+0xF0, 0xF2 and 0xFF only at the start of a step, after a glyph or after one of the three; after any other code, and
+before a later page's first glyph, it types them without acting ([INTERFACE.md](INTERFACE.md#a-windows-state)). An end
+then runs on past the text unless its page is full there (a blank text, or one ending in a new line), a page code can
+cost the next page a glyph, and a question opens no choice box.
 
 The original's texts put every 0xF0 and 0xF2 after a glyph (11 page codes then stand at a later page's start, passed
 over to no effect). They put every end after a glyph or an 0xF2, but in three. Sign 13 and map 16 room 14's item NPC end
@@ -99,10 +99,10 @@ traced.
 
 The interface's texts in the dialogue's encoding (the save pages', the item names and descriptions) are kept as source
 text too: `assets/save_menu.strings.txt` and `assets/items.strings.txt` ([INTERFACE.md](INTERFACE.md)). So is the
-opening speech, `assets/opening_speech.strings.txt` (`src/game/sound.c` includes its records file in its data).
-`StartNPCTextFromRAM` copies `MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in them: the
-link checks it (`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes; the drawing stops
-at the end mark.
+opening speech, `assets/opening_speech.strings.txt` (`src/actors/npc_enemy_tables.c` includes its records file in its
+data). `StartNPCTextFromRAM` copies `MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in
+them: the link checks it (`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes; the
+drawing stops at the end mark.
 
 ## The HUD font
 
@@ -141,8 +141,8 @@ where the build takes it: the generated records for the monsters' and spells' na
 
 **Changing a HUD string.** The build writes the HUD names as bytes, not as source text: u8 arrays in the generated
 records (`assets/monsters_*/monster_data.records.inc.c`, `assets/spell_bank/`). The bosses' names are bytes in
-`src/game/boss_anims.c`, each with the name it reads. `HudEncoding().encode('...')` gives the bytes for a new text, and
-[ASSETS.md](ASSETS.md) shows how a changed record file is kept.
+`src/actors/boss_anims.c`, each with the name it reads. `HudEncoding().encode('...')` gives the bytes for a new text,
+and [ASSETS.md](ASSETS.md) shows how a changed record file is kept.
 
 ## The names, in the game's Japanese
 

@@ -3,7 +3,91 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
-## Snapshot 25: The game's data in the source's own names; files of your own; a repository to find your way in
+## Snapshot 26, 2026-12-19: The source by system; pages that start with what you want to change
+
+The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed. The
+linked program is the same one: every loaded byte, and the address of every symbol, but for one dummy variable that the
+new files make unnecessary.
+
+### The source by system
+
+- **`src/` has a folder for each system of the game,** and each module's header stands beside its C file.
+  [`src/README.md`](src/README.md) says what is where and where common changes begin.
+- **`include/` holds what no single module owns:** the shared types, the names of maps, items and spells, the save
+  format, the declarations of the extracted data. [`include/README.md`](include/README.md) lists its headers.
+- **Two files are named for both things they hold:** `npc_enemy.c` (the people, then the enemies) and `hud_items.c` (the
+  HUD, then the inventory and the use of items). Each stays one file, because the ROM does not show that the original
+  had two ([Architecture](docs/ARCHITECTURE.md#the-source-files)).
+- **The game's tables left `sound.c`.** The maps' headers, the monster sets, the experience tables and others stood in
+  its data. They are files of their own beside the code that reads them: `player_tables.c`, `npc_enemy_tables.c` and
+  `map_tables.c`.
+
+| Before, in `src/game/` and `include/game/` | Now, both files |
+|---|---|
+| `boot`, `main`, `dma`, `math`, `spline`, `controller`, `overlay` | `src/system/` |
+| `audio`, `sound`, `sound_ids.h` | `src/audio/` |
+| `map`, `collision`, `map_objects`, `spirits`, `signs` | `src/world/` |
+| `player`, `boss`, `boss_tables`, `boss_anims`, `model` | `src/actors/` |
+| `enemy` | `src/actors/`, as `npc_enemy` |
+| `encounter`, `spells` | `src/battle/` |
+| `camera`, `lighting`, `shadow`, `effects`, `dust`, `screen_fade` | `src/graphics/` |
+| `start_menu`, `save_menu`, `message`, `text` | `src/interface/` |
+| `hud` | `src/interface/`, as `hud_items` |
+| `ending_text`, `staff_credits` | `src/ending/` |
+| `title.h`, `intro.h`, `epilogue.h`, `pak_menu.h` | beside their C files in `src/overlays/` |
+| `save_format.h` | `include/save_format.h` |
+| `include/sched/nnsched.h` | `src/sched/nnsched.h` |
+
+**If you have changes of your own:** commit them, then merge or rebase as usual. Git follows the files to their new
+places, the two renamed ones too. Only a change inside the old `sound.c` needs your hand: Git takes `map_tables.c` for
+that file, because most of its lines went there, and reports a conflict. In a merge, take the new version
+(`git checkout --theirs src/world/map_tables.c`) and make your change again in `sound.c` or in the file that has the
+table now. An `#include` line now names the system, `"actors/npc_enemy.h"` for `"game/enemy.h"`. For files of your own
+in `src/mods/` this rewrites them:
+
+```sh
+sed -i -E \
+  -e 's#"game/(boot|main|dma|math|spline|controller|overlay)\.h"#"system/\1.h"#' \
+  -e 's#"game/(audio|sound|sound_ids)\.h"#"audio/\1.h"#' \
+  -e 's#"game/(map|collision|map_objects|spirits|signs)\.h"#"world/\1.h"#' \
+  -e 's#"game/(player|boss|boss_tables|boss_anims|model)\.h"#"actors/\1.h"#' \
+  -e 's#"game/enemy\.h"#"actors/npc_enemy.h"#' -e 's#"game/hud\.h"#"interface/hud_items.h"#' \
+  -e 's#"game/(encounter|spells)\.h"#"battle/\1.h"#' \
+  -e 's#"game/(camera|lighting|shadow|effects|dust|screen_fade)\.h"#"graphics/\1.h"#' \
+  -e 's#"game/(start_menu|save_menu|message|text)\.h"#"interface/\1.h"#' \
+  -e 's#"game/(ending_text|staff_credits)\.h"#"ending/\1.h"#' \
+  -e 's#"game/(title|intro|epilogue|pak_menu)\.h"#"overlays/\1/\1.h"#' \
+  -e 's#"game/save_format\.h"#"save_format.h"#' \
+  src/mods/*.c
+```
+
+A file that uses one of the moved tables (`gMapTable`, `gMonsterSets`, `gXPTable` and their like) also needs
+`"world/map_tables.h"`, `"actors/npc_enemy_tables.h"` or `"actors/player_tables.h"`. Headers in `include/mods/` still
+work; a new one can stand beside its C file. Changes kept in `asset_patches/` apply as before.
+
+### The pages
+
+- **[Audio](docs/AUDIO.md), [monsters](docs/MONSTERS.md) and [the interface](docs/INTERFACE.md)** begin with a table of
+  what you may want to change, the file to open and where to read on.
+- **[Methodology](docs/METHODOLOGY.md#how-it-was-made)** says first what the way this source was made means for how far
+  each kind of statement can be relied on.
+- **[Porting](docs/PORTING.md#two-images-of-the-rom)** describes the two images of the ROM in use. Their code is the
+  same; the files are not.
+- **[Architecture](docs/ARCHITECTURE.md#the-source-files)** explains how the ROM shows where an original file ended, and
+  where it does not.
+- **Credits** stand in one place, [CREDITS.md](CREDITS.md).
+
+**Corrected:**
+- comments in `eltail.jp.yaml` named files by ROM offsets that this repository does not use;
+- two headers and [BATTLE.md](docs/BATTLE.md) placed the bits of `gGameState` in the wrong header; they are in
+  `src/system/main.h`;
+- the comment at `PickEnemyAIOption` spoke of a move's reach where the code compares its range, and `SelectEnemyAction`,
+  the enemy's walk toward Brian, had no description;
+- the delay before a song changes was called `fade` in `UpdateBGMDelay` and `FindMapBGM`;
+- [MONSTERS.md](docs/MONSTERS.md#what-toolscombatpy-is) said that an enemy's walk keeps to about one unit of the tool's
+  path; the farthest seen was 3.2 units off for a moment.
+
+## Snapshot 25, 2026-12-18: The game's data in the source's own names; files of your own; a repository to find your way in
 
 The ROM still builds byte-identical, and the figures for the main image are unchanged. Three things are new.
 
@@ -1263,9 +1347,9 @@ The ROM still builds byte-identical; the figures for the main image are unchange
 - **The Controller Pak manager's data and state in C.** Its 20,656 bytes of data are typed in its code's own unit, as
   the original compiled them: 37 images and 17 palettes as PNG-backed arrays, its five sprite lists (334 records), its
   six messages as source text, its frame count, buffers and font metrics. Its state (0x280 bytes of .bss) is C too.
-  `PakMenu_DrawText` is C, from Acranon's CC0 decompilation of this game, adapted and credited (CREDITS.md): 15 of the
-  manager's 16 functions are C. Its entry and the intro's two Controller Pak questions stay assembly, each with the
-  barrier found described at its `GLOBAL_ASM` line.
+  `PakMenu_DrawText` is C, adapted from earlier work (CREDITS.md): 15 of the manager's 16 functions are C. Its entry and
+  the intro's two Controller Pak questions stay assembly, each with the barrier found described at its `GLOBAL_ASM`
+  line.
 - **PNG-backed arrays** (`tools/png_arrays.py`): a records unit its C file includes can hold images and palettes as
   arrays whose bytes come from PNGs when you build, kept across rebuilds by `tools/asset_patches.py`: CI, I8 and RGBA16
   pictures, `u64` arrays and rows of frames. A records unit can stand in the middle of a C file's data
@@ -1317,8 +1401,8 @@ The ROM still builds byte-identical; the figures for the main image are unchange
     it. `tools/test_asset_catalogue.py` shows each check catching its fault.
   - On a changed build it says which assets moved and which changed.
   - The Eltale Texture Tool reads it. [docs/CATALOGUE.md](docs/CATALOGUE.md) describes it.
-- **The presentation overlays' code in C**, its C started from Acranon's CC0 decompilation of this game and written in
-  this source's names, types and files (CREDITS.md names each function):
+- **The presentation overlays' code in C**, its C started from earlier work (CREDITS.md) and written in this source's
+  names, types and files (CREDITS.md names each function):
   - the title overlay is all C, `TitleScreen_DrawMenu` its last function;
   - the 2D scene engine is all C: its five step functions;
   - the splash and intro overlay: 29 of its 32 functions in C (its frame, its start-up and splash screens, its scene's
@@ -1393,8 +1477,7 @@ The ROM still builds byte-identical; the figures for the main image are unchange
 - **The text encoder** writes one row select where a stated `{row N}` comes before codes and a glyph of row N, as the
   game's data does. Its earlier versions wrote two, so a source text of that form kept from them builds a byte shorter
   ([docs/TEXT.md](docs/TEXT.md)).
-- **Credits:** the list of retail overruns that the system pages credit is in Acranon/eltale-pc-port
-  (`docs/MEMORY_SAFETY.md`), not in Acranon/eltale-decomp; the pages and CREDITS.md say so.
+- **Credits:** where the leads on the retail overruns came from is corrected in CREDITS.md.
 - **Renamed since the last snapshot** (old → new, at the same addresses), for code written against it:
   - functions: none renamed. The intro's and the epilogue's functions, which carried splat's default names
     (`func_<address>_<ROM offset>`), have names (`Intro_*`, `Epilogue_*`, declared in `include/game/intro.h` and

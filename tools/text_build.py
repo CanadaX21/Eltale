@@ -42,9 +42,9 @@ COPY_LIMITS = {'ending': ((r'Text$', 'MESSAGE_TEXT_SIZE'), (r'Name$', 'SPEAKER_N
 
 
 def c_define(root, name):
-    """the value of `#define NAME value` in the project's headers (include/), or None"""
+    """the value of `#define NAME value` in the project's headers (include/, src/), or None"""
     pat = re.compile(r'^[ \t]*#[ \t]*define[ \t]+%s[ \t]+(0x[0-9A-Fa-f]+|[0-9]+)\b' % re.escape(name), re.M)
-    for dp, dn, fn in os.walk(os.path.join(root, 'include')):
+    for dp, dn, fn in [w for top in ('include', 'src') for w in os.walk(os.path.join(root, top))]:
         for f in sorted(fn):
             if f.endswith('.h'):
                 m = pat.search(open(os.path.join(dp, f), encoding='utf-8', errors='replace').read())

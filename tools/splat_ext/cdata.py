@@ -7,7 +7,7 @@ includes with it; so this one links nothing and writes nothing. It ends the incl
 subsegment's range runs to the next one's start) and is scanned as splat scans a C file's .data.
 
 A records unit a C file includes (`include_in`, tools/splat_ext/anim.py) may so stand anywhere in the file's data, as
-the original's art does in sound.c's and spirits.c's: IDO starts and pads every unit's sections on 16 bytes, and the
+the original's art does in map_tables.c's and spirits.c's: IDO starts and pads every unit's sections on 16 bytes, and the
 art lies on 4- and 8-byte boundaries between the file's own definitions, so it can only be that file's data
 (docs/ASSETS.md).
 """

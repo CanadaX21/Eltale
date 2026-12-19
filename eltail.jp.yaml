@@ -42,40 +42,40 @@ segments:
     subsegments:
       # Every C unit has a .data, a .rodata and a .bss entry. One marked "empty" has no bytes in the original (it starts where the next entry does): it places the section a modified build may give that unit.
       - [0x1000, hasm, entry]  # the hand-written boot entry, kept in asm/ (splat writes a hasm file only when it is missing): its .bss clear size comes from the linker
-      - [0x1050, c, game/boot]
+      - [0x1050, c, system/boot]
       - [0x1130, c, sched/nnsched]
-      - [0x1870, c, game/main]
-      - [0x3B40, c, game/ending_text]
-      - [0x3F50, c, game/player]
-      - [0x9D50, c, game/enemy]
-      - [0xDAE0, c, game/boss]
-      - [0xE2A0, c, game/map]
-      - [0x113F0, c, game/collision]
-      - [0x12660, c, game/lighting]
-      - [0x13DE0, c, game/shadow]
-      - [0x140D0, c, game/map_objects]
-      - [0x147A0, c, game/spirits]
-      - [0x14D30, c, game/signs]
-      - [0x15150, c, game/camera]
-      - [0x17360, c, game/spells]
-      - [0x1B200, c, game/effects]
-      - [0x1E570, c, game/dust]
-      - [0x1FA00, c, game/encounter]
-      - [0x20DA0, c, game/model]
-      - [0x216E0, c, game/hud]
-      - [0x272D0, c, game/screen_fade]
-      - [0x27600, c, game/spline]
-      - [0x27A90, c, game/math]
-      - [0x28D20, c, game/dma]
-      - [0x29150, c, game/audio]
-      - [0x2B0F0, c, game/sound]
-      - [0x2B530, c, game/start_menu]
-      - [0x30600, c, game/save_menu]
-      - [0x337B0, c, game/message]
-      - [0x35EC0, c, game/text]
-      - [0x363B0, c, game/controller]
-      - [0x36DB0, c, game/overlay]
-      - [0x36E60, c, game/staff_credits]
+      - [0x1870, c, system/main]
+      - [0x3B40, c, ending/ending_text]
+      - [0x3F50, c, actors/player]
+      - [0x9D50, c, actors/npc_enemy]
+      - [0xDAE0, c, actors/boss]
+      - [0xE2A0, c, world/map]
+      - [0x113F0, c, world/collision]
+      - [0x12660, c, graphics/lighting]
+      - [0x13DE0, c, graphics/shadow]
+      - [0x140D0, c, world/map_objects]
+      - [0x147A0, c, world/spirits]
+      - [0x14D30, c, world/signs]
+      - [0x15150, c, graphics/camera]
+      - [0x17360, c, battle/spells]
+      - [0x1B200, c, graphics/effects]
+      - [0x1E570, c, graphics/dust]
+      - [0x1FA00, c, battle/encounter]
+      - [0x20DA0, c, actors/model]
+      - [0x216E0, c, interface/hud_items]
+      - [0x272D0, c, graphics/screen_fade]
+      - [0x27600, c, system/spline]
+      - [0x27A90, c, system/math]
+      - [0x28D20, c, system/dma]
+      - [0x29150, c, audio/audio]
+      - [0x2B0F0, c, audio/sound]
+      - [0x2B530, c, interface/start_menu]
+      - [0x30600, c, interface/save_menu]
+      - [0x337B0, c, interface/message]
+      - [0x35EC0, c, interface/text]
+      - [0x363B0, c, system/controller]
+      - [0x36DB0, c, system/overlay]
+      - [0x36E60, c, ending/staff_credits]
       - [0x376C0, c, libultra/initialize]
       - [0x37980, c, libultra/createthread]
       - [0x37AD0, c, libultra/startthread]
@@ -207,57 +207,59 @@ segments:
       - [0x4C7B0, bin]  # RSP microcode text: F3DEX 1.23 continued, then aspMain (audio), whose text ends at 0x4E8A0: its last
                         # instruction, a jump at 0x4E894, and the jump's delay slot, then zeros to the RSP's 8-byte DMA unit
                         # (Quest 64's aspMain is the same 0xE20 bytes)
-      - [0x4E8A0, .data, game/boot]  # empty
+      - [0x4E8A0, .data, system/boot]  # empty
       - [0x4E8A0, .data, sched/nnsched]  # empty
-      - [0x4E8A0, .data, game/main]  # the game state and the display list length
-      - [0x4E8B0, .data, game/ending_text]  # empty
-      - [0x4E8B0, .data, game/player]
-      - [0x4E910, .data, game/enemy]  # the save prompt's choices, the enemy action handlers, the element masks
-      - [0x4E950, .data, game/boss]  # the bosses' HP and MP bonuses
-      - [0x4E970, .data, game/map]
-      - [0x4EAD0, .data, game/collision]  # empty
-      - [0x4EAD0, .data, game/lighting]
-      - [0x4EB00, .data, game/shadow]  # empty
-      - [0x4EB00, .data, game/map_objects]
-      - [0x4EBC0, .data, game/spirits]  # the spirit table, the sparkle's quad, display list and frames, its template and colours
-      - start: 0x4EE58  # what 147A0.c includes in the middle of its data (linked by the line above)
+      - [0x4E8A0, .data, system/main]  # the game state and the display list length
+      - [0x4E8B0, .data, ending/ending_text]  # empty
+      - [0x4E8B0, .data, actors/player]
+      - [0x4E910, .data, actors/npc_enemy]  # the save prompt's choices, the enemy action handlers, the element masks
+      - [0x4E950, .data, actors/boss]  # the bosses' HP and MP bonuses
+      - [0x4E970, .data, world/map]
+      - [0x4EAD0, .data, world/collision]  # empty
+      - [0x4EAD0, .data, graphics/lighting]
+      - [0x4EB00, .data, graphics/shadow]  # empty
+      - [0x4EB00, .data, world/map_objects]
+      - [0x4EBC0, .data, world/spirits]  # the spirit table, the sparkle's quad, display list and frames, its template and colours
+      - start: 0x4EE58  # what spirits.c includes in the middle of its data (linked by the line above)
         type: records
         name: sparkle_art
         dir: effects
         args: [included_data.h]
-        include_in: game/spirits
+        include_in: world/spirits
         images:  # [name, kind, PNG, width, height]
           - [gSparkleFrames, i8, SparkleFrames, 16, 64]  # 4 frames of 16 x 16, the rows the code indexes
-      - [0x4F258, cdata, 147A0]  # 147A0.c's own data resumes: the sparkle's template (a static) and colours
-      - [0x4F2A0, .data, game/signs]  # the sign records (gSigns), which name their strings in the dialogue bank
-      - [0x4F770, .data, game/camera]
-      - [0x4F890, .data, game/spells]  # the spell system's handler tables, the hit mask bits, the spells' motion, accuracy and status tables
-      - [0x4FA20, .data, game/effects]
-      - [0x4FC60, .data, game/dust]  # the dust's default list and the texture mask sides
-      - [0x4FCB0, .data, game/encounter]  # the battle camera's per-map adjustments, two unused texts, the bosses' battle radii
-      - [0x4FEC0, .data, game/model]  # empty
-      - [0x4FEC0, .data, game/hud]  # the HUD's constants and the item handler tables
-      - [0x500D0, .data, game/screen_fade]  # the screen fade's quad, display lists and colour ramps
-      - [0x50370, .data, game/spline]  # empty
-      - [0x50370, .data, game/math]
-      - [0x50380, .data, game/dma]  # empty
-      - [0x50380, .data, game/audio]
-      - [0x56740, .data, game/sound]
-      # what 2B0F0.c includes in the middle of its data, extracted here and linked by the line above (IDO starts and
+      - [0x4F258, cdata, world/spirits]  # spirits.c's own data resumes: the sparkle's template (a static) and colours
+      - [0x4F2A0, .data, world/signs]  # the sign records (gSigns), which name their strings in the dialogue bank
+      - [0x4F770, .data, graphics/camera]
+      - [0x4F890, .data, battle/spells]  # the spell system's handler tables, the hit mask bits, the spells' motion, accuracy and status tables
+      - [0x4FA20, .data, graphics/effects]
+      - [0x4FC60, .data, graphics/dust]  # the dust's default list and the texture mask sides
+      - [0x4FCB0, .data, battle/encounter]  # the battle camera's per-map adjustments, two unused texts, the bosses' battle radii
+      - [0x4FEC0, .data, actors/model]  # empty
+      - [0x4FEC0, .data, interface/hud_items]  # the HUD's constants and the item handler tables
+      - [0x500D0, .data, graphics/screen_fade]  # the screen fade's quad, display lists and colour ramps
+      - [0x50370, .data, system/spline]  # empty
+      - [0x50370, .data, system/math]
+      - [0x50380, .data, system/dma]  # empty
+      - [0x50380, .data, audio/audio]
+      - [0x56740, .data, audio/sound]  # the songs by place, the volumes
+      - [0x56940, .data, actors/player_tables]  # Brian's tables: his animations, the new game's numbers, experience, where he wakes up
+      - [0x56DA0, .data, actors/npc_enemy_tables]  # the monster sets, the bosses' effect scripts, the people's files, the opening speech
+      # what a C file includes in the middle of its data, extracted here and linked by that file's .data line (IDO starts and
       # pads a unit on 16 bytes, and these lie on 4- and 8-byte boundaries among the file's own definitions); after
       # each, a cdata line where the file's own data resumes (docs/ASSETS.md)
       - start: 0x574B8
         type: textrecords
         name: opening_speech
         args: [included_data.h]
-        include_in: game/sound
-      - [0x577B0, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the maps' tables, the animated models' paths
+        include_in: actors/npc_enemy_tables
+      - [0x577B0, .data, world/map_tables]  # the maps' tables: gMapTable, the region blocks, the doors' and paths' animations, the flames, the dust, the skies
       - start: 0x5901C
         type: records
         name: flame_art
         dir: effects
         args: [included_data.h]
-        include_in: game/sound
+        include_in: world/map_tables
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gFlame0Palette0, tlut, Flame0Palette0, 16, 16]
           - [gFlame0Frame0, ci8, Flame0Frame0, 16, 32, gFlame0Palette0]
@@ -291,32 +293,32 @@ segments:
           - [gFlame1Frame6, ci8, Flame1Frame6, 16, 32, gFlame1Palette0]
           - [gFlame1Palette7, tlut, Flame1Palette7, 16, 16]
           - [gFlame1Frame7, ci8, Flame1Frame7, 16, 32, gFlame1Palette0]
-      - [0x5F01C, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the flames' quads, lists and frame tables
+      - [0x5F01C, cdata, world/map_tables]  # map_tables.c's own data resumes: the flames' quads, lists and frame tables
       - start: 0x5F1F8
         type: records
         name: map_dust_art
         dir: effects
         args: [included_data.h]
-        include_in: game/sound
+        include_in: world/map_tables
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gMapDustPalette, tlut, MapDustPalette, 16, 16]
           - [gMapDustTextures, ci8, MapDustTextures, 32, 256, gMapDustPalette]  # 8 frames of 32 x 32
-      - [0x615F8, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the map dust's quad and list
+      - [0x615F8, cdata, world/map_tables]  # map_tables.c's own data resumes: the map dust's quad and list
       - start: 0x616B8
         type: records
         name: dust2_art
         dir: effects
         args: [included_data.h]
-        include_in: game/sound
+        include_in: world/map_tables
         images:  # [name, kind, PNG, width, height]
           - [gDustTexture2, rgba16, DustTexture2, 8, 16]
-      - [0x617B8, cdata, 2B0F0]  # 2B0F0.c's own data resumes: the second dust's quad and list, and the rest
-      - [0x618B0, .data, game/start_menu]
-      - [0x62250, .data, game/save_menu]  # the save list's message
-      - [0x62260, .data, game/message]  # the message windows' tables
-      - [0x62360, .data, game/text]  # the font metrics, the text render list
-      - [0x62410, .data, game/controller]  # the save note's name and extensions
-      # the interface data block (no unit's code owns it; between 363B0's data and 36DB0's): its textures
+      - [0x617B8, cdata, world/map_tables]  # map_tables.c's own data resumes: the second dust's quad and list, and the rest
+      - [0x618B0, .data, interface/start_menu]
+      - [0x62250, .data, interface/save_menu]  # the save list's message
+      - [0x62260, .data, interface/message]  # the message windows' tables
+      - [0x62360, .data, interface/text]  # the font metrics, the text render list
+      - [0x62410, .data, system/controller]  # the save note's name and extensions
+      # the interface data block (no unit's code owns it; between controller.c's data and overlay.c's): its textures
       - [0x62450, rgba16, ui_box_palette.tlut.rgba16, 16, 16]  # the message windows' palette (256 RGBA16): the paper, the quills and the title's window (gBoxPalette)
       - [0x62650, ci8tex, ui_window_0.ci8, 16, 16, 0x62450]  # the window frame (DrawBoxTexture 0)
       - [0x62750, ci8tex, ui_window_1.ci8, 40, 13, 0x62450]  # DrawBoxTexture 1
@@ -542,8 +544,8 @@ segments:
       - [0x6C7D0, ci8tex, ui_gauge_fill_right.ci8, 25, 50, 0x6C0D8]  # the ball that fills the Elements gauge: its right half (gGaugeTextures)
       - [0x6CCB8, bin]  # 8 zero bytes after the last gauge (no end command)
       - [0x6CCC0, textrecords, save_menu, interface_data.h]  # the save and title pages' texts and tables, the save places' names, three bytes of the intro's Controller Pak check: one C unit (texts in assets/save_menu.strings.txt)
-      - [0x6D880, .data, game/overlay]  # the splash and intro's end flag
-      - [0x6D890, .data, game/staff_credits]  # the credit images' render list
+      - [0x6D880, .data, system/overlay]  # the splash and intro's end flag
+      - [0x6D890, .data, ending/staff_credits]  # the credit images' render list
       - [0x6D900, .data, libultra/initialize]
       - [0x6D920, bin]
       - [0x6D940, data]  # pointer window: __osCurrentHandle (the cartridge and disk handles)
@@ -557,41 +559,44 @@ segments:
       - [0x6F870, .data, libultra/pimgr]  # empty
       - [0x6F870, .data, libultra/createmesgqueue]  # empty
       - [0x6F870, .data, libultra/visetevent]  # empty
-      - [0x6F870, .rodata, game/boot]  # empty
+      - [0x6F870, .rodata, system/boot]  # empty
       - [0x6F870, .rodata, sched/nnsched]  # empty
-      - [0x6F870, .rodata, game/main]
-      - [0x6F8C0, .rodata, game/ending_text]
-      - [0x6F8D0, .rodata, game/player]
-      - [0x6FB30, .rodata, game/enemy]
-      - [0x6FC20, .rodata, game/boss]
-      - [0x6FC30, .rodata, game/map]
-      - [0x6FCA0, .rodata, game/collision]
-      - [0x6FCF0, .rodata, game/lighting]
-      - [0x6FD00, .rodata, game/shadow]  # empty
-      - [0x6FD00, .rodata, game/map_objects]
-      - [0x6FD30, .rodata, game/spirits]
-      - [0x6FD50, .rodata, game/signs]
-      - [0x6FD60, .rodata, game/camera]
-      - [0x6FEF0, .rodata, game/spells]
-      - [0x6FF90, .rodata, game/effects]
-      - [0x70080, .rodata, game/dust]
-      - [0x700A0, .rodata, game/encounter]
-      - [0x70130, .rodata, game/model]  # empty
-      - [0x70130, .rodata, game/hud]  # an unreferenced "%.4f", the compass's and the battle icons' doubles
-      - [0x70170, .rodata, game/screen_fade]  # empty
-      - [0x70170, .rodata, game/spline]  # empty
-      - [0x70170, rodata]  # 27A90's six doubles, kept in assembly (27A90.c says why)
-      - [0x701A0, .rodata, game/math]  # empty
-      - [0x701A0, .rodata, game/dma]  # empty
-      - [0x701A0, .rodata, game/audio]
-      - [0x701D0, .rodata, game/sound]  # empty
-      - [0x701D0, .rodata, game/start_menu]
-      - [0x70210, .rodata, game/save_menu]
-      - [0x70490, .rodata, game/message]
-      - [0x70510, .rodata, game/text]  # empty
-      - [0x70510, .rodata, game/controller]
-      - [0x70540, .rodata, game/overlay]  # empty
-      - [0x70540, .rodata, game/staff_credits]
+      - [0x6F870, .rodata, system/main]
+      - [0x6F8C0, .rodata, ending/ending_text]
+      - [0x6F8D0, .rodata, actors/player]
+      - [0x6FB30, .rodata, actors/npc_enemy]
+      - [0x6FC20, .rodata, actors/boss]
+      - [0x6FC30, .rodata, world/map]
+      - [0x6FCA0, .rodata, world/collision]
+      - [0x6FCF0, .rodata, graphics/lighting]
+      - [0x6FD00, .rodata, graphics/shadow]  # empty
+      - [0x6FD00, .rodata, world/map_objects]
+      - [0x6FD30, .rodata, world/spirits]
+      - [0x6FD50, .rodata, world/signs]
+      - [0x6FD60, .rodata, graphics/camera]
+      - [0x6FEF0, .rodata, battle/spells]
+      - [0x6FF90, .rodata, graphics/effects]
+      - [0x70080, .rodata, graphics/dust]
+      - [0x700A0, .rodata, battle/encounter]
+      - [0x70130, .rodata, actors/model]  # empty
+      - [0x70130, .rodata, interface/hud_items]  # an unreferenced "%.4f", the compass's and the battle icons' doubles
+      - [0x70170, .rodata, graphics/screen_fade]  # empty
+      - [0x70170, .rodata, system/spline]  # empty
+      - [0x70170, rodata]  # 27A90's six doubles, kept in assembly (math.c says why)
+      - [0x701A0, .rodata, system/math]  # empty
+      - [0x701A0, .rodata, system/dma]  # empty
+      - [0x701A0, .rodata, audio/audio]
+      - [0x701D0, .rodata, audio/sound]  # empty
+      - [0x701D0, .rodata, actors/player_tables]  # empty
+      - [0x701D0, .rodata, actors/npc_enemy_tables]  # empty
+      - [0x701D0, .rodata, world/map_tables]  # empty
+      - [0x701D0, .rodata, interface/start_menu]
+      - [0x70210, .rodata, interface/save_menu]
+      - [0x70490, .rodata, interface/message]
+      - [0x70510, .rodata, interface/text]  # empty
+      - [0x70510, .rodata, system/controller]
+      - [0x70540, .rodata, system/overlay]  # empty
+      - [0x70540, .rodata, ending/staff_credits]
       - [0x70550, .rodata, libultra/initialize]  # empty
       - [0x70550, .rodata, libultra/createthread]  # empty
       - [0x70550, .rodata, libultra/startthread]  # empty
@@ -599,41 +604,44 @@ segments:
       - [0x70550, .rodata, libultra/createmesgqueue]  # empty
       - [0x70550, .rodata, libultra/visetevent]  # empty
       - { start: 0x70550, type: bss, vram: 0x8006F950, name: main_bss }
-      - { start: 0x70550, type: .bss, vram: 0x80070D20, name: game/boot }  # the boot stack, the idle and main threads and stacks, the PI queue
+      - { start: 0x70550, type: .bss, vram: 0x80070D20, name: system/boot }  # the boot stack, the idle and main threads and stacks, the PI queue
       - { start: 0x70550, type: .bss, vram: 0x80077160, name: sched/nnsched }  # the scheduler's three stacks and its retrace count
-      - { start: 0x70550, type: .bss, vram: 0x8007A170, name: game/main }
-      - { start: 0x70550, type: .bss, vram: 0x8007A8C0, name: game/ending_text }
-      - { start: 0x70550, type: .bss, vram: 0x8007A8F0, name: game/player }
-      - { start: 0x70550, type: .bss, vram: 0x8007AB70, name: game/enemy }
-      - { start: 0x70550, type: .bss, vram: 0x8007C0B0, name: game/boss }
-      - { start: 0x70550, type: .bss, vram: 0x8007C280, name: game/map }
-      - { start: 0x70550, type: .bss, vram: 0x800842F0, name: game/collision }
-      - { start: 0x70550, type: .bss, vram: 0x80084330, name: game/lighting }
-      - { start: 0x70550, type: .bss, vram: 0x80084B80, name: game/shadow }
-      - { start: 0x70550, type: .bss, vram: 0x80085290, name: game/map_objects }
-      - { start: 0x70550, type: .bss, vram: 0x800859B0, name: game/spirits }
-      - { start: 0x70550, type: .bss, vram: 0x80085AB0, name: game/signs }
-      - { start: 0x70550, type: .bss, vram: 0x80085B80, name: game/camera }
-      - { start: 0x70550, type: .bss, vram: 0x80085F90, name: game/spells }
-      - { start: 0x70550, type: .bss, vram: 0x800863F0, name: game/effects }
-      - { start: 0x70550, type: .bss, vram: 0x80087E30, name: game/dust }
-      - { start: 0x70550, type: .bss, vram: 0x8008BE40, name: game/encounter }
-      - { start: 0x70550, type: .bss, vram: 0x8008BFC0, name: game/model }
-      - { start: 0x70550, type: .bss, vram: 0x8008C040, name: game/hud }
-      - { start: 0x70550, type: .bss, vram: 0x8008CA50, name: game/screen_fade }
-      - { start: 0x70550, type: .bss, vram: 0x8008CE60, name: game/math }
-      - { start: 0x70550, type: .bss, vram: 0x8008CEA0, name: game/dma }
-      - { start: 0x70550, type: .bss, vram: 0x8008CEC0, name: game/audio }
-      - { start: 0x70550, type: .bss, vram: 0x8008FAE0, name: game/spline }  # empty
-      - { start: 0x70550, type: .bss, vram: 0x8008FAF0, name: game/sound }
-      - { start: 0x70550, type: .bss, vram: 0x8008FB30, name: game/start_menu }
-      - { start: 0x70550, type: .bss, vram: 0x8008FB70, name: game/save_menu }
-      - { start: 0x70550, type: .bss, vram: 0x80090450, name: game/message }
-      - { start: 0x70550, type: .bss, vram: 0x80092C70, name: game/text }
-      - { start: 0x70550, type: .bss, vram: 0x80092C80, name: game/controller }
-      - { start: 0x70550, type: .bss, vram: 0x80092ED0, name: game/staff_credits }
+      - { start: 0x70550, type: .bss, vram: 0x8007A170, name: system/main }
+      - { start: 0x70550, type: .bss, vram: 0x8007A8C0, name: ending/ending_text }
+      - { start: 0x70550, type: .bss, vram: 0x8007A8F0, name: actors/player }
+      - { start: 0x70550, type: .bss, vram: 0x8007AB70, name: actors/npc_enemy }
+      - { start: 0x70550, type: .bss, vram: 0x8007C0B0, name: actors/boss }
+      - { start: 0x70550, type: .bss, vram: 0x8007C280, name: world/map }
+      - { start: 0x70550, type: .bss, vram: 0x800842F0, name: world/collision }
+      - { start: 0x70550, type: .bss, vram: 0x80084330, name: graphics/lighting }
+      - { start: 0x70550, type: .bss, vram: 0x80084B80, name: graphics/shadow }
+      - { start: 0x70550, type: .bss, vram: 0x80085290, name: world/map_objects }
+      - { start: 0x70550, type: .bss, vram: 0x800859B0, name: world/spirits }
+      - { start: 0x70550, type: .bss, vram: 0x80085AB0, name: world/signs }
+      - { start: 0x70550, type: .bss, vram: 0x80085B80, name: graphics/camera }
+      - { start: 0x70550, type: .bss, vram: 0x80085F90, name: battle/spells }
+      - { start: 0x70550, type: .bss, vram: 0x800863F0, name: graphics/effects }
+      - { start: 0x70550, type: .bss, vram: 0x80087E30, name: graphics/dust }
+      - { start: 0x70550, type: .bss, vram: 0x8008BE40, name: battle/encounter }
+      - { start: 0x70550, type: .bss, vram: 0x8008BFC0, name: actors/model }
+      - { start: 0x70550, type: .bss, vram: 0x8008C040, name: interface/hud_items }
+      - { start: 0x70550, type: .bss, vram: 0x8008CA50, name: graphics/screen_fade }
+      - { start: 0x70550, type: .bss, vram: 0x8008CE60, name: system/math }
+      - { start: 0x70550, type: .bss, vram: 0x8008CEA0, name: system/dma }
+      - { start: 0x70550, type: .bss, vram: 0x8008CEC0, name: audio/audio }
+      - { start: 0x70550, type: .bss, vram: 0x8008FAE0, name: system/spline }  # empty
+      - { start: 0x70550, type: .bss, vram: 0x8008FAF0, name: audio/sound }
+      - { start: 0x70550, type: .bss, vram: 0x8008FB30, name: actors/player_tables }  # empty
+      - { start: 0x70550, type: .bss, vram: 0x8008FB30, name: actors/npc_enemy_tables }  # empty
+      - { start: 0x70550, type: .bss, vram: 0x8008FB30, name: world/map_tables }  # empty
+      - { start: 0x70550, type: .bss, vram: 0x8008FB30, name: interface/start_menu }
+      - { start: 0x70550, type: .bss, vram: 0x8008FB70, name: interface/save_menu }
+      - { start: 0x70550, type: .bss, vram: 0x80090450, name: interface/message }
+      - { start: 0x70550, type: .bss, vram: 0x80092C70, name: interface/text }
+      - { start: 0x70550, type: .bss, vram: 0x80092C80, name: system/controller }
+      - { start: 0x70550, type: .bss, vram: 0x80092ED0, name: ending/staff_credits }
       - { start: 0x70550, type: bss, vram: 0x80092FF0, name: main_bss_80092FF0 }
-      - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: game/overlay }  # empty
+      - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: system/overlay }  # empty
       - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: libultra/initialize }  # its .bss, 16 bytes of library state, is in the assembly row main_bss_80092FF0
       - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: libultra/createthread }  # empty
       - { start: 0x70550, type: .bss, vram: 0x80095AF0, name: libultra/startthread }  # empty
@@ -671,10 +679,10 @@ segments:
     dir: segment1_gfx
     subsegments:
       - [0x71920, anim, records_00000]  # gSegment1Viewport, the frame's viewport, which gFrameSetupDL sets
-      - [0x71930, gfx, dl_00010]  # gFrameSetupDL, the frame's setup (1870.c)
+      - [0x71930, gfx, dl_00010]  # gFrameSetupDL, the frame's setup (main.c)
       - [0x719C0, anim, records_000a0]  # gBrianSetupDL (Brian's render setup), gMapSetupDL
       - [0x71A50, i8, tex_00130.i8, 16, 16]  # the shadows' texture (gShadowSetupDL loads it)
-      - [0x71B50, vtx, vtx_00230]  # gShadowQuadVtx, the shadow quad (13DE0.c)
+      - [0x71B50, vtx, vtx_00230]  # gShadowQuadVtx, the shadow quad (shadow.c)
       - [0x71B90, anim, records_00270]  # gShadowSetupDL (the shadows' setup), gSegment1Raw_002F8, gItemTextSetupDL
       - [0x71D20, vtx, vtx_00400]  # read by sky_0, sky_1
       - [0x71D60, vtx, vtx_00440]  # read by sky_0, sky_1
@@ -13751,7 +13759,7 @@ segments:
                          # from the font's first palette on lies 8 bytes past a 16-byte boundary)
         type: records
         name: hud_data
-        args: [game/hud.h]
+        args: [interface/hud_items.h]
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]
           - [gHudFontTexture, ci4, hud_font, 144, 45, gHudFontPalette0]
           - [gHudFontPalette0, tlut, hud_font_palette_0, 16, 1]
@@ -13771,17 +13779,17 @@ segments:
           - [D_803A8890, i8, hud_lighting_labels, 40, 61]
           - [D_803A92E0, i8, hud_camera_labels, 40, 96]
       - [0xD84750, textrecords, items, interface_data.h]  # the Wings' destinations, the item records, names and descriptions, the item lights: one C unit (texts in assets/items.strings.txt)
-      - [0xD850A0, .data, game/boss_tables]  # gBossFiles and gBossPlacements: the boss files' ROM bounds, where each boss stands
+      - [0xD850A0, .data, actors/boss_tables]  # gBossFiles and gBossPlacements: the boss files' ROM bounds, where each boss stands
       - start: 0xD851A0  # the bosses' talk radii, camera setups, AI options and base records: one C unit
         type: records
         name: boss_data
-        args: [game/boss_tables.h]
-      - [0xD856F0, .data, game/boss_anims]  # the boss models' animation tables (gBossAnimTables and a copy), the bosses' names; the texts' file after them
-      - start: 0xD85788  # the bosses' scene names and texts, the last boss's defeat text, the tables naming them: D856F0.c's .data, after its own
+        args: [actors/boss_tables.h]
+      - [0xD856F0, .data, actors/boss_anims]  # the boss models' animation tables (gBossAnimTables and a copy), the bosses' names; the texts' file after them
+      - start: 0xD85788  # the bosses' scene names and texts, the last boss's defeat text, the tables naming them: boss_anims.c's .data, after its own
         type: textrecords
         name: boss_texts
-        args: [game/boss_tables.h]
-        include_in: game/boss_anims
+        args: [actors/boss_tables.h]
+        include_in: actors/boss_anims
   - name: day_palettes  # 0xD86170-0xD86770: the maps' three day palettes (LoadMap reads them to gMapDayPalettes; FadeMapPalette fades between them)
     type: code
     start: 0xD86170
@@ -13961,14 +13969,14 @@ segments:
     subsegments:
       - [0xDA4570, c, overlays/pak_menu/pak_menu]  # its code (src/overlays/pak_menu/pak_menu.c)
       - [0xDA6510, .data, overlays/pak_menu/pak_menu]  # its data: the C file's .data, the original's one unit with its code
-      # what DA4570.c includes for it, extracted here (linked by the line above): the records (IDO starts and pads
+      # what pak_menu.c includes for it, extracted here (linked by the line above): the records (IDO starts and pads
       # a unit on 16 bytes; they lie on 4- and 8-byte boundaries), the texts and the images and palettes as
       # PNG-backed arrays; PakMenu_DrawText's two statics, the unit's own, end it (docs/ASSETS.md)
       - start: 0xDA6510
         type: textrecords
         name: pak_menu_data
         dir: pak_menu_module
-        args: [game/pak_menu.h, game/text.h]
+        args: [overlays/pak_menu/pak_menu.h, interface/text.h]
         include_in: overlays/pak_menu/pak_menu
         hex: [gPakMenuFrameBuffers]
         images:  # [name, kind, PNG, width, height, the palette its PNG shows]

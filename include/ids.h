@@ -15,7 +15,7 @@
  * Only #defines belong here: the generated data files and the source both include this header, and a declaration would
  * move the storage of every unit that does (include/bss_order.h). */
 
-/* The maps: gMapTable's rows (src/game/sound.c). A map is one block of the ROM with its own rooms, numbered from 0, so a place
+/* The maps: gMapTable's rows (src/world/map_tables.c). A map is one block of the ROM with its own rooms, numbered from 0, so a place
  * in the game is a map and a room (MapRef, MapDoor.dest). The ROM names places, not maps: a line gives the places whose
  * rooms the map holds, read from the Map page's list (gMapLocationTable). A map with rooms in several places is named for
  * the one it was drawn for, or for two, and tools/ids.py has the reason for each (MAPS): the last dungeon, the World of

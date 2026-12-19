@@ -8,6 +8,18 @@ from where each move can reach Brian, which is not the same as from where it is 
 at some distances from which they cannot touch a Brian who stands still. (For four of them it is a matter of about half
 a unit or less.)
 
+**To change something, start here.**
+
+| To change | Open | Read on |
+|---|---|---|
+| an enemy's strength, size or rewards | its record in `assets/monsters_0/` to `monsters_5/` | [Changing a monster](#changing-a-monster) |
+| which move it picks, and from how far | the move's record, beside it; the rule is `PickEnemyAIOption` in `src/actors/npc_enemy.c` | [How an enemy picks its move](#how-an-enemy-picks-its-move) |
+| how far the move reaches | a blow: `EnemyMeleeAttack`, the same file. A spell: its record in `assets/spell_bank/`, moved by `src/battle/spells.c` | [Where a move reaches](#where-a-move-reaches) |
+
+The distance a move is picked from and the distance it reaches are stored apart, so a change of one does not move the
+other. `python3 tools/combat.py json` works both out for your build. `assets/` is not in the repository: `./configure`
+writes it from your ROM ([ASSETS.md](ASSETS.md)).
+
 **Where to find the rest.** [BATTLE.md](BATTLE.md) has the rules of a battle: turns, hits, damage, statuses, what
 winning gives. [SPELLS.md](SPELLS.md) has the spells the enemies cast. [WORLD.md](WORLD.md) has the places and the
 items. [MAPS.md](MAPS.md) has the encounter data's format.
@@ -17,8 +29,8 @@ items. [MAPS.md](MAPS.md) has the encounter data's format.
   `MonsterBaseData` and `EnemyAIOption` (`include/game_types.h`) in the six monster sets and, for the bosses,
   `gBossBaseData`.
 - **Distances** are between the centres of the enemy and Brian. From where a move is picked and from where it reaches
-  are worked out by the same tool, by the rules of `src/game/enemy.c` and `src/game/spells.c`, on level ground. The game
-  has been run to check them ("How this was checked").
+  are worked out by the same tool, by the rules of `src/actors/npc_enemy.c` and `src/battle/spells.c`, on level ground.
+  The game has been run to check them ("How this was checked").
 - **Movements** in the text (how far an animation carries an enemy, how far a walk slides or overshoots) are worked out
   the same way, from the animations and the code, unless the text says that the game was seen to do it.
 - **The rules themselves** are in [BATTLE.md](BATTLE.md), "What the enemies do" (the choice of a move, the walk, the
@@ -857,8 +869,8 @@ A move is one `EnemyAIOption` in the list `aiOptions` points to.
 
 A boss needs one thing more. `SpawnEnemy` sets the scale of an enemy's blows (`atkScale`, 16 for the normal strength)
 and `SpawnBoss` does not. All 18 of the bosses' moves are spells, so the game never reads it. A boss given a blow would
-strike with whatever an earlier battle left there, or with nothing, until `SpawnBoss` (`src/game/boss.c`) sets it to 16
-too, which is code. And three statuses miss everyone in a boss battle, Brian included: shrinking, standing still and
+strike with whatever an earlier battle left there, or with nothing, until `SpawnBoss` (`src/actors/boss.c`) sets it to
+16 too, which is code. And three statuses miss everyone in a boss battle, Brian included: shrinking, standing still and
 silence (slots 0, 3 and 6 of a spell's `effects`).
 
 ### Its animations
@@ -940,10 +952,10 @@ and `monsterID`, which equal the row in every record of the game.
 steps to its door, where his circle of 95 units bars the whole width of the hall.
 
 ```c
-/* src/game/boss_tables.c, gBossPlacements: room 5 and (600, 130), where it had room 14 and (1.5, 42.8) */
+/* src/actors/boss_tables.c, gBossPlacements: room 5 and (600, 130), where it had room 14 and (1.5, 42.8) */
     { MAP_BRANNOCH_CASTLE, 5, BOSS_BEIGIS, 0, gBeigisAnims, 600.0f, 130.0f, 3.1f },
 
-/* src/game/encounter.c, StartScriptedBattle: the case of BOSS_BEIGIS goes, and these two lines serve every boss */
+/* src/battle/encounter.c, StartScriptedBattle: the case of BOSS_BEIGIS goes, and these two lines serve every boss */
     gBattleCenterX = gBoss.battleData.transform.pos.x;
     gBattleCenterZ = gBoss.battleData.transform.pos.z;
 
@@ -1024,12 +1036,13 @@ figures go no further than what it models:
   of two others pushes an enemy can hang on the last bit of a sum ([BATTLE.md](BATTLE.md#what-the-enemies-do)). There
   the tool does the game's own single-precision sums from the move's start, given where the others stood
   (`path_in_fight`), and had the place to the last bit. The walk is a model of its own, and less exact: walks ended
-  within 0.30 units of an end the tool has, and kept to about one unit of one of its ways frame by frame; those of Hell
-  Hounds and Were Hares in new games, to a thousandth. Ten recorded walks that a wall moved or held came out within 0.13
-  units in every frame. Without the room's walls the tool had one of them 33 units off. At the edge of the ring a
-  rounding in the game's sums decides, so the tool keeps both outcomes where the sums can go either way. Against a
-  second model, written independently and not part of this repository, the 128 moves fall in the same classes, and a
-  Spriggan's walk can end up to a unit outside the distances given.
+  within 0.30 units of an end the tool has, and on the way nearly all kept to about one unit of one of its ways (the
+  farthest seen was 3.2 units off for a moment, and ended where the tool has it); those of Hell Hounds and Were Hares in
+  new games, to a thousandth. Ten recorded walks that a wall moved or held came out within 0.13 units in every frame.
+  Without the room's walls the tool had one of them 33 units off. At the edge of the ring a rounding in the game's sums
+  decides, so the tool keeps both outcomes where the sums can go either way. Against a second model, written
+  independently and not part of this repository, the 128 moves fall in the same classes, and a Spriggan's walk can end
+  up to a unit outside the distances given.
 
 So it is a tool for trying a change to the data before playing it, and for a port to test itself against. What the game
 does is decided by its code; these pages explain that code, and the tool restates it.

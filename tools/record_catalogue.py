@@ -50,16 +50,16 @@ KINDS = ('block', 'table')
 FAMILIES = ('maps', 'npcs', 'monsters', 'bosses', 'skies', 'player')
 SEGMENT_EDGE = re.compile(r'^(\w+?)_(ROM_START|ROM_END|VRAM|VRAM_END)$')
 R_MIPS_32 = 2
-HEADERS_DIR = 'include'
+HEADERS_DIRS = ('include', 'src')
 SDK_DIR = os.path.join('include', '2.0I')
 # The parallel tables: a table of pointers into an image and a table of the sizes the code draws each entry at, read
 # at one index by one function. The pair is the code's (the function named, as cited here); the build checks only that
 # both tables are in it and that the size table is declared. Each pointer-table reference then carries the size it is
 # drawn at (docs/CATALOGUE.md, `table`). A table named `symbol.member` is that array member of the symbol's struct.
 PARALLEL_TABLES = [
-    ('gMenuDigitTextures', 'gMenuSpriteSizes', 'w', 'h', 'CI', 8, 'src/game/start_menu.c: the menu sprite drawing loads '
+    ('gMenuDigitTextures', 'gMenuSpriteSizes', 'w', 'h', 'CI', 8, 'src/interface/start_menu.c: the menu sprite drawing loads '
      'gMenuDigitTextures[sprite] as CI 8-bit, gMenuSpriteSizes[sprite].w wide and .h high'),
-    ('gBoxTextureImages.tex', 'gBoxTextures.e', 'width', 'height', 'CI', 8, 'src/game/message.c: DrawBoxTexture copies both structs to '
+    ('gBoxTextureImages.tex', 'gBoxTextures.e', 'width', 'height', 'CI', 8, 'src/interface/message.c: DrawBoxTexture copies both structs to '
      'the stack and loads gBoxTextureImages.tex[i] as a CI 8-bit tile, gBoxTextures.e[i].width wide and .height high'),
 ]
 # The records that select their texture at run time: a variable of a record type whose texture pointer
@@ -69,7 +69,7 @@ PARALLEL_TABLES = [
 # `table`). `shape` takes the record's integer fields by name and gives (format, bits, width, height); a format of
 # None is a record the code draws nothing for.
 DUST_FORMATS = {0: ('RGBA', 16), 1: ('RGBA', 32), 2: ('I', 8), 3: ('IA', 8), 4: ('I', 4), 5: ('IA', 4), 6: ('CI', 4),
-                7: ('CI', 8)}                    # LoadDustTexture's switch (src/game/dust.c), case by case; no other case
+                7: ('CI', 8)}                    # LoadDustTexture's switch (src/graphics/dust.c), case by case; no other case
 _dust = lambda f: DUST_FORMATS.get(f['texFmt'], (None, None)) + (f['texWidth'], f['texHeight'])
 _material_side = lambda f: 16 if f['flags'] & 1 else 32
 _pak = lambda f: ('CI', 4, f['w'], f['h'])
@@ -78,21 +78,21 @@ _PAK_WHY = ('src/overlays/pak_menu/pak_menu.c: PakMenu_DrawSprites draws each re
 SELECTED_TEXTURES = [
     ('gProjModelDefs', 'ProjModelDef', 'texture',
      lambda f: ('I' if f['flags'] & 2 else 'CI', 8, _material_side(f), _material_side(f)),
-     "src/game/effects.c: SetProjectileTexture loads a slot's material (a copy of gProjModelDefs[i]): its texture as I 8-bit "
+     "src/graphics/effects.c: SetProjectileTexture loads a slot's material (a copy of gProjModelDefs[i]): its texture as I 8-bit "
      "where flags & 2, else CI 8-bit, 16 x 16 where flags & 1, else 32 x 32 (frame 0: flags 4 and 8 step on by frames)"),
     ('gBurstTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust passes a dust's texFmt, dustTexture, texWidth and texHeight to LoadDustTexture, whose switch "
-     "gives the format; src/game/effects.c: UpdateSparkleBursts' template"),
+     "src/graphics/dust.c: DrawDust passes a dust's texFmt, dustTexture, texWidth and texHeight to LoadDustTexture, whose switch "
+     "gives the format; src/graphics/effects.c: UpdateSparkleBursts' template"),
     ('gBurstDustTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: SpawnSparkleBurst's template"),
+     "src/graphics/dust.c: DrawDust and LoadDustTexture, as above; src/graphics/effects.c: SpawnSparkleBurst's template"),
     ('gRunDustTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c and src/game/player.c spawn it as it is"),
+     "src/graphics/dust.c: DrawDust and LoadDustTexture, as above; src/graphics/effects.c and src/actors/player.c spawn it as it is"),
     ('gSparkleTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: SpawnSparkle's template, which no code calls"),
+     "src/graphics/dust.c: DrawDust and LoadDustTexture, as above; src/graphics/effects.c: SpawnSparkle's template, which no code calls"),
     ('gDustEmitterTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: TickDustEmitter spawns it as it is"),
+     "src/graphics/dust.c: DrawDust and LoadDustTexture, as above; src/world/map.c: TickDustEmitter spawns it as it is"),
     ('gFadingPuffTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/effects.c: UpdateSmokeTimers spawns it, its texture as it is"),
+     "src/graphics/dust.c: DrawDust and LoadDustTexture, as above; src/graphics/effects.c: UpdateSmokeTimers spawns it, its texture as it is"),
     # the Controller Pak menu's sprite records: PakMenu_DrawSprites draws each with PakMenu_DrawImage's mode 2
     ('gPakMenuScreenSprites', 'PakSprite', 'image', _pak, _PAK_WHY),
     ('gPakMenuDialogWindow', 'PakSprite', 'image', _pak, _PAK_WHY),
@@ -100,7 +100,7 @@ SELECTED_TEXTURES = [
     ('gPakMenuArrowUp', 'PakSprite', 'image', _pak, _PAK_WHY),
     ('gPakMenuArrowDown', 'PakSprite', 'image', _pak, _PAK_WHY),
     ('gMapDustTemplate', 'Dust', 'dustTexture', _dust,
-     "src/game/dust.c: DrawDust and LoadDustTexture, as above; src/game/map.c: UpdateDustEmitter spawns it with its texture "
+     "src/graphics/dust.c: DrawDust and LoadDustTexture, as above; src/world/map.c: UpdateDustEmitter spawns it with its texture "
      "moved on 0x400 bytes a frame, so the record's own texture is the first frame"),
 ]
 
@@ -223,9 +223,9 @@ def registry_rules(rows, mark, committed, rom, problem):
 # ------------------------------------------------------------------------------------------------ the declarations
 
 def header_texts():
-    """{path: text} of the project's headers (include/, the SDK's apart)"""
+    """{path: text} of the project's headers (include/ and src/, the SDK's apart)"""
     out = {}
-    for root, dirs, files in os.walk(HEADERS_DIR):
+    for root, dirs, files in [w for top in HEADERS_DIRS for w in os.walk(top)]:
         if os.path.normpath(root).startswith(SDK_DIR):
             continue
         for f in sorted(files):
@@ -1167,7 +1167,7 @@ def check_src(out):
              '   catalogue, it is 0, the same label as the first, and the compiler stops with an error. (A negative',
              '   array bound is no such check: IDO 5.3 compiles it with a warning.) */',
              '#include "common.h"']
-    lines += ['#include "%s"' % h[len('include/'):] for h in sorted(heads)]
+    lines += ['#include "%s"' % h.split('/', 1)[1] for h in sorted(heads)]
     n = 0
 
     def check(expr, what):

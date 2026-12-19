@@ -11,11 +11,11 @@ ending, the epilogue and the staff credits. Each of the five is built from typed
 
 | What | Mode, loader | Segment, RAM | Files in `assets/` | Types, declarations |
 |---|---|---|---|---|
-| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `include/scene2d.h`; `game/intro.h` |
+| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `include/scene2d.h`; `overlays/intro/intro.h` |
 | the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `title_overlay/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `include/title_data.h` |
-| the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `event_blob_a/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`game/ending_text.h`); `include/ending_data.h` |
+| the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `event_blob_a/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`ending/ending_text.h`); `include/ending_data.h` |
 | the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `epilogue_tables.records.inc.c`, `epilogue_*.png` | `include/scene2d.h`; `include/epilogue_data.h` |
-| the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `event_blob_b/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`game/staff_credits.h`); `include/staff_credits_data.h` |
+| the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `event_blob_b/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`ending/staff_credits.h`); `include/staff_credits_data.h` |
 
 Every pointer in these files is a name, so a record, a text or an image may change size and what points at it follows. A
 count stored beside its list's pointer is written `ARRAY_COUNT` of that list; the epilogue header's count of cue lists,
@@ -32,10 +32,11 @@ credits](#the-staff-credits) · [Changing a scene](#changing-a-scene) · [For a 
 The splash-and-intro overlay (`intro_overlay`, `MODE_SPLASH`, loaded to the overlay slot by `LoadOvl_Splash_and_Intro`)
 runs first. `IntroLoop` calls its entry, `Intro_Init`, and `BuildFrame` calls `Intro_Update` once a frame: 2 keeps the
 intro running, 0 (its scene has ended) and 1 (START skipped it) go on to the title, 1 with main's `D_8006CC80` set. Its
-code is two files (`game/intro.h`): `src/overlays/intro/intro.c` (the entry, `Intro_Update`, the scene player and its
-drawing, its copy of the 2D scene engine) and `intro_screens.c` (the screens below). Its data: each code file's own
-variables and its functions' statics, then a third file, `intro_data.c`, data only: the display lists and the scene's
-tables typed (`scene2d.h`); its images and palettes follow, typed (below). What `Intro_Update` does, read from its code:
+code is two files (`overlays/intro/intro.h`): `src/overlays/intro/intro.c` (the entry, `Intro_Update`, the scene player
+and its drawing, its copy of the 2D scene engine) and `intro_screens.c` (the screens below). Its data: each code file's
+own variables and its functions' statics, then a third file, `intro_data.c`, data only: the display lists and the
+scene's tables typed (`scene2d.h`); its images and palettes follow, typed (below). What `Intro_Update` does, read from
+its code:
 
 - **The start-up checks.** With no controller it draws "Turn off the power and connect a controller"
   (`Intro_DrawNoController`) every frame. Then, once, the Controller Pak check (Intro_Update's static `sPakCheck`) scans
@@ -61,8 +62,8 @@ tables typed (`scene2d.h`); its images and palettes follow, typed (below). What 
   fades the whole screen to black (a black image drawn over it, its alpha 10 more a frame) and ends the intro (the 1
   above).
 
-**The images** are in `assets/intro_overlay/`, each named in `game/intro.h` where the C uses it. First come the scene's,
-in the order it shows them:
+**The images** are in `assets/intro_overlay/`, each named in `overlays/intro/intro.h` where the C uses it. First come
+the scene's, in the order it shows them:
 - a staff over a round emblem (`gIntroStaffEmblem`, 304 x 224 CI8), with two palettes: the intro opens on its grey one
   and fades to its own;
 - the logo (`gIntroLogo`, 194 x 76 CI8), an orb's glow (`gIntroOrbGlow`, CI4) and a frame's two pieces;
@@ -189,8 +190,9 @@ no code reads (the code names the lists). After the header come:
   (`gEpiloguePaintingPalette`, `gEpiloguePaintingSepiaPalette`), 33 sprites each: the picture turns sepia by palette.
   The sprites, strips of 6 rows, cover rows 0 to 197 of its 224.
 - **The narration** (`gEpilogueNarration`, CI4 stored 272 x 310, its sprites drawing 267 wide) has 16 colours.
-- Its code is one source file, `src/overlays/epilogue/epilogue.c` (`game/epilogue.h`). 3 of its 23 functions are
-  assembly in the original build, each with equivalent C ([PORTING.md](PORTING.md#the-non-matching-configuration)):
+- Its code is one source file, `src/overlays/epilogue/epilogue.c` (`overlays/epilogue/epilogue.h`). 3 of its 23
+  functions are assembly in the original build, each with equivalent C
+  ([PORTING.md](PORTING.md#the-non-matching-configuration)):
   - its frame, `Epilogue_Update`, draws each frame into one of two display lists of its own (`gEpilogueDisplayLists`),
     which main's list then calls, and runs the scene player;
   - the scene player, `Epilogue_PlayScene`, does the spawns, the drawing in two passes (the background, then the rest),

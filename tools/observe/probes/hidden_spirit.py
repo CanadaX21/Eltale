@@ -4,7 +4,7 @@ Class: forced (he is set down in the corridor; everything after that is the cont
 **The place.** In Shamwood's first room (map 10, submap 0) a spirit stands outside the corridor's west wall. The room's walls leave one
 way there: a crack 7.0 units wide at the corridor's south-east corner, a small pocket, a gap of 7.07 units past the end of a short
 wall, and a channel 8 units wide round the outside of the building. Brian's radius for the walls is 3.5, so he needs 7.0.
-`PushOutOfWallSegment` (`src/game/collision.c`) pushes him only when he is nearer to a wall than that, so the crack should let him through with
+`PushOutOfWallSegment` (`src/world/collision.c`) pushes him only when he is nearer to a wall than that, so the crack should let him through with
 nothing to spare.
 
 **What it does.** The Wings' transition (`forced.py`) sets him down in the corridor, facing the crack. The stick then holds him

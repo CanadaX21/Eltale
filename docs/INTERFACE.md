@@ -8,6 +8,17 @@ one: the Start menu and its states, the message windows, the save pages, the HUD
 the use of one, end to end. After that it says how to change the interface's data in this source, what a modified build
 must respect, which memory hazards the original carries, and what a port must replace.
 
+**To change something, start here.**
+
+| To change | Open | Read on |
+|---|---|---|
+| how many items Brian can carry | `INVENTORY_SIZE`, `include/game_types.h` | [What an item's record moves](#what-an-items-record-moves): the limit on drops and the save do not follow |
+| what an item does | its record in `assets/items.textrecords.inc.c`; `UseItem`, `src/interface/hud_items.c` | [Items, end to end](#items-end-to-end) |
+| a page of the Start menu | `src/interface/start_menu.c` | [The Start menu](#the-start-menu) |
+| a text or a picture | `assets/` | [Changing the interface](#changing-the-interface) |
+
+`assets/` is not in the repository: `./configure` writes it from your ROM ([ASSETS.md](ASSETS.md)).
+
 **Where to find the rest.** [TEXT.md](TEXT.md) has the text encodings, [SAVE.md](SAVE.md) the save records and the
 Controller Pak, [BATTLE.md](BATTLE.md) the battle's drop roll.
 
@@ -21,11 +32,11 @@ hazards](#memory-hazards) · [For a port](#for-a-port) · [Limits](#limits)
 
 | Unit | Header | What |
 |---|---|---|
-| `src/game/hud.c` | `game/hud.h` | the HUD (`DrawHUD` and its parts), the HUD font (`DrawHUDText`), the inventory and the item code (`Inventory_Init` to `DrawItemBox`) |
-| `src/game/start_menu.c` | `game/start_menu.h` | the Start menu: its pages, the sprite sheet (`DrawMenuSprite`), the background, the number drawing |
-| `src/game/save_menu.c` | `game/save_menu.h` | the save pages (their screens; the records are [SAVE.md](SAVE.md)'s) |
-| `src/game/message.c` | `game/message.h` | message windows (`OpenMessageWindow`, `DrawDialogueBox`) |
-| `src/game/text.c` | `game/text.h` | `DrawString`, the dialogue font's drawing |
+| `src/interface/hud_items.c` | `interface/hud_items.h` | the HUD (`DrawHUD` and its parts), the HUD font (`DrawHUDText`), the inventory and the item code (`Inventory_Init` to `DrawItemBox`) |
+| `src/interface/start_menu.c` | `interface/start_menu.h` | the Start menu: its pages, the sprite sheet (`DrawMenuSprite`), the background, the number drawing |
+| `src/interface/save_menu.c` | `interface/save_menu.h` | the save pages (their screens; the records are [SAVE.md](SAVE.md)'s) |
+| `src/interface/message.c` | `interface/message.h` | message windows (`OpenMessageWindow`, `DrawDialogueBox`) |
+| `src/interface/text.c` | `interface/text.h` | `DrawString`, the dialogue font's drawing |
 
 The data, all built from typed sources (`./configure` writes them from your ROM; [ASSETS.md](ASSETS.md)):
 
@@ -33,8 +44,8 @@ The data, all built from typed sources (`./configure` writes them from your ROM;
 |---|---|---|
 | main's interface block, its art | 0x80061850-0x8006C0C0 | 101 images and palettes in `assets/` (`ui_*.png`: 94 CI8 images, 7 TLUTs): the message window's palette and art, the menu sprite sheet's palette and its 90 blocks (78 images, 12 kept raw), the menu background, the Elements gauge |
 | main's interface block, its texts and tables | 0x8006C0C0-0x8006CC80 | one C unit `assets/save_menu.textrecords.inc.c`, its texts in `assets/save_menu.strings.txt` |
-| the HUD's constants and the item handler tables | 0x8004F2C0-0x8004F4D0 | `src/game/hud.c`'s .data |
-| the window and menu tables | 0x80061650-0x80061850 | the .data of `src/game/save_menu.c`, `message.c`, `text.c`, `controller.c` |
+| the HUD's constants and the item handler tables | 0x8004F2C0-0x8004F4D0 | `src/interface/hud_items.c`'s .data |
+| the window and menu tables | 0x80061650-0x80061850 | the .data of `src/interface/save_menu.c`, `message.c`, `text.c`, `controller.c` |
 | the HUD's art before the font (in the resident bank) | 0x8039ADB0-0x803A3230 | images and palettes in `assets/` (`hud_*.png`), and 32 bytes nothing refers to |
 | the HUD's art from the font on, its records and lists (resident bank) | 0x803A3230-0x803AAA40 | one C unit `assets/hud_data.records.inc.c`: the images PNG-backed arrays (`hud_*.png`), the records, display lists and vertices typed |
 | the item records, names and descriptions (resident bank) | 0x803AAA40-0x803AB390 | one C unit `assets/items.textrecords.inc.c`, its texts in `assets/items.strings.txt` |
@@ -149,10 +160,10 @@ starts setting a slider; on the map page, not while its free cursor is on). B or
 returns to play. From the save pages it depends on the save mode: a load returns to play when a save was loaded
 (`gSaveMenuState & 0x80`), else to the title; a delete to the title; a save to play.
 
-| `gMenuState` (`include/game/start_menu.h`) | |
+| `gMenuState` (`src/interface/start_menu.h`) | |
 |---|---|
 | `MENU_PAGE` (bits 0-1) | the page: `MENU_PAGE_STATUS`, `_MAP`, `_ELEMENTS`, `_ENVIRONMENT` |
-| `SAVE_MODE_MASK` 0x000C (bits 2-3; `include/game/save_format.h`) | with `MENU_SAVE`: the save mode (`SAVE_MODE_LOAD` 0, `SAVE_MODE_SAVE` 4, `SAVE_MODE_DELETE` 8) |
+| `SAVE_MODE_MASK` 0x000C (bits 2-3; `include/save_format.h`) | with `MENU_SAVE`: the save mode (`SAVE_MODE_LOAD` 0, `SAVE_MODE_SAVE` 4, `SAVE_MODE_DELETE` 8) |
 | `MENU_SHEET_TLUT` 0x0010 | the sprite sheet's palette is the loaded TLUT (cleared each frame and where another palette is loaded) |
 | `MENU_PAGE_MODE` 0x0020 | a page's own mode holds B and Start: the map's free cursor (A toggles it), the sliders |
 | `MENU_ROW_VOLUME` 0x0100 | the environment page's row: clear the message speed, set the music volume |
@@ -188,7 +199,7 @@ ares on the original ROM, where the new game's first Map page showed region map 
 
 The row holds the file's link address (`map_image_0_VRAM` ...), and the tables name the file's pieces
 (`gMapPageImage<n>Palette`, `gMapPageImage<n>Pixels`, `gMapPageCard<n>Palette`, `gMapPageCard<n>Pixels`;
-`include/game/start_menu.h`), so a file is loaded and drawn where it is linked.
+`src/interface/start_menu.h`), so a file is loaded and drawn where it is linked.
 
 | | A region map | A word card |
 |---|---|---|
@@ -209,15 +220,15 @@ between.
   copy for viewing; the colours are the palette's, `pal.tlut.rgba16.png`), and keep it ([ASSETS.md](ASSETS.md)).
 - **A card's size:** draw its PNG at the new size and set its row of `gMapCardSizes` (the width; the first half's rows,
   the second's), its second half's address in `gMapCardImages` (the pixels plus the width times the first half's rows)
-  and its place in `gMapCardPositions` (`src/game/start_menu.c`). Each half is one texture load: its rows, each padded
-  to a multiple of 8 bytes, must fit 2,048 bytes; keep the second half's address 8-byte aligned (the width times the
-  first half's rows a multiple of 8), as every image address the game sets is. Keep the PNG as an edited image
+  and its place in `gMapCardPositions` (`src/interface/start_menu.c`). Each half is one texture load: its rows, each
+  padded to a multiple of 8 bytes, must fit 2,048 bytes; keep the second half's address 8-byte aligned (the width times
+  the first half's rows a multiple of 8), as every image address the game sets is. Keep the PNG as an edited image
   ([ASSETS.md](ASSETS.md); a kept image may change size). The file grows in ROM, what follows it moves, and
   `gMapPageImages`' ROM words follow.
 - **A region map's size:** the six share DrawMapPage's constants (`MAP_PAGE_IMAGE_WIDTH`, `MAP_PAGE_IMAGE_HEIGHT`,
   `MAP_PAGE_STRIP_ROWS`). A new size needs all six images and these changed together, and the page's frame with them
   (DrawMapPage's `DrawMenuSprite` calls). Another strip count needs `MAP_PAGE_IMAGE_STRIPS` too: a check in
-  `src/game/start_menu.c` stops the build while `MAP_PAGE_STRIPS` is not its 24. The cursor's limits (6 to 236, 6
+  `src/interface/start_menu.c` stops the build while `MAP_PAGE_STRIPS` is not its 24. The cursor's limits (6 to 236, 6
   to 178) are numbers in DrawMapPage as well.
 - **The buffer's address:** the ten files' `vram` in `eltail.jp.yaml`; every reference follows, and the asserts check
   the window and a 16-byte boundary for each file. The boundary matters: splat names each piece where the piece before
@@ -248,7 +259,7 @@ opens one: the save pages draw their own Yes / No.
 The window's character delay starts at `gTextSpeedFactors[0] + gMessageSpeed` (`gTextSpeedFactors` = -1, 0, 1, 2, 4, 8,
 16, 30); the codes 0xE1 to 0xE8 in a text set it to `gTextSpeedFactors[c & 7]` times the message speed (no text of the
 game holds one). `DrawDialogueBox` draws the window from the box textures and animates the "more text" quill
-(`gQuillLift`, `gQuillWidth`, `gQuillShift`). An inn's Yes / No (enemy.c, `NPC_TALK_INN`) points the two lines at
+(`gQuillLift`, `gQuillWidth`, `gQuillShift`). An inn's Yes / No (npc_enemy.c, `NPC_TALK_INN`) points the two lines at
 `gSaveChoiceYes` and `gSaveChoiceNo` and sets `GAME_STATE_INN_CHOICE`.
 
 On screen a message is one window of 252 x 68 pixels, from x 34 and from y 20 (the upper place) or y 148 (the lower).
@@ -281,9 +292,9 @@ ending opens one window for each of its text records ([PRESENTATION.md](PRESENTA
 ### A window's state
 
 Each window's word (`Message.flags`; `MESSAGE_` in `include/game_types.h`) holds its place and its state. Only
-`src/game/message.c` reads or writes the windows; other units open one (`OpenMessageWindow`), reset them all
-(`ResetMessageWindows`, with `gMessageWindowsOpen = 0`: `src/game/main.c`, `src/game/ending_text.c`,
-`src/game/staff_credits.c`), wait on `gMessageWindowsOpen`, and read `gMessageChoice` (`StartNPCTalk` sets it to -1
+`src/interface/message.c` reads or writes the windows; other units open one (`OpenMessageWindow`), reset them all
+(`ResetMessageWindows`, with `gMessageWindowsOpen = 0`: `src/system/main.c`, `src/ending/ending_text.c`,
+`src/ending/staff_credits.c`), wait on `gMessageWindowsOpen`, and read `gMessageChoice` (`StartNPCTalk` sets it to -1
 before an inn's question).
 - **The place** (bits 0-2): 1 to 4, the draw order (not the place on screen), 4 the front, drawn last; 0 a free slot. An
   open puts the new window at 4 and moves every open one back a place (none past 1; each that moves loses
@@ -377,7 +388,7 @@ What a save holds, the list, loads and deletes: [SAVE.md](SAVE.md).
 
 ## The HUD
 
-`DrawHUD` and its parts in `src/game/hud.c`: the HP and MP gauge (`DrawHPMPGauge`), the spirit counters
+`DrawHUD` and its parts in `src/interface/hud_items.c`: the HP and MP gauge (`DrawHPMPGauge`), the spirit counters
 (`DrawSpiritCounters`, `gSpiritGlowBits`), the compass (`DrawCompass`), the spell cross and banner (`DrawSpellCross`,
 `DrawSpellBanner`, `gSpellCrossFlashPos`, `gElementColours`), the spirit gain window (`SpiritGainWindow`,
 `gSpiritGainFlashPos`, `gSpiritMaxBits`; the window also adds the chosen spirit and ends itself, gameplay in the HUD's
@@ -470,7 +481,8 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
 - **Records**: edit the textrecords C file (an item's use bits, type, arguments; a box; a table entry) and keep it.
 - **A new item**: a record, a name, a description and an icon by its id, and item 25's record first
   ([ADDING_CONTENT.md](ADDING_CONTENT.md)).
-- **Tables in C** (`src/game/hud.c`, `src/game/message.c`, `src/game/start_menu.c`, ...): ordinary source.
+- **Tables in C** (`src/interface/hud_items.c`, `src/interface/message.c`, `src/interface/start_menu.c`, ...): ordinary
+  source.
 
 ### What an item's record moves
 
@@ -495,11 +507,11 @@ fills, counts and walks it, the item bar and the doors' keys all take it from th
   `DROP_SAME_ITEM_LIMIT`, decides how full the inventory can get at all: with 3 of a kind from the monsters, the game's
   data gives 142 items at the most ("The limits on getting one", above). For more, raise it too, or add chests and
   gifts.
-- **The save.** `SaveData.inventory` (`include/game/save_format.h`) stays 0x97 bytes, 150 items and the end byte,
-  because the story flags stand right behind it: if it grew, every old save would be read wrongly. So a save holds only
-  the first 0x97 slots of a larger inventory until the rest has a place. [SAVE.md](SAVE.md), "To save more", gives it
-  one, in an example with 200 items. With fewer than 150 slots the build stops (`tools/save_format.py`): loading copies
-  0x97 bytes whatever the array's length, and would write past its end.
+- **The save.** `SaveData.inventory` (`include/save_format.h`) stays 0x97 bytes, 150 items and the end byte, because the
+  story flags stand right behind it: if it grew, every old save would be read wrongly. So a save holds only the first
+  0x97 slots of a larger inventory until the rest has a place. [SAVE.md](SAVE.md), "To save more", gives it one, in an
+  example with 200 items. With fewer than 150 slots the build stops (`tools/save_format.py`): loading copies 0x97 bytes
+  whatever the array's length, and would write past its end.
 
 ### Limits of the windows and menus
 
@@ -530,12 +542,11 @@ does not follow:
 
 ## Memory hazards
 
-Verified in this source (leads from the list of retail overruns in Acranon/eltale-pc-port, `docs/MEMORY_SAFETY.md`, its
-M2 and M3-M5):
+Each of these was verified in this source. [CREDITS.md](../CREDITS.md) says where a lead came from.
 
 | Hazard | The original | A modder or a port |
 |---|---|---|
-| `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are texts of 6 and 7 bytes, 8 apart (`gSaveChoiceYes`, `gSaveChoiceNo`, `src/game/enemy.c`) | reads past each, into the next text and the enemy action handlers; nothing after a text's end mark is drawn | a port with bounds faults: copy to the end mark, or pad the two texts to 24 bytes |
+| `OpenMessageWindow` copies 0x18 bytes of every line; the inn's two choice lines are texts of 6 and 7 bytes, 8 apart (`gSaveChoiceYes`, `gSaveChoiceNo`, `src/actors/npc_enemy.c`) | reads past each, into the next text and the enemy action handlers; nothing after a text's end mark is drawn | a port with bounds faults: copy to the end mark, or pad the two texts to 24 bytes |
 | item 25 (闇の牢獄のカギ, given by `gMap34Npcs[0]`) has no `ItemData` record | `gItemData[25]` reads the first item name's bytes: `canBeUsed` 0xA0C0, the name's `{pal 0}{font 0}`, has no use bit, so the item is never usable and the handler tables are never indexed with its `type` (0x9119) | a first name opening with other codes can make it usable and call through `gItemCheckHandlers[0x9119]`. Give it a record: an all-zero one has no use bit, so the item stays unusable as in the original. A modified build has the room: the bank grows into the bytes below framebuffer 0 and what follows the records moves ([ADDING_CONTENT.md](ADDING_CONTENT.md) adds it, with a new item 26). Or keep the first name's opening codes |
 | `gFontMetrics` has one entry; `{font N}` sets `gFont` to any N below 16 | every font code in the game is `{font 0}` | a text with another font code reads its glyph sizes from what follows the table (16 bytes a font): fonts 1 to 7 from `gMenuRenderDL`, 8 from its end and `D_800617E8`, 9 and 10 from `D_800617E8` and the unit's pad, 11 to 14 from controller.c's note templates, 15 from `gBoxPalette` |
 | ten sprite kinds point at 8-byte blocks | no `DrawMenuSprite` call passes them, nor `DrawMenuNumber` and `DrawMenuNumberZeros` (kinds 10 to 19 and 72 to 81) | drawing one reads the following blocks as pixels |
@@ -557,8 +568,9 @@ the findings a port must handle.
 
 - The save pages' and the title menu's windows are named here by their functions; their layouts are in the code.
 - Whether the item code is a unit of its own (a cut at ROM 0x25B20, between the HUD and `Inventory_Init`) is not
-  settled: hud.c's .bss has 14 bytes no code names exactly where a unit's padding to 16 would fall, which favours the
-  cut; the .data and .rodata fit either reading ([ARCHITECTURE.md](ARCHITECTURE.md), "Cuts the code does not settle").
+  settled: hud_items.c's .bss has 14 bytes no code names exactly where a unit's padding to 16 would fall, which favours
+  the cut; the .data and .rodata fit either reading
+  ([ARCHITECTURE.md](ARCHITECTURE.md#how-the-rom-shows-where-a-file-ended), "How the ROM shows where a file ended").
 - Whether main's texts and tables, and the bank's item tail, are one unit each is not settled either: one unit fits the
   bytes, and IDO's rules also allow a split at any text that starts on a 16-byte boundary (11 in main's, 12 in the
   bank's, and after `gWingData`). One unit each is kept, the simplest reading.

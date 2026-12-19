@@ -41,8 +41,8 @@ graphics](#how-the-original-stored-its-graphics) · [Limits](#limits)
 | the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
 | the Map page | `map_image_<n>/`, `map_card_jp_<n>/` | the six region maps and the four word cards: each a palette (`pal.tlut.rgba16.png`) and its CI8 image (`image.ci8.png`) | [INTERFACE.md](INTERFACE.md) |
 | the Controller Pak manager's data | `pak_menu_module/` | `pak_menu_data.textrecords.inc.c`, which `src/overlays/pak_menu/pak_menu.c` includes as its .data: the five sprite lists, the frame count and the two frame buffers' addresses, the font metrics; the six messages as source text (`pak_menu_data.strings.txt`); its 37 images and 17 palettes as PNG-backed arrays (`*.ci4.png`, `*.tlut.rgba16.png`; below) | [SAVE.md](SAVE.md) |
-| the effects' art in main's data | `effects/` | the flames' palettes and frames, the map dust's palette and frames, the second dust's texture, the spirit sparkle's frames: PNGs of the records files `src/game/sound.c` and `src/game/spirits.c` include in their .data (`flame_art`, `map_dust_art`, `dust2_art`, `sparkle_art`) | [EFFECTS.md](EFFECTS.md) |
-| the opening speech | (`assets/` itself) | `opening_speech.textrecords.inc.c`, which `src/game/sound.c` includes in its .data, its text as source text (`opening_speech.strings.txt`) | [TEXT.md](TEXT.md) |
+| the effects' art in main's data | `effects/` | the flames' palettes and frames, the map dust's palette and frames, the second dust's texture, the spirit sparkle's frames: PNGs of the records files `src/world/map_tables.c` and `src/world/spirits.c` include in their .data (`flame_art`, `map_dust_art`, `dust2_art`, `sparkle_art`) | [EFFECTS.md](EFFECTS.md) |
+| the opening speech | (`assets/` itself) | `opening_speech.textrecords.inc.c`, which `src/actors/npc_enemy_tables.c` includes in its .data, its text as source text (`opening_speech.strings.txt`) | [TEXT.md](TEXT.md) |
 | the sound banks, their samples and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C, each wavetable naming its sample; `music_samples.samplebank.s`, `sfx_samples.samplebank.s`: the two sample tables, each sample an `.incbin` of the build's encoding of its PCM file `samples/music/sample_NN.wav` or `samples/sfx/sample_NN.wav` (75 WAV files; `tools/vadpcm.py`); `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf` | [AUDIO.md](AUDIO.md) |
 
 Every image and palette above is in the asset catalogue a build can write, with an identity that does not change, its
@@ -184,7 +184,7 @@ where one was also tried in a build, the page says so.
 | a person, what they say | the maps' NPC records, `npc_blob_<n>/`, `dialogue_bank/` | [NPCS.md](NPCS.md#changing-an-npc) |
 | Brian: his animations, size and speed | `brian_anim_<nn>/`, `brian_model/`, `src/` | [PLAYER.md](PLAYER.md#changing-brian), [MOVEMENT.md](MOVEMENT.md#changing-movement-and-collision) |
 | an item, the size of the inventory, a window, a menu page | `items.textrecords.inc.c`, `src/` | [INTERFACE.md](INTERFACE.md#changing-the-interface) |
-| what a save holds | `include/game/save_format.h` | [SAVE.md](SAVE.md#to-save-more) |
+| what a save holds | `include/save_format.h` | [SAVE.md](SAVE.md#to-save-more) |
 | the intro, the ending, the epilogue, the staff credits | `event_blob_a/`, `event_blob_b/`, `epilogue_tables.records.inc.c`, the overlays | [PRESENTATION.md](PRESENTATION.md#changing-a-scene) |
 | a sound or a song | `audio/` | [AUDIO.md](AUDIO.md#changing-the-audio) |
 | the rules of a battle | `src/` | [BATTLE.md](BATTLE.md#changing-the-battle) |
@@ -272,13 +272,13 @@ This half is for whoever changes the extraction or the configuration. An edit of
   last image on a 16-byte boundary, to the item records (`assets/hud_data.records.inc.c`).
 
   A records file can also stand in the middle of a C file's data, where the original's art lies among the file's own
-  definitions on 4- and 8-byte boundaries (main's effects' art in `sound.c` and `spirits.c`). The C file includes it
-  where that data stands, and the yaml gives, after the records unit, a `cdata` line at the address where the file's own
-  definitions resume. (`tools/splat_ext/cdata.py` ends the records unit's range there; it links nothing and writes
+  definitions on 4- and 8-byte boundaries (main's effects' art in `map_tables.c` and `spirits.c`). The C file includes
+  it where that data stands, and the yaml gives, after the records unit, a `cdata` line at the address where the file's
+  own definitions resume. (`tools/splat_ext/cdata.py` ends the records unit's range there; it links nothing and writes
   nothing.) A record only its own C file reads is declared in `include/included_data.h`, which only the records files
   include, so no other unit's IDO block numbers move (include/bss_order.h); a record other units read is declared once,
-  in their header (`include/game/sound.h`, `include/game/spirits.h`), which the records writer also reads
-  (`DECL_HEADERS`, `tools/splat_ext/anim.py`). A header that gains or loses declarations needs
+  in their header (`src/actors/npc_enemy_tables.h`, `src/world/map_tables.h`, `src/world/spirits.h`), which the records
+  writer also reads (`DECL_HEADERS`, `tools/splat_ext/anim.py`). A header that gains or loses declarations needs
   `python3 tools/bss_order.py fix`.
 - **PNG-backed arrays.** An image or a palette among such records is written `TYPE NAME[] = NAME_PNG;   /* FILE */`
   (TYPE the element type its readers use: `u8` an image, `u16` a palette, `u32` the Controller Pak manager's glyph

@@ -11,11 +11,10 @@ calculated, how it ends, what differs for a boss, which data it reads, and where
 bosses with their moves. [PLAYER.md](PLAYER.md) has Brian's animations, [MAPS.md](MAPS.md) the maps' encounter data,
 [SAVE.md](SAVE.md) what a save keeps.
 
-**The names** are the source's. The constants are in `include/game/encounter.h` (`BATTLE_`), `include/game_types.h`
+**The names** are the source's. The constants are in `src/battle/encounter.h` (`BATTLE_`), `include/game_types.h`
 (`STATUS_`, `HIT_`, `ENEMY_ACTION_`, `ENEMY_FLAG_`, `PLAYER_`, `ITEM_`, `ELEMENT_`, `MONSTER_AI_RANDOM`),
-`include/structs.h` (`SPELL_` on `SpellDef`), `include/game/spells.h` (`SPELLSLOT_`, `SPELL_DIR_`,
-GetSpellAvailability's results), `include/game/player.h` (`BRIAN_STATE_`, `BRIAN_ANIM_`) and `include/variables.h`
-(`GAME_STATE_`).
+`include/structs.h` (`SPELL_` on `SpellDef`), `src/battle/spells.h` (`SPELLSLOT_`, `SPELL_DIR_`, GetSpellAvailability's
+results), `src/actors/player.h` (`BRIAN_STATE_`, `BRIAN_ANIM_`) and `src/system/main.h` (`GAME_STATE_`).
 
 **How it is known.** Each rule is marked:
 - **[traced]**: the original game was run in an emulator with breakpoints on the functions named. An independent
@@ -39,18 +38,18 @@ battle](#changing-the-battle) · [For a port](#for-a-port) · [How this was chec
 
 | Unit | Header | The battle's part |
 |---|---|---|
-| `src/game/encounter.c` | `game/encounter.h` | random encounters, both battle starts, the intro camera, the round loop (`StepBattleRound`), the turn hand-over (`EndBattleTurn`), the drop (`RollItemDrop`); the battle's state (`gBattleState`, the turn index and count, the centre and radius) |
-| `src/game/enemy.c` | `game/enemy.h` | the enemies (the unit's first half is the NPCs): spawning, turn order, the six action handlers, the choice of a move, movement, the melee roll, `DamageEnemy`, the boss effect script player |
-| `src/game/spells.c` | `game/spells.h` | spells: which can be cast, the sixteen spell slots, movement and collision, accuracy, the ten effects, the twelve statuses (their rolls, appliers and countdown), spell power |
-| `src/game/player.c` | `game/player.h` | Brian: his battle states, the staff, `DamageBrian`, the dodge, `CanBrianAct`, growth (`UpdateBrianGrowth`) |
-| `src/game/boss.c` | `game/boss.h` | bosses: loading, spawning, the boss scene, `OnBossDefeated` |
-| `src/game/hud.c` | `game/hud.h` | status icons and effects, the monster card, the inventory and item use |
-| `src/game/effects.c` | `game/effects.h` | damage numbers, level-up effects (presentation only; [EFFECTS.md](EFFECTS.md)) |
+| `src/battle/encounter.c` | `battle/encounter.h` | random encounters, both battle starts, the intro camera, the round loop (`StepBattleRound`), the turn hand-over (`EndBattleTurn`), the drop (`RollItemDrop`); the battle's state (`gBattleState`, the turn index and count, the centre and radius) |
+| `src/actors/npc_enemy.c` | `actors/npc_enemy.h` | the enemies (the unit's first half is the NPCs): spawning, turn order, the six action handlers, the choice of a move, movement, the melee roll, `DamageEnemy`, the boss effect script player |
+| `src/battle/spells.c` | `battle/spells.h` | spells: which can be cast, the sixteen spell slots, movement and collision, accuracy, the ten effects, the twelve statuses (their rolls, appliers and countdown), spell power |
+| `src/actors/player.c` | `actors/player.h` | Brian: his battle states, the staff, `DamageBrian`, the dodge, `CanBrianAct`, growth (`UpdateBrianGrowth`) |
+| `src/actors/boss.c` | `actors/boss.h` | bosses: loading, spawning, the boss scene, `OnBossDefeated` |
+| `src/interface/hud_items.c` | `interface/hud_items.h` | status icons and effects, the monster card, the inventory and item use |
+| `src/graphics/effects.c` | `graphics/effects.h` | damage numbers, level-up effects (presentation only; [EFFECTS.md](EFFECTS.md)) |
 
-These are the original compilation units. The battle is spread across them, and moving a function to another unit would
-change the byte-identical build, so this table is the map.
+A battle runs through seven files in four folders, as the original divided it: moving a function to another file would
+change the byte-identical build. So this table is the map.
 
-**One frame** [static]. `FieldLoop` (`src/game/main.c`) runs, in this order:
+**One frame** [static]. `FieldLoop` (`src/system/main.c`) runs, in this order:
 1. `RollRandomEncounter`, in a submap with `SUBMAP_ENCOUNTERS`;
 2. in a battle, `BattleStartCamera` while `BATTLE_INTRO` is set; otherwise `StepBattleRound` (a turn's start, the
    battle's end) and `UpdateEnemies`, which runs each present enemy's action handler and then, in a boss battle, the
@@ -69,7 +68,7 @@ changes every per-frame sum below: the steps, the turns, the damping ([SPELLS.md
 
 ## The battle's state
 
-`gBattleState` (u16, `src/game/encounter.c`):
+`gBattleState` (u16, `src/battle/encounter.c`):
 
 | Bit | Set by | Cleared by | Meaning |
 |---|---|---|---|
@@ -759,13 +758,13 @@ stick: 1 MP about every 150 frames).
 |---|---|---|
 | monster records (`MonsterBaseData`: HP, agility, defence, attack, element, experience, stone, drop, AI options) | the monster sets (`include/monster_sets.h`) | `SpawnEnemy`, the AI, the damage |
 | AI options (`EnemyAIOption`) | the monster sets | `PickEnemyAIOption`, `CommitEnemyAIOption`, `EnemyMeleeAttack` |
-| boss records `gBossBaseData`, names, talk radii, scene names | the resident bank, typed (`include/game/boss_tables.h`) | `SpawnBoss`, `IsNearBoss`, `StartBossScene`, `OnBossDefeated` |
-| `gBossBattleRadii` (`src/game/encounter.c`), `gBossHpBonus`, `gBossMpBonus` (`src/game/boss.c`), by placement row | C data | the boss start, `OnBossDefeated` |
+| boss records `gBossBaseData`, names, talk radii, scene names | the resident bank, typed (`src/actors/boss_tables.h`) | `SpawnBoss`, `IsNearBoss`, `StartBossScene`, `OnBossDefeated` |
+| `gBossBattleRadii` (`src/battle/encounter.c`), `gBossHpBonus`, `gBossMpBonus` (`src/actors/boss.c`), by placement row | C data | the boss start, `OnBossDefeated` |
 | encounter fight spots, zones, packs | each map's typed data ([MAPS.md](MAPS.md)) | the encounter functions |
 | spells `gSpellDefs[element][index]` (the bosses' in a fifth row), `gSpellMpCosts` | the spell bank (`include/spell_bank.h`) | casting, `CalcSpellPower`, the effects |
-| `gElementMasks` (`src/game/enemy.c`), `gElementPowerOrder`, `gAccuracyResults`, `gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf` (`src/game/spells.c`) | C data | the damage, spell power, accuracy, statuses |
-| `gXPTable`, `gSpiritExpTable` | `src/game/sound.c` | `UpdateBrianGrowth`, the status page |
-| `gStaffSpiritScale` | `src/game/player.c` | `CalcStaffPower` |
+| `gElementMasks` (`src/actors/npc_enemy.c`), `gElementPowerOrder`, `gAccuracyResults`, `gStatusChances`, `gStatusDurationOther`, `gStatusDurationSelf` (`src/battle/spells.c`) | C data | the damage, spell power, accuracy, statuses |
+| `gXPTable`, `gSpiritExpTable` | `src/actors/player_tables.c` | `UpdateBrianGrowth`, the status page |
+| `gStaffSpiritScale` | `src/actors/player.c` | `CalcStaffPower` |
 | item records `gItemData`, `gWingData` | the resident bank, typed (`include/interface_data.h`) | item use |
 | Brian's animations by state | [PLAYER.md](PLAYER.md) | his battle states |
 
@@ -791,7 +790,7 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
 
 ## The random numbers
 
-`getRandomNumber(n)` (`src/game/math.c`) is a linear congruential generator:
+`getRandomNumber(n)` (`src/system/math.c`) is a linear congruential generator:
 `gRandomSeed = gRandomSeed * 0x41C64E6D + 0x3039`, and the result is `(gRandomSeed >> 16) % n`.
 - **The seed** starts at 0x9B0. Every call with n above 0 advances it, wherever it comes from, the battle intro's camera
   choices included.
@@ -826,19 +825,20 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
 
 ## Changing the battle
 
-- **The damage formula** is written twice, in `DamageEnemy` (`src/game/enemy.c`) and `DamageBrian`
-  (`src/game/player.c`): change both for a symmetric rule. The element pair rule is in `DamageEnemy` only.
+- **The damage formula** is written twice, in `DamageEnemy` (`src/actors/npc_enemy.c`) and `DamageBrian`
+  (`src/actors/player.c`): change both for a symmetric rule. The element pair rule is in `DamageEnemy` only.
 - **Criticals**: the `getRandomNumber(32)` in `CalcStaffPower`, `CalcEnemyMeleeDamage` and `SpellEffect_Damage`.
 - **Hit chance**: `RollStaffHit` and `EnemyAgilityCheck` (the same formula), and a spell's `hit_rate`.
 - **Turn order and the first turn**: `SortTurnOrder`, `RollRandomEncounter` and `StartScriptedBattle`; the hand-over is
   in `EndBattleTurn`.
 - **The encounter rate**: the 50-unit step and the 50-in-2,000 growth in `RollRandomEncounter`.
-- **Growth**: `gXPTable` and `gSpiritExpTable` (`src/game/sound.c`), the multipliers in `UpdateBrianGrowth`, and the
-  counters where they are incremented.
+- **Growth**: `gXPTable` and `gSpiritExpTable` (`src/actors/player_tables.c`), the multipliers in `UpdateBrianGrowth`,
+  and the counters where they are incremented.
 - **Status chances and durations, the element masks and the accuracy results** are C data: `gStatusChances`,
-  `gStatusDurationOther`, `gStatusDurationSelf`, `gAccuracyResults` and `gElementPowerOrder` in `src/game/spells.c`,
-  `gElementMasks` in `src/game/enemy.c`; the bosses' HP and MP bonuses in `src/game/boss.c` and their battle radii in
-  `src/game/encounter.c`. Edit the values in place; a modified build is checked as [ASSETS.md](ASSETS.md) describes.
+  `gStatusDurationOther`, `gStatusDurationSelf`, `gAccuracyResults` and `gElementPowerOrder` in `src/battle/spells.c`,
+  `gElementMasks` in `src/actors/npc_enemy.c`; the bosses' HP and MP bonuses in `src/actors/boss.c` and their battle
+  radii in `src/battle/encounter.c`. Edit the values in place; a modified build is checked as [ASSETS.md](ASSETS.md)
+  describes.
 - **Monster, spell and encounter data** are typed sources (the monster sets, the spell bank, the maps). What each of
   their fields moves, besides what its name says, is in [MONSTERS.md](MONSTERS.md), "Changing a monster",
   [SPELLS.md](SPELLS.md), "Changing a spell", and [MAPS.md](MAPS.md), "Changing a map".
@@ -859,7 +859,7 @@ Read from the 67 monster records' AI options in the six monster sets (`assets/mo
   a record in each. A row's defeat is a bit of `gStoryFlags` (4 bytes, 32 rows), but a save keeps only `gStoryFlags[0]`:
   a ninth row's defeat would not survive a load. `LAST_BOSS` (row 7) leads to the ending, and its bonuses are never
   read.
-- **The spell handlers** (`gSpellOriginHandlers` and the rest, `src/game/spells.c`) are indexed by a spell record's
+- **The spell handlers** (`gSpellOriginHandlers` and the rest, `src/battle/spells.c`) are indexed by a spell record's
   16-bit fields with no bound check: a new kind is a function and a row, and a record that names a row past the table's
   end calls what lies after it.
 - **The enemies** in a battle are six at most (`gEnemies[6]`), and nothing checks it: `CreateEncounter` adds each spawn

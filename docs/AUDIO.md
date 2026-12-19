@@ -5,9 +5,20 @@
 This page describes how the game plays its songs and sound effects, how its sound data is built from source, and how to
 change a song, a sound or a sample.
 
-**How it is known.** It is read from the matched C (`src/game/audio.c`, the audio manager on its own thread;
-`src/game/sound.c`, the requests the game makes), the game's tables and the ROM's sound data. The names of the sounds
-and songs are those of `include/game/sound_ids.h`.
+**To change something, start here.**
+
+| To change | Open | Read on |
+|---|---|---|
+| which song plays in a place | `gMapBgmTable`, `src/audio/sound.c`. The houses of a town are a map of their own (`MAP_DONDORAN_HOUSES`) | [What plays where](#what-plays-where) |
+| the song of a battle, a menu or a scene | the calls of `RequestMusic` and `UpdateBGMDelay` in `src/battle/encounter.c`, `src/system/main.c`, `src/actors/player.c` and `src/ending/ending_text.c` | [How a song starts](#how-a-song-starts) |
+| a song itself | `assets/audio/songs/song_NN.cmf`, `NN` the number of its `SONG_` name (`src/audio/sound_ids.h`), through a MIDI editor | [Changing the audio](#changing-the-audio) |
+| a sound effect | its script in `src/audio/audio.c`; its sample and envelope in `assets/audio/` | [The sound scripts](#the-sound-scripts) |
+
+`assets/` is not in the repository: `./configure` writes it from your ROM ([ASSETS.md](ASSETS.md)).
+
+**How it is known.** It is read from the matched C (`src/audio/audio.c`, the audio manager on its own thread;
+`src/audio/sound.c`, the requests the game makes), the game's tables and the ROM's sound data. The names of the sounds
+and songs are those of `src/audio/sound_ids.h`.
 
 **On this page:** [Where it lives](#where-it-lives) · [The audio thread and its frame](#the-audio-thread-and-its-frame)
 · [Music](#music) · [Sound effects](#sound-effects) · [The sound data as source](#the-sound-data-as-source) · [Changing
@@ -18,9 +29,9 @@ the audio](#changing-the-audio) · [Memory and timing hazards](#memory-and-timin
 
 | What | Where |
 |---|---|
-| The audio thread, the music players, the sound player, the sound scripts | `src/game/audio.c` (`include/game/audio.h`) |
-| The requests: `PlaySound`, `RequestMusic`, `FindMapBGM`, the music change each frame (`UpdateSound`), the volumes | `src/game/sound.c` (`include/game/sound.h`) |
-| The sound and song names | `include/game/sound_ids.h` |
+| The audio thread, the music players, the sound player, the sound scripts | `src/audio/audio.c` (`src/audio/audio.h`) |
+| The requests: `PlaySound`, `RequestMusic`, `FindMapBGM`, the music change each frame (`UpdateSound`), the volumes | `src/audio/sound.c` (`src/audio/sound.h`) |
+| The sound and song names | `src/audio/sound_ids.h` |
 | The music bank's and the sound-effect bank's records | `assets/audio/music_bank.audiobank.inc.c`, `assets/audio/sfx_bank.audiobank.inc.c` (segments `instrument_ctl`, `sfx_ctl`) |
 | Their 75 samples | `assets/audio/samples/music/sample_NN.wav` (47) and `assets/audio/samples/sfx/sample_NN.wav` (28), encoded at build time into the tables `assets/audio/music_samples.samplebank.s` and `sfx_samples.samplebank.s` (segments `instrument_tbl`, `sfx_tbl`) |
 | The codec the build encodes them with | `tools/vadpcm/` (ZeldaRET's CC0 VADPCM code, `PROVENANCE.md`) and `tools/vadpcm.py` |
@@ -112,7 +123,7 @@ and the game thread calls into the same sound player:
 
 ### How a song starts
 
-Every music request goes through `src/game/sound.c`:
+Every music request goes through `src/audio/sound.c`:
 - `RequestMusic(song)` asks for a song (`SONG_NONE`, -1, for silence) unless it is the one recorded as playing
   (`gMusicPlaying`, which `RequestMusic`, `UpdateBGMDelay` and `FindMapBGM` all compare with). The record changes only
   when a requested change takes effect (to the new song, or to -1 for silence) and at each pass of `mainproc`'s outer
@@ -175,7 +186,7 @@ leaves one out keeps its row.
 
 ### What the source has but the game never reaches
 
-`src/game/audio.c` has a second music slot and a request path the game never takes:
+`src/audio/audio.c` has a second music slot and a request path the game never takes:
 - `UpdateSoundPlayer` calls `SwitchMusic` only while `gMusicRequest` holds a request, and only `SwitchMusic` sets it.
   `ChangeMusicIfIdle`, its other caller, is called by nothing.
 - So slot 1, `LoadMusicSequences` (which would keep song 1 in slot 1), and the request 0x50 + n (song n with a fade-in)
@@ -287,7 +298,7 @@ and it can fill; by then that has no effect.)
 
 ### The sound scripts
 
-Every sound effect plays through a script: 70 of them in `src/game/audio.c`, written with the `SS_` macros there:
+Every sound effect plays through a script: 70 of them in `src/audio/audio.c`, written with the `SS_` macros there:
 - **The slot word:** `SS_SLOTS_0_TO_3` or `SS_SLOT_4`.
 - **The steps:** `SS_STEP(frames, pitch, volume, pan)` holds the sound that many frames at that pitch, volume and pan:
   - the pitch is `SS_PITCH(n)`, n quarter tones from the sample's own pitch, its pitch played at the output rate
@@ -540,9 +551,9 @@ To keep any change to a generated file, save it with `python3 tools/asset_patche
 - **An instrument.** Edit its records in `assets/audio/music_bank.audiobank.inc.c`. Here the keymap counts: the
   compressed-sequence player plays a note `(key - keyBase) * 100 + detune` cents from the sample's own pitch (the SDK
   code at 0x8003A9A0).
-- **A sound's shape in time.** Edit its script in `src/game/audio.c`: the steps, pitches, loop and slot.
+- **A sound's shape in time.** Edit its script in `src/audio/audio.c`: the steps, pitches, loop and slot.
 - **What the game plays.** Change the names in the code (`PlaySound(..., SFX_...)`, `RequestMusic(SONG_...)`) or
-  `gMapBgmTable`'s rows (`src/game/sound.c`).
+  `gMapBgmTable`'s rows (`src/audio/sound.c`).
 - **A song.**
   1. Decode it: `python3 tools/cmf.py decode assets/audio/songs/song_NN.cmf song.mid`.
   2. Edit `song.mid` with a MIDI editor. No particular editor has been tested: `tools/test_cmf.py` reads a file written
@@ -583,10 +594,9 @@ To keep any change to a generated file, save it with `python3 tools/asset_patche
 
 ### Limits a change must respect
 
-- **The music rows** are `MAP_BGM_ROWS` (0x48, `include/game/sound.h`), which `FindMapBGM` counts down from; an added
-  row needs it raised (the compiler refuses more rows than it, and `tools/check_decls.py` fewer). The first row that
-  matches wins, so a room's own row must come before its map's default row (`BGM_ANY_ROOM`). A row's song is a signed
-  byte.
+- **The music rows** are `MAP_BGM_ROWS` (0x48, `src/audio/sound.h`), which `FindMapBGM` counts down from; an added row
+  needs it raised (the compiler refuses more rows than it, and `tools/check_decls.py` fewer). The first row that matches
+  wins, so a room's own row must come before its map's default row (`BGM_ANY_ROOM`). A row's song is a signed byte.
 - **A song must fit 0x8000 bytes,** the slot's buffer (`InitMusicPlayer`). The build stops on a longer one (an assertion
   in `songs.seqbank.s`), and `cmf.py encode` refuses one.
 - **The heap.** `InitMusicPlayer` and `InitSoundEffects` read each bank file into the 0x68000-byte heap whole, so a

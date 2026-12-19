@@ -69,7 +69,7 @@ class Build:
         if key not in self._layouts:
             texts = []
             inc = os.path.join(self.root, 'include')
-            for dirpath, dirs, files in os.walk(inc):
+            for dirpath, dirs, files in [w for top in (inc, os.path.join(self.root, 'src')) for w in os.walk(top)]:
                 if os.path.normpath(dirpath).startswith(os.path.normpath(os.path.join(inc, '2.0I'))):
                     continue
                 for f in sorted(files):
@@ -92,7 +92,7 @@ class Build:
             found = {}
             inc = os.path.join(self.root, 'include')
             paths = []
-            for dirpath, dirs, files in os.walk(inc):
+            for dirpath, dirs, files in [w for top in (inc, os.path.join(self.root, 'src')) for w in os.walk(top)]:
                 if not os.path.normpath(dirpath).startswith(os.path.normpath(os.path.join(inc, '2.0I'))):
                     paths += [os.path.join(dirpath, f) for f in sorted(files) if f.endswith('.h')]
             paths += [os.path.join(inc, '2.0I', h) for h in sdk]

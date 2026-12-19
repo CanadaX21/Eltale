@@ -5,7 +5,7 @@
 Every variable and every shared type of the game has one declaration, in a header, and so does every function defined in
 C or called from C, but the few listed under "Exceptions"; the C files include what they use. This page says where each
 kind is declared, why the original compiler makes that harder than usual (it places a file's uninitialised variables by
-the order of the declarations it meets), how the project keeps the original layout anyway, and what a contributor does.
+the order of the declarations it meets), how the original layout is kept anyway, and what to do after a change.
 
 **On this page:** [Where things are declared](#where-things-are-declared) · [Why the original compiler makes this hard:
 IDO 5.3's .bss order](#why-the-original-compiler-makes-this-hard-ido-53s-bss-order) · [How the project keeps the
@@ -15,9 +15,12 @@ statics](#units-with-bss-statics) · [For contributors](#for-contributors) · [T
 
 ## Where things are declared
 
+A module's header stands beside its C file in `src/`; `include/` holds what no single module owns. An `#include` line
+names a header by its path from either folder: `"actors/player.h"`, `"game_types.h"`.
+
 | What | Declared in |
 |---|---|
-| A function the game defines in C, or still in assembly and called from C | the header of its module: `include/game/<module>.h` (`include/sched/nnsched.h`; the title's units share `game/title.h`, the intro's `game/intro.h`, the Controller Pak manager's `game/pak_menu.h`), with the module's prototypes in definition order; the types those prototypes name come before them, the module's variables after. The 2D scene engine's functions, one source both overlays include (`src/overlays/scene2d.inc.c`), are declared in each overlay's header under that overlay's names (`Intro_<name>`, `Epilogue_<name>`) |
+| A function the game defines in C, or still in assembly and called from C | the header of its module, beside the C file: `src/<system>/<module>.h` (the title's units share `overlays/title/title.h`, the intro's `overlays/intro/intro.h`, the Controller Pak manager's `overlays/pak_menu/pak_menu.h`), with the module's prototypes in definition order; the types those prototypes name come before them, the module's variables after. The 2D scene engine's functions, one source both overlays include (`src/overlays/scene2d.inc.c`), are declared in each overlay's header under that overlay's names (`Intro_<name>`, `Epilogue_<name>`) |
 | A variable a game C unit defines | the header of the unit that defines it. A unit's `.bss` variables are declared together, in their storage order (below); its initialised data follows |
 | A label of a unit's own assembly (data still written as assembly in its `.c`) | the unit's header |
 | A record the asset files define (maps, NPCs, monster sets, boss files, the spell bank, Brian) | its asset header: `include/maps.h`, `npcs.h`, `monster_sets.h`, `boss_files.h`, `spell_bank.h`, `brian.h` |
@@ -25,8 +28,8 @@ statics](#units-with-bss-statics) · [For contributors](#for-contributors) · [T
 | A link name for one place inside a C-defined block (`undefined_syms.jp.txt`: `name = gBlock + offset`) | beside the block, in its unit's header |
 | Storage no C unit defines yet: assembly, the binary pieces of main's image, the resident bank, fixed addresses | `include/variables.h`, under a heading for where it lives; an overlay's own such data in the overlay's header |
 | The SDK's functions and variables | the SDK's headers (`include/2.0I`) |
-| The name of a map's, an item's, a spell's, a monster's or a boss's number (`MAP_`, `ITEM_`, `SPELL_`, `MONSTER0_`, `BOSS_`) | `include/ids.h`, which holds only `#define`s; the sounds' and the songs' are in `include/game/sound_ids.h`. The bits and kinds of a field are under its struct or beside its variable |
-| A type | the header of the module whose interface uses it; the types the whole game shares in `include/game_types.h` and `include/structs.h`. A module header (`include/game/`, `include/sched/`) includes `common.h` and the headers of the types it names, and compiles on its own; the headers `common.h` itself includes (`game_types.h`, `structs.h`, `variables.h`) and seven asset and format headers (`boss_files.h`, `monster_sets.h`, `spell_bank.h`, `map_format.h`, `proj_material.h`, `spell_burst.h`, `raw_data.h`) assume `common.h` before them, as every unit has it first |
+| The name of a map's, an item's, a spell's, a monster's or a boss's number (`MAP_`, `ITEM_`, `SPELL_`, `MONSTER0_`, `BOSS_`) | `include/ids.h`, which holds only `#define`s; the sounds' and the songs' are in `src/audio/sound_ids.h`. The bits and kinds of a field are under its struct or beside its variable |
+| A type | the header of the module whose interface uses it; the types the whole game shares in `include/game_types.h` and `include/structs.h`. A module header (one in `src/`) includes `common.h` and the headers of the types it names, and compiles on its own; the headers `common.h` itself includes (`game_types.h`, `structs.h`, `variables.h`) and seven asset and format headers (`boss_files.h`, `monster_sets.h`, `spell_bank.h`, `map_format.h`, `proj_material.h`, `spell_burst.h`, `raw_data.h`) assume `common.h` before them, as every unit has it first |
 
 ### Exceptions
 
@@ -34,21 +37,21 @@ Each is stated where it stands.
 
 - **Variables.** A C file declares no variable itself, except under a comment that holds `local declaration:` and the
   reason, only for a variable that no header the file includes declares, and only for this one (the checker holds the
-  same list; a new exception goes into both): `src/game/spells.c` declares the five player and enemy variables it uses
-  (RULE-EXCEPTION R25: it includes neither `game/player.h` nor `game/enemy.h`, whose prototypes would change its calls).
-  `gEmptyWindowOrder`, `DrawDialogueBox`'s starting draw order, is defined at file scope and declared in
-  `game/message.h` with its type, `WindowOrder`.
+  same list; a new exception goes into both): `src/battle/spells.c` declares the five player and enemy variables it uses
+  (RULE-EXCEPTION R25: it includes neither `actors/player.h` nor `actors/npc_enemy.h`, whose prototypes would change its
+  calls). `gEmptyWindowOrder`, `DrawDialogueBox`'s starting draw order, is defined at file scope and declared in
+  `interface/message.h` with its type, `WindowOrder`.
 - **Functions.**
   - RULE-EXCEPTION R25, a function only its own unit calls with another argument list, stays out of its header:
-    `ClearHitMaskBit` and `SpellTouch_Near` (`src/game/spells.c`), `SwitchMusic` (`src/game/audio.c`),
-    `UpdateLightDirections` (`src/game/lighting.c`).
+    `ClearHitMaskBit` and `SpellTouch_Near` (`src/battle/spells.c`), `SwitchMusic` (`src/audio/audio.c`),
+    `UpdateLightDirections` (`src/graphics/lighting.c`).
   - RULE-EXCEPTION R25, a unit that may not include a module's header declares what it calls from it:
-    `src/game/spells.c` (`ShowEnemyMiss`, `EnemyAgilityCheck`, `StartBrianDodge`, `RollStaffHit`) and
-    `src/game/player.c` (`StepLightAnim`).
+    `src/battle/spells.c` (`ShowEnemyMiss`, `EnemyAgilityCheck`, `StartBrianDodge`, `RollStaffHit`) and
+    `src/actors/player.c` (`StepLightAnim`).
   - Functions no module of the game defines, declared where they are called: the loaded overlay's entry point at the
-    overlay slot (`func_8020C0D0`, in `src/game/main.c`), the compiler's runtime (`__ull_div`, in
-    `src/game/start_menu.c`), and an SDK function the 2.0I headers leave out (`osGbpakInit`, in `src/game/save_menu.c`
-    and `src/game/controller.c`).
+    overlay slot (`func_8020C0D0`, in `src/system/main.c`), the compiler's runtime (`__ull_div`, in
+    `src/interface/start_menu.c`), and an SDK function the 2.0I headers leave out (`osGbpakInit`, in
+    `src/interface/save_menu.c` and `src/system/controller.c`).
 - **The SDK library units** (`src/libultra/initialize.c` to `src/libultra/visetevent.c`) keep the SDK's own conventions.
 
 `tools/check_decls.py` checks the variable rules (below). The function rules are not machine-checked: the compiler
@@ -84,10 +87,6 @@ block number, and the order is the order of the definitions.
 These numbers were measured on this project's units and flags, and the rule predicts the built `.bss` of all of its C
 units exactly (`tools/bss_order.py` does the prediction).
 
-Before the mechanism below, the project avoided the problem by declaring each global with an `extern` in every file that
-used it, placing declarations where their count put the variables in order, and keeping unused typedefs for their count.
-That is gone.
-
 ## How the project keeps the original order: `BSS_ORDER_PAD`
 
 `BSS_ORDER_PAD(n)` (`include/bss_order.h`, written by `tools/make_bss_order_h.py`, through `common.h`) expands to `n`
@@ -99,8 +98,8 @@ second after its `#include` block, which places the statics among the rest:
 ```c
 #include "common.h"
 BSS_ORDER_PAD(0)            /* places the unit's state: its header declares it next */
-#include "game/map.h"
-#include "game/camera.h"
+#include "world/map.h"
+#include "graphics/camera.h"
 ...
 BSS_ORDER_PAD(92)           /* only in a unit with .bss statics */
 ```
@@ -136,13 +135,13 @@ The symbol-table reading and the layout rule follow zeldaret/oot's `tools/ido_bl
 
 ## Units with .bss statics
 
-In three units, function statics sit among the file-scope `.bss` in the original layout: `src/game/map.c`
-(`FadeMapPalette`'s four), `src/game/start_menu.c` (`DrawEnvironmentPage`'s knob) and `src/game/audio.c` (`QueueSound`'s
-and `PushSoundQueue`'s counters). A static between two file-scope variables whose declarations are consecutive in the
-header must tie with one of them modulo 256, so the spacing of those declarations and the spacing of the statics'
-declarations must agree. The second slot shifts the statics as a group; it cannot change their spacing.
+In three units, function statics sit among the file-scope `.bss` in the original layout: `src/world/map.c`
+(`FadeMapPalette`'s four), `src/interface/start_menu.c` (`DrawEnvironmentPage`'s knob) and `src/audio/audio.c`
+(`QueueSound`'s and `PushSoundQueue`'s counters). A static between two file-scope variables whose declarations are
+consecutive in the header must tie with one of them modulo 256, so the spacing of those declarations and the spacing of
+the statics' declarations must agree. The second slot shifts the statics as a group; it cannot change their spacing.
 
-- `src/game/map.c`: in `game/map.h`, `gTranslucentProps`, `D_80082910`, `gFlameProps`, `gScrollingProps` and
+- `src/world/map.c`: in `world/map.h`, `gTranslucentProps`, `D_80082910`, `gFlameProps`, `gScrollingProps` and
   `gSpinningProps1` stay consecutive, and in `FadeMapPalette` the static declarations from `gMapPaletteFadeTotal` to
   `gMapPaletteFadeOut` keep their order and spacing. A declaration inserted or removed there is refused: `fix` writes
   nothing and names the statics, their neighbours and the stretch. Comments at both places say so.

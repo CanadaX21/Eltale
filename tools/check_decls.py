@@ -30,7 +30,7 @@ LIBRARY = {'src/libultra/initialize.c', 'src/libultra/createthread.c', 'src/libu
 LOCAL_OK = 'local declaration:'
 # the local declarations docs/DECLARATIONS.md lists, each with its reason in place; a marked one not here is a
 # problem (a new exception is added here and to the reference together)
-LOCAL_DOCUMENTED = {('src/game/spells.c', n) for n in ('gEnemyCount', 'gEnemies', 'gArrivalFlags', 'gPlayerState',
+LOCAL_DOCUMENTED = {('src/battle/spells.c', n) for n in ('gEnemyCount', 'gEnemies', 'gArrivalFlags', 'gPlayerState',
                                                  'gBrianStats')}
 KEYW = {'extern', 'static', 'const', 'volatile', 'unsigned', 'signed', 'struct', 'union', 'enum', 'register', 'void',
         'char', 'short', 'int', 'long', 'float', 'double', 'typedef', 'sizeof'}
@@ -194,7 +194,7 @@ def include_closure(rel, includes, files):
     while todo:
         f = todo.pop()
         for inc in includes.get(f, ()):
-            for cand in ('include/' + inc, os.path.normpath(os.path.join(os.path.dirname(f), inc)).replace(os.sep, '/')):
+            for cand in ('include/' + inc, 'src/' + inc, os.path.normpath(os.path.join(os.path.dirname(f), inc)).replace(os.sep, '/')):
                 if cand in files and cand not in seen:
                     seen.add(cand); todo.append(cand)
                     break
@@ -210,11 +210,11 @@ def c_int(v):
 
 
 def int_defines():
-    """the object-like #defines in include/ (the SDK's headers apart) whose value is one integer literal, comments
+    """the object-like #defines in the headers of include/ and src/ (the SDK's apart) whose value is one integer literal, comments
     ignored (one may span lines); a name defined twice with different values is None"""
     out = {}
     pat = re.compile(r'(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*[ \t]*$')
-    for dp, dn, fn in os.walk(os.path.join(ROOT, 'include')):
+    for dp, dn, fn in [w for top in ('include', 'src') for w in os.walk(os.path.join(ROOT, top))]:
         if os.path.relpath(dp, ROOT).replace(os.sep, '/').startswith('include/2.0I'):
             continue
         for f in fn:
@@ -366,12 +366,12 @@ def main():
                     problems.append(f'4 {name}: {definition[name][0]} gives {n} rows, its declaration [{b}] {v}')
             else:
                 problems.append(f'4 {name}: {definition[name][0]} gives {n} rows; its declared bound [{b}] is not a '
-                                f'number this rule reads (a literal, or a name one integer #define in include/ gives)')
+                                f'number this rule reads (a literal, or a name one integer #define in a header gives)')
     # 5. checked by the compiler
     for name, (unit, sig, bounds) in sorted(definition.items()):
         if name in header_decl and unit not in LIBRARY:
             h = header_decl[name][0][0]
-            if h.replace('include/', '', 1) not in includes.get(unit, set()):
+            if h.split('/', 1)[1] not in includes.get(unit, set()):
                 problems.append(f'5 {name}: {unit} defines it but does not include {h}, which declares it')
     n_decl = sum(len(v) for v in header_decl.values())
     print(f'check_decls: {len(header_decl)} variables declared in headers ({n_decl} declarations), '

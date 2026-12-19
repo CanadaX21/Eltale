@@ -8,7 +8,7 @@ file it reads, the RAM docs/MEMORY.md shows unused, and the audio heap. Class: f
   the heap's cursor does not move.
 - docs/MEMORY.md, the table: 0x802BB4D0-0x802DA800 lies above the largest boss file (Mammon's): each boss file loads
   at `gBossVAddr` and ends below the range (recorded per boss; the DMA check covers it).
-- `LoadMapBoss` (src/game/boss.c): a room in `gBossPlacements` whose story flag is clear loads its boss, and `gBossLoaded`
+- `LoadMapBoss` (src/actors/boss.c): a room in `gBossPlacements` whose story flag is clear loads its boss, and `gBossLoaded`
   is the placement's index + 1. A new game has every boss's flag clear.
 
 **What is forced:** only the warp's writes, listed in the report. The rooms are read from `gBossPlacements` in RAM
@@ -24,7 +24,7 @@ CLASS = 'forced'
 CLAIMS = ['docs/MEMORY.md, "Unused RAM": the three ranges and the heap\'s top unused with each of the eight bosses\' '
           'files loaded; the heap\'s cursor unmoved',
           'docs/MEMORY.md, the table: each boss file at gBossVAddr ends below 0x802BB4D0 (recorded)',
-          'src/game/boss.c, LoadMapBoss: each boss room on a new game loads its boss (gBossLoaded = placement + 1)',
+          'src/actors/boss.c, LoadMapBoss: each boss room on a new game loads its boss (gBossLoaded = placement + 1)',
           'docs/AUDIO.md, the hazard table: at most 31 audio DMA buffers in use at once and at most 32 transfers in one '
           'audio frame, in this run (the peaks recorded; scenario.py)',
           'docs/VIEW.md, "The frame block": at most 550 matrices and 2,560 display-list commands in a frame, in this '

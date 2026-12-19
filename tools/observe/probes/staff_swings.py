@@ -1,7 +1,7 @@
 """staff_swings: the staff's first swing and its second: when A earns the second, and what each does.
 Class: forced (the fights are arranged: `fight.py`).
 
-**The rule** (docs/BATTLE.md, "The staff"; `BrianState_StaffSwing`, src/game/player.c). A or Z with an enemy in reach starts a swing. Its timer runs down,
+**The rule** (docs/BATTLE.md, "The staff"; `BrianState_StaffSwing`, src/actors/player.c). A or Z with an enemy in reach starts a swing. Its timer runs down,
 and at 0 the hit is rolled. A or Z pressed while the timer is at or below `comboWindow`, in the last frames of the swing, earns a second swing of
 18 frames at half the power. The window is a tenth of Brian's four spirits' total, plus one, at most 16 (each spirit counted only up to a quarter
 of the total): so a Brian of few spirits must press within a frame or two of the hit, and one of 150 has half a second.

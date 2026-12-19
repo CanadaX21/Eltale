@@ -9,11 +9,13 @@ through the source itself, file by file.
 
 | Path | What it holds |
 |---|---|
-| `src/game/`, `src/sched/`, `src/libultra/` | the main program, 40 C files: the game's code, the SDK's sample scheduler, six files of the SDK's library in C; and the two data files of the bosses' tables |
+| `src/` | the source, a folder for each system, and each module's header beside its C file; [`src/README.md`](../src/README.md) says what is where and where common changes begin |
+| `src/system/`, `audio/`, `world/`, `actors/`, `battle/`, `graphics/`, `interface/`, `ending/` | the game's code in the main program: 33 C files, and five files that hold tables alone (`*_tables.c`, `boss_anims.c`) |
+| `src/sched/`, `src/libultra/` | Nintendo's part of the main program in C: the SDK's sample scheduler, six files of its library |
 | `src/overlays/`: `title/`, `intro/`, `epilogue/`, `pak_menu/`, and `scene2d.inc.c` | the programs that are loaded only at times: the title screen, the splash and intro, the epilogue, the Controller Pak manager. A function of theirs that is still assembly is taken from your ROM by a `GLOBAL_ASM` line. `scene2d.inc.c` is the 2D scene engine, one source that the intro and the epilogue each include and compile as a copy of their own |
 | `src/brian_model/` | the tables of Brian's model, the first 0x3B0 bytes of his model's block: source, not extracted, because they cannot be written from their bytes. Each of his 30 animations is a file of its own, loaded to the same buffer when it plays, so the table's entry for an animation points into that file at an address that 13 entries share. The C names each file's part table instead, and the link puts every pointer right ([PLAYER.md](PLAYER.md)). The rest of the model is extracted into `assets/brian_model/` |
-| `src/mods/`, `include/mods/` | not there: where files of your own go ([NEW_FILES.md](NEW_FILES.md)) |
-| `include/` | the headers: the types that all modules share (`game_types.h`, `structs.h`, `scene2d.h`), a header for each module (`game/`, `sched/`), the names of maps, items, spells and enemies (`ids.h`), the declarations of the extracted data, the macros (`common.h`). In `include/2.0I/`, the 19 headers of the Nintendo 64 SDK that the build reads, unmodified |
+| `src/mods/` | not there: where files of your own go ([NEW_FILES.md](NEW_FILES.md)) |
+| `include/` | the headers that no single module owns: the shared types (`game_types.h`, `structs.h`), the names of maps, items, spells and enemies (`ids.h`), the save format, the declarations of the extracted data, the macros (`common.h`). [`include/README.md`](../include/README.md) lists them. In `include/2.0I/`, the 19 headers of the Nintendo 64 SDK that the build reads, unmodified |
 | `asm/entry.s` | the boot entry, the one assembly source file |
 | `text/` | the game's two text encodings: `encoding.json` (the dialogue font) and `hud_font.json` (the HUD font) |
 | `docs/` | these pages |

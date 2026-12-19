@@ -11,9 +11,9 @@
  * intro_data.c's. Its .bss six bytes. The .bss is not cleared by the loader.
  */
 #include "common.h"
-#include "game/intro.h"
-#include "game/main.h"
-#include "game/controller.h"
+#include "overlays/intro/intro.h"
+#include "system/main.h"
+#include "system/controller.h"
 
 /* ---- .data ---- */
 s32 gIntroFadeAlpha = 0;  /* a splash screen's alpha, 0 to 255 */

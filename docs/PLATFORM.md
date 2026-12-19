@@ -101,17 +101,17 @@ Each game function that calls the library, with what it calls (segment and unit 
 - DrawGlows [effects.c]: guMtxF2L
 - DrawDust [dust.c]: guMtxCatF, guMtxF2L
 - DrawModelPart [model.c]: guMtxF2L x2
-- DrawHUD [hud.c]: guTranslate
-- DrawSpiritCounters [hud.c]: guTranslate x2, sins
-- DrawCompass [hud.c]: guMtxF2L, sqrtf
-- DrawSpellCross [hud.c]: guTranslate
-- SpiritGainWindow [hud.c]: guTranslate
-- UpdateTalkMarker [hud.c]: sins
-- DrawSpiritMarker [hud.c]: sins
-- DrawObjectMarker [hud.c]: sins
-- DrawSignMarker [hud.c]: sins
-- DrawEnemyMarker [hud.c]: sins
-- ItemMenu [hud.c]: sins x2
+- DrawHUD [hud_items.c]: guTranslate
+- DrawSpiritCounters [hud_items.c]: guTranslate x2, sins
+- DrawCompass [hud_items.c]: guMtxF2L, sqrtf
+- DrawSpellCross [hud_items.c]: guTranslate
+- SpiritGainWindow [hud_items.c]: guTranslate
+- UpdateTalkMarker [hud_items.c]: sins
+- DrawSpiritMarker [hud_items.c]: sins
+- DrawObjectMarker [hud_items.c]: sins
+- DrawSignMarker [hud_items.c]: sins
+- DrawEnemyMarker [hud_items.c]: sins
+- ItemMenu [hud_items.c]: sins x2
 - DrawScreenFade [screen_fade.c]: guMtxIdent
 - Normalize2D [math.c]: sqrtf
 - rotateCoordinatesByAngle [math.c]: sinf, cosf
@@ -175,14 +175,14 @@ Each game function that calls the library, with what it calls (segment and unit 
 - FindStaffTarget [player.c]: sqrtf
 - DamageBrian [player.c]: sqrtf
 - CountBattleAgility [player.c]: sqrtf
-- UpdateNPCs [enemy.c]: sqrtf
-- PushNPCOutOfBrian [enemy.c]: sqrtf x3
-- SelectEnemyAction [enemy.c]: sqrtf
-- EnemyMeleeAttack [enemy.c]: sqrtf
-- PickEnemyAIOption [enemy.c]: sqrtf
-- MoveEnemy [enemy.c]: sqrtf x2
-- PushEnemyOut [enemy.c]: sqrtf x3
-- DamageEnemy [enemy.c]: sqrtf
+- UpdateNPCs [npc_enemy.c]: sqrtf
+- PushNPCOutOfBrian [npc_enemy.c]: sqrtf x3
+- SelectEnemyAction [npc_enemy.c]: sqrtf
+- EnemyMeleeAttack [npc_enemy.c]: sqrtf
+- PickEnemyAIOption [npc_enemy.c]: sqrtf
+- MoveEnemy [npc_enemy.c]: sqrtf x2
+- PushEnemyOut [npc_enemy.c]: sqrtf x3
+- DamageEnemy [npc_enemy.c]: sqrtf
 - IsNearBoss [boss.c]: sqrtf
 - SpawnBoss [boss.c]: sqrtf
 - DrawMapFrame [map.c]: guPosition x2
@@ -252,66 +252,67 @@ InitSoundEffects read them into buffers allocated from the audio heap at run tim
 - **Threads:** The game runs eight threads: idle (priority 1, created by boot), the game's main thread mainproc (5), the
   sample scheduler's event handler, audio and graphics threads (120, 110, 100) and the audio manager's AudioThread (50),
   and two that libultra starts for it: the PI manager (150, through osCreatePiManager) and the VI manager (254, through
-  osCreateViManager(0xFE)). *Evidence:* src/game/boot.c boot and idle; src/game/main.c mainproc; src/sched/nnsched.c
-  nnScStartScheduler; src/game/audio.c StartAudioThread (the priorities are the osCreateThread, osCreatePiManager and
+  osCreateViManager(0xFE)). *Evidence:* src/system/boot.c boot and idle; src/system/main.c mainproc; src/sched/nnsched.c
+  nnScStartScheduler; src/audio/audio.c StartAudioThread (the priorities are the osCreateThread, osCreatePiManager and
   osCreateViManager arguments) *(read from the code)*
 - **Scheduling:** Nintendo's sample scheduler (nnSc*, compiled into the game in unit nnsched.c) asks for a VI retrace
   message every field and for the RSP, RDP and pre-NMI events; its threads start the audio and graphics RSP tasks, and
   an audio task may yield the running graphics task and resume it. *Evidence:* src/sched/nnsched.c nnScCreateScheduler
-  (nnScCreateScheduler(&gScheduler, 1) in src/game/main.c mainproc), nnScExecuteAudio, nnScExecuteGraphics *(read from
+  (nnScCreateScheduler(&gScheduler, 1) in src/system/main.c mainproc), nnScExecuteAudio, nnScExecuteGraphics *(read from
   the code)*
 - **Frame rate:** Field play sends a new frame only after the previous frame's done message and at least two retraces
   (at most 30 frames a second on NTSC; the first frame waits for one): FieldLoop waits on the scheduler for the done
   message, then counts retraces, and takes each frame's duration in microseconds from osGetTime. *Evidence:*
-  src/game/main.c FieldLoop (WaitForScheduler(2): NN_SC_DONE_MSG; the gRetraceCount loop; gFrameDeltaMicros) *(read from
-  the code)*
+  src/system/main.c FieldLoop (WaitForScheduler(2): NN_SC_DONE_MSG; the gRetraceCount loop; gFrameDeltaMicros) *(read
+  from the code)*
 - **Video mode:** mainproc starts the VI manager and sets NTSC LAN1 (320 by 240, 16-bit, anti-aliased, not interlaced)
   when osTvType is NTSC and MPAL LAN1 otherwise; nothing selects a PAL mode. The special features word 0x5A sets gamma
-  off, gamma dithering off, divot on and the dither filter on. *Evidence:* src/game/main.c mainproc
+  off, gamma dithering off, divot on and the dither filter on. *Evidence:* src/system/main.c mainproc
   (osViModeTable[OS_VI_NTSC_LAN1] / [OS_VI_MPAL_LAN1], osViSetSpecialFeatures(0x5A)) *(read from the code)*
 - **Presentation:** The scheduler's graphics thread shows each finished frame buffer with osViSwapBuffer. The screen is
   blanked (osViBlack) while mainproc sets the video mode and around its call of the Controller Pak module, unblanked by
   the graphics thread after its first task, and blanked again by the event handler on a pre-NMI (reset) message. The
   Controller Pak module, when it shows its menu, unblanks the screen itself (osViBlack(0)), shows the frames the CPU
-  draws with osViSwapBuffer, and blanks it on a pre-NMI message. *Evidence:* src/game/main.c mainproc;
+  draws with osViSwapBuffer, and blanks it on a pre-NMI message. *Evidence:* src/system/main.c mainproc;
   src/sched/nnsched.c nnScExecuteGraphics, nnScEventHandler; the Pak module's PakMenu_SwapFrame (C) and
   ControllerPakMenu (assembly) *(read from the code)*
 - **Graphics microcode:** Graphics tasks run the F3DEX 1.23 microcode: InitFrameTask points the task at rspboot and
-  F3DEX's text and data, which the ROM map places in main. *Evidence:* src/game/main.c InitFrameTask; the microcode
+  F3DEX's text and data, which the ROM map places in main. *Evidence:* src/system/main.c InitFrameTask; the microcode
   ranges above *(read from the code)*
 - **Audio:** Audio is libultra's audio library: InitAudio asks the AI for 22050 Hz (keeping the rate it gets), 16 voices
   and the small-room reverb; music plays through compressed-sequence players and sound effects through a sound player.
   AudioThread builds one command list per video field (about 368 samples) for the aspMain microcode and queues the
-  output with osAiSetNextBuffer. *Evidence:* src/game/audio.c InitAudio, InitMusicPlayer, InitSoundEffects, AudioThread
+  output with osAiSetNextBuffer. *Evidence:* src/audio/audio.c InitAudio, InitMusicPlayer, InitSoundEffects, AudioThread
   (NUM_FIELDS 1) *(read from the code)*
 - **Audio data:** The audio library reads its samples through the game: InitAudio registers __amDmaNew as the
   synthesizer's DMA routine, and __amDma and ReadAudioRom read the ROM with osPiStartDma (__amDma in fixed 0x500-byte
-  chunks). *Evidence:* src/game/audio.c InitAudio, __amDma, ReadAudioRom *(read from the code)*
+  chunks). *Evidence:* src/audio/audio.c InitAudio, __amDma, ReadAudioRom *(read from the code)*
 - **Cartridge reads:** Every other ROM read goes through dma_write, which invalidates the instruction and data caches
-  over the destination and reads in chunks of at most 0x4000 bytes with osPiStartDma. *Evidence:* src/game/dma.c
+  over the destination and reads in chunks of at most 0x4000 bytes with osPiStartDma. *Evidence:* src/system/dma.c
   dma_write *(read from the code)*
 - **Controllers:** InitControllers routes serial-interface events to its queue and initialises the controllers;
   ReadController polls them each time it runs (osContStartReadData, then osContGetReadData). *Evidence:*
-  src/game/controller.c InitControllers, ReadController *(read from the code)*
+  src/system/controller.c InitControllers, ReadController *(read from the code)*
 - **Saves:** Saves live in the Controller Pak's file system (notes allocated, read, written and deleted through osPfs*).
   The game calls no EEPROM or flash routine, and no EPI access or cartridge-handle set-up (the route SRAM would take):
-  its ROM reads go through osPiStartDma. *Evidence:* src/game/controller.c AllocateSaveNote, ReadPakNote, WritePakNote,
-  DeleteSaveNote, ScanControllerPak; src/game/save_menu.c OpenSaveMenu *(read from the code)*
+  its ROM reads go through osPiStartDma. *Evidence:* src/system/controller.c AllocateSaveNote, ReadPakNote,
+  WritePakNote, DeleteSaveNote, ScanControllerPak; src/interface/save_menu.c OpenSaveMenu *(read from the code)*
 - **Accessories:** When osPfsInitPak reports a broken pak ID (PFS_ERR_ID_FATAL), OpenSaveMenu and ScanControllerPak
   probe for a Rumble Pak (osMotorInit) and then a Transfer Pak (osGbpakInit) and report PFS_ERR_NOPACK (no Controller
   Pak) if either answers; RepairPak returns PFS_ERR_CONTRFAIL in that case. The Controller Pak module and the intro
   probe too, with outcomes of their own (the module tries the Transfer Pak only after osMotorInit reports
   PFS_ERR_DEVICE; the intro scans through main's ScanControllerPak, which calls osPfsInitPak, keeps codes of its own,
   and after the scan's errors -1 and -2 calls osMotorInit and osGbpakInit itself). The game never drives the rumble
-  motor. *Evidence:* src/game/save_menu.c OpenSaveMenu; src/game/controller.c ScanControllerPak, RepairPak; the Pak
-  module's ControllerPakMenu; src/overlays/intro/intro.c Intro_Update *(read from the code)*
+  motor. *Evidence:* src/interface/save_menu.c OpenSaveMenu; src/system/controller.c ScanControllerPak, RepairPak; the
+  Pak module's ControllerPakMenu; src/overlays/intro/intro.c Intro_Update *(read from the code)*
 - **Debug output:** The game's debug messages (RepairSaveSlot's "Repair Info", one in the intro) go to an empty stub:
-  nothing is printed in the shipped game. *Evidence:* src/game/save_menu.c RepairSaveSlot; src/overlays/intro/intro.c
-  Intro_Update ("pack_status"); the library's two identical empty stubs *(read from the code)*
+  nothing is printed in the shipped game. *Evidence:* src/interface/save_menu.c RepairSaveSlot;
+  src/overlays/intro/intro.c Intro_Update ("pack_status"); the library's two identical empty stubs *(read from the
+  code)*
 - **Memory:** The game stays inside the base 4 MB: its two 320 by 240 16-bit frame buffers sit at 0x803B5000 and
   0x803DA800, the second ending exactly at 0x80400000; every fixed load the ROM map records ends below that (the
   highest, Inventory_Init's palette block, at 0x803AC860); no instruction in its code forms an address at or above
-  0x80400000; and it never asks for the memory size (no osGetMemSize call). *Evidence:* src/game/main.c (gFramebuffer0
+  0x80400000; and it never asks for the memory size (no osGetMemSize call). *Evidence:* src/system/main.c (gFramebuffer0
   and gFramebuffer1, the frame setup); the fixed loads above; the inventory's measures *(read from the code and
   measured)*
 - **Floating point:** The FPU traps invalid operations: osInitialize sets its control register to FPCSR_FS | FPCSR_EV
@@ -321,7 +322,7 @@ InitSoundEffects read them into buffers allocated from the audio heap at run tim
   first end or in the push along the wall, and the main thread stops (docs/MOVEMENT.md gives the cases, measured on the
   original ROM). A host with the exception masked goes on with NaN instead. *Evidence:* src/libultra/initialize.c
   (__osSetFpcCsr(FPCSR_FS | FPCSR_EV)); src/libultra/createthread.c (the new thread's context.fpcsr);
-  src/game/collision.c (PushOutOfWallSegment); docs/MOVEMENT.md *(read from the code)*
+  src/world/collision.c (PushOutOfWallSegment); docs/MOVEMENT.md *(read from the code)*
 
 ## What this inventory covers, and what it cannot see
 

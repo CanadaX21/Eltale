@@ -42,8 +42,8 @@ SAMPLE_BUFFERS = (0x8035DD40, 0x80367840)   # the audio DMA buffers (MEMORY.md):
 TICK = 0.5
 STEP = 10
 CHUNK = 0x800
-DMA_PIECE = 0x4000                            # dma_write's piece (src/game/dma.c)
-NWIN = 4                                      # gMessageWindows[4] (include/game/message.h)
+DMA_PIECE = 0x4000                            # dma_write's piece (src/system/dma.c)
+NWIN = 4                                      # gMessageWindows[4] (src/interface/message.h)
 
 
 def pattern(lo, hi):
@@ -393,7 +393,7 @@ class Scenario:
 
     def files(self, since=0, until=None):
         """The loads (every DMA but the samples' transfers) from retrace `since`, a file's pieces joined: `dma_write`
-        (src/game/dma.c) moves a file in pieces of 0x4000 bytes and a last smaller one, each following the last in the ROM
+        (src/system/dma.c) moves a file in pieces of 0x4000 bytes and a last smaller one, each following the last in the ROM
         and in RAM. A piece joins the one before only after a full piece, so two small files that happen to lie
         together stay apart (a file of exactly 0x4000 bytes followed by such a neighbour would still be joined)."""
         out = []

@@ -2,7 +2,7 @@
 #define PROJ_MATERIAL_H
 
 /* ProjModelDef: effects.c's type, in a header of its own so the spell bank's generated records are written through it
- * (tools/splat_ext/anim.py lays records out from the project's headers). game/effects.h includes it. */
+ * (tools/splat_ext/anim.py lays records out from the project's headers). graphics/effects.h includes it. */
 typedef struct {
     u16 flags;              /* PROJ_TEX_ (below) */
     u16 frameMask;          /* 0x02: with PROJ_TEX_FRAMES_REPEAT */

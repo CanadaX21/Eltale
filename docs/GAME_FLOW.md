@@ -7,7 +7,7 @@ goes through a door, warps, rests at an inn, is defeated or beats the last boss.
 headers, with a comment that says which code sets and reads it; here is how they fit together.
 [ARCHITECTURE.md](ARCHITECTURE.md) says where the code is.
 
-**How it is known.** Everything here is read from the code (`src/game/main.c` for the loops). None of it was traced
+**How it is known.** Everything here is read from the code (`src/system/main.c` for the loops). None of it was traced
 running, apart from what [BATTLE.md](BATTLE.md) and [SAVE.md](SAVE.md) report for their own parts, the end sequence's
 frame counts (below, 5), the Start menu's check during a spirit window (The Start menu) and the 19 doors that test an
 item ([WORLD.md](WORLD.md#what-was-seen-running)), run in the ares emulator.
@@ -21,9 +21,9 @@ are](#where-the-other-states-are)
 
 ## The modes, and the loop that runs them
 
-The main thread runs `mainproc` (`src/game/main.c`). It sets up the video, the audio, the scheduler and the controllers,
-runs the boot-time Controller Pak manager (`ControllerPakMenu`, loaded at 0x80100000: [SAVE.md](SAVE.md)), starts the
-scheduler and the audio thread, and then runs two loops:
+The main thread runs `mainproc` (`src/system/main.c`). It sets up the video, the audio, the scheduler and the
+controllers, runs the boot-time Controller Pak manager (`ControllerPakMenu`, loaded at 0x80100000: [SAVE.md](SAVE.md)),
+starts the scheduler and the audio thread, and then runs two loops:
 
 - **the outer loop: one new game each time round.** It clears the story flags (`gStoryFlags[0]`, the eight bosses' bits;
   `gStoryFlags[1]` to `[3]` stay as they were), the opened map objects and the spirits found, sets Brian up
@@ -52,7 +52,7 @@ after the last boss: `FIELD_MODE_LAST_BOSS`) and the item menu, and in the staff
 
 ## The state of play: gGameState
 
-`gGameState` (`src/game/main.c`; `include/game/main.h`, every bit named there) is the word the loops and the field
+`gGameState` (`src/system/main.c`; `src/system/main.h`, every bit named there) is the word the loops and the field
 share.
 
 | Bit | Name | Set by | What it does |
@@ -105,7 +105,7 @@ it is still set from `InitNewGame`, which `mainproc`'s outer loop runs before ev
 
 ### Through a door
 
-1. `CheckDoorTriggers` (`src/game/collision.c`) finds a door Brian walked into: inside its box, facing its way unless
+1. `CheckDoorTriggers` (`src/world/collision.c`) finds a door Brian walked into: inside its box, facing its way unless
    the door has `DOOR_ANY_FACING`, and its key test passed (`CheckDoorKeyItem`: `DOOR_NEEDS_ITEM`, `DOOR_REFUSES_ITEM`).
    `SetDoorWarp` copies its destination (map, submap, entrance), its flags and its angle into `gPendingWarp`.
 2. `FieldLoop` sets `GAME_STATE_MAP_CHANGE`. `ClampCameraToTarget` keeps the camera's angle for the next submap
@@ -177,8 +177,8 @@ So the window, which `DrawHUD` draws while the bit is set, is back after it (rea
 field. `EnterSaveMode(mode)` opens the save pages with `SAVE_MODE_LOAD`, `SAVE_MODE_SAVE` or `SAVE_MODE_DELETE`
 ([SAVE.md](SAVE.md)). After a load, `MenuLoop` puts Brian at the save point and sets `FIELD_MODE_LOADED`.
 
-The menu's own states are the `MENU_` bits of `gMenuState` (`include/game/start_menu.h`) and, in the save pages, the
-`SAVE_MENU_` bits and the `SAVE_STEP_` steps of `gSaveMenuState` (`include/game/save_menu.h`).
+The menu's own states are the `MENU_` bits of `gMenuState` (`src/interface/start_menu.h`) and, in the save pages, the
+`SAVE_MENU_` bits and the `SAVE_STEP_` steps of `gSaveMenuState` (`src/interface/save_menu.h`).
 
 ## The opening and the ending
 
@@ -187,7 +187,7 @@ the opening speech (`gOpeningSpeechText`) with `StartNPCTextFromRAM`, the submap
 the message window. `SpawnBrian` set `PLAYER_MESSAGE_HOLD`, because Brian is put down away from an entrance: the message
 state holds until every window has closed, and no one can be talked to meanwhile.
 
-**The last boss.** `OnBossDefeated(LAST_BOSS)` (`src/game/boss.c`):
+**The last boss.** `OnBossDefeated(LAST_BOSS)` (`src/actors/boss.c`):
 1. It shows the boss's last words, sets `PLAYER_MESSAGE_HOLD` and `GAME_STATE_MAP_CHANGE`, a 0x40-frame countdown (the
    fade at 0x3E), `TRANSITION_WHITE_SLOW` and `FIELD_MODE_LAST_BOSS`.
 2. When the countdown ends, `FieldLoop` sets `MODE_ENDING`.
@@ -261,7 +261,7 @@ are in the headers:
   - the title's states (`TITLE_STATE_`, `TITLE_MENU_`), the Start menu's (`MENU_`), the save pages' (`SAVE_MENU_`,
     [SAVE.md](SAVE.md)) and the Controller Pak manager's (`PAK_MENU_`);
   - the message windows' flag word (`MESSAGE_`, [INTERFACE.md](INTERFACE.md#message-windows));
-  - the sound and music ids (`include/game/sound_ids.h`);
+  - the sound and music ids (`src/audio/sound_ids.h`);
   - the camera's modes and flags, and the light records' flags ([VIEW.md](VIEW.md));
   - the bits of an effect, its material and a model's part (`EFFECT_`, `PROJ_TEX_`, `PART_`).
 

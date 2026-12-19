@@ -8,7 +8,7 @@ complete it is.
 
 | You want to | Go this way |
 |---|---|
-| get to know the code | [Architecture](ARCHITECTURE.md) maps the source, and [the game's flow](GAME_FLOW.md) follows it from power-on to the staff credits. Then take one system and read its page with its source beside it: [Saves](SAVE.md) is a small, complete one to begin with, [Battles](BATTLE.md) has the most in it |
+| get to know the code | [`src/README.md`](../src/README.md) names the systems and where common changes begin. [Architecture](ARCHITECTURE.md) maps every file, and [the game's flow](GAME_FLOW.md) follows it from power-on to the staff credits. Then take one system and read its page with its source beside it: [Saves](SAVE.md) is a small, complete one to begin with, [Battles](BATTLE.md) has the most in it |
 | look something up | [Monsters and bosses](MONSTERS.md), [Spells](SPELLS.md), [the world](WORLD.md) and [its index](WORLD_INDEX.md): each thing the game has, with its name, its numbers and its place in the data |
 | change something | [The game's data](ASSETS.md) says how a file is edited and the change kept. Then the section "Changing ..." on the page of the thing itself says what else moves with it |
 | add something | [Adding across the systems](ADDING_CONTENT.md) for a person, an item or a line; [Adding files of your own](NEW_FILES.md) for code and pictures |

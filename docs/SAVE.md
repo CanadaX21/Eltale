@@ -6,8 +6,8 @@ The game keeps its saves on the Controller Pak, one pak note per save, up to 16.
 where that state lives in RAM, how the game writes, finds, loads and deletes saves, the Controller Pak manager that runs
 at power-on, the tools that read the format from this source, and what a modified build or a port must keep.
 
-**Where to find the rest.** The format's constants are in `include/game/save_format.h`, and `tools/save_format.json` is
-the definition for programs. [INTERFACE.md](INTERFACE.md) has the save pages as the player sees them.
+**Where to find the rest.** The format's constants are in `include/save_format.h`, and `tools/save_format.json` is the
+definition for programs. [INTERFACE.md](INTERFACE.md) has the save pages as the player sees them.
 
 **On this page:** [What a save holds](#what-a-save-holds) · [How the game uses it](#how-the-game-uses-it) · [The
 boot-time Controller Pak manager](#the-boot-time-controller-pak-manager) · [Tools](#tools) · [Original and modified
@@ -52,7 +52,7 @@ pak's `0`, that no listed save uses. Inside the note:
 
 ## How the game uses it
 
-The save menu (`src/game/save_menu.c`) has three modes, `gMenuState & SAVE_MODE_MASK`, set by `EnterSaveMode`:
+The save menu (`src/interface/save_menu.c`) has three modes, `gMenuState & SAVE_MODE_MASK`, set by `EnterSaveMode`:
 
 - **Load** (`SAVE_MODE_LOAD`): the title's Continue. A on a row: `LoadSaveSlot` reads the note's data part into
   `gPakReadBuffer`, copies it into `gSaveData`, and `ReadSaveRecord` copies both parts into the game state.
@@ -79,9 +79,9 @@ device error, osPfsRepairId repairs the ID (after a 0 too). Any other error is a
 
 ### The save pages' state
 
-`gSaveMenuState` (`SAVE_MENU_` in `include/game/save_menu.h`) runs the pages: `src/game/save_menu.c` reads and writes
-it, `src/game/start_menu.c` clears it and reads `SAVE_MENU_LOADED`. `EnterSaveMode`, the only writer of `MENU_SAVE`,
-starts it at `SAVE_MENU_PAK_INIT`.
+`gSaveMenuState` (`SAVE_MENU_` in `src/interface/save_menu.h`) runs the pages: `src/interface/save_menu.c` reads and
+writes it, `src/interface/start_menu.c` clears it and reads `SAVE_MENU_LOADED`. `EnterSaveMode`, the only writer of
+`MENU_SAVE`, starts it at `SAVE_MENU_PAK_INIT`.
 1. **The check:** the first frame draws "checking the Controller Pak" (`SAVE_MENU_MESSAGE`); the next runs
    `OpenSaveMenu` (`SAVE_MENU_OPEN`). With `SAVE_MENU_PAK_INIT` it initialises the pak (`osPfsInitPak`; a new pak,
    `PFS_ERR_NEW_PACK`, is accepted; on `PFS_ERR_ID_FATAL` a Rumble or Transfer Pak that answers counts as no Controller
@@ -182,9 +182,9 @@ unused before it draws, but the scroll and the dialog's choice are what RAM left
 make `PakMenu_DrawNoteRow` read past the 16-entry arrays. A port should clear the module's state before the first call.
 
 Fifteen of its sixteen functions are C (one an empty function nothing calls); the entry is the original assembly.
-`PakMenu_DrawText` draws the game's text codes with the CPU, the twin of `DrawString` in `src/game/text.c`: a row select
-picks a strip of the font sheet, `{font N}` and `{spacing N}` stay in force across calls (its two statics, never reset),
-and a palette code does nothing (it draws in `gPakMenuTextPalette`).
+`PakMenu_DrawText` draws the game's text codes with the CPU, the twin of `DrawString` in `src/interface/text.c`: a row
+select picks a strip of the font sheet, `{font N}` and `{spacing N}` stay in force across calls (its two statics, never
+reset), and a palette code does nothing (it draws in `gPakMenuTextPalette`).
 
 The module is relocatable: a build that grows its first function moves every function, the jump table, the data and the
 .bss, and the sprite lists' 668 pointers, the palette pointer and the entry's call follow (checked statically and in
@@ -280,7 +280,7 @@ moves". The changes:
 #define INVENTORY_SIZE        200
 #define DROP_INVENTORY_LIMIT  191
 
-/* include/game/save_format.h, after SAVE_DATA_BYTES */
+/* include/save_format.h, after SAVE_DATA_BYTES */
 #define SAVE_MORE_OFFSET 0x160      /* this build's third part, behind the data */
 #define SAVE_MORE_BYTES  0x40
 #define SAVE_MORE_SUM    0x3C       /* where its checksum stands in it */
@@ -288,7 +288,7 @@ moves". The changes:
 #define SAVE_DATA_ITEMS  150        /* the items SaveData.inventory holds before its end byte */
 #define SAVE_MORE_ITEMS  (INVENTORY_SIZE - SAVE_DATA_ITEMS)
 
-/* src/game/save_menu.c, before LoadSaveSlot */
+/* src/interface/save_menu.c, before LoadSaveSlot */
 /* The checksum: over the record, the data and the further items in gPakReadBuffer. It starts from a number that is not 0,
  * so that a part full of zeros does not pass. */
 static u32 SaveMoreChecksum(s32 slot) {
@@ -362,7 +362,7 @@ static void ReadMoreItems(s32 slot) {
 /* and before dst = &gSaveData.storyFlags; */
     gSaveData.inventory[SAVE_DATA_ITEMS] = ITEM_NONE;
 
-/* src/game/hud.c, AddItemToInventory, its last line: a gift does not ask for room, and must not overwrite the end byte */
+/* src/interface/hud_items.c, AddItemToInventory, its last line: a gift does not ask for room, and must not overwrite the end byte */
     if (i < INVENTORY_SIZE) {
         gInventory[i] = itemID;
     }

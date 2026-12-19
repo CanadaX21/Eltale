@@ -3,12 +3,12 @@
 
 /* The staff credits' data (event_blob_b: StaffCreditsLoop loads it to gEventBlob), built from typed sources
  * in assets/event_blob_b/: paths.records.inc.c (the camera paths), the images and palettes (PNG), and
- * lists.records.inc.c (the image lists and gSceneSequence, game/staff_credits.h). An image's stored width is its
+ * lists.records.inc.c (the image lists and gSceneSequence, ending/staff_credits.h). An image's stored width is its
  * width rounded up to 16 pixels (DrawCreditImages loads rows of (width + 15) & ~15); a list ends with a zero
  * record, so an image added to a scene goes before it. */
 
 #include "common.h"
-#include "game/staff_credits.h"
+#include "ending/staff_credits.h"
 
 extern ModelKeyFrame gCreditScene12PathKeys[];   /* scene 12 on map 0, its camera path's keys */
 extern CameraPath gCreditScene12Path[];   /* scene 12 on map 0, its camera path, 600 frames */

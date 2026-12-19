@@ -33,7 +33,7 @@ def _anim():
 
 anim = _anim()
 
-# what plays each song (include/game/sound_ids.h), for the comments
+# what plays each song (src/audio/sound_ids.h), for the comments
 SONG_NAMES = {0: 'SONG_BOSS_BATTLE', 1: 'SONG_BARAGOON_TUNNEL', 2: 'SONG_MELRODE', 3: 'SONG_DONDORAN_CASTLE', 5: 'SONG_SHAMWOOD',
               6: 'SONG_SKYE_AND_SHIP_ROOMS', 7: 'SONG_HOUSES', 8: 'SONG_LIMELIN_CASTLE', 9: 'SONG_CRYSTAL_VALLEY', 10: 'SONG_CULL_HAZARD',
               11: 'SONG_BLUE_CAVE_2', 12: 'SONG_CONNOR_FOREST', 13: 'SONG_BATTLE', 14: 'SONG_NEPTYS_LAIR', 15: 'SONG_MELRODE_MONASTERY',

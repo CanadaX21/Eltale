@@ -58,7 +58,7 @@ MATRICES = 357                               # VIEW.md
 BLANK = (34, 1, 95)                          # INTERFACE.md: map, submap, frames
 TRAPS = [(27, 0, 3150.0, -1750.0), (0, 0, 72.0, 170.0)]          # MOVEMENT.md
 OFF = 0.37                                   # MOVEMENT.md: this far off a vertex nothing happens
-TYPING = 3                                   # SFX_TYPING (include/game/sound_ids.h)
+TYPING = 3                                   # SFX_TYPING (src/audio/sound_ids.h)
 LIMIT = 900                                  # seconds of emulated time
 
 

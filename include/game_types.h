@@ -1,5 +1,5 @@
 /* The types and constants that the game's modules share, sorted by subject. A type that one module alone uses is in that
- * module's header (include/game/), and the records of the extracted data are declared in include/maps.h, npcs.h,
+ * module's header (beside its C file in src/), and the records of the extracted data are declared in include/maps.h, npcs.h,
  * monster_sets.h and their like (docs/DECLARATIONS.md). There is no prototype and no extern here.
  *
  * Many of these types began as those of the Quest 64 decompilations (Mallos31/Quest, revision 401fe0e, and vbhayden's
@@ -222,7 +222,7 @@ typedef struct {                /* an actor's place, motion, model and animation
     f32 yspeed;
     f32 zspeed;
     f32 scale;             /* 0x24 */
-    f32 collisionScale;    /* 0x28: entity-to-entity collision size (times scale; enemy.c), also the shadow size */
+    f32 collisionScale;    /* 0x28: entity-to-entity collision size (times scale; npc_enemy.c), also the shadow size */
     f32 floorNormalX;
     f32 floorNormalY;
     f32 floorNormalZ;
@@ -899,7 +899,7 @@ typedef struct {
     f32 nz;
 } GeometryFace;                     /* 0x14 */
 
-/* GeometryFace.flags. A poll's mask (its flags, include/game/collision.h) is tested against the whole value: the face
+/* GeometryFace.flags. A poll's mask (its flags, src/world/collision.h) is tested against the whole value: the face
    counts if they share a bit. The first face whose triangle holds the sample's x and z wins (PollModelFaces); its
    flags become the poll's result and, for Brian and the enemies, their ActorTransform.floorFlags. */
 #define FACE_FOR_MOVEMENT   0x0001   /* seen only by the movement polls (POLL_MASK_MOVE: the steps of Brian, the
@@ -1163,10 +1163,10 @@ typedef struct {
 
 typedef struct {
     s32 mode;                       /* 0x00: the camera mode, gCameraModeHandlers' index: CAMERA_FOLLOW ...
-                                       CAMERA_AFTER_BATTLE (game/camera.h) */
+                                       CAMERA_AFTER_BATTLE (graphics/camera.h) */
     s32 timer;                      /* 0x04: frames left of the action camera's override (SnapSpellCamera, CAMERA_OVERRIDE) */
     u16 flags;                      /* 0x08: CAMERA_TURN, CAMERA_TURN_KEEP, CAMERA_BEHIND, CAMERA_OVERRIDE
-                                       (game/camera.h); bit 0, set by InitRoomCamera, is tested by nothing */
+                                       (graphics/camera.h); bit 0, set by InitRoomCamera, is tested by nothing */
     s16 unkA;                       /* 0x0A: nothing reads or writes it */
     f32 cam_x;                      /* 0x0C: the camera position (vbhayden: cam_x) */
     f32 cam_y;
@@ -1205,7 +1205,7 @@ typedef struct {
                                   ClampCameraToTarget keeps it as Brian leaves through a door (within 45
                                   degrees of behind him); behind him (pi) after a warp */
 } Camera; /* camera state, 0x88 (camera.c's gCamera); field names from vbhayden's Quest 64 scratches, each checked
-                   against this game's camera code (src/game/camera.c).
+                   against this game's camera code (src/graphics/camera.c).
                    Quest's camera goes on to 0x120; Eltale keeps those parts as separate variables (camera.c's
                    gProjectionMtxF ... gCameraSetups, each with its own lui in LoadCameraSetup). */
 /* MonsterBaseData.monsterType, and gBrianStats' (0): where an actor's body is, for its shadow, the effects on it and what can touch it */
@@ -1347,7 +1347,7 @@ typedef struct {
     u16 unkA;           /* the same */
 } ItemData;
 
-/* The inventory (gInventory, src/game/hud.c): its slots, each an ITEM_ id or ITEM_NONE. The array has one byte more, which
+/* The inventory (gInventory, src/interface/hud_items.c): its slots, each an ITEM_ id or ITEM_NONE. The array has one byte more, which
  * stays ITEM_NONE: where a walk of the list ends. The save's copy has a length of its own (SaveData.inventory). */
 #define INVENTORY_SIZE        150
 /* A defeated monster's drop is refused (UpdateBrian) while Brian holds this many of the item, or this many items in all. */
@@ -1365,17 +1365,17 @@ typedef struct {
 #define ITEM_TYPE_SPELL  3     /* itemArg1 the spell, cast SPELLSLOT_SURE */
 #define ITEM_TYPE_UNUSED_F 0xF /* no item record has it: RemoveKeyItem, which nothing calls, takes out the first
                                  item of this type whose itemArg1 is the id it is given */
-/* The bytes of text a message holds: Message.text and .page, and gTextBuffer (enemy.c). StartNPCText reads this
+/* The bytes of text a message holds: Message.text and .page, and gTextBuffer (npc_enemy.c). StartNPCText reads this
    many from the dialogue bank, the ending and the boss scenes copy this many into gTextBuffer, and
    text/encoding.json's NPC part gives the same limit (tools/text_build.py stops the build if the two differ). */
 #define MESSAGE_TEXT_SIZE 0x4B0
-/* The bytes of a speaker's name: gSpeakerName (enemy.c) and Message.name hold this many. StartNPCText,
+/* The bytes of a speaker's name: gSpeakerName (npc_enemy.c) and Message.name hold this many. StartNPCText,
    StartNPCTextFromRAM, LoadSignText, the boss scenes and the ending copy this many into gSpeakerName, and
    OpenMessageWindow this many out of it, whatever the name's length (the window draws a name to its 0xFF).
    text/encoding.json's NPC name pools and sign names give the same limit (tools/text_build.py stops the build if
    they differ). */
 #define SPEAKER_NAME_SIZE 0x20
-/* Message.flags: a message window's state. src/game/message.c is its only reader and writer, and every step after the
+/* Message.flags: a message window's state. src/interface/message.c is its only reader and writer, and every step after the
    open runs in DrawDialogueBox, in the frame's drawing. A window opens (MESSAGE_OPENING, 10 drawn frames), is open
    (MESSAGE_OPEN) as the front window (MESSAGE_FRONT) with text left (MESSAGE_TEXT_LEFT), types, waits at each full
    page (MESSAGE_PAGE_FULL), reaches its last page (MESSAGE_LAST_PAGE) and closes (MESSAGE_CLOSING, 8 drawn

@@ -232,19 +232,19 @@ A function whose code names the asset (its relocation). `loads` gives:
 A record or a data table whose word names the asset (a pointer field). A word in static data its object gives no symbol
 is named `(unnamed .data at +0x…)` in its object, one name for each word. A unit's statics are symbols of its object
 only where asm-processor post-processes the unit: a unit with a `GLOBAL_ASM` block, or one `configure.py` names in
-`KEEP_STATICS`: `src/game/sound.c`, whose static display lists load assets, and `src/game/spirits.c`, whose static
-particle template names its texture. A static list without a symbol is seen as a table.
+`KEEP_STATICS`: `src/world/map_tables.c`, whose static display lists load assets, and `src/world/spirits.c`, whose
+static particle template names its texture. A static list without a symbol is seen as a table.
 
 **A parallel table.** Where the code draws a pointer table's entry k at the size another table's entry k gives, each
 reference of the pointer table gives `entry` (k), `drawn` (the format, depth, width and height the code draws it at) and
 `reaches` (the identities of the assets whose bytes that window covers).
 
 Two such pairs of tables are known. `gMenuDigitTextures` and `gMenuSpriteSizes` are read at one index by the menu sprite
-drawing (`src/game/start_menu.c`), which draws CI 8-bit. The window frame's `gBoxTextureImages.tex` and `gBoxTextures.e`
-are array members of two structs that `DrawBoxTexture` (`src/game/message.c`) copies to the stack and indexes there,
-drawn as CI 8-bit tiles. (`tools/record_catalogue.py`, `PARALLEL_TABLES`, names each pair and its code, a struct's array
-member as `symbol.member`; the build checks that both tables are there.) An entry that starts in no asset is a reference
-with `asset` null and `start`: the symbol, `rom` and `vram` where it begins.
+drawing (`src/interface/start_menu.c`), which draws CI 8-bit. The window frame's `gBoxTextureImages.tex` and
+`gBoxTextures.e` are array members of two structs that `DrawBoxTexture` (`src/interface/message.c`) copies to the stack
+and indexes there, drawn as CI 8-bit tiles. (`tools/record_catalogue.py`, `PARALLEL_TABLES`, names each pair and its
+code, a struct's array member as `symbol.member`; the build checks that both tables are there.) An entry that starts in
+no asset is a reference with `asset` null and `start`: the symbol, `rom` and `vram` where it begins.
 
 Ten of the menu sheet's kinds start in no asset: each keeps 8 bytes of its own, a raw piece (`gMenuSprite02`, 03, 08,
 09, 31, 52, 53, 62, 64, 65), and is drawn on past it: into the next kinds' pixels, where `reaches` names them (entry
@@ -265,16 +265,16 @@ fields give, each reference from those records gives `entry` (the record's index
 `start`. (`tools/record_catalogue.py`, `SELECTED_TEXTURES`, names each variable, its type, the member, the rule and its
 code.) Thirteen such variables are recorded:
 
-- **The projectile materials,** `gProjModelDefs` (`SetProjectileTexture`, `src/game/effects.c`): I 8-bit with
+- **The projectile materials,** `gProjModelDefs` (`SetProjectileTexture`, `src/graphics/effects.c`): I 8-bit with
   `PROJ_TEX_GREY`, else CI 8-bit; 16 x 16 with `PROJ_TEX_16`, else 32 x 32; frame 0. Material 33 starts in no asset: its
   texture, `gSpellBankRaw_15AB0`, is a raw piece of 0x100 bytes; its 32 x 32 CI 8-bit load reaches on past an end
   command into the texture after it (`gProjTex37`), and no effect model names material 33.
 - **Seven dust templates,** whose `texFmt`, `texWidth` and `texHeight` `DrawDust` passes to `LoadDustTexture`
-  (`src/game/dust.c`), whose switch gives the format: `gBurstTemplate` and `gBurstDustTemplate` (naming
+  (`src/graphics/dust.c`), whose switch gives the format: `gBurstTemplate` and `gBurstDustTemplate` (naming
   `gBurstTexture`), `gRunDustTemplate`, `gFadingPuffTemplate`, `gSparkleTemplate` (`SpawnSparkle`'s, which no code
   calls), `gDustEmitterTemplate`, and `gMapDustTemplate`, whose own texture is the map dust's first frame
-  (`UpdateDustEmitter`, `src/game/map.c`, moves it on 0x400 bytes a frame). Three of them are function statics in
-  `src/game/effects.c`, which the build's symbols keep because `configure.py` lists that file in `KEEP_STATICS`.
+  (`UpdateDustEmitter`, `src/world/map.c`, moves it on 0x400 bytes a frame). Three of them are function statics in
+  `src/graphics/effects.c`, which the build's symbols keep because `configure.py` lists that file in `KEEP_STATICS`.
 - **The Controller Pak menu's five sprite lists** (`gPakMenuScreenSprites`, `gPakMenuDialogWindow`,
   `gPakMenuDialogChoices`, `gPakMenuArrowUp`, `gPakMenuArrowDown`): `PakMenu_DrawSprites` draws each record with
   `PakMenu_DrawImage`'s mode 2 (`src/overlays/pak_menu/pak_menu.c`), on the CPU into the menu's frame buffer: 4-bit
@@ -310,7 +310,7 @@ the other modes' low words (the render mode), `combiners` the combiner commands,
 Two cycles where the list sets `G_CYC_2CYCLE`, or where its render mode's two blender cycles differ (`G_RM_FOG_SHADE_A`
 before an `...2` mode); then the output alpha is cycle 1's, COMBINED being cycle 0's.
 
-**What the callers set** (the code's, not the catalogue's): `BuildFrame` (`src/game/main.c`) starts each frame with
+**What the callers set** (the code's, not the catalogue's): `BuildFrame` (`src/system/main.c`) starts each frame with
 `gFrameSetupDL`, which sets alpha compare off (`G_AC_NONE`), then sets two-cycle mode. The sky, the map, Brian, the
 NPCs, the map objects and the translucent models, the enemies and the boss draw before any list that turns alpha compare
 on. Those lists are all drawn after them: `gMenuRenderDL` for the text and the menu sprites; the HUD's
@@ -580,8 +580,8 @@ The registry's table rows are the inventory of the root tables.
       k x size x size. The second holds frameMask + 1 frames, the first as many as the slot's age reaches, a count no
       record states;
     - the dust frames the code re-points: the framed-puff sparkle's `gFramedPuffTextures`, which `UpdateFramedPuff`
-      points `gSparkleTemplate`'s dust at; the spirit sparkle's `gSparkleFrames` in `src/game/spirits.c`'s template; the
-      map dust's frames after its first;
+      points `gSparkleTemplate`'s dust at; the spirit sparkle's `gSparkleFrames` in `src/world/spirits.c`'s template;
+      the map dust's frames after its first;
     - the windows a draw cuts out of an image by offsets (DrawTexturePart).
 - **Join through an offset.** A located asset joined through its offset (no declared name at it) breaks its join when a
   modified build changes the piece before it. The check then reports it, rather than following it.

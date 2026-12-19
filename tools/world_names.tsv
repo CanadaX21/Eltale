@@ -11,7 +11,7 @@
 #              read: our reading of the Japanese word, or of English usage
 #              Why Quest 64 has the name it has is not known, and no row claims to know it. docs/WORLD.md, "Names", prints these rows
 #            quest64: the official English name, from the US release of Quest 64, spelled as it is there
-#            translation: the English translation of Eltale Monsters by CanadaX21, only where it differs
+#            translation: the English translation of Eltale Monsters, only where it differs
 #            editorial: a label of this project's own, for a place or a boss's spell with no name in either game
 # evidence   picture:NAME  read from that picture of the build (assets/NAME)
 #            text:LABEL    that string of the build holds the name

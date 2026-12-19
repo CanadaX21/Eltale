@@ -18,8 +18,8 @@ NPC](#what-places-an-npc) · [What an NPC does when talked to](#what-an-npc-does
 
 ## Where the files live in RAM
 
-`LoadNPCArea(area)` (`src/game/enemy.c`) runs when a submap without random battles is entered (`SetupNPCs`) and for each
-ending scene (`LoadEndingScene`). It loads three files, always at the same addresses:
+`LoadNPCArea(area)` (`src/actors/npc_enemy.c`) runs when a submap without random battles is entered (`SetupNPCs`) and
+for each ending scene (`LoadEndingScene`). It loads three files, always at the same addresses:
 
 | File | Size | RAM | Loaded by | The next RAM in use |
 |---|---|---|---|---|
@@ -60,11 +60,11 @@ model pointer is the split: a model is exactly what its animation table reaches.
 
 ## What an NPC does when talked to
 
-`FindTalkTarget` (`src/game/player.c`) picks the NPC Brian can talk to: in front of him, within 15 units, or 25 for a
+`FindTalkTarget` (`src/actors/player.c`) picks the NPC Brian can talk to: in front of him, within 15 units, or 25 for a
 record with `NPC_REC_WIDE_TALK`. It finds none while the item menu, a spell's input, the spirit window, a change of
 place or a visit to the save pages is on, or while a message the game opened is still holding (`PLAYER_MESSAGE_HOLD`). A
-press starts `StartNPCTalk(index)` (`src/game/enemy.c`). The NPC turns to face Brian (`NPC_STATE_TALK`), unless its
-record has `NPC_REC_NO_TURN`. Then the record's `talkType` decides the text, and what else happens:
+press starts `StartNPCTalk(index)` (`src/actors/npc_enemy.c`). The NPC turns to face Brian (`NPC_STATE_TALK`), unless
+its record has `NPC_REC_NO_TURN`. Then the record's `talkType` decides the text, and what else happens:
 
 | `talkType` | Name | The text | What else |
 |---|---|---|---|
@@ -104,9 +104,9 @@ for the others it stays the number it holds, 0.
 
 **A message is always copied whole: 0x4B0 bytes** (`MESSAGE_TEXT_SIZE`), whatever its text's length.
 - `StartNPCText` reads them from the ROM by DMA, from the string's start in the dialogue bank.
-- `StartNPCTextFromRAM`, the ending's scenes (`CopyEndingSpeakerName`, `src/game/ending_text.c`) and the boss scenes
-  (`src/game/boss.c`: `gBossSceneTexts`, and `gLastBossDefeatText` in `OnBossDefeated`) copy them into `gTextBuffer` by
-  loop.
+- `StartNPCTextFromRAM`, the ending's scenes (`CopyEndingSpeakerName`, `src/ending/ending_text.c`) and the boss scenes
+  (`src/actors/boss.c`: `gBossSceneTexts`, and `gLastBossDefeatText` in `OnBossDefeated`) copy them into `gTextBuffer`
+  by loop.
 - These sources are shorter than the copy, which reads on past them into other data:
   - the opening speech, `gOpeningSpeechText` (0x2F8 bytes in main's data; `SetupNPCs` hands it to
     `StartNPCTextFromRAM`): the copy also reads the 0x1B8 bytes of the maps' tables after it;
@@ -121,13 +121,12 @@ for the others it stays the number it holds, 0.
 - The message system stops at a text's end mark, so the original never draws the extra bytes. A port that gives each
   text exactly its size must allow the read, or copy only up to the end mark.
 
-This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`, its M1, the opening
-speech), verified in this source.
+This was verified in this source; [CREDITS.md](../CREDITS.md) says where the lead came from.
 
 ## A model
 
 A model is the monster sets' and the bosses' format (`AnimEntry`, `ModelPart`, `ModelKeyFrame` in
-`include/game_types.h`, drawn by `DrawModel`, `src/game/model.c`):
+`include/game_types.h`, drawn by `DrawModel`, `src/actors/model.c`):
 
 - an animation table: one `AnimEntry` per animation (its part count, its frame count, its part table, the model's
   display-list table);
@@ -201,8 +200,9 @@ that holds for the position of 14 of his 23 parts: most movement is rotation.
 **`parent`** is the number of the parent part plus 1, and 0 for a root. A part may come before its parent in the table,
 and a model may have more than one root.
 
-**A vertex's way into the world** (`DrawModel`, `DrawModelPart` and `ApplyPivotOffset`, `src/game/model.c`;
-`BuildSRTMatrix` and `BuildActorMatrix`, `src/game/math.c`), as matrices on column vectors, so the rightmost acts first:
+**A vertex's way into the world** (`DrawModel`, `DrawModelPart` and `ApplyPivotOffset`, `src/actors/model.c`;
+`BuildSRTMatrix` and `BuildActorMatrix`, `src/system/math.c`), as matrices on column vectors, so the rightmost acts
+first:
 
 ```
 part  = Move(position) * TurnY * TurnX * TurnZ * Scale * Move(-pivot)        from the part's key, sampled at the frame
@@ -214,10 +214,10 @@ world = actor * part(root) * ... * part(parent) * part(itself) * vertex
   +z; a growing angle turns it toward +x.
 - A parent's scale reaches its children, along the parent's axes.
 - Each part's keys are sampled at `animFrame` modulo the part's own length ([PLAYER.md](PLAYER.md), "Sampling").
-- **A spell's model has no actor.** Its first matrix comes from its slot (`DrawProjectileModel`, `src/game/effects.c`):
-  `Move(place) * TurnY(the slot's angle) * Scale(its size / 100)`, the size with a number for each axis. With the slot's
-  `EFFECT_ALONG_VELOCITY` the turn lays the model's y axis along the direction it flies in. The parts below it are as
-  above.
+- **A spell's model has no actor.** Its first matrix comes from its slot (`DrawProjectileModel`,
+  `src/graphics/effects.c`): `Move(place) * TurnY(the slot's angle) * Scale(its size / 100)`, the size with a number for
+  each axis. With the slot's `EFFECT_ALONG_VELOCITY` the turn lays the model's y axis along the direction it flies in.
+  The parts below it are as above.
 - For an enemy or a boss the root's x and z are set to 0 first, and so for Brian in two states: their root motion has
   moved the actor's place already ([PLAYER.md](PLAYER.md#how-the-game-loads-selects-and-plays-an-animation)).
 - The CPU works the product out, one matrix a part, and loads each in place of the last. A port can do the same, or keep

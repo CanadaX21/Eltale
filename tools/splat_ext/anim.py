@@ -99,20 +99,20 @@ _columns = None                 # the one reading of tools/record_columns.tsv, m
 
 # the headers whose typedefs give the records' layouts, and the headers that declare each record with its type
 TYPE_HEADERS = ('include/structs.h', 'include/game_types.h', 'include/map_format.h', 'include/spell_burst.h',
-                'include/proj_material.h', 'include/game/save_menu.h', 'include/game/ending_text.h',
-                'include/game/staff_credits.h', 'include/scene2d.h',
-                'include/game/text.h', 'include/game/pak_menu.h',   # FontMetrics; PakSprite
-                'include/game/hud.h',   # IconRect
+                'include/proj_material.h', 'src/interface/save_menu.h', 'src/ending/ending_text.h',
+                'src/ending/staff_credits.h', 'include/scene2d.h',
+                'src/interface/text.h', 'src/overlays/pak_menu/pak_menu.h',   # FontMetrics; PakSprite
+                'src/interface/hud_items.h',   # IconRect
                 'include/epilogue_data.h')   # EpilogueBackdropPicture
 DECL_HEADERS = ('include/boss_files.h', 'include/monster_sets.h', 'include/maps.h', 'include/spell_bank.h',
                 'include/npcs.h', 'include/brian.h', 'include/interface_data.h', 'include/ending_data.h',
-                'include/game/ending_text.h', 'include/staff_credits_data.h', 'include/game/staff_credits.h',
+                'src/ending/ending_text.h', 'include/staff_credits_data.h', 'src/ending/staff_credits.h',
                 'include/title_data.h', 'include/epilogue_data.h',
-                'include/game/pak_menu.h',   # the Controller Pak manager's data (its records are pak_menu.c's .data)
+                'src/overlays/pak_menu/pak_menu.h',   # the Controller Pak manager's data (its records are pak_menu.c's .data)
                 'include/included_data.h',   # main's records its C units include in their .data (cdata)
-                'include/game/sound.h', 'include/game/spirits.h',
-                'include/game/boss_tables.h',   # the bosses' data in the resident bank
-                'include/game/hud.h',   # the HUD's art and records in the resident bank   # those records other units read
+                'src/actors/npc_enemy_tables.h', 'src/world/map_tables.h', 'src/world/spirits.h',
+                'src/actors/boss_tables.h',   # the bosses' data in the resident bank
+                'src/interface/hud_items.h',   # the HUD's art and records in the resident bank   # those records other units read
                 'include/variables.h')   # main's names for segment 1's lists (records of its first units)
 # a records unit's `images` (the module's notes): the PNG each kind is written as, and its bits a texel
 PNG_KINDS = {'ci4': ('.ci4.png', 4), 'ci8': ('.ci8.png', 8), 'tlut': ('.tlut.rgba16.png', 16),

@@ -7,12 +7,12 @@
  *
  * The images and their palettes follow this file's data in the ROM, as typed pieces of eltail.jp.yaml (PNG images in
  * assets/intro_overlay/): the scene's, then those the second file's screens draw. The tables and the code name
- * them (include/game/intro.h). An edited image of another size moves everything after it, and every pointer
+ * them (src/overlays/intro/intro.h). An edited image of another size moves everything after it, and every pointer
  * follows; the link asserts each texture and palette on an 8-byte boundary (the RDP loads them from 8-aligned
  * addresses).
  */
 #include "common.h"
-#include "game/intro.h"
+#include "overlays/intro/intro.h"
 #include "scene2d.h"
 
 /* ---- .data ---- */

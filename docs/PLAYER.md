@@ -21,8 +21,8 @@ files](#how-the-build-represents-the-files) · [Changing Brian](#changing-brian)
 
 | File | Size | RAM | Loaded by |
 |---|---|---|---|
-| `brian_model` | 24,784 B | `brian_model_VRAM`: linked at `brian_model_LINK` (0x80206000) | `InitBrian` (`src/game/player.c`), once a game, from mainproc's outer loop |
-| `brian_anim_NN` | 4,016 - 18,688 B | `BRIAN_ANIM_BUFFER` (0x80200000) | `LoadBrianAnimation` (`src/game/player.c`), whenever the animation changes |
+| `brian_model` | 24,784 B | `brian_model_VRAM`: linked at `brian_model_LINK` (0x80206000) | `InitBrian` (`src/actors/player.c`), once a game, from mainproc's outer loop |
+| `brian_anim_NN` | 4,016 - 18,688 B | `BRIAN_ANIM_BUFFER` (0x80200000) | `LoadBrianAnimation` (`src/actors/player.c`), whenever the animation changes |
 
 In play the RAM around them is:
 
@@ -44,18 +44,18 @@ room stops the link with its name.
 ## How the game loads, selects and plays an animation
 
 - **Loading.** `LoadBrianAnimation(brian)` keeps the ID it last loaded in a static (`sLoaded`, -1 at boot). When
-  `brian->animID` differs, it DMAs `gBrianAnimRom[animID]` (`src/game/sound.c`: each file's ROM start and end) to
-  `BRIAN_ANIM_BUFFER`. Every reader of an animation calls it first: `DrawBrian` before drawing and again after
+  `brian->animID` differs, it DMAs `gBrianAnimRom[animID]` (`src/actors/player_tables.c`: each file's ROM start and end)
+  to `BRIAN_ANIM_BUFFER`. Every reader of an animation calls it first: `DrawBrian` before drawing and again after
   `AdvanceAnimation` (which may have switched to the next animation), `ApplyBrianMovement` (root motion), and the starts
   that read an animation's first frame at once (the door arrivals in `SpawnBrian` and `BrianState_EnterDoor`,
   `StartBrianPickUp`). The buffer is an immediate in the code (`lui` alone: a symbol would compile to one instruction
   more), so it is a named constant, not a symbol; the model's address is a symbol (`brian_model_VRAM`), and follows a
   change of layout.
-- **Selecting.** `gBrianAnims[modelID]` (`src/game/sound.c`, one row) is the model's animation table, `gBrianModelAnims`
-  (`src/brian_model/brian_model.c`). The game sets an animation with
-  `SetAnimation(transform, anim, rate, afterAnim, afterRate, flags)` (`src/game/model.c`); the IDs it sets are named
-  `BRIAN_ANIM_...` in `include/game/player.h`. Every `SetAnimation` call in the ROM is main's C, and Brian's are in
-  `src/game/player.c` and once in `src/game/main.c`. `PlayerState.animCue` is only ever 0, `BRIAN_ANIM_DOOR_PUSH` or
+- **Selecting.** `gBrianAnims[modelID]` (`src/actors/player_tables.c`, one row) is the model's animation table,
+  `gBrianModelAnims` (`src/brian_model/brian_model.c`). The game sets an animation with
+  `SetAnimation(transform, anim, rate, afterAnim, afterRate, flags)` (`src/actors/model.c`); the IDs it sets are named
+  `BRIAN_ANIM_...` in `src/actors/player.h`. Every `SetAnimation` call in the ROM is main's C, and Brian's are in
+  `src/actors/player.c` and once in `src/system/main.c`. `PlayerState.animCue` is only ever 0, `BRIAN_ANIM_DOOR_PUSH` or
   `BRIAN_ANIM_DOOR_PULL`.
 - **Playing.** The same code plays every model: Brian's, the NPCs', the monsters' and the bosses' (and `SampleSpline`
   the staff credits' camera paths, [PRESENTATION.md](PRESENTATION.md)).
@@ -80,11 +80,11 @@ room stops the link with its name.
       does move twice as far as the animation's root (seen in ares over 15 frames of the fall: his place moved by 2.8
       and 4.0 units in x and z, and the drawn root by 3.0 and 3.7 more).
     - Flag 2 would leave out the root's height. No call passes it.
-- **Sampling** (`SampleSpline`, `src/game/spline.c`). A part's keys each hold nine channels (the position; the rotations
-  about y, x and z, in degrees; three scales), a frame, tension T, continuity C, bias B and a linear flag. They run from
-  frame 0 to the part's `frames`. A part with one key holds it. Otherwise, at frame f, with N the first key after the
-  first whose frame is at least f and P the key before N, each channel v is interpolated on a Kochanek-Bartels (TCB)
-  spline with the cubic Hermite basis:
+- **Sampling** (`SampleSpline`, `src/system/spline.c`). A part's keys each hold nine channels (the position; the
+  rotations about y, x and z, in degrees; three scales), a frame, tension T, continuity C, bias B and a linear flag.
+  They run from frame 0 to the part's `frames`. A part with one key holds it. Otherwise, at frame f, with N the first
+  key after the first whose frame is at least f and P the key before N, each channel v is interpolated on a
+  Kochanek-Bartels (TCB) spline with the cubic Hermite basis:
 
   ```
   u = (f - P.frame) / (N.frame - P.frame);   delta = N.v - P.v
@@ -102,7 +102,7 @@ room stops the link with its name.
   Pp is the key before P and Nn the key after N. The two ratios of frames are the usual Kochanek-Bartels adjustment for
   keys unevenly spaced in time: with even spacing each is a half. No key of the boss files, the monster sets or the NPC
   blobs is linear.
-- **Root motion** (`ApplyRootMotion`, `src/game/model.c`). The root is the first part with no parent (`parent` 0;
+- **Root motion** (`ApplyRootMotion`, `src/actors/model.c`). The root is the first part with no parent (`parent` 0;
   another part's is its parent's number plus 1). Root motion is how far it has moved since the last call, in the model's
   own axes, times the actor's scale:
 
@@ -143,7 +143,7 @@ step: the speeds, the step and the floor). Standing, his idle (`gBrianIdleAnim`)
 
 | ID | Name | Frames | Parts | File | Played by |
 |---|---|---|---|---|---|
-| 0 | `BRIAN_ANIM_STAND` | 70 | 23 | 5,584 B | the idle; `src/game/main.c` on leaving the save mode |
+| 0 | `BRIAN_ANIM_STAND` | 70 | 23 | 5,584 B | the idle; `src/system/main.c` on leaving the save mode |
 | 1 | `BRIAN_ANIM_WALK` | 300 | 23 | 9,120 B | `BrianState_Walk` (state 1; rate want * 14 + 3); `BrianWalkThroughDoor` (rate 10) |
 | 2 | `BRIAN_ANIM_RUN` | 300 | 23 | 9,120 B | `BrianState_Run` (state 2) |
 | 3 | `BRIAN_ANIM_CAST` | 30 | 24 | 9,200 B | `BrianStartCast`: a spell at a target (state 14) |
@@ -249,8 +249,8 @@ changes per frame.
 Two kinds of number in the code are copies of what lies in his animations: places and frames. Nothing ties the two
 together, so a change to the one has to be made in the other by hand.
 
-**Where he stands at a door or a chest.** `src/game/player.c` places him by offsets that are these animations' own root
-keys, so that the figure does not jump when the animation takes over:
+**Where he stands at a door or a chest.** `src/actors/player.c` places him by offsets that are these animations' own
+root keys, so that the figure does not jump when the animation takes over:
 
 | Function | Numbers in the code | Where they come from |
 |---|---|---|
@@ -312,8 +312,8 @@ the findings a port must handle.
     one: this covers every part array the ROM walk reaches, and the map objects' table.
   - A model given a fifth such part writes its position over `gPartPositionCount`, and the next ones through a wild
     index. Keep a model to four, and bound the index in a port.
-  - This is a lead from the list of retail overruns in Acranon/eltale-pc-port (`docs/MEMORY_SAFETY.md`), which reports
-    this array overrunning in battles in that native build. It does not overrun with this game's code and data.
+  - The array has been reported to overrun in battles in a native build of the game ([CREDITS.md](../CREDITS.md)). It
+    does not with this game's code and data.
 
 ## Limits
 

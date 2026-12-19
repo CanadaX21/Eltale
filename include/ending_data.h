@@ -4,7 +4,7 @@
 /* The ending's data (event_blob_a: EndingLoop loads it to gEventBlob), built from typed sources:
  * assets/event_blob_a/ending.textrecords.inc.c, which tools/splat_ext/textrecords.py writes from the ROM at
  * extraction, and its texts, assets/event_blob_a/ending.strings.txt (the dialogue's encoding). Each scene
- * (gEndingScenes, game/ending_text.h) names its NPC records and its timed text records (TimedTextPage), each its
+ * (gEndingScenes, ending/ending_text.h) names its NPC records and its timed text records (TimedTextPage), each its
  * text and its speaker's name: on screen a record is one message window, its text shown a screenful at a time
  * (docs/PRESENTATION.md); a text may change length, and every pointer to one follows.
  * CopyEndingSpeakerName copies MESSAGE_TEXT_SIZE bytes from a page's text and SPEAKER_NAME_SIZE from its
@@ -12,7 +12,7 @@
  * original no copy runs past the file's end), and tools/text_build.py stops on a longer one. */
 
 #include "common.h"
-#include "game/ending_text.h"
+#include "ending/ending_text.h"
 #include "npcs.h"
 #include "dialogue.h"
 

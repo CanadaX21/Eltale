@@ -1,7 +1,7 @@
 """leftover_npcs: an NPC of the room Brian has just left, still listed on the next room's first frame, pushes him there.
 Class: forced (Brian is set down on each door).
 
-**The mechanism** (docs/VIEW.md, "For a port"; `src/game/enemy.c`, `src/game/player.c`). `DrawNPCs` lists the NPCs within
+**The mechanism** (docs/VIEW.md, "For a port"; `src/actors/npc_enemy.c`, `src/actors/player.c`). `DrawNPCs` lists the NPCs within
 300 units of Brian (`gNpcsDrawn`, `gNpcsDrawnList`), and the next frame's logic reads that list. `SetupNPCs`, at a room's
 set-up, counts the new room's NPCs from 0 and spawns them over the first slots of `gNpcs`. It clears neither the list nor
 the slots past the new count. So until the new room's first `DrawNPCs`, the list points at the old room's slots. A slot

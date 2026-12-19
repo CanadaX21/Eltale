@@ -6,7 +6,7 @@
 
 /* Brian's model (brian_model, loaded once a game by InitBrian to brian_model_VRAM) and his 30 animation files
  * (brian_anim_00-29, each loaded by LoadBrianAnimation to the animation buffer, BRIAN_ANIM_BUFFER in
- * include/game/player.h, while that animation plays), built from typed sources: the model's tables are
+ * src/actors/player.h, while that animation plays), built from typed sources: the model's tables are
  * src/brian_model/brian_model.c, its textures, vertices and lists and the animation files' records are written
  * from the ROM at extraction (assets/brian_model/, assets/brian_anim_NN/). A game C unit that uses one of these records
  * includes it. */

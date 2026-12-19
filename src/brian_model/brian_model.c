@@ -20,7 +20,7 @@ Gfx* gBrianModelDLists[25] = {
 
 /* +0x064: his animations by ID (gBrianAnims[0]; ActorTransform.animID): the part count, the length in frames (a
  * state takes it as its timer), the part table in that animation's file, the display-list table. The IDs the
- * code sets are named in include/game/player.h (BRIAN_ANIM_...); 4, 5, 6 and 19 are structurally verified animations
+ * code sets are named in src/actors/player.h (BRIAN_ANIM_...); 4, 5, 6 and 19 are structurally verified animations
  * with no identified normal-game playback path (no code sets them; they load and play when set). */
 AnimEntry gBrianModelAnims[30] = {
     { ARRAY_COUNT(gBrianAnim00Parts),  70, gBrianAnim00Parts, gBrianModelDLists },   /*  0 BRIAN_ANIM_STAND: standing in the field (gBrianIdleAnim with HP at least a third) */

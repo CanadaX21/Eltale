@@ -8,7 +8,7 @@ typed sources: each record is a symbol of its block in symbol_addrs.txt. Who use
   - a map, when one of its generated files (assets/map_NN/) names it;
   - main's code, when a C file under src/ names it (main:FILE: the code reads it, e.g. DrawMapObjects reads
     gMapObjectAnims, DrawMapTranslucent the scrolling textures, for whichever map is loaded);
-  - a sky, when gSkyRecords' row (src/game/sound.c) names one of segment 1's lists;
+  - a sky, when gSkyRecords' row (src/world/map_tables.c) names one of segment 1's lists;
   - and whatever uses a record of the block uses what that record's own initializer names (a list names the textures
     and vertex runs it draws; in a unit of records, each record's initializer names the records it points to), so a
     map uses everything its records lead to, and nothing a neighbouring record in the same file leads to.
@@ -71,7 +71,7 @@ for dp, _, fs in os.walk(os.path.join(ROOT, 'src')):
         if f.endswith('.c'):
             for n in set(WORD.findall(read(os.path.join(dp, f)))) & names:
                 direct[n].add('main:' + f)
-sky = read(os.path.join(ROOT, 'src', 'sound.c'))
+sky = read(os.path.join(ROOT, 'src', 'world', 'map_tables.c'))
 for m in re.finditer(r'\{\s*(sky_\d)_ROM_START,\s*(\w+)\s*\}', sky):
     if m.group(2) in names:
         direct[m.group(2)].add(m.group(1))

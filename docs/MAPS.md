@@ -2,8 +2,8 @@
 
 [Documentation](README.md) · Gameplay
 
-The game's 36 maps are the rows of `gMapTable` (`src/game/sound.c`). This page says what a map's data is, how the game
-loads and reads it, how this source builds it, and how to change it. Every record is a C type from
+The game's 36 maps are the rows of `gMapTable` (`src/world/map_tables.c`). This page says what a map's data is, how the
+game loads and reads it, how this source builds it, and how to change it. Every record is a C type from
 `include/map_format.h` and `include/game_types.h`, and every reference into or out of a map is a name. So a change to a
 map's records may move its later data: everything that points at it follows.
 
@@ -17,7 +17,7 @@ tables](#rows-in-mains-map-tables) · [Limits](#limits)
 
 ## Where a map lives in RAM
 
-LoadMap (`src/game/map.c`) loads, for the map `gCurrentMap` names:
+LoadMap (`src/world/map.c`) loads, for the map `gCurrentMap` names:
 
 | What | RAM | When |
 |---|---|---|
@@ -76,9 +76,9 @@ Every count and rule was held against the length of the array in the build, for 
 substitute. For an array defined without a length, IDO counts each gap in a record as one byte, so `gMap13MapObjects`,
 18 records of 8 bytes, gets 126.)
 
-Main has other tables that lead into a map: `gMapObjectTable` (`SpawnMapObjects`, `src/game/map_objects.c`: for each of
-19 maps a `MapObjList` a room, with its own count), `gSubmapSpiritTable` (`SetupMapSpirits`, `src/game/spirits.c`: a row
-for each of 43 rooms, with its count), `DrawMapTranslucent`'s `sTextures` and `sHeights` (`src/game/map.c`), and
+Main has other tables that lead into a map: `gMapObjectTable` (`SpawnMapObjects`, `src/world/map_objects.c`: for each of
+19 maps a `MapObjList` a room, with its own count), `gSubmapSpiritTable` (`SetupMapSpirits`, `src/world/spirits.c`: a
+row for each of 43 rooms, with its count), `DrawMapTranslucent`'s `sTextures` and `sHeights` (`src/world/map.c`), and
 `gLavaPalette`, map 29's palette that `UpdateLavaPalette` turns (a name of map 29's record). Nothing else outside the
 maps holds an address of their records: a sweep of every code site that builds an address in the maps' RAM and every
 aligned word outside them found these tables and that palette, and otherwise text bytes, the shared blocks' own pointers
@@ -175,7 +175,7 @@ and data with no structure.
   min_z); tile = columns x z index + x index; its list is `wall_defs[tile_offsets[tile]]`. An untiled set (`TILES_NONE`)
   is drawn from `wall_defs[tile_offsets[0]]` but polled for collision from `wall_defs` itself: the same list while
   tile_offsets[0] is 0, as in every original set (a change to it would split what is drawn from what collides).
-  DrawMapFrame draws the camera's tile and a neighbourhood from gTileOffsets1-4 (`src/game/sound.c`) by the set's
+  DrawMapFrame draws the camera's tile and a neighbourhood from gTileOffsets1-4 (`src/world/map_tables.c`) by the set's
   `tileRange`: `TILES_157` (a disc reaching seven tiles each way; maps 26, 27, 29, 30, 35), `TILES_89` (a disc reaching
   five; maps 28, 31, 32, 33), `TILES_9` (three by three; no map), `TILES_21` (five by five without the corners; map 9);
   with any other number tile 0 alone. The first lists (2, -6) twice and never (3, -6); the last (-1, -2) twice and never
@@ -345,7 +345,7 @@ and the **packs** the zones name.
 **Fights in a room that had none.** The room's flag alone does nothing. `InitEncounters` takes row number `room` of the
 map's two lists, `EncounterZoneList` and `EncounterSet`, so both need a row at that place, with empty ones (`NULL`, 0)
 for the rooms between. 20 maps have no lists at all: there both pointers of the map's row in `gMapTable`
-(`src/game/sound.c`) have to be set too. And the room's `area` has to be 0 to 5, whose monster sets there are.
+(`src/world/map_tables.c`) have to be set too. And the room's `area` has to be 0 to 5, whose monster sets there are.
 
 The other limits are in [BATTLE.md](BATTLE.md), "Limits a change must respect", and what each zone can bring is in
 [MONSTERS.md](MONSTERS.md), "Where they are met", which `python3 tools/combat.py json` writes for a changed build.
@@ -357,11 +357,11 @@ loop over one counts its rows. The maps' own tables share a count, a named const
 more rows than it, and `tools/check_decls.py` one with fewer. What each row may hold is bounded by the arrays the game
 copies it into:
 - **The maps** are `MAP_COUNT` (36, `include/game_types.h`): `gMapTable` (the headers) and `gPropAlpha` (the see-through
-  models' alpha, both `src/game/sound.c`) and `gBattleCameraMapAdjust` (`src/game/encounter.c`) have a row per map. A
-  save stores the map as a word and the respawn map as a half-word; `gMapBgmTable`'s rows store it in 16 bits
+  models' alpha, both `src/world/map_tables.c`) and `gBattleCameraMapAdjust` (`src/battle/encounter.c`) have a row per
+  map. A save stores the map as a word and the respawn map as a half-word; `gMapBgmTable`'s rows store it in 16 bits
   ([AUDIO.md](AUDIO.md)). What a 37th map would need, in these tables and elsewhere:
   [NEW_FILES.md](NEW_FILES.md#a-new-map).
-- **Signs** (`gSigns`, `src/game/signs.c`): `LoadRoomSigns` copies every row for the current map and room into
+- **Signs** (`gSigns`, `src/world/signs.c`): `LoadRoomSigns` copies every row for the current map and room into
   `gRoomSigns`, which holds 16 with no bound check in the code: at most 16 signs in a room. A sign's name and text are
   offsets into the dialogue bank's sign part (`LoadSignText` copies 0x20 and 0x200 bytes). The build refuses what the
   game would read wrongly (`tools/check_signs.py`, after the link): a 17th sign in a room, a name or text whose end is
@@ -369,10 +369,10 @@ copies it into:
   `name` over 0x20 bytes or any over 0x200; the check covers how `gSigns` uses each string. A patch to a built ROM is
   not checked. A copy that runs past the part's end reads the item icons' palettes after it, harmlessly while the string
   ends inside its window: five of the original's texts do.
-- **Spirits** (`gSubmapSpiritTable`, `src/game/spirits.c`): `SetupMapSpirits` takes the first row for the current map
+- **Spirits** (`gSubmapSpiritTable`, `src/world/spirits.c`): `SetupMapSpirits` takes the first row for the current map
   and submap and copies its spots into `gSubmapSpirits`, which holds 8 with no bound check: at most 8 spirits in a
   submap. A spot's flag is a bit of `gSpiritsFound` (16 bytes, flags 0-127), which a save keeps.
-- **Map objects** (`gMapObjectTable`, `src/game/map_objects.c`): `SpawnMapObjects` takes the first row for the current
+- **Map objects** (`gMapObjectTable`, `src/world/map_objects.c`): `SpawnMapObjects` takes the first row for the current
   map, then that map's list for the submap; `gMapObjects` holds 16 with no bound check: at most 16 objects in a submap.
   An object's opened flag is a bit of `gObjectsOpened` (32 bytes, flags 0-255), which a save keeps.
 

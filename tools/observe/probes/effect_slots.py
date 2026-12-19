@@ -1,7 +1,7 @@
 """effect_slots: who uses the 32 slots of the effect pool during spells: a spell that goes on writing its place into a
 slot another effect has since taken, and the pool filled. Class: forced (the way to the field; Brian's spirits and MP).
 
-**The mechanism** (docs/EFFECTS.md, "Projectiles"; `src/game/spells.c`, `src/game/effects.c`). A spell's main visual is an
+**The mechanism** (docs/EFFECTS.md, "Projectiles"; `src/battle/spells.c`, `src/graphics/effects.c`). A spell's main visual is an
 effect object in one of the pool's 32 slots. `StartSpellVisual` keeps a pointer to it (`SpellSlot.fx`), and `UpdateSpells`
 writes the spell's place and speed through that pointer every frame while the spell lives. The slot frees itself when its
 animation has played (`DrawProjectiles` counts `ProjSlot.timer` down), and `AllocProjectileSlot` gives the first free

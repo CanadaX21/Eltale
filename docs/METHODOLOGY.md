@@ -2,8 +2,8 @@
 
 [Documentation](README.md) · Verification
 
-This page says how the reconstruction was made and by whom, what counts as a match, what the figures cover, what the
-repository itself holds of the game, how the statements in these pages are known, and what a byte match does not prove.
+This page says how the reconstruction was made, what counts as a match, what the figures cover, what the repository
+itself holds of the game, how the statements in these pages are known, and what a byte match does not prove.
 
 **On this page:** [How it was made](#how-it-was-made) · [What counts as a match](#what-counts-as-a-match) · [Documented
 exceptions](#documented-exceptions) · [Declarations](#declarations) · [Where the source and names come
@@ -14,27 +14,30 @@ cover](#what-the-figures-cover) · [What the repository holds of the game](#what
 
 ## How it was made
 
-The project began from EM, Mallos31's decompilation of this game, with its split of the ROM and its first matches
-([CREDITS.md](../CREDITS.md) says what came from whom). From there it went function by function through decomp.wtf, a
-matching service that runs on one's own computer: it compiles a draft with the original compiler, compares the machine
-code with the ROM's and shows where the two differ. A draft came from a decompiler (m2c), or, where this game shares a
-function with Quest 64, from that game's decompilations.
+**This is an AI-assisted reconstruction.** Claude, Anthropic's AI model, did the matching, and wrote the names, the
+comments, the pages and the tools, apart from the earlier work that [CREDITS.md](../CREDITS.md) lists. The direction,
+the rules for the source, the decision on what counts as a match, the review and the tests in the game are a person's.
+For a reader that means:
+- **The bytes need no trust.** The original compiler turns the C into the original ROM, and your own build shows it.
+- **The names and explanations are a reading of that code.** Each can be checked against it, and some will be wrong.
+  ["How the statements in these pages are known"](#how-the-statements-in-these-pages-are-known) tells the kinds apart.
 
-This is an AI-assisted project. Claude, Anthropic's AI model, did the matching, and wrote the names, the comments, the
-pages and the tools, but for what the credits give to others. CanadaX21 set the direction and the rules, decided what
-counts as a match, and reviewed the work.
+**The matching.** It began from EM, Mallos31's decompilation of this game, with its split of the ROM and its first
+matches. From there it went function by function through decomp.wtf, a matching service that runs on one's own computer:
+it compiles a draft with the original compiler, compares the machine code with the ROM's and shows where the two differ.
+A draft came from a decompiler (m2c), or, where this game shares a function with Quest 64, from that game's
+decompilations.
 
-**Independent readings.** No tool can say whether a name or a sentence is right. So parts of the work were read again by
-what the changelog calls an independent reader: a fresh session of the model, which was given the source or the pages
-but not the conclusions, and asked to work them out for itself or to refute them. What it found was checked against the
-code and the data, and corrected. That finds mistakes, but it is not the judgement of a person who knows the game.
-Corrections from such people are welcome.
+**Independent readings.** No tool can say whether a name or a sentence is right. So parts of the source and the pages
+were read again by what the changelog calls an independent reader: a fresh session of the model, which was given the
+source or the pages but not the conclusions, and asked to work them out for itself or to refute them. What it found was
+checked against the code and the data, and corrected. That finds mistakes, but it is not the judgement of a person who
+knows the game. Corrections from such people are welcome.
 
-**Tried out on twelve tasks.** One such reader got nothing but the repository as a visitor finds it, and twelve tasks:
-eight changes to the game and four parts of a port to another machine. For each it wrote down what to change, where, and
-what follows from it. Two of the changes were built from its notes as they stood and played in an emulator: a boss in
-another room ([MONSTERS.md](MONSTERS.md)) and an inventory of 200 items ([SAVE.md](SAVE.md)). What had misled it, or was
-missing, is put right.
+**The pages tried out.** One such reader got the repository alone and twelve tasks: eight changes to the game and four
+parts of a port. For each it wrote down what to change, where, and what follows from it. Two of the changes were built
+from its notes as they stood and played in an emulator: a boss in another room ([MONSTERS.md](MONSTERS.md)) and an
+inventory of 200 items ([SAVE.md](SAVE.md)). The pages were corrected where they had misled it or said too little.
 
 ## What counts as a match
 
@@ -69,7 +72,7 @@ read them all:
 | `RULE-EXCEPTION` | mostly one local that holds two values in turn where the original's frame shows a single variable (rule R30). Also: calls through unprototyped declarations, or with no declaration in scope, that pass other arguments than the definition takes or compile differently under its prototype (R25); casts for signedness (R19); and a quirk of the original kept as shipped (R36). Each marker says why. |
 | `always passes`, `always true here`, `leaves this branch empty`, `fieldMode`, `nothing reads`, `never read`, `guess:` | statements whose form the compiled code requires: tests that always pass, a test the original repeats, an empty `else`, a constant held in a named local, a clamp whose result is not read (as the Quest 64 version of the function has it), and an initial value the compiled code needs. |
 
-The numbers are those of the project's own rules for its C. Four of them are bent somewhere:
+The numbers are those of the rules this source follows. Four of them are bent somewhere:
 - **R19:** a cast stands only where the meaning needs one;
 - **R25:** every function is called through a prototype with its real types;
 - **R30:** a local variable holds one thing, under one name;
@@ -82,8 +85,8 @@ files include what they use. [DECLARATIONS.md](DECLARATIONS.md) says where each 
 exceptions:
 - calls in the original that pass an argument list the definition does not take, or compile differently under its
   prototype (`RULE-EXCEPTION R25`);
-- one file (`src/game/spells.c`) that includes neither `game/player.h` nor `game/enemy.h`, for that reason, and declares
-  the five variables it uses from them itself.
+- one file (`src/battle/spells.c`) that includes neither `actors/player.h` nor `actors/npc_enemy.h`, for that reason,
+  and declares the five variables it uses from them itself.
 
 **IDO 5.3 and the declarations.** IDO lays a unit's uninitialised variables (`.bss`) out by the block number each one's
 declaration gets, counted modulo 256, so moving a shared declaration into a header every file includes would reorder the
@@ -218,6 +221,6 @@ code ("How the statements in these pages are known", above).
 - **The toolchain.** The build needs x86-64 Linux (or WSL 2) and the exact toolchain pinned by `tools/setup.sh` and
   `requirements.txt`. Other compiler builds, header versions or splat versions may not reproduce the ROM.
 - **Two functions the scorer keeps open.** The development tool's per-function scorer kept `FadeScreenIn` and
-  `FadeScreenOut` in `src/game/main.c` open. Its reference object records a jump table's relocation against a named
+  `FadeScreenOut` in `src/system/main.c` open. Its reference object records a jump table's relocation against a named
   symbol, where the compiled object records it against the section. Their bytes in the ROM are identical, which is what
   the build's checksum and `tools/verify.py` test.

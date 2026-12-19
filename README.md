@@ -3,7 +3,7 @@
 **A matching decompilation of Eltale Monsters for the Nintendo 64.** Using your own Japanese ROM, you can rebuild the
 game byte for byte, edit its code and data, and trace how a change affects other systems.
 
-[Build the game](#building-the-rom) · [Explore the source](docs/ARCHITECTURE.md) · [Edit game
+[Build the game](#building-the-rom) · [Explore the source](src/README.md) · [Edit game
 data](docs/ASSETS.md#changing-a-file-and-keeping-the-change) · [Browse the documentation](#the-documentation)
 
 *Eltale Monsters* (エルテイルモンスターズ) is the 1999 Japanese release of *Quest 64*. Brian, a young spirit tamer, collects
@@ -20,6 +20,7 @@ describes changes to room connections, item locations and encounters. This proje
 
 | I want to… | Start here |
 |---|---|
+| Find the code of a system: audio, battles, the inventory, saves | [The source, by system](src/README.md) |
 | Follow the game from startup to the ending | [Source architecture](docs/ARCHITECTURE.md) and [game flow](docs/GAME_FLOW.md) |
 | Find a character, item or room | [World and progression](docs/WORLD.md) and the [room and character index](docs/WORLD_INDEX.md) |
 | Understand who acts first in battle | [How a battle starts](docs/BATTLE.md#starting-a-battle) and [turn order](docs/BATTLE.md#turns) |
@@ -53,8 +54,8 @@ original hardware or a flash cartridge.
 
 ## Example from the source
 
-Why does Escape fail in a boss battle? The spell handler in [`src/game/spells.c`](src/game/spells.c) checks the target
-and the battle state.
+Why does Escape fail in a boss battle? The spell handler in [`src/battle/spells.c`](src/battle/spells.c) checks the
+target and the battle state.
 
 ```c
 void SpellEffect_Escape(SpellSlot* spell, MonsterBattleData* hit) {
@@ -83,8 +84,8 @@ in the original game has Escape in its move list. See [Battles](docs/BATTLE.md) 
 ## Reconstruction status
 
 The default build reproduces the original Japanese ROM byte for byte. **All 530 tracked C functions match**, covering
-224,616 bytes of compiled code. The count includes the game's own main-program functions and the functions in six SDK
-source files. The project tracks overlays and the remaining assembly separately.
+224,616 bytes of compiled code. The count includes the game's own main-program functions, the SDK's sample scheduler and
+the functions in six files of the SDK's library. The project tracks overlays and the remaining assembly separately.
 
 | Component | Status |
 |---|---|
@@ -127,8 +128,8 @@ The [build guide](docs/BUILDING.md) explains each step, how to verify the output
 The [documentation index](docs/README.md) describes each page. For a specific question, start with the relevant system
 below.
 
-- **Project overview** — [Architecture](docs/ARCHITECTURE.md), [game flow](docs/GAME_FLOW.md),
-  [building](docs/BUILDING.md), [repository layout](docs/REPOSITORY.md)
+- **Project overview** — [Source by system](src/README.md), [architecture](docs/ARCHITECTURE.md), [game
+  flow](docs/GAME_FLOW.md), [building](docs/BUILDING.md), [repository layout](docs/REPOSITORY.md)
 - **World and combat data** — [World](docs/WORLD.md), [room and character index](docs/WORLD_INDEX.md), [monsters and
   bosses](docs/MONSTERS.md), [spells](docs/SPELLS.md)
 - **Gameplay** — [Battles](docs/BATTLE.md), [movement and collision](docs/MOVEMENT.md), [Brian's model and
@@ -150,8 +151,6 @@ yourself. The [changelog](CHANGELOG.md) lists the changes in each published snap
 ## Related projects
 
 - [Eltale Texture Tool](https://github.com/CanadaX21/Eltale-Texture-Tool) uses this project's asset catalogue.
-- [Eltale Monsters PC port](https://github.com/verdite-project/eltale-pc-port) is a separate native port hosted by the
-  Verdite Project. This repository builds the Nintendo 64 game.
 
 ## Corrections
 
@@ -162,11 +161,6 @@ of unclear instructions are welcome too.
 
 ## Credits
 
-CanadaX21 leads and maintains the project, sets its verification standards, reviews the work and tests changes in the
-game. CanadaX21 used Anthropic's Claude extensively for function matching and analysis. Claude produced most of the
-names, source comments, documentation and tools. The [methodology](docs/METHODOLOGY.md) describes the matching process
-and the role of decomp.wtf during development.
-
 The reconstruction builds on several community projects.
 
 - Mallos31's [EM](https://github.com/Mallos31/EM) provided the initial ROM layout, build system and first matching
@@ -174,13 +168,14 @@ The reconstruction builds on several community projects.
 - [Mallos31/Quest](https://github.com/Mallos31/Quest),
   [Rainchus/Quest64-Decomp](https://github.com/Rainchus/Quest64-Decomp) and EltaleLibrarian's fork contributed matching
   C and names for code shared with *Quest 64*.
-- Acranon's [eltale-decomp](https://github.com/verdite-project/eltale-decomp) helped reconstruct 15 functions in the
-  title, intro, epilogue and Controller Pak manager. It also provided the starting point for the seven equivalent C
-  implementations used in the non-matching build.
 
-See [CREDITS.md](CREDITS.md) for detailed attribution. Thanks to the Quest 64 and Eltale communities for sharing their
-research. Apart from CanadaX21, the people credited did not take part in this project. Credit acknowledges the work used
-here and implies no endorsement.
+[CREDITS.md](CREDITS.md) lists everyone whose work is used here, and what came from it. Thanks to the Quest 64 and
+Eltale communities for sharing their research. The people credited did not take part in this project. Credit
+acknowledges the work used here and implies no endorsement.
+
+This is an AI-assisted project: Anthropic's Claude did most of the function matching, naming, documentation and tools,
+under human direction and review. [Methodology](docs/METHODOLOGY.md#how-it-was-made) explains the process, and what it
+means for how far you can rely on each kind of statement.
 
 <a id="legal"></a>
 

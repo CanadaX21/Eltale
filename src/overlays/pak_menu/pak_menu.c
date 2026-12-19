@@ -3,9 +3,9 @@
  * (docs/SAVE.md) */
 #include "common.h"
 BSS_ORDER_PAD(0)
-#include "game/pak_menu.h"
+#include "overlays/pak_menu/pak_menu.h"
 #ifdef NON_MATCHING
-#include "game/controller.h"   /* gControllerChannel, for ControllerPakMenu's equivalent C */
+#include "system/controller.h"   /* gControllerChannel, for ControllerPakMenu's equivalent C */
 #endif
 /* the module's data, written from the ROM by ./configure (eltail.jp.yaml): this unit's .data, before its
    functions' statics, as the original's one unit (IDO starts and pads a unit on 16 bytes; docs/ASSETS.md) */
@@ -46,7 +46,7 @@ s16 gPakMenuTextY;
    Its twin in Quest 64 lives in Quest's main code (Mallos31/Quest, src/328F0.c): the number, glyph, string, image,
    sprite-list and note-row drawing and the frame swap match it function for function. Eltale's own: the reset check in
    PakMenu_SwapFrame and PakMenu_DrawText (the game's text codes, drawn by the CPU), which the dialogs use. C: every
-   function but the entry, which stays the original assembly: in C (Acranon's eltale-decomp has it so) it gives the
+   function but the entry, which stays the original assembly: in C it gives the
    original's code only with an empty block before state 0's osPfsNumFiles call: without it the zero stored in the
    file count goes into the call's delay slot, where the original stores it before the call's arguments (a C label
    there keeps the store's place but costs the branch before it its delay slot: not the original's form). Its other

@@ -86,7 +86,7 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 - **The save.** Its format does not change: the inventory saves ids. A save that holds item 26 belongs to the modified
   build: the original game would read item 26 past its tables.
 - **Main keeps its addresses, not its bytes.** No function or variable of main moves, once the .bss order is kept (the
-  recipe's step 5): the header edits change IDO's order of a unit's .bss (`src/game/start_menu.c`'s, here), and
+  recipe's step 5): the header edits change IDO's order of a unit's .bss (`src/interface/start_menu.c`'s, here), and
   `tools/bss_order.py fix` restores the original's ([DECLARATIONS.md](DECLARATIONS.md)). But 223 of main's words change,
   all of them addresses that the link writes:
   - the ROM offsets in six tables (`gNpcBlobs`, `gMapTable`, `gMonsterSets`, `gSkyRecords`, `gBrianAnimRom`,
@@ -121,21 +121,21 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 4. Keep the changes, `python3 tools/asset_patches.py save --all`, and run `./configure` again (the split, the kept
    changes put back, the names checked).
 5. Build: `ninja`. The ROM step's SHA-1 check fails, as for any modified build. The header edits also reorder a unit's
-   .bss as IDO lays it out (here `src/game/start_menu.c`'s): the same step prints a `FAIL` line naming it, and main's
-   variables would move. Run `python3 tools/bss_order.py fix`, which sets the pads that keep every unit's .bss at the
-   original's offsets ([DECLARATIONS.md](DECLARATIONS.md)): here the unit's own `BSS_ORDER_PAD` slot, 70 to 68 in
-   `src/game/start_menu.c`. Then `ninja` again: now the SHA-1 check alone fails. Then
+   .bss as IDO lays it out (here `src/interface/start_menu.c`'s): the same step prints a `FAIL` line naming it, and
+   main's variables would move. Run `python3 tools/bss_order.py fix`, which sets the pads that keep every unit's .bss at
+   the original's offsets ([DECLARATIONS.md](DECLARATIONS.md)): here the unit's own `BSS_ORDER_PAD` slot, 70 to 68 in
+   `src/interface/start_menu.c`. Then `ninja` again: now the SHA-1 check alone fails. Then
    `python3 tools/n64crc.py build/eltail.jp.z64`.
 6. To hand the change on: the `asset_patches/` folder and the tracked files' diff (the three headers,
-   `src/game/start_menu.c`'s pad and `symbol_addrs.txt`). A clean clone given both, configured and built, makes the same
-   ROM, with no step run by hand.
+   `src/interface/start_menu.c`'s pad and `symbol_addrs.txt`). A clean clone given both, configured and built, makes the
+   same ROM, with no step run by hand.
 
 ## How this was checked
 
 The example was built from three clean clones by a recorded script, each build one `ninja` run with no step run behind
 it:
 - the original: its SHA-1 is the original's;
-- the change, made as the recipe says. Its first build named `src/game/start_menu.c`'s .bss, and after
+- the change, made as the recipe says. Its first build named `src/interface/start_menu.c`'s .bss, and after
   `tools/bss_order.py fix` the build's only failed step was the original's SHA-1 check;
 - a clean clone given only the handed-on files, configured and built with no step run by hand, whose ROM equals the
   change's.

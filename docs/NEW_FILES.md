@@ -11,7 +11,7 @@ rests on, so that you can do something else with it.
 |---|---|---|
 | code, or data that is always in RAM | `src/mods/NAME.c` | compiles it as it does the game's own files and links it behind the last of them, as a part of the main program |
 | data or code that is loaded when it is needed: pictures above all | `src/mods/blocks/NAME.c` | makes it a block of the ROM of its own, with a place in RAM |
-| a header for either | `include/mods/NAME.h` | nothing: include it as `"mods/NAME.h"` |
+| a header for either | `src/mods/NAME.h`, beside it | nothing: include it as `"mods/NAME.h"` |
 
 Run `./configure` after you add or remove a file, and `ninja` after any change. There is no list to enter the files in.
 The folders say that they are new, and `eltail.jp.yaml` goes on describing the original ROM alone. Remove your files and
@@ -29,7 +29,7 @@ line in the game calls the function. What follows is the whole of it, and it was
 **1. The picture:** a 32 x 32 PNG, `src/mods/blocks/hello_picture.rgba16.png`. Any will do. This draws one:
 
 ```sh
-mkdir -p src/mods/blocks include/mods
+mkdir -p src/mods/blocks
 .venv/bin/python3 - <<'END'
 import png
 rows = [[0, 0, 0, 0] * 32 for _ in range(32)]                    # 32 x 32, transparent
@@ -54,7 +54,7 @@ u64 gHelloPicture[] = gHelloPicture_PNG;   /* hello_picture.rgba16.png */
 ```
 
 **3. Its header:** the array, and three of the names that the build makes for every block out of its file's name.
-`include/mods/hello_picture.h`:
+`src/mods/hello_picture.h`:
 
 ```c
 #ifndef MODS_HELLO_PICTURE_H
@@ -72,8 +72,8 @@ extern u8 hello_picture_VRAM[];         /* ... and the place in RAM that its nam
 
 ```c
 #include "common.h"
-#include "game/dma.h"                   /* dma_write */
-#include "game/main.h"                  /* gDisplayListHead */
+#include "system/dma.h"                   /* dma_write */
+#include "system/main.h"                  /* gDisplayListHead */
 #include "mods/hello.h"
 #include "mods/hello_picture.h"
 
@@ -99,7 +99,7 @@ void DrawHello(void) {
 }
 ```
 
-and its header, `include/mods/hello.h`:
+and its header, `src/mods/hello.h`:
 
 ```c
 #ifndef MODS_HELLO_H
@@ -110,7 +110,7 @@ void DrawHello(void);
 #endif
 ```
 
-**5. The call:** two new lines in one of the game's own files, the HUD's. `src/game/hud.c`:
+**5. The call:** two new lines in one of the game's own files, the HUD's. `src/interface/hud_items.c`:
 
 ```diff
  #include "interface_data.h"
@@ -127,7 +127,7 @@ step does not compare it with the original's SHA-1. It writes the checksum that 
 so:
 
 ```
-bss_order check: 51 units (39 with .bss, 34 BSS_ORDER_PAD slots), 0 failed; 2 new in src/mods/, with no original order to keep
+bss_order check: 54 units (39 with .bss, 34 BSS_ORDER_PAD slots), 0 failed; 2 new in src/mods/, with no original order to keep
 build/eltail.jp.z64: header checksum E13AE2DC 4FB65CE8 -> ... (written)
 ```
 
@@ -163,7 +163,7 @@ back to their first values.
 
 ### The copy
 
-`dma_write` (`src/game/dma.c`) copies from the ROM to RAM and returns when the copy is done. It also drops what the
+`dma_write` (`src/system/dma.c`) copies from the ROM to RAM and returns when the copy is done. It also drops what the
 CPU's caches held of that RAM, for data and for code. Three things to know:
 
 - **It is for the main thread**, where all of the game's own logic and drawing runs. The sound and the scheduler have
@@ -199,7 +199,7 @@ on: a palette takes the upper half. The example's picture is 2 KB.
 **A larger picture spoils the HUD if it is loaded in one piece.** `gHudRenderSetup` has put the HUD's palette into that
 upper half, the picture overwrites it, and the gauges and the compass, which are drawn later and load no palette of
 their own, come out in wrong colours. Draw a larger one in strips of 2 KB, as the Map page's are
-(`src/game/start_menu.c`), or load the palette again after it, as `gHudRenderSetup` does:
+(`src/interface/start_menu.c`), or load the palette again after it, as `gHudRenderSetup` does:
 `gDPLoadTLUT_pal256(gDisplayListHead++, gNumberPalette);`.
 
 ### The call
@@ -209,11 +209,11 @@ places, from the outside in:
 
 | Where | When it runs | What it finds |
 |---|---|---|
-| `mainproc` (`src/game/main.c`), after `InitGraphics()` | once, at power-on | segment 1 and the spell bank are in RAM; there is no game yet, and no map |
-| `FieldLoop` (`src/game/main.c`), after `ResetHUD()` | each time a place is loaded: through a door, by a spell, after a battle lost, from a save | the map and its people are in RAM, and the screen is still black, so a long copy is not seen |
+| `mainproc` (`src/system/main.c`), after `InitGraphics()` | once, at power-on | segment 1 and the spell bank are in RAM; there is no game yet, and no map |
+| `FieldLoop` (`src/system/main.c`), after `ResetHUD()` | each time a place is loaded: through a door, by a spell, after a battle lost, from a save | the map and its people are in RAM, and the screen is still black, so a long copy is not seen |
 | `FieldLoop`, beside `UpdateNPCs()` | once a frame in the field and in its battles, 30 times a second at most | the controller's state for this frame. The place for logic. Nothing can be drawn here: the frame's display list is not begun |
-| `BuildFrame` (`src/game/main.c`), after `DrawNPCs(...)` | once a frame, in the ending's scenes too | the world's camera, depth buffer and the characters' lights: the place for a model ([VIEW.md](VIEW.md#the-frame) has the order) |
-| `DrawHUD` (`src/game/hud.c`) | once a frame, until the last boss is beaten | the state for flat pictures (`gHudRenderSetup`), over the finished world |
+| `BuildFrame` (`src/system/main.c`), after `DrawNPCs(...)` | once a frame, in the ending's scenes too | the world's camera, depth buffer and the characters' lights: the place for a model ([VIEW.md](VIEW.md#the-frame) has the order) |
+| `DrawHUD` (`src/interface/hud_items.c`) | once a frame, until the last boss is beaten | the state for flat pictures (`gHudRenderSetup`), over the finished world |
 
 [GAME_FLOW.md](GAME_FLOW.md) says what makes each of these run.
 
@@ -230,9 +230,9 @@ struct or a `typedef` more in a header can therefore move the variables of every
 out as they were, with your files as without them, since that is how it finds a mistake in them, and it would stop and
 name the file.
 
-So the example has two headers. The one that `src/game/hud.c` includes holds only a prototype, which takes no such
-number; nor does a `#define`. If a file of the game needs more than that from you, run `python3 tools/bss_order.py fix`
-after the change: it puts the order back.
+So the example has two headers. The one that `src/interface/hud_items.c` includes holds only a prototype, which takes no
+such number; nor does a `#define`. If a file of the game needs more than that from you, run
+`python3 tools/bss_order.py fix` after the change: it puts the order back.
 
 ## How much room there is
 
@@ -289,9 +289,9 @@ room. The block has to end below 0x801C0000, where the ending keeps its data. Th
 | Where | The new map's row |
 |---|---|
 | `MAP_COUNT` (`include/game_types.h`) | 37 |
-| `gMapTable` (`src/game/sound.c`) | its header: the flags, the block's ROM start and end and its place in RAM, and where its tables are |
-| `gPropAlpha` (`src/game/sound.c`) | how opaque the water and the other see-through models are |
-| `gBattleCameraMapAdjust` (`src/game/encounter.c`) | what the battle camera adds to its height and distance; read only in fights |
+| `gMapTable` (`src/world/map_tables.c`) | its header: the flags, the block's ROM start and end and its place in RAM, and where its tables are |
+| `gPropAlpha` (`src/world/map_tables.c`) | how opaque the water and the other see-through models are |
+| `gBattleCameraMapAdjust` (`src/battle/encounter.c`) | what the battle camera adds to its height and distance; read only in fights |
 | `include/ids.h` | `MAP_...`, 36: a name for the source, which nothing in the game reads |
 
 The three tables have `MAP_COUNT` rows. While that is 36, the compiler refuses a 37th row in them, and a door to map 36
@@ -314,24 +314,24 @@ A door of another map leads to it (`MapDoor.dest`: the map, the room and the ent
 
 **Who is in it.** The models of people and monsters are not in the map's block. `Submap.area` is the number of a file
 that the room loads besides: where it has random fights (`SUBMAP_ENCOUNTERS`), one of the six monster sets
-(`gMonsterSets`), elsewhere one of the seven files of people (`gNpcBlobs`; both `src/game/sound.c`). The room's records
-can use only who is in that file ([NPCS.md](NPCS.md), [BATTLE.md](BATTLE.md)). For anyone else the map needs such a file
-of its own: a block, in RAM where the game's own stand (`after npc_held_objects` for people, 0x8020E6F0 for monsters),
-and a row in that table.
+(`gMonsterSets`), elsewhere one of the seven files of people (`gNpcBlobs`; both `src/actors/npc_enemy_tables.c`). The
+room's records can use only who is in that file ([NPCS.md](NPCS.md), [BATTLE.md](BATTLE.md)). For anyone else the map
+needs such a file of its own: a block, in RAM where the game's own stand (`after npc_held_objects` for people,
+0x8020E6F0 for monsters), and a row in that table.
 
 **Textures that scroll.** Of the five kinds (`MODEL_KIND_SCROLLING` and on), only the first two take their texture from
 `gameplay_common`. The others read it at a place inside map 32, 17 or 27 (`sTextures` in `DrawMapTranslucent`,
-`src/game/map.c`), so a new map needs an entry of its own there.
+`src/world/map.c`), so a new map needs an entry of its own there.
 
 **What is searched for the map.** Without an entry the game simply finds none, but for the lines marked so:
 
 | Table | Without an entry |
 |---|---|
-| the music: `gMapBgmTable` (`src/game/sound.c`; `MAP_BGM_ROWS` is its length) | no song is asked for, so the one that plays goes on |
-| the Map page: `gMapLocationTable` (`src/game/start_menu.c`) | **the page shows the table's last picture, the World of Mammon** |
-| the inns: `gRespawnLocationTbl` (`src/game/player.c`; the loop over it counts 17), and the list of maps in `DrawSaveList` (`src/game/save_menu.c`) | **after a defeat Brian wakes at the room's entrance 0. The save list has no name for the place, and the code picks one by a variable it has not set: on the second row that is the first save's hours of play, which gives a wrong name below 17 hours and from there on reads an empty entry or past the table. On the console that can stop the game** |
+| the music: `gMapBgmTable` (`src/audio/sound.c`; `MAP_BGM_ROWS` is its length) | no song is asked for, so the one that plays goes on |
+| the Map page: `gMapLocationTable` (`src/interface/start_menu.c`) | **the page shows the table's last picture, the World of Mammon** |
+| the inns: `gRespawnLocationTbl` (`src/actors/player.c`; the loop over it counts 17), and the list of maps in `DrawSaveList` (`src/interface/save_menu.c`) | **after a defeat Brian wakes at the room's entrance 0. The save list has no name for the place, and the code picks one by a variable it has not set: on the second row that is the first save's hours of play, which gives a wrong name below 17 hours and from there on reads an empty entry or past the table. On the console that can stop the game** |
 | chests (`gMapObjectTable`), spirits (`gSubmapSpiritTable`), signs (`gSigns`), bosses (`gBossPlacements`) | none |
-| the ship's swaying camera: `gCameraBobRooms` (`src/game/camera.c`) | none |
+| the ship's swaying camera: `gCameraBobRooms` (`src/graphics/camera.c`) | none |
 
 **What all maps share.** Each chest has one of 256 bits that a save keeps, and each spirit one of 128. The game uses 88
 and 98. A save also keeps the map's number, so the original game cannot load a save made in a map it does not have. What

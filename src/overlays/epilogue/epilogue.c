@@ -11,8 +11,8 @@
  * follows them. The .bss is not cleared by the loader.
  */
 #include "common.h"
-#include "game/main.h"
-#include "game/epilogue.h"
+#include "system/main.h"
+#include "overlays/epilogue/epilogue.h"
 #include "epilogue_data.h"
 
 /* ---- .data ---- */
@@ -460,7 +460,7 @@ void Epilogue_DrawScene(s32 pass) {
  * conversion to an integer is out of range. Assembly in the original build; the non-matching configuration compiles
  * the equivalent C below. */
 #ifdef NON_MATCHING
-/* Equivalent C: Acranon's form without two constructs that act only on the register allocation (the picture's
+/* Equivalent C, without two constructs that act only on the register allocation (the picture's
  * fourth word read into a local nothing uses, and the two pictures' scroll positions summed into a local nothing
  * uses, which IDO removes only after allocating): 817 instructions where the original has 815, its saved registers
  * given out differently. */

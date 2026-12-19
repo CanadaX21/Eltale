@@ -28,12 +28,12 @@ collision](#changing-movement-and-collision) · [For a port](#for-a-port) · [Li
 
 | File | What |
 |---|---|
-| `src/game/collision.c` | the service: `PollWorldCollision`, the floor's faces (`PollModelInstance`, `PollModelFaces`, `EdgeCrossesRight`), the walls (`PushOutOfWalls`, `PushOutOfWallSegment`); the doors (`CheckDoorTriggers`, `CheckDoorKeyItem`, `SetDoorWarp`) |
-| `src/game/player.c` | Brian: `BrianFieldMovement`, the states `BrianState_Stand`, `_Walk`, `_Run` and `_Slide`, the step `MoveBrian`, `PushBrianOutOfEnemies`, `ApplyFloorEffect`, root motion (`ApplyBrianMovement`); `gBrianStateHandlers` |
-| `src/game/enemy.c` | the NPCs' steps (`MoveActorWithCollision`, from `UpdateNPCs`' walk); the enemies' (`SpawnEnemy`, `MoveEnemy`) |
-| `src/game/camera.c` | the camera's poll; the camera setup taken from Brian's floor (`InitRoomCamera`, `UpdateCamera`) |
-| `src/game/main.c` | the field loop, which checks the doors each frame |
-| `include/game/collision.h` | the poll's flags and masks (`COLLISION_`, `POLL_MASK_`, `POLL_NO_FLOOR`) |
+| `src/world/collision.c` | the service: `PollWorldCollision`, the floor's faces (`PollModelInstance`, `PollModelFaces`, `EdgeCrossesRight`), the walls (`PushOutOfWalls`, `PushOutOfWallSegment`); the doors (`CheckDoorTriggers`, `CheckDoorKeyItem`, `SetDoorWarp`) |
+| `src/actors/player.c` | Brian: `BrianFieldMovement`, the states `BrianState_Stand`, `_Walk`, `_Run` and `_Slide`, the step `MoveBrian`, `PushBrianOutOfEnemies`, `ApplyFloorEffect`, root motion (`ApplyBrianMovement`); `gBrianStateHandlers` |
+| `src/actors/npc_enemy.c` | the NPCs' steps (`MoveActorWithCollision`, from `UpdateNPCs`' walk); the enemies' (`SpawnEnemy`, `MoveEnemy`) |
+| `src/graphics/camera.c` | the camera's poll; the camera setup taken from Brian's floor (`InitRoomCamera`, `UpdateCamera`) |
+| `src/system/main.c` | the field loop, which checks the doors each frame |
+| `src/world/collision.h` | the poll's flags and masks (`COLLISION_`, `POLL_MASK_`, `POLL_NO_FLOOR`) |
 | `include/game_types.h` | `CollisionPollingResult`, `GeometryFace` and its flags (`FACE_`, `FLOOR_KIND_`), `NavMeshData`, `MapModelData`, `ActorTransform` (`floorNormalX/Y/Z`, `floorFlags`), `PlayerState` |
 
 ## The service: `PollWorldCollision`

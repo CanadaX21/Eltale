@@ -15,11 +15,11 @@
  * otherwise Step stays in state 0 and the screen stays undrawn, ignoring the buttons.
  */
 #include "common.h"
-#include "game/title.h"
-#include "game/audio.h"
-#include "game/controller.h"
-#include "game/main.h"
-#include "game/overlay.h"
+#include "overlays/title/title.h"
+#include "audio/audio.h"
+#include "system/controller.h"
+#include "system/main.h"
+#include "system/overlay.h"
 
 /* ---- .data ---- */
 /* 0 nothing under way (the step holds the timer); 1 a choice, B or the push-start screen's timeout under way (the

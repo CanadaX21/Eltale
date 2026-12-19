@@ -14,7 +14,7 @@
 extern Gfx gFrameSetupDL[];   /* segment 1: the frame's setup, the first list of every frame (BuildFrame) */
 extern Gfx gBrianSetupDL[];   /* segment 1: Brian's render setup (DrawBrian) */
 extern Gfx gMapSetupDL[];   /* segment 1: the map's render setup (DrawMapFrame) */
-extern Vtx gShadowQuadVtx[];   /* segment 1: the quad every shadow is drawn with (src/game/shadow.c) */
+extern Vtx gShadowQuadVtx[];   /* segment 1: the quad every shadow is drawn with (src/graphics/shadow.c) */
 extern Gfx gShadowSetupDL[];   /* segment 1: the shadows' render setup, which loads their texture */
 extern Gfx gItemTextSetupDL[];   /* segment 1: the setup before an item's name and description (ItemMenu) */
 extern Mtx gSegment2Matrices[];   /* segment 2: FrameDynamic.mtx, the frame's matrices: [0] the projection, [3 + n] drawMtx[n] */
@@ -66,7 +66,7 @@ extern u8 gEffectsBlock[];   /* link name: spell_bank_VRAM */
 extern u16 gLavaPalette[];   /* a palette map 0x1D loads, rotated here */
 extern u64 gspF3DEXDataStart[];   /* link name: main_VRAM + (main_tail_ROM_START - main_ROM_START)) + 0x910 */
 
-/* Storage defined by assembly: src/game/math.c's six doubles (asm/data/70170.rodata.s; that file says why). */
+/* Storage defined by assembly: src/system/math.c's six doubles, which the build takes from your ROM; that file says why. */
 extern f64 gArctanHalfPi;   /* pi / 2: calc_arctan_in_radians, for an argument above 1 */
 extern f64 gArctanMinusHalfPi;   /* -pi / 2: the same, below -1 */
 extern f64 gAtan2HalfPi;   /* pi / 2: Atan2, x 0 and y not negative */

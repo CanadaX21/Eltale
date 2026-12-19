@@ -17,8 +17,8 @@ status does. [MONSTERS.md](MONSTERS.md) has the enemies: which spells each casts
 - **Stored values** are read from the build's own records (`gSpellDefs`, `include/spell_bank.h`) by `tools/combat.py`,
   which writes the tables below.
 - **Distances and frames** are worked out by the same tool: it steps each spell through the rules of
-  `src/game/spells.c`, frame by frame, at a target that stands still on level ground. They are distances between the two
-  actors' centres. The game has been run to check them ("How this was checked", below).
+  `src/battle/spells.c`, frame by frame, at a target that stands still on level ground. They are distances between the
+  two actors' centres. The game has been run to check them ("How this was checked", below).
 - **Names** are the game's own, then the official English of Quest 64's US release ([WORLD.md](WORLD.md), "Names"). The
   bosses' spells have no name in the game. The US release's data holds a name for each that it never shows (`SOL_PANCH`,
   `NPT_TURN`); the labels in square brackets are this project's reading of those. The source's identifiers follow these
@@ -39,7 +39,7 @@ A spell in flight is a projectile: a position, a velocity, a collision radius an
 creates it and `UpdateSpells` steps it once a frame, after the enemies and Brian have acted ([BATTLE.md](BATTLE.md),
 "One frame"), so a shot is first updated in the frame it is cast: it moves then, or, if its record gives it a `delay`,
 starts its wait. The record (`SpellDef`) chooses each part; the names of its values are in `include/structs.h`. What
-follows is read from `src/game/spells.c`; the runs compared each shot's path and the frame it touches in with it
+follows is read from `src/battle/spells.c`; the runs compared each shot's path and the frame it touches in with it
 (`brian_spells`, `enemy_reach`, `boss_reach`: "How this was checked").
 
 Positions are x and z on the ground and y up. An actor with yaw θ faces (sin θ, cos θ). An offset given in its own
@@ -530,9 +530,9 @@ machine code's own tests. None reads them.
 - **See what an edit does before playing it:** build, then `python3 tools/combat.py flight 0.0 brian 70` steps a spell
   at a distance, frame by frame, and `python3 tools/combat.py json` writes every distance, and every enemy's move, for
   the changed build. The tool reads the changed records, but steps them by its own copy of the original's rules (its
-  first lines name each function it follows). A change to the code itself, of `src/game/spells.c` say, is not seen until
-  the matching rule in the tool is changed too; until then its figures are what the original executable would do with
-  the new data ([MONSTERS.md](MONSTERS.md), "What `tools/combat.py` is").
+  first lines name each function it follows). A change to the code itself, of `src/battle/spells.c` say, is not seen
+  until the matching rule in the tool is changed too; until then its figures are what the original executable would do
+  with the new data ([MONSTERS.md](MONSTERS.md), "What `tools/combat.py` is").
 - **A longer `lifetime` or a larger `radius`** lets a spell touch from farther off. **A higher `speed` is not the same
   thing.** The shot covers more ground a frame and its top speed rises with it, but a spell that steers then turns more
   slowly for its speed, overshoots, and can open a gap where it used to touch, or move one, as Wind Cutter's ("How a

@@ -45,11 +45,11 @@ fights held off ("What was seen running", below). No run recorded here plays the
 
 ## The places
 
-The game sorts its rooms into places itself. `gMapLocationTable` (`src/game/start_menu.c`) lists the rooms under ten
-pictures, and under marks on each picture. The Start menu's Map page uses it to choose the picture and to draw Brian's
-mark where he is ([INTERFACE.md](INTERFACE.md#the-map-page)). Six pictures are maps of a region, with its towns, forests
-and caves lettered on them. The other four are cards that give only a name, for places that are on no map. This is that
-list:
+The game sorts its rooms into places itself. `gMapLocationTable` (`src/interface/start_menu.c`) lists the rooms under
+ten pictures, and under marks on each picture. The Start menu's Map page uses it to choose the picture and to draw
+Brian's mark where he is ([INTERFACE.md](INTERFACE.md#the-map-page)). Six pictures are maps of a region, with its towns,
+forests and caves lettered on them. The other four are cards that give only a name, for places that are on no map. This
+is that list:
 
 <!-- world.py: regions -->
 | Region | Name | In English | Its rooms, by mark on the picture |
@@ -558,7 +558,7 @@ Most things in the game have several names, and these pages never mix them up:
 - **Quest 64's,** from its US release: the official English. Its tables line up with this game's one to one, so each
   name is the one that the same record has there. They are not always translations: ハリエル is Normoon there, and フォンダ is
   Agnes.
-- **The English translation's.** Where CanadaX21's translation of Eltale uses another name, it is marked (translation).
+- **The English translation's.** Where the English translation of Eltale uses another name, it is marked (translation).
 - **This project's.** The pages and the source use Quest 64's name, with eleven exceptions, below. For a place that
   neither game names there is a label of ours in [square brackets].
 

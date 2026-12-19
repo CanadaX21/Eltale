@@ -188,11 +188,11 @@ three regions that filled their RAM in the original:
 
 - **The resident bank** (segment `cutscene_bank`, 0x8039ADB0, 71,344 bytes, loaded once at boot). Every byte comes from
   typed sources: the HUD's art and records (one unit, `assets/hud_data.records.inc.c`), the item records and texts
-  (`assets/items.textrecords.inc.c`), the boss tables (`src/game/boss_tables.c`, `src/game/boss_anims.c`), the bosses'
-  data and texts (`assets/boss_data.records.inc.c`, `assets/boss_texts.textrecords.inc.c`). The only exceptions are the
-  runs nothing refers to, which stay raw. A record, text or image of another size moves everything after it in the bank.
-  The inventory palette follows the bank's end (`after cutscene_bank`). Bound: framebuffer 0; room: 34,720 bytes. Shown
-  in builds from clean clones:
+  (`assets/items.textrecords.inc.c`), the boss tables (`src/actors/boss_tables.c`, `src/actors/boss_anims.c`), the
+  bosses' data and texts (`assets/boss_data.records.inc.c`, `assets/boss_texts.textrecords.inc.c`). The only exceptions
+  are the runs nothing refers to, which stay raw. A record, text or image of another size moves everything after it in
+  the bank. The inventory palette follows the bank's end (`after cutscene_bank`). Bound: framebuffer 0; room: 34,720
+  bytes. Shown in builds from clean clones:
   - An item description given a longer second line moves the bank's later records and the palette by 16 bytes. In ares
     the item menu shows the longer text, and Guilty's room, speech and fight run as in the original.
   - 16 bytes added before the HUD's records move every HUD record, list and image after them. The HUD and the item menu

@@ -5,13 +5,13 @@
  * by the loader (title_screen.c).
  */
 #include "common.h"
-#include "game/title.h"
-#include "game/audio.h"
-#include "game/controller.h"
-#include "game/main.h"
-#include "game/message.h"
-#include "game/text.h"
-#include "game/sound_ids.h"
+#include "overlays/title/title.h"
+#include "audio/audio.h"
+#include "system/controller.h"
+#include "system/main.h"
+#include "interface/message.h"
+#include "interface/text.h"
+#include "audio/sound_ids.h"
 #include "interface_data.h"
 #include "title_data.h"
 

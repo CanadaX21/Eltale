@@ -1,6 +1,6 @@
 #ifndef MAPS_H
 #define MAPS_H
-#include "game/map.h"   /* the map records name gMapPalette, the palette the maps' CI8 textures load */
+#include "world/map.h"   /* the map records name gMapPalette, the palette the maps' CI8 textures load */
 #include "raw_data.h"
 #include "map_format.h"
 
@@ -37,9 +37,9 @@
  *   - gNpcArea<area>Chr<offset>Anims, gNpcArea<area>Name_<offset>, gShannonAnims, gShannonName: a character's
  *     animation table or name in an NPC area's file or in Shannon's block, which are built from typed sources too
  *     (include/npcs.h declares them): each name follows its record.
- *   - into the maps from main: gMapTable's row (src/game/sound.c), gMapObjectTable's row (src/game/map_objects.c), gSubmapSpiritTable's
- *     row (src/game/spirits.c) and, for maps 32, 17 and 27, DrawMapTranslucent's textures for the scrolling kinds 0x42,
- *     0x43 and 0x44 (src/game/map.c). */
+ *   - into the maps from main: gMapTable's row (src/world/map_tables.c), gMapObjectTable's row (src/world/map_objects.c), gSubmapSpiritTable's
+ *     row (src/world/spirits.c) and, for maps 32, 17 and 27, DrawMapTranslucent's textures for the scrolling kinds 0x42,
+ *     0x43 and 0x44 (src/world/map.c). */
 
 /* map_15: MAP_MELRODE_HOUSES */
 extern Vtx gMap15Geo03Vtx[];

@@ -126,8 +126,8 @@ checks, from your build alone, that
 It prints the figures that the README gives.
 
 To see it for yourself, change one constant in a function, for example a `* 40` to `* 41` in `DrawSpellBanner`
-(`src/game/hud.c`), and run `ninja`: the comparison fails. Undo it with `git checkout src/game/hud.c`, run `ninja`
-again, and it says OK.
+(`src/interface/hud_items.c`), and run `ninja`: the comparison fails. Undo it with
+`git checkout src/interface/hud_items.c`, run `ninja` again, and it says OK.
 
 The source has checks of its own: `python3 tools/check_decls.py` (every variable is declared once, in a header) and
 `python3 tools/bss_order.py check` (the order of each file's variables; [DECLARATIONS.md](DECLARATIONS.md)).

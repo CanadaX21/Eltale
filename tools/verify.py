@@ -7,7 +7,7 @@ It uses only the Python standard library and reads only your baserom.jp.z64, the
 outputs (the ROM, the linker map and the compiled objects). It checks that:
 
   1. build/eltail.jp.z64 is byte-identical to baserom.jp.z64, with the SHA-1 in eltail.jp.sha1;
-  2. no C file of the main code (src/game, src/sched, src/libultra) and no project header in include/ has active
+  2. no C file of the main code (src/ without overlays/ and brian_model/) and no project header has active
      assembly: no GLOBAL_ASM pragma, no INCLUDE_ASM / INCLUDE_RODATA macro, no asm statement, and a GLOBAL_ASM block
      holds only data included from your ROM (.section .data or .rodata, glabel, .incbin of baserom.jp.z64, alignment:
      no instruction), counted in the report. Comments are ignored; the SDK headers in include/2.0I are not project
@@ -35,7 +35,7 @@ EXPECTED = dict(
     overlays={'overlays/title': (8, 8), 'overlays/intro': (29, 32), 'overlays/epilogue': (20, 23),
               'overlays/pak_menu': (15, 16)},
 )
-MAIN_DIRS = ('src/game/', 'src/sched/', 'src/libultra/')
+OUTSIDE_MAIN = ('src/overlays/', 'src/brian_model/', 'src/mods/')   # everything else under src/ is the main program
 ROM_BASE, VRAM_BASE = 0x1000, 0x80000400          # the main code segment: ROM offset 0x1000 runs at 0x80000400
 
 results = []
@@ -106,9 +106,9 @@ def main():
     block = re.compile(r'(?ms)^GLOBAL_ASM\(\s*\n(.*?)^\)')
     data_line = re.compile(r'\.section\s+\.(?:data|rodata)$|glabel\s+[A-Za-z_]\w*$|\.b?align\s+\d+$|'
                            r'\.incbin\s+"baserom\.jp\.z64"\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*,\s*(0x[0-9A-Fa-f]+|\d+)$')
-    headers = sorted(h for h in glob.glob('include/**/*.h', recursive=True) if not h.replace(os.sep, '/').startswith('include/2.0I/'))
+    headers = sorted(h for top in ('include', 'src') for h in glob.glob(top + '/**/*.h', recursive=True) if not h.replace(os.sep, '/').startswith('include/2.0I/'))
     cfiles = sorted(f.replace(os.sep, '/') for f in glob.glob('src/**/*.c', recursive=True))
-    main_files = [f for f in cfiles if f.startswith(MAIN_DIRS)]
+    main_files = [f for f in cfiles if not f.startswith(OUTSIDE_MAIN)]
     ovl_files = [f for f in cfiles if f not in main_files]
     hits, ovl_asm, spans = [], {}, {'main': [0, 0], 'overlays': [0, 0]}
 
@@ -190,7 +190,7 @@ def main():
     nfunc = fbytes = tbytes = 0
     main_objs = 0
     for o in objs:
-        if not o[len('build/'):].startswith(MAIN_DIRS):
+        if o[len('build/'):].startswith(OUTSIDE_MAIN):
             continue
         tsize, funcs = read_elf_functions(o)
         if not tsize:
@@ -209,7 +209,7 @@ def main():
     ovl = {}
     for o in objs:
         rel = o[len('build/'):-2]                                # src/overlays/title/title_screen.c
-        if rel.startswith(MAIN_DIRS):
+        if not rel.startswith(OUTSIDE_MAIN):
             continue
         folder = '/'.join(rel.split('/')[1:-1])                # overlays/title; brian_model
         tsize, funcs = read_elf_functions(o)

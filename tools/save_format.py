@@ -1,8 +1,8 @@
 """save_format.py [--check | --write] [ROOT]: the save format, machine-readable, derived from the source.
 
-The decomp's C is the one definition of the save: include/game/save_format.h (the note and its parts), the record types
-(SaveSlot and SaveData in include/game/save_format.h, BrianData1 in include/game_types.h, laid out by tools/c_layout.py as IDO lays
-them out) and the code that fills and empties them (WriteSaveRecord and ReadSaveRecord in src/game/save_menu.c). This tool reads
+The decomp's C is the one definition of the save: include/save_format.h (the note and its parts), the record types
+(SaveSlot and SaveData in include/save_format.h, BrianData1 in include/game_types.h, laid out by tools/c_layout.py as IDO lays
+them out) and the code that fills and empties them (WriteSaveRecord and ReadSaveRecord in src/interface/save_menu.c). This tool reads
 them and writes the definition other tools and ports read (tools/save_format.json): the note's identity and size, its
 parts, every field with its offset in the note, its type and the game variable it is saved from and restored into.
 It checks what a save needs to stay whole, in any build:
@@ -36,11 +36,11 @@ def problem(text):
     problems.append(text)
 
 
-hdr = read('include/game/save_format.h')
-# the record's sizes are in save_format.h; gGameState's bits (GAME_STATE_CLEARED) in include/game/main.h
+hdr = read('include/save_format.h')
+# the record's sizes are in save_format.h; gGameState's bits (GAME_STATE_CLEARED) in src/system/main.h
 K = {m.group(1): int(m.group(2), 0) for m in re.finditer(r'^#define (\w+)\s+(0x[0-9A-Fa-f]+|\d+)\b',
-                                                       hdr + '\n' + read('include/game/main.h'), re.M)}
-qt, menu = read('include/game_types.h'), read('src/game/save_menu.c')
+                                                       hdr + '\n' + read('src/system/main.h'), re.M)}
+qt, menu = read('include/game_types.h'), read('src/interface/save_menu.c')
 lay = c_layout.Layouts([qt, hdr])
 
 
@@ -91,7 +91,7 @@ def leaves(agg, base, prefix):
 def body(name):
     m = re.search(r'^void %s\([^)]*\) \{\n(.*?)^\}' % name, menu, re.S | re.M)
     if not m:
-        raise SystemExit('src/game/save_menu.c: no %s' % name)
+        raise SystemExit('src/interface/save_menu.c: no %s' % name)
     return m.group(1)
 
 
@@ -160,7 +160,7 @@ for mem in data.members:
             problem('SaveData.%s (0x%X bytes) is copied into %s, defined in src/%s with %d bytes: a load would overrun it'
                     % (mem.name, size, var, defs[var][0], n))
 
-# the note's name and extension templates, as the build has them: a C initializer's values (src/game/controller.c's .data),
+# the note's name and extension templates, as the build has them: a C initializer's values (src/system/controller.c's .data),
 # zero-filled to the template's size, or the bytes of a binary piece that holds them through a link name
 undef = read('undefined_syms.jp.txt')
 name = {}
@@ -207,7 +207,7 @@ def fields(agg, base, part):
 rec_off, dat_off = K['SAVE_RECORD_OFFSET'], K['SAVE_DATA_OFFSET']
 definition = {
     'about': 'The save format of Eltale Monsters (the Japanese original), derived from the decomp\'s source by '
-             'tools/save_format.py (include/game/save_format.h, which defines SaveSlot and SaveData; BrianData1 in '
+             'tools/save_format.py (include/save_format.h, which defines SaveSlot and SaveData; BrianData1 in '
              'include/game_types.h; WriteSaveRecord and ReadSaveRecord). Offsets are from the note\'s start; every '
              'value is big-endian; f32 is IEEE single.',
     'note': {'company_code': K['SAVE_NOTE_COMPANY_CODE'], 'company_code_text': K['SAVE_NOTE_COMPANY_CODE'].to_bytes(2, 'big').decode(),

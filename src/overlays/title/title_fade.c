@@ -4,8 +4,8 @@
  * frames. The .bss is not cleared by the loader (title_screen.c).
  */
 #include "common.h"
-#include "game/title.h"
-#include "game/main.h"
+#include "overlays/title/title.h"
+#include "system/main.h"
 
 /* ---- .data ---- */
 s32 gTitleFadeKind = TITLE_FADE_NONE; /* the fade's kind: 0 none, 1 to black, 2 from black, 3 to white, 4 from white */

@@ -50,7 +50,7 @@ SERIES = (8, 20, 6, 7)
 PUSHES = 12
 REST = 60
 PUSH = 80
-CURSOR, DECIDE = 0, 1                   # SFX_CURSOR, SFX_DECIDE (include/game/sound_ids.h)
+CURSOR, DECIDE = 0, 1                   # SFX_CURSOR, SFX_DECIDE (src/audio/sound_ids.h)
 RATE, SAMPLE = 22047, (3934, 3933)      # AUDIO.md
 LOST_AT_7 = 2                           # at most: it is rare there (12 of 86 runs had one, none had more)
 

@@ -7,7 +7,7 @@
 # kind     amount   a quantity: a size, a place, an angle, a time, a count, a chance, a strength. Written as the number.
 #          angle    a fractional angle. `note` starts with its unit, which is written after the field's name over each table.
 #          switch   1 or 0: yes or no, to what `note` says.
-#          sound    a sound's number, -1 for none. Only the sounds that code plays have names (include/game/sound_ids.h); docs/AUDIO.md lists them all.
+#          sound    a sound's number, -1 for none. Only the sounds that code plays have names (src/audio/sound_ids.h); docs/AUDIO.md lists them all.
 #          row      the number of a row in one of `tables`. Written as the number.
 #          name     one of `names`.
 #          bits     some of `names`, joined by |.
@@ -17,7 +17,7 @@
 #          unread   no code of the game reads it. Written as the number.
 # names    identifiers of the headers that tools/splat_ext/columns.py lists. NAME:SHIFT:WIDTH is a field inside the number, written NAME(value);
 #          NAME,NAME@MASK a field inside it that holds one of the names, or 0. @maps, @items, @spells, @monsters and @bosses are the lists of
-#          include/ids.h, @songs the SONG_ names of include/game/sound_ids.h.
+#          include/ids.h, @songs the SONG_ names of src/audio/sound_ids.h.
 # tables   the tables whose rows the number counts: a record type, or a pattern of record names. Over the rows of a generated table their numbers stand in
 #          comments. To find a table, search assets/, src/ and include/ for its name followed by [.
 # left     the values, or the bits, of a named field that stay numbers; `note` says why. Any other value without a name stops the extraction.

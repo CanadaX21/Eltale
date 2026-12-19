@@ -5,9 +5,10 @@ with the account name where it differs. The people credited here didn't take par
 credit is for the work it builds on, not an endorsement. Anyone credited who would rather not be can ask CanadaX21, and
 the name comes out.
 
-Claude, Anthropic's AI model, did the matching in this project, through decomp.wtf, and wrote most of the names, the
-comments, the pages and the tools. CanadaX21 set the direction and the rules, made the calls on what counts as a match,
-and reviewed the work.
+| In this project | By |
+|---|---|
+| The direction, the rules for the source, the decision on what counts as a match, the review, the tests in the game | CanadaX21 |
+| The function matching (through decomp.wtf), and most of the names, comments, pages and tools | Claude, Anthropic's AI model |
 
 **On this page:** [the code this project builds on](#upstream-code), [names](#names), [people](#people-by-handle), [the
 community](#the-community), [tools](#tools).
@@ -182,6 +183,10 @@ Leads, each checked against this game's code before use:
   instructions; the backdrop's without its unused read and unused sum); its note that the display-list index is a
   function static, which the .data split's layout confirms; not a match (Acranon/eltale-decomp 2f24c69bb11e,
   src/overlays/ending/ending.c Ending_Update and Ending_UpdateAndDrawScrollingBackdrop (CC0))
+- the two images of the ROM (docs/PORTING.md): the other image's checksum, which both projects expect, and the
+  comparison: its C, compiled with IDO 5.3 and its own flags, gives this ROM's code function for function (877
+  functions); none of its code is used (Acranon/eltale-decomp 2f24c69bb11e (another matching decompilation of Eltale
+  Monsters, CC0), and Acranon/eltale-pc-port, which carries no licence)
 
 ### Rain (Rainchus)
 

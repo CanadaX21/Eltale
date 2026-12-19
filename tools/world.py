@@ -56,7 +56,7 @@ from rooms import Rooms                         # noqa: E402
 
 NAMES = os.path.join('tools', 'world_names.tsv')
 JSON_OUT = os.path.join('build', 'eltail.jp.world.json')
-START = (13, 17)                # a new game's first room: GameLoop sets gNextMap 13 and gNextSubmap 17 (src/game/main.c)
+START = (13, 17)                # a new game's first room: GameLoop sets gNextMap 13 and gNextSubmap 17 (src/system/main.c)
 SOURCES = ('game', 'project', 'quest64', 'translation', 'editorial')
 EVIDENCE = re.compile(r'(text|picture|us|us-\w+):\S')         # a piece of evidence in the names file that is looked up, not read
 KINDS = ('region', 'marker', 'map', 'room', 'save', 'item', 'boss', 'character', 'monster', 'spell')
@@ -70,7 +70,7 @@ MODEL = ('connections only: the doors and their item tests, the bosses\' circles
 
 
 def save_place(m, s):
-    """The index into gSavePlaceNames of a save made in map m, room s: DrawSaveList's switch (src/game/save_menu.c). None for a map
+    """The index into gSavePlaceNames of a save made in map m, room s: DrawSaveList's switch (src/interface/save_menu.c). None for a map
     it does not list. It names a place for every room of a listed map, but the game saves only at its inns."""
     two = {15: (5, 0, 16), 16: (7, 1, 2), 18: (6, 3, 5), 22: (22, 7, 8)}
     if m in two:
@@ -208,7 +208,7 @@ class World:
             self.signs.append(c)
 
     def read_regions(self):
-        """gMapLocationTable (MapCursorToWorld, src/game/start_menu.c): (map, room) pairs by Map page file and marker: -1 starts the next
+        """gMapLocationTable (MapCursorToWorld, src/interface/start_menu.c): (map, room) pairs by Map page file and marker: -1 starts the next
         file, -2 its next marker, -8 ends. A room in no list gets the last file."""
         n = self.count('gMapLocationTable') // 2 if self.b.vars['gMapLocationTable']['count'] > 400 else \
             self.b.vars['gMapLocationTable']['count']
@@ -321,7 +321,7 @@ class World:
     # -- the walls --------------------------------------------------------------------------------------------------------
     def walls(self, m, s, h=None, read=None):
         """a room's walls for Brian, as pairs of points: NavMeshData's groups, each a line of `count` segments (PushOutOfWalls,
-        src/game/collision.c). Another ROM's with its map header h and its read(address, size)."""
+        src/world/collision.c). Another ROM's with its map header h and its read(address, size)."""
         if h is None:
             h, sec, _ = self.R.maps[m]
             read = lambda a, n: self.b.elf.bytes_at(a, n, section=sec)
@@ -469,7 +469,7 @@ class World:
         return out
 
     def wings_work(self, m, s):
-        """where the Wings can be used: CheckIfTeleportPossible (src/game/hud.c)"""
+        """where the Wings can be used: CheckIfTeleportPossible (src/interface/hud_items.c)"""
         f = self.flag
         return not self.maps[m]['flags'] & (f['MAP_IS_INTERIOR'] | f['MAP_IS_DUNGEON']) and not (
             self.rooms[(m, s)]['flags'] & f['SUBMAP_NO_RETURN'])
@@ -525,7 +525,7 @@ class World:
 
     def possible(self, reached, held, beaten):
         """what can be done in these rooms that is not done: a boss to beat, a key item a character gives. Not the last
-        boss: his defeat starts the ending (OnBossDefeated, src/game/boss.c)"""
+        boss: his defeat starts the ending (OnBossDefeated, src/actors/boss.c)"""
         every = [('boss', x['id']) for x in self.bosses[:-1] if x['id'] not in beaten] + [('gift', k) for k in self.keys if k not in held]
         return [x for x in every if any(self.met(at, x) for at in reached)]
 
@@ -1437,7 +1437,7 @@ SHARED = ('.gameplay_common', '.interiors_common', '.field_shared')       # the 
 
 def floors(W, m, s):
     """The floor of a room, as [(corners, plane)]: the faces of every placed model of its set that Brian's poll can stand him on, in the
-    room's own coordinates (PollModelInstance, PollModelFaces, src/game/collision.c): model kinds below 0x10, faces that a movement poll sees, the
+    room's own coordinates (PollModelInstance, PollModelFaces, src/world/collision.c): model kinds below 0x10, faces that a movement poll sees, the
     model's place, angle and scale applied. Which tile names a model is not asked."""
     b, (h, sec, _) = W.b, W.R.maps[m]
     L = dict({n: b.layout(n) for n in ('ModelGeometry', 'GeometryFace', 'GeometryVertex')}, MapModelData=W.R.L['MapModelData'], ModelTransform=W.R.L['ModelTransform'])

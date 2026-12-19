@@ -9,14 +9,14 @@
 #include "common.h"
 #include "raw_data.h"   /* RawWord, RawByte: raw data, no type claimed */
 
-/* The included records other units read are declared once, in their unit's header: gOpeningSpeechText,
-   gMapDustPalette, gMapDustTextures and gDustTexture2 in game/sound.h (sound.c's), gSparkleFrames in
-   game/spirits.h (spirits.c's); tools/splat_ext/anim.py reads those headers too. */
+/* The included records other units read are declared once, in their unit's header: gOpeningSpeechText
+   in actors/npc_enemy_tables.h, gMapDustPalette, gMapDustTextures and gDustTexture2 in world/map_tables.h, gSparkleFrames in
+   world/spirits.h; tools/splat_ext/anim.py reads those headers too. */
 
-/* after sound.c's opening speech (opening_speech.textrecords.inc.c), the compiler's pad to 4, then: */
+/* after npc_enemy_tables.c's opening speech (opening_speech.textrecords.inc.c), the compiler's pad to 4, then: */
 extern RawByte gOpeningSpeechPad[];
 
-/* sound.c's flames' art (effects/flame_art.records.inc.c): per kind (0x11, 0x12) eight times a palette, 0x200
+/* map_tables.c's flames' art (effects/flame_art.records.inc.c): per kind (0x11, 0x12) eight times a palette, 0x200
    bytes no code reads and a 16 x 32 CI8 frame; u32 keeps each on 4 bytes, as the original has them. */
 extern u32 gFlame0Palette0[];
 extern RawWord gFlame0Gap0[];
@@ -67,7 +67,7 @@ extern u32 gFlame1Palette7[];
 extern RawWord gFlame1Gap7[];
 extern u32 gFlame1Frame7[];
 
-/* between sound.c's map dust palette (u64: on 8 bytes, as the original has it) and its 8 frames (one
+/* between map_tables.c's map dust palette (u64: on 8 bytes, as the original has it) and its 8 frames (one
    picture: the code steps them by 0x400), effects/map_dust_art.records.inc.c: */
 extern RawWord gMapDustGap[];
 

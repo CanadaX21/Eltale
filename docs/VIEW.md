@@ -32,15 +32,15 @@ view](#changing-the-view) · [For a port](#for-a-port) · [Limits](#limits)
 
 | File | What |
 |---|---|
-| `src/game/main.c` | `BuildFrame` (each frame's display list), `InitGraphics`, `InitFrameTask`, the mode loops and their pacing |
-| `src/game/camera.c` | the camera: its modes, setups, the projection and view (`UpdateCamera`), the battle's action camera (`SnapSpellCamera`), the shake and the bob |
-| `src/game/lighting.c` | the time of day, the lights and their animations, the sky's palette fade |
-| `src/game/map.c` | the map's drawing: `DrawMapFrame`, the props and their cull (`DrawMapProps`), the sky (`DrawSky`), the maps' palette fade (`FadeMapPalette`), the lava's palette (`UpdateLavaPalette`), `RotatePalette` |
-| `src/game/math.c` | matrices, and `WorldToScreen` |
-| `src/game/shadow.c` | shadows |
-| `src/game/model.c` | drawing a model; `AdvanceAnimation` |
-| `include/game/camera.h` | the camera's modes, flags and shake kinds |
-| `include/game/lighting.h` | the day's constants |
+| `src/system/main.c` | `BuildFrame` (each frame's display list), `InitGraphics`, `InitFrameTask`, the mode loops and their pacing |
+| `src/graphics/camera.c` | the camera: its modes, setups, the projection and view (`UpdateCamera`), the battle's action camera (`SnapSpellCamera`), the shake and the bob |
+| `src/graphics/lighting.c` | the time of day, the lights and their animations, the sky's palette fade |
+| `src/world/map.c` | the map's drawing: `DrawMapFrame`, the props and their cull (`DrawMapProps`), the sky (`DrawSky`), the maps' palette fade (`FadeMapPalette`), the lava's palette (`UpdateLavaPalette`), `RotatePalette` |
+| `src/system/math.c` | matrices, and `WorldToScreen` |
+| `src/graphics/shadow.c` | shadows |
+| `src/actors/model.c` | drawing a model; `AdvanceAnimation` |
+| `src/graphics/camera.h` | the camera's modes, flags and shake kinds |
+| `src/graphics/lighting.h` | the day's constants |
 | `include/game_types.h` | `Camera`, `CameraSetup`, `FrameDynamic`, `MapLight` and its flags |
 
 ## The frame
@@ -103,12 +103,12 @@ The other modes draw only their 2D screens: the Start menu, the title, the splas
   the map). It steps the actors' light animation twice too: in `DrawBrian` and before the shadows.
 - `UpdateEffects` spawns and steps the dust, the puffs and the sparkles as it draws the effects
   ([EFFECTS.md](EFFECTS.md)).
-- `DrawScreenFade` steps the fade. Its data is `src/game/screen_fade.c`'s: `gScreenFadeGfx` draws `gScreenFadeQuad`, the
-  screen as a quad, in the environment colour `DrawScreenFade` sets from the ramp's current entry; with `FADE_SETUP`,
-  `gScreenFadeSetupGfx` first sets an opaque mode and fills two rectangles black, (0, 0)-(319, 40) and (0, 200)-(319,
-  239). The ramps (`gFadeRampBlack16`, `gFadeRampWhite16`, `gFadeRampBlack32`, `gFadeRampWhite32`, `gCritFade`) are
-  `FadeRGBA` steps, one a frame; the 32-step ramps hold eight more full entries no fade reaches. `gCritFade` is the
-  flash of a critical hit, four grey steps.
+- `DrawScreenFade` steps the fade. Its data is `src/graphics/screen_fade.c`'s: `gScreenFadeGfx` draws `gScreenFadeQuad`,
+  the screen as a quad, in the environment colour `DrawScreenFade` sets from the ramp's current entry; with
+  `FADE_SETUP`, `gScreenFadeSetupGfx` first sets an opaque mode and fills two rectangles black, (0, 0)-(319, 40) and (0,
+  200)-(319, 239). The ramps (`gFadeRampBlack16`, `gFadeRampWhite16`, `gFadeRampBlack32`, `gFadeRampWhite32`,
+  `gCritFade`) are `FadeRGBA` steps, one a frame; the 32-step ramps hold eight more full entries no fade reaches.
+  `gCritFade` is the flash of a critical hit, four grey steps.
 
 A frame cannot be drawn twice without stepping the game twice. Everything one tick draws is complete at the end of
 `BuildFrame`.
@@ -457,16 +457,16 @@ in front of the near plane gives x = 160 - 160 · 0.75 · ox / w and y = 120 + 1
 - **Its 0.75 is the 4:3 aspect,** written separately from `UpdateCamera`'s.
 - **The HUD's markers and the damage numbers use it.** One value is read by game logic: the NPC talk marker's screen y
   (`gMarkerScreenY`) picks the text window. Brian's talk code calls `OpenMessageWindow(gMarkerScreenY < 0x46 ? 0 : 1)`
-  (`src/game/player.c`), and `MESSAGE_WINDOW_LOWER` (0) is the lower one (`src/game/message.c`). So a marker above y 70
-  on the screen opens the lower window, and the upper one otherwise.
+  (`src/actors/player.c`), and `MESSAGE_WINDOW_LOWER` (0) is the lower one (`src/interface/message.c`). So a marker
+  above y 70 on the screen opens the lower window, and the upper one otherwise.
 
 ## Lights, fog, the sky and the time of day
 
-**The day** (`src/game/lighting.c`):
+**The day** (`src/graphics/lighting.c`):
 - `gTimeOfDay` counts frames from 0 to `DAY_LENGTH` (27,000).
 - It runs in towns and fields only, outside battles, the item menu and messages (`UpdateTimeOfDay` also tests a field
   freeze, `gFieldFreeze`, which the game only ever sets to 0).
-- Only the lights and the sky's palettes (`src/game/lighting.c`), the maps' palette fade (`FadeMapPalette`) and the
+- Only the lights and the sky's palettes (`src/graphics/lighting.c`), the maps' palette fade (`FadeMapPalette`) and the
   inn's rest, which moves it on 9,000 frames, read it: no NPC, encounter, enemy, door or map object code does.
 - A new game starts at `TIME_OF_DAY_NEW_GAME` (7,875).
 - At the end of a day `gDayCount` goes up (to `DAY_COUNT_MAX`, 999; `SetTimeOfDay` counts to 9,999).
@@ -825,11 +825,11 @@ the findings a port must handle.
     finished list can be drawn a second time with a copy of the pool in which each matrix lies between the last step's
     and this one's, without calling the game. The view is not in the pool: make it anew from the mixed eye and focus.
     And the number does not say whose matrix it is, since one tree more in view moves all that follow. Give each its
-    owner where it is taken: in the map's drawing (`src/game/map.c`, eight places), the figures' parts
-    (`src/game/model.c`), the effects (`src/game/effects.c`, three), the dust (`src/game/dust.c`), the shadows
-    (`src/game/shadow.c`) and the camera's shake (`src/game/camera.c`). A slot used again for another thing, a spark's
-    or a spell's, needs a count of its own. The HUD's six (`src/game/hud.c`) and the screen fade's one
-    (`src/game/screen_fade.c`) can stay as they are. (Worked out from the code, not built.)
+    owner where it is taken: in the map's drawing (`src/world/map.c`, eight places), the figures' parts
+    (`src/actors/model.c`), the effects (`src/graphics/effects.c`, three), the dust (`src/graphics/dust.c`), the shadows
+    (`src/graphics/shadow.c`) and the camera's shake (`src/graphics/camera.c`). A slot used again for another thing, a
+    spark's or a spell's, needs a count of its own. The HUD's six (`src/interface/hud_items.c`) and the screen fade's
+    one (`src/graphics/screen_fade.c`) can stay as they are. (Worked out from the code, not built.)
   - **The first frame of a room reads the last room's NPC list** (a defect of the original). `SetupNPCs` counts the new
     room's NPCs from 0 and spawns them over the first slots of `gNpcs`. It clears neither the list nor the slots past
     the new count, which still hold the last room's NPCs where they stood. Until the first `DrawNPCs` the list points at
@@ -866,7 +866,8 @@ the findings a port must handle.
   - decals, and translucency in the game's own order, with no sorting (what may change places: below);
   - settings that stay from one draw to the next ("What a draw finds");
   - fill rectangles: in FILL mode for the frame's two clears and for the lines that frame the item menu
-    (`src/game/hud.c`), and in 1-cycle mode, blended, for the title screen's fade (`src/overlays/title/title_fade.c`).
+    (`src/interface/hud_items.c`), and in 1-cycle mode, blended, for the title screen's fade
+    (`src/overlays/title/title_fade.c`).
 
   The census lists what the decoded lists and the captured frames used.
 
