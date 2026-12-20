@@ -46,7 +46,7 @@ typedef struct {
 } EndingScene;             /* 0x40; 7 of them at gEndingScenes (LoadEndingScene loads one) */
 
 /* The ending's scenes: EndingLoop and FadeSceneMusic step through ENDING_SCENE_COUNT of them. The table is in the
- * ending's data (event_blob_a, typed: assets/event_blob_a/ending.textrecords.inc.c; its other records are
+ * ending's data (event_blob_a, typed: assets/cutscenes/ending/ending.textrecords.inc.c; its other records are
  * declared in ending_data.h), declared here without a size: that file checks its rows against the count when it
  * builds, so a scene added or removed changes the count with it. */
 #define ENDING_SCENE_COUNT 7

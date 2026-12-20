@@ -214,7 +214,7 @@ class N64SegAudiobank(anim.N64SegAnim):
     WRITER = "tools/splat_ext/audiobank.py"
 
     def cache(self):
-        files = [self.patch_path(), Path(__file__).resolve(), options.opts.base_path / "src" / "audio" / "audiobank.h"]
+        files = [Path(__file__).resolve(), options.opts.base_path / "src" / "audio" / "audiobank.h"]
         digest = hashlib.sha1()
         for p in files:
             digest.update(str(p).encode() + (p.read_bytes() if p.is_file() else b"<none>"))
@@ -261,7 +261,7 @@ class N64SegAudiobank(anim.N64SegAnim):
 
         lines = []
         lines += [
-            f"/* {self.name}: {what}, the bank file (.ctl) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original,",
+            f"/* {self.stem}: {what}, the bank file (.ctl) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original,",
             f"   as typed records ({self.WRITER} writes this file from the ROM). The format, the address-0 link and the",
             f"   8-byte records: src/audio/audiobank.h. {len(recs)} records in the file's order; a wavetable's sample is its",
             f"   label in {tbl} ({SP}NN, linked at address 0: its offset there) and the label's _len symbol (its length).",

@@ -6,7 +6,7 @@ boundaries, so one unit holds whatever lies between two images or raw pieces: th
 records and their tables, display lists (Gfx, in gbi macros), vertex runs (Vtx), the projectile animations, materials
 and palettes, and one texture written as bytes (the burst's, which no unit boundary can leave outside). A unit is a
 multiple of 16 bytes (IDO pads its .data to 16) and may start on any 8-byte boundary (the segment's subalign: 8).
-Written as assets/spell_bank/<name>.spellrecords.inc.c, which configure.py compiles as a C unit.
+Written as assets/battle/<name>.spellrecords.inc.c, which configure.py compiles as a C unit.
 """
 import importlib.util
 from pathlib import Path

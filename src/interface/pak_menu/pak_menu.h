@@ -36,7 +36,7 @@ void PakMenu_DrawScreen(void);
 s32 ControllerPakMenu(OSMesgQueue* siQueue, OSMesgQueue* retraceQueue);        /* the boot-time Controller Pak manager, src/interface/pak_menu/: 0, 2 or 3, which mainproc does not read */
 void PakMenu_DrawText(s32 x, s32 y, u8* str);
 
-/* The module's data, pak_menu.c's .data in this order: assets/pak_menu_module/pak_menu_data.textrecords.inc.c,
+/* The module's data, pak_menu.c's .data in this order: assets/interface/pak_menu/pak_menu_data.textrecords.inc.c,
  * which ./configure writes from the ROM and pak_menu.c includes (eltail.jp.yaml: the records, the six texts in
  * pak_menu_data.strings.txt, the images and palettes as PNG-backed arrays beside it). PakMenu_DrawText's two
  * statics follow them. */

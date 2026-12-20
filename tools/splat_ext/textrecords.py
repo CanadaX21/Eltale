@@ -41,4 +41,4 @@ class N64SegTextrecords(anim.N64SegAnim):
     @property
     def EXTRA_INCLUDES(self):
         heads = [a for a in (self.args or []) if isinstance(a, str)]
-        return "\n".join([f'#include "{h}"' for h in heads] + [f'#include "strings/{self.name}.h"'])
+        return "\n".join([f'#include "{h}"' for h in heads] + [f'#include "strings/{self.stem}.h"'])

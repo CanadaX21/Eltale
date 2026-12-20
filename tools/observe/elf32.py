@@ -53,8 +53,11 @@ class Elf:
 
     def lookup(self, name, section=None):
         """Every definition of `name` (in `section` if given), globals first."""
-        c = [s for s in self.symbols if s['name'] == name and s['section'] != 'UND'
-             and (section is None or s['section'] == section)]
+        if not hasattr(self, '_by_name'):
+            self._by_name = {}
+            for s in self.symbols:
+                self._by_name.setdefault(s['name'], []).append(s)
+        c = [s for s in self._by_name.get(name, ()) if s['section'] != 'UND' and (section is None or s['section'] == section)]
         g = [s for s in c if s['bind'] != 'LOCAL']
         return g or c
 

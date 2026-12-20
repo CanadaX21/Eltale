@@ -2,7 +2,7 @@
 #define CUTSCENES_STAFF_CREDITS_DATA_H
 
 /* The staff credits' data (event_blob_b: StaffCreditsLoop loads it to gEventBlob), built from typed sources
- * in assets/event_blob_b/: paths.records.inc.c (the camera paths), the images and palettes (PNG), and
+ * in assets/cutscenes/staff_credits/: paths.records.inc.c (the camera paths), the images and palettes (PNG), and
  * lists.records.inc.c (the image lists and gSceneSequence, cutscenes/staff_credits.h). An image's stored width is its
  * width rounded up to 16 pixels (DrawCreditImages loads rows of (width + 15) & ~15); a list ends with a zero
  * record, so an image added to a scene goes before it. */

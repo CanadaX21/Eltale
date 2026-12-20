@@ -28,6 +28,7 @@ describes changes to room connections, item locations and encounters. This proje
 | Change a room, dialogue, texture or song | [Maps](docs/MAPS.md#changing-a-map), [NPCs](docs/NPCS.md#changing-an-npc), [asset editing](docs/ASSETS.md#changing-a-file-and-keeping-the-change) and [audio](docs/AUDIO.md#changing-the-audio) |
 | Add an NPC who gives Brian a new item | [Adding content to the game](docs/ADDING_CONTENT.md) |
 | Add a C file and display a new image on the HUD | [Adding new files](docs/NEW_FILES.md) |
+| Find the files of a monster, a person, a map or a spell, and what else uses them | [The index](docs/CATALOGUE.md#the-index): `.venv/bin/python3 tools/asset_index.py find NAME` |
 | Write a tool that reads the game's data | [Asset catalogue](docs/CATALOGUE.md) and [save format](docs/SAVE.md) |
 | Investigate a port | [Porting considerations](docs/PORTING.md) and [N64 platform dependencies](docs/PLATFORM.md) |
 
@@ -140,7 +141,7 @@ below.
 - **Storage and memory** — [Saves and Controller Pak](docs/SAVE.md), [memory layout](docs/MEMORY.md), [ROM
   map](docs/ROM_MAP.md)
 - **Data and tools** — [Editing assets](docs/ASSETS.md), [adding content](docs/ADDING_CONTENT.md), [adding
-  files](docs/NEW_FILES.md), [asset catalogue](docs/CATALOGUE.md)
+  files](docs/NEW_FILES.md), [asset catalogue and index](docs/CATALOGUE.md)
 - **Porting** — [Porting considerations](docs/PORTING.md), [platform dependencies](docs/PLATFORM.md)
 - **Verification** — [Methodology](docs/METHODOLOGY.md), [declarations and variable order](docs/DECLARATIONS.md),
   [observing the original game](docs/OBSERVING.md)

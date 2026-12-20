@@ -624,11 +624,12 @@ such records. It is a drum around the camera:
   - A clock set forward past several periods fades through them one after another, 128 frames each.
   - A clock set back changes nothing until it reaches that next period.
 - **The maps'.** `FadeMapPalette` fades `gMapPalette` between three palettes `LoadMap` reads once (`gMapDayPalettes`,
-  from `day_palettes`; pictures in `assets/day_palettes/`), by the ranges of `gMapPaletteKeys`: palette 0 by day, from
-  5,625 (faded in over 128 frames), 1 in the evening, from 20,250 (28 frames), and 2 at night, from 25,875 to 5,624 (28
-  frames). The maps' CI8 textures load `gMapPalette` as their palette (counted: 50 palette loads), all but map 29's. Its
-  statics start as a fade with 1 step left, a total of 0 and no palettes, so a first call that wanted palette 1 (a time
-  from 20,250 to 25,874) would read through a NULL pointer, a TLB miss that stops the thread, before it divided by that
+  from `day_palettes`; pictures in `assets/world/palettes/day_palettes/`), by the ranges of `gMapPaletteKeys`: palette 0
+  by day, from 5,625 (faded in over 128 frames), 1 in the evening, from 20,250 (28 frames), and 2 at night, from 25,875
+  to 5,624 (28 frames). The maps' CI8 textures load `gMapPalette` as their palette (counted: 50 palette loads), all but
+  map 29's. Its statics start as a fade with 1 step left, a total of 0 and no palettes, so a first call that wanted
+  palette 1 (a time from 20,250 to 25,874) would read through a NULL pointer, a TLB miss that stops the thread, before
+  it divided by that
   0. Every identified path to the first call wants palette 0: every title follows `ResetTimeOfDay`'s 7,875, the time is
      not saved, and the ending's 16,875 and the staff credits' 13,500 want palette 0 too. No shipped path is known to
      reach the palette-1 case. It is a latent defect, marked `BUG`, that a modification or a port reaches by starting or
@@ -662,7 +663,7 @@ counted once.
 - **Never used in the decoded lists:** a matrix load, a call or a branch to another list, a branch on depth
   (`G_BRANCH_Z`), a vertex modification, a line, or a matrix pop.
 - **Outside them:** three of Brian's lists branch to a shared one (`gsSPBranchList`,
-  `assets/brian_model/lists_03E30.gfxrecords.inc.c`), so a renderer needs G_DL's branch form.
+  `assets/actors/brian/model/lists_03E30.gfxrecords.inc.c`), so a renderer needs G_DL's branch form.
 - **The commands most used:**
   - triangles in pairs (`G_TRI2`, 57,538) and vertex loads (16,416);
   - tile settings (14,276) and pipe syncs (10,272);
@@ -720,7 +721,7 @@ Each list was walked with its segments (`tools/gfx_census.py runtime`):
 
 ## Changing the view
 
-- **A map's cameras:** the camera setups in the map's records (`assets/map_NN/*.maprecords.inc.c`, typed:
+- **A map's cameras:** the camera setups in the map's records (`assets/world/maps/NN_<name>/*.maprecords.inc.c`, typed:
   [MAPS.md](MAPS.md)), each with its mode, eye, heights, distance, limits and view. Keep a change with
   `tools/asset_patches.py`, as for any generated file.
 - **The field of view, near and far:** the setup's `fieldOfView`, `nearPlane` and `farPlane`. The cone cull follows the
@@ -737,8 +738,8 @@ Each list was walked with its segments (`tools/gfx_census.py runtime`):
   parts. In the game's own records only the blue of maps 9 and 10 does so, with 120 and 115 at noon. Three things go
   with it:
   - the fog, the fourth colour of a key, which colours all that is far away;
-  - the sky, which takes no light: each hour has a palette of its own (`assets/sky_0/pal_0` to `pal_3`: morning, day,
-    evening, night; map 11 has `sky_1`);
+  - the sky, which takes no light: each hour has a palette of its own (`assets/world/skies/sky_0/pal_0` to `pal_3`:
+    morning, day, evening, night; map 11 has `sky_1`);
   - the figures, who keep three quarters of each channel and 63 more ("Two sets of lights"), and so stay nearly white
     where the land is tinted.
 - **The clock's step:** the step `UpdateTimeOfDay` adds each frame. The day's tests are crossings and ranges (`>=`,

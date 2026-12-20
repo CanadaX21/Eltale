@@ -11,7 +11,7 @@ moves that symbol rewrites the module's text, pixels or code without a sign.
 - each `.word NAME` (with or without an addend) in asm/data/pak_menu_module/ (empty: the module's
   data and .bss are C; a missing folder reads as an empty one);
 - each name an initializer of the module's typed data uses as a value (the records file pak_menu.c includes,
-  assets/pak_menu_module/pak_menu_data.textrecords.inc.c: its writer, tools/splat_ext/anim.py,
+  assets/interface/pak_menu/pak_menu_data.textrecords.inc.c: its writer, tools/splat_ext/anim.py,
   writes a pointer only as the name of a record and stops on an integer that holds one of the module's addresses;
   this reads what it wrote, by the rule the assembly's names pass);
 - each %hi/%lo operand, `jal` target and `.word` in the assembly the unit still includes (its GLOBAL_ASM lines; files
@@ -69,7 +69,7 @@ for f in sorted(os.listdir(DATA) if os.path.isdir(DATA) else []):   # (the folde
             bad.append('  %s:%d: %s' % (path, n, line.strip()))
 # the typed data: each name an initializer uses as a value (a type in a cast, NULL, and the build's NAME_PNG and
 # NAME_TEXT initializers aside)
-TYPED = 'assets/pak_menu_module/pak_menu_data.textrecords.inc.c'
+TYPED = 'assets/interface/pak_menu/pak_menu_data.textrecords.inc.c'
 NOT_NAMES = {'NULL', 's8', 'u8', 's16', 'u16', 's32', 'u32', 'f32'}
 typed = os.path.exists(TYPED)
 if typed:

@@ -4,7 +4,7 @@ HudEncoding; text/hud_font.json). Run it from the repository's root after ./conf
 The strings are read where the build reads them, so the test covers exactly what the ROM holds:
   - the monsters' names in the six monster sets and the spells' names in the spell bank: the u8 arrays whose names
     end in Name or carry Name_ (gMonSet0Mon00Name, gSpellName0_00, ...) that ./configure writes from your ROM into
-    assets/monsters_*/ and assets/spell_bank/;
+    assets/actors/monsters/shared/ and assets/battle/spells/;
   - the bosses' names: gBossNames' eight pointers, read from baserom.jp.z64 through the resident bank's place in
     eltail.jp.yaml (its ROM start and its RAM address) and gBossNames' address in symbol_addrs.txt;
   - the placeholder for a spell not yet learned: gUnlearnedSpellName, its initializer in the C (the HUD unit's
@@ -17,6 +17,8 @@ import os
 import re
 import struct
 import sys
+
+import asset_files
 
 ROOT = os.getcwd()
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
@@ -37,8 +39,8 @@ def read(path):
 def strings():
     """[(symbol, bytes without the 0xFF)] for every HUD string"""
     out = []
-    files = sorted(glob.glob(os.path.join(ROOT, 'assets', 'monsters_*', '*.records.inc.c')) +
-                   glob.glob(os.path.join(ROOT, 'assets', 'spell_bank', '*.spellrecords.inc.c')))
+    files = sorted(os.path.join(ROOT, 'assets', f.path) for f in asset_files.read(ROOT)
+                   if f.kind == 'records' and (f.segment.startswith('monsters_') or f.segment == 'spell_bank'))
     if not files:
         fail('no generated records in assets/: run ./configure first')
     for f in files:

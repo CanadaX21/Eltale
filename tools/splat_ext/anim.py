@@ -40,10 +40,10 @@ field or a RawByte record that holds an address of the file, a raw word that rea
 Stopping, it removes the file an earlier extraction left and that file's object, so no later build uses them
 (./configure stops when splat fails, but `ninja` run on its own would still build what the last extraction wrote).
 
-Authored changes: the generated text is written to <file>.pristine; if asset_patches/<dir>/<name>.anim.inc.c.patch
-exists, it is applied (tools/asset_patches.py: exactly, or the extraction stops) and the result is <file>. Edit the
-file, then keep the change with `python3 tools/asset_patches.py save assets/<dir>/<name>.anim.inc.c`: it survives
-./configure, and a clean clone with the original ROM and asset_patches/ rebuilds the same ROM.
+Authored changes: the type writes the text as the ROM gives it. After the split, tools/asset_patches.py keeps an untouched
+copy of every generated file and puts the kept changes back. Edit the file, then keep the change with `python3
+tools/asset_patches.py save assets/<dir>/<name>.anim.inc.c`: it survives ./configure, and a clean clone with the original
+ROM and asset_patches/ rebuilds the same ROM.
 
 Three options a records unit's yaml dict may give (for the Controller Pak manager's data, which the
 original compiled into one unit with the module's code; docs/ASSETS.md):
@@ -93,7 +93,6 @@ def _beside(name):
 
 
 c_layout = _load("c_layout")
-asset_patches = _load("asset_patches")
 columns = _beside("columns")
 _columns = None                 # the one reading of tools/record_columns.tsv, made at the first file
 
@@ -218,7 +217,7 @@ class VpElem(object):
 def _fail(msg, seg=None):
     """stop the extraction. ./configure stops when splat fails, but `ninja` run on its own would still build a
     segment's files from an earlier extraction: remove its generated file and that file's object first, so a later
-    build stops on them instead of using them (the .pristine copy stays: a patch is regenerated against it)"""
+    build stops on them instead of using them (the untouched copy stays: a kept change is made against it)"""
     if seg is not None:
         out = seg.out_path()
         obj = options.opts.build_path / (str(out.relative_to(options.opts.base_path)) + ".o")
@@ -259,6 +258,11 @@ class N64SegAnim(CommonSegCodeSubsegment):
         self.hex_records = {str(n) for n in y.get('hex') or []}
         self.png_files = []         # (path, kind, width, height, texels, palette bytes): written at the split
 
+    @property
+    def stem(self) -> str:
+        """the unit's name without the folder that eltail.jp.yaml may put before it"""
+        return Path(self.name).name
+
     def get_linker_section(self) -> str:
         return ".data"
 
@@ -278,19 +282,15 @@ class N64SegAnim(CommonSegCodeSubsegment):
     def strings_path(self) -> Path:
         return options.opts.asset_path / self.dir / f"{self.name}.strings.txt"
 
-    def patch_path(self) -> Path:
-        rel = self.out_path().relative_to(options.opts.asset_path)
-        return options.opts.base_path / asset_patches.PATCHES / (str(rel) + ".patch")
-
     def cache(self):
         """splat's --use-cache key: everything the written file depends on besides the ROM"""
-        files = [self.patch_path()] + [options.opts.base_path / h for h in TYPE_HEADERS + DECL_HEADERS]
+        files = [options.opts.base_path / h for h in TYPE_HEADERS + DECL_HEADERS]
         if self.TEXT:
             files += [options.opts.base_path / "text" / "encoding.json"]
         files += list(options.opts.symbol_addrs_paths)
         # the writer itself: its text decides the written file as much as the definitions do
         here = Path(__file__).resolve().parent
-        files += sorted(here.glob("*.py")) + [here.parent / "c_layout.py", here.parent / "asset_patches.py"]
+        files += sorted(here.glob("*.py")) + [here.parent / "c_layout.py"]
         digest = hashlib.sha1()
         for p in files:
             digest.update(str(p).encode() + (p.read_bytes() if p.is_file() else b"<none>"))
@@ -799,9 +799,9 @@ class N64SegAnim(CommonSegCodeSubsegment):
         else:
             head = options.opts.generated_c_preamble + ("\n" + self.EXTRA_INCLUDES if self.EXTRA_INCLUDES else "")
         if self.images:
-            head += f'\n#include "png/{self.name}.h"'
+            head += f'\n#include "png/{self.stem}.h"'
         where = (f"src/{self.include_in}.c's included" if self.include_in else
-                 f"{self.dir if str(self.dir) not in ('', '.') else seg.name}'s")
+                 f"{seg.name}'s")
         lines = [head, "",
                  f"/* {where} {self.WHAT}, "
                  f"ROM 0x{self.rom_start:X}-0x{self.rom_end:X} (RAM 0x{lo:08X}),"]
@@ -822,8 +822,8 @@ class N64SegAnim(CommonSegCodeSubsegment):
         if self.TEXT:
             lines += [(" * Each byte array is a text" if not self.images else
                        " * Each byte array not written NAME_PNG is a text") + " in the dialogue's encoding (text/encoding.json): the text is in",
-                      f" * {self.name}.strings.txt beside this file, which tools/text_build.py encodes at build time",
-                      f" * into strings/{self.name}.h: NAME_TEXT, the array's initializer. A text may change length:",
+                      f" * {self.stem}.strings.txt beside this file, which tools/text_build.py encodes at build time",
+                      f" * into strings/{self.stem}.h: NAME_TEXT, the array's initializer. A text may change length:",
                       " * the arrays after it move, and every pointer to one follows. Keep a text's change as below."]
         if self.include_in:
             lines += [f" * src/{self.include_in}.c includes this file before its functions: these records are its .data, in",
@@ -832,7 +832,7 @@ class N64SegAnim(CommonSegCodeSubsegment):
                       " * as in the original, they can only be one unit with it (docs/ASSETS.md)."]
         if self.images:
             lines += [" * An array written NAME_PNG is an image or a palette: its bytes are the PNG its comment names,",
-                      f" * beside this file, which tools/png_arrays.py converts at build time into png/{self.name}.h.",
+                      f" * beside this file, which tools/png_arrays.py converts at build time into png/{self.stem}.h.",
                       " * Change the picture (it is kept as every image is, below); a picture of another size moves",
                       " * the records after it, and every pointer to them follows."]
         lines += [" * To change a record, edit this file, then keep the change with",
@@ -960,10 +960,10 @@ class N64SegAnim(CommonSegCodeSubsegment):
 
     def _strings_file(self, texts, lo):
         codec = _text_codec()
-        lines = [f"# The texts of {self.name}.textrecords.inc.c: ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original "
+        lines = [f"# The texts of {self.stem}.textrecords.inc.c: ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original "
                  f"(RAM 0x{lo:08X}), written",
                  f"# by {self.WRITER}; tools/text_build.py encodes this file at build time into",
-                 f"# strings/{self.name}.h, each text the initializer of the array of its name (NAME_TEXT).",
+                 f"# strings/{self.stem}.h, each text the initializer of the array of its name (NAME_TEXT).",
                  "# Each text: @NAME, then the text; a '#' line above it says what it is. NAME is the array's C symbol.",
                  "# The text (text/encoding.json, tools/text_codec.py): the glyph table's characters; {pal N} {font N} the",
                  "# codes a text starts with; {R,C} the cell in row R; \\n a new line; a line break in this file is only layout.",
@@ -1009,28 +1009,12 @@ class N64SegAnim(CommonSegCodeSubsegment):
         out = self.out_path()
         out.parent.mkdir(parents=True, exist_ok=True)
         for path, kind, w, h, texels, pal in self.png_files:
-            # the pictures first: tools/asset_patches.py keeps their pristine copies and puts kept ones back after the
+            # the pictures first: tools/asset_patches.py keeps their untouched copies and puts kept ones back after the
             # split, as for every image
             self._write_png(path, kind, w, h, texels, pal)
         if self.strings_text is not None:
-            # a text file like the dialogue's: tools/asset_patches.py keeps its pristine copy and puts a kept change back
+            # a text file like the dialogue's: tools/asset_patches.py keeps its untouched copy and puts a kept change back
             with open(self.strings_path(), "w", encoding="utf-8", newline="\n") as f:
                 f.write(self.strings_text)
-        with open(str(out) + ".pristine", "w", encoding="utf-8", newline="\n") as f:
-            f.write(self.file_text)
-        text, applied, notes = self.file_text, None, []
-        p = self.patch_path()
-        if p.is_file():
-            try:
-                text = asset_patches.apply(self.file_text, p.read_text(encoding="utf-8"),
-                                           str(p.relative_to(options.opts.base_path)), notes)
-            except asset_patches.PatchError as ex:
-                _fail(f"{self.name}: the authored change does not apply: {ex}", self)
-            applied = p
         with open(out, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-        if applied:
-            log.write(f"anim: {out.relative_to(options.opts.base_path)}: applied "
-                      f"{applied.relative_to(options.opts.base_path)}")
-            for note in notes:
-                log.write(f"anim: note: {note}")
+            f.write(self.file_text)

@@ -9,9 +9,9 @@
 extern bossFile gBossFiles[8];
 extern BossPlacement gBossPlacements[BOSS_COUNT];
 
-/* The bosses' data in the resident bank, typed (assets/boss_data.records.inc.c, assets/boss_texts.textrecords.inc.c,
-   which src/actors/boss_anims.c includes): the talk radii, the camera setups, the AI options and the base records; the
-   scene names and texts, the last boss's defeat text, and the tables that name them. */
+/* The bosses' data in the resident bank, typed. In assets/actors/bosses/boss_data.records.inc.c: the talk radii, the camera
+   setups, the AI options and the base records. In assets/text/boss_texts.textrecords.inc.c, which src/actors/boss_anims.c
+   includes: the scene names and texts, the last boss's defeat text, and the tables that name them. */
 extern f32 gBossTalkRadii[8];   /* per boss placement, how near Brian must be for its scene; gBossLoaded is the placement + 1 */
 extern CameraSetup gBossCameraSetups[8];   /* per boss: the camera of its scene, before the battle (StartBossScene, ApplyCameraSetup) */
 extern EnemyAIOption gSolvaringAIOptions[2];   /* Solvaring's AI options (gBossBaseData[0].aiOptions) */

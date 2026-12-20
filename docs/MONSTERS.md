@@ -12,9 +12,9 @@ a unit or less.)
 
 | To change | Open | Read on |
 |---|---|---|
-| an enemy's strength, size or rewards | its record in `assets/monsters_0/` to `monsters_5/` | [Changing a monster](#changing-a-monster) |
+| an enemy's strength, size or rewards | its record in `assets/actors/monsters/shared/set_0/` to `set_5/` | [Changing a monster](#changing-a-monster) |
 | which move it picks, and from how far | the move's record, beside it; the rule is `PickEnemyAIOption` in `src/actors/npc_enemy.c` | [How an enemy picks its move](#how-an-enemy-picks-its-move) |
-| how far the move reaches | a blow: `EnemyMeleeAttack`, the same file. A spell: its record in `assets/spell_bank/`, moved by `src/battle/spells.c` | [Where a move reaches](#where-a-move-reaches) |
+| how far the move reaches | a blow: `EnemyMeleeAttack`, the same file. A spell: its record in `assets/battle/spells/`, moved by `src/battle/spells.c` | [Where a move reaches](#where-a-move-reaches) |
 
 The distance a move is picked from and the distance it reaches are stored apart, so a change of one does not move the
 other. `python3 tools/combat.py json` works both out for your build. `assets/` is not in the repository: `./configure`
@@ -757,9 +757,9 @@ for an enemy, whose HP and MP start from `maxHP`. `unk2E`, `unk35` and `unk36` a
 
 ## Changing a monster
 
-- **The records** are in `assets/monsters_0/` to `assets/monsters_5/`, and the bosses' in
-  `assets/boss_data.records.inc.c`, which `./configure` writes from your ROM; keep an edit with `tools/asset_patches.py`
-  ([ASSETS.md](ASSETS.md)).
+- **The records** are in `assets/actors/monsters/shared/set_0/` to `set_5/` (`monster_data.records.inc.c`), and the
+  bosses' in `assets/actors/bosses/boss_data.records.inc.c`, which `./configure` writes from your ROM; keep an edit with
+  `tools/asset_patches.py` ([ASSETS.md](ASSETS.md)).
 - **See what it does before playing it:** build, then `python3 tools/combat.py json` writes every enemy's distances and
   outcomes for the changed build: changed data, that is, not changed code ("What `tools/combat.py` is"). To make a spell
   reach wherever it is picked, lower the move's `max_range`, or give the spell a longer `lifetime` or a larger `radius`,
@@ -894,11 +894,17 @@ motion").
 
 ### A new monster
 
-A monster is a row in four tables of its set, and they must agree:
+A monster is a row in four tables of its set, and an id. They must agree:
 1. its record in the set's base records (`gMonSet<n>BaseData`), whose `monsterID` is its row in the next two;
 2. its animation table in the set's table of them (`gMonSet<n>AnimTables`), with its model;
 3. its name in the set's name table (`gMonSet<n>NameTable`), in the HUD font's encoding ([TEXT.md](TEXT.md));
-4. the packs that bring it: `EnemySpawnData.enemy_type` is the row of its record ([MAPS.md](MAPS.md)).
+4. the packs that bring it: `EnemySpawnData.enemy_type` is the row of its record ([MAPS.md](MAPS.md));
+5. its id in `src/actors/enemy_ids.h`, which is that row's number, with an empty comment behind it (`/* */`):
+   `python3 tools/ids.py write` fills in the name from the build.
+
+Each new array (its moves, its name, its animations) also needs its declaration in `src/actors/monster_data.h`, beside
+those of its neighbours. Nearly every extracted records file includes these two headers, so the next `ninja` compiles
+them all again.
 
 **Which set.** A room loads the set numbered by its `area`, the same number that picks its file of people, and only if
 the room is marked for encounters (`ResetEnemies`, `LoadMonsterSet`). So a monster can be met only in the rooms of its
@@ -959,7 +965,7 @@ steps to its door, where his circle of 95 units bars the whole width of the hall
     gBattleCenterX = gBoss.battleData.transform.pos.x;
     gBattleCenterZ = gBoss.battleData.transform.pos.z;
 
-/* assets/boss_data.records.inc.c, gBossTalkRadii: 95, inside his arena of 100, where it had 140 */
+/* assets/actors/bosses/boss_data.records.inc.c, gBossTalkRadii: 95, inside his arena of 100, where it had 140 */
     /* BOSS_BEIGIS    */ 95.0f,
 ```
 

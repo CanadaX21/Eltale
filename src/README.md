@@ -34,14 +34,14 @@ Files of your own go into `src/mods/` ([Adding files](../docs/NEW_FILES.md)).
 |---|---|---|
 | which song plays in a place | `gMapBgmTable` in `audio/sound.c` | the first row that fits is taken, so a room's row stands before its map's |
 | a song itself | `assets/audio/songs/` | [Changing the audio](../docs/AUDIO.md#changing-the-audio) |
-| the HUD | `interface/hud_items.c`; its pictures, `hud_*.png` in `assets/` | [Where everything is](../docs/INTERFACE.md) |
+| the HUD | `interface/hud_items.c`; its pictures, in `assets/interface/hud/` | [Where everything is](../docs/INTERFACE.md) |
 | a menu | `interface/start_menu.c`, `save_menu.c`, `title/title_menu.c` | the menus share one sheet of pictures, declared in `interface/interface_data.h` with the save pages' texts |
-| which move an enemy picks | the moves in `assets/monsters_0/` to `monsters_5/`; the rule, `PickEnemyAIOption` in `actors/npc_enemy.c` | the distance a move is picked from is stored apart from how far it reaches |
-| how far a spell reaches | its record in `assets/spell_bank/`; `battle/spells.c` | everyone who casts it: [Changing a spell](../docs/SPELLS.md#changing-a-spell) |
+| which move an enemy picks | the moves in `assets/actors/monsters/shared/set_0/` to `set_5/`; the rule, `PickEnemyAIOption` in `actors/npc_enemy.c` | the distance a move is picked from is stored apart from how far it reaches |
+| how far a spell reaches | its record in `assets/battle/spells/`; `battle/spells.c` | everyone who casts it: [Changing a spell](../docs/SPELLS.md#changing-a-spell) |
 | how many items Brian can carry | `INVENTORY_SIZE` in `interface/interface_types.h`; the code in `interface/hud_items.c` | a save has room for 150 items: [To save more](../docs/SAVE.md#to-save-more) |
 | what a save holds | `interface/save_format.h`; `WriteSaveRecord` and `ReadSaveRecord` in `interface/save_menu.c` | saves that exist already |
 | Brian's numbers in a new game, the experience each level takes | `actors/player_tables.c` | [Growth](../docs/BATTLE.md#growth) |
-| a room, its doors, its people | `assets/map_00/` to `map_35/` | [Changing a map](../docs/MAPS.md#changing-a-map) |
+| a room, its doors, its people | its folder in `assets/world/maps/` | [Changing a map](../docs/MAPS.md#changing-a-map) |
 
 ## Before you look for something
 

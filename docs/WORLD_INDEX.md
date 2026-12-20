@@ -16,7 +16,8 @@ In the room tables:
   ([WORLD.md](WORLD.md#the-order-this-makes)).
 - **Walls part its doors: {0, 3} {1}**: inside the room, doors 0 and 3 are in one part and door 1 in another, with no
   way between the parts. The numbers are the doors' places in the list.
-- **Random fights, monster set N**: fights can start in the room, with monsters of that set (`assets/monsters_N/`).
+- **Random fights, monster set N**: fights can start in the room, with monsters of that set
+  (`assets/actors/monsters/shared/set_N/`).
 - **Saves as**: an inn, and the name a save made there is listed under.
 
 **On this page:** [The rooms](#the-rooms), by map: [0](#map-0) [1](#map-1) [2](#map-2) [3](#map-3) [4](#map-4)

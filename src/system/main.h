@@ -126,8 +126,8 @@ extern u64 gLastFrameTime;   /* osGetTime() when the last frame went out */
 extern u64 gFrameTime;   /* osGetTime() this frame */
 extern u64 gFrameDeltaMicros;   /* the microseconds in between */
 
-/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
- * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+/* Extracted display lists that this module draws (assets/graphics/setup/). The code names them by their RSP segment, not
+ * by a RAM address: the RSP adds the base that BuildFrame gives each segment. */
 extern Gfx gFrameSetupDL[];   /* segment 1: the frame's setup, the first list of every frame (BuildFrame) */
 
 /* Segment 2 is the frame's own FrameDynamic: these are its matrices (FrameDynamic.mtx), by their segment address */

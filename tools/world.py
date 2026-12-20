@@ -50,6 +50,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'observe'))
+import asset_files                              # noqa: E402
 import text_codec                               # noqa: E402
 from build import ORIGINAL_SHA1, Build          # noqa: E402
 from rooms import Rooms                         # noqa: E402
@@ -1071,6 +1072,7 @@ def check_names(W):
     """What is wrong with tools/world_names.tsv for this build: a row that names nothing, text evidence that does not hold
     the name, a character, item or place left without an official name, a name of the project's without its reason."""
     bad, strings = [], text_strings(W.root)
+    pictures = {f.segment for f in asset_files.read(W.root) if f.kind == 'texture'}     # the blocks that hold one
     ids = dict(region={str(i) for i in range(10)}, map={str(m['id']) for m in W.maps}, room={rid(*k) for k in W.rooms},
                marker={'%d.%d' % g for g in W.groups if g[1] >= 0}, item={str(i['id']) for i in W.items},
                save={str(i) for i in range(len(W.save_names))}, boss={str(x['id']) for x in W.bosses}, character=set(W.characters),
@@ -1088,7 +1090,7 @@ def check_names(W):
         for tok in ev.split() if source == 'game' else ():
             if tok.startswith('text:') and text not in strings.get(tok[5:], ''):
                 bad.append('line %d: %s does not hold %s' % (n, tok, text))
-            if tok.startswith('picture:') and not os.path.isdir(os.path.join(W.root, 'assets', tok[8:])):
+            if tok.startswith('picture:') and tok[8:] not in pictures:
                 bad.append('line %d: no picture %s' % (n, tok))
     for kind in ('character', 'item', 'save', 'boss', 'region', 'monster', 'spell'):
         for i in sorted(ids[kind]):
@@ -1103,7 +1105,7 @@ def check_names(W):
 def text_strings(root):
     """{label: text without its codes and line breaks} of the build's text sources (./configure writes them)"""
     out = {}
-    for d, _, files in os.walk(os.path.join(root, 'assets')):
+    for d, _, files in asset_files.walk_listed(os.path.join(root, 'assets'), root):
         for f in files:
             if f.endswith(('.dialogue.txt', '.strings.txt')):
                 t = open(os.path.join(d, f), encoding='utf-8').read()

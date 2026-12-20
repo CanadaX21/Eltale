@@ -9,6 +9,8 @@ baserom*
 asm/*
 !asm/entry.s
 assets/
+# what `tools/asset_patches.py` leaves of your kept changes as they were, where it writes them anew
+asset_patches.before*/
 build/
 expected/
 *.ok

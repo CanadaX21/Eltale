@@ -13,6 +13,9 @@ import os
 import shlex
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
+from asset_files import walk_listed as asset_folders    # os.walk over the files of this configuration alone
+
 # `./configure --non-matching` (docs/PORTING.md, "The non-matching configuration"): the functions the original
 # build keeps as assembly compile from the equivalent C beside their GLOBAL_ASM (#ifdef NON_MATCHING). The ROM is
 # then not the original's: its step writes the boot checksum instead of checking the original's SHA-1, and the
@@ -84,7 +87,7 @@ ASSET_RULE_KINDS = ASSET_C + ('.seqbank.s', '.samplebank.s', '.bin', '.dialogue.
 def _assets_not_in_use():
     with open('eltail.ld', encoding='utf-8') as f:
         linked = set(_png_re.findall(r'(build/[^\s()]+?\.o)\(', f.read()))
-    files = [os.path.join(r, n) for r, _, ns in os.walk(assets_path) for n in ns]
+    files = [os.path.join(r, n) for r, _, ns in asset_folders(assets_path) for n in ns]
     used = {f for f in files if 'build/' + f + '.o' in linked}
     for f in files:
         if f.endswith(ASSET_C):
@@ -107,7 +110,7 @@ if ASSETS_NOT_IN_USE:
 
 
 def _walk_assets():
-    for root, dirs, files in os.walk(assets_path):
+    for root, dirs, files in asset_folders(assets_path):
         yield root, dirs, [f for f in files if os.path.join(root, f) not in ASSETS_NOT_IN_USE]
 
 
@@ -181,7 +184,7 @@ for root, dirs, files in _walk_assets():
             ci8_files.append(os.path.join(root, file))
 
 # CI4 textures (the font sheet, splat's ci4tex type): the build reads their colour indices; the palettes are an
-# image of their own (assets/font/text_palettes.tlut.rgba16.png)
+# image of their own (assets/interface/fonts/text_palettes.tlut.rgba16.png)
 ci4_files = []
 for root, dirs, files in _walk_assets():
     for file in files:
@@ -629,8 +632,15 @@ ninja_file.rule("check_signs", command="$PYTHON tools/check_signs.py build/eltai
 ninja_file.build("build/check_signs.ok", "check_signs", "build/eltail.jp.elf",
                  implicit=["tools/check_signs.py", "tools/text_codec.py", "tools/c_layout.py", "tools/asset_catalogue.py",
                            "text/encoding.json", "src/world/world_types.h"])
+# the pictures against what loads them (tools/check_images.py): before the ROM is written too
+ninja_file.rule("check_images", command="$PYTHON tools/check_images.py build/eltail.jp.elf $out",
+                description="Checking the pictures against what draws them")
+ninja_file.build("build/check_images.ok", "check_images", "build/eltail.jp.elf",
+                 implicit=["tools/check_images.py", "tools/asset_catalogue.py", "tools/record_catalogue.py", "tools/asset_files.py",
+                           "tools/c_layout.py", "tools/asset_ids.tsv", "tools/asset_constraints.tsv", "tools/record_ids.tsv",
+                           "eltail.jp.yaml", "symbol_addrs.txt", "undefined_syms.jp.txt", "build/memory_layout.ok"])
 ninja_file.build("build/eltail.jp.z64", "make_z64 ", "build/eltail.jp.elf",
-                 implicit=["build/memory_layout.ok", "build/check_signs.ok"])
+                 implicit=["build/memory_layout.ok", "build/check_signs.ok", "build/check_images.ok"])
 if not (NON_MATCHING or MOD_UNITS or MOD_BLOCKS):
     ninja_file.build("build/eltail.jp.ok", "make_expected ", "build/eltail.jp.z64")
 # plain `ninja` builds the ROM, checks it against eltail.jp.sha1 and keeps the matching build in expected/
@@ -667,11 +677,12 @@ with open('catalogue.ninja', 'w', encoding='utf-8') as _f:
              'symbol_addrs.txt ' + ' '.join(_catalogue_headers) + '\n'
              'build build/catalogue_layouts.o: O2g0_cc build/catalogue_layouts.c\n\n'
              'rule asset_catalogue\n'
-             '  command = $PYTHON tools/asset_catalogue.py build $out\n'
+             '  command = $PYTHON tools/asset_catalogue.py build $out; a=$$?; $PYTHON tools/asset_index.py build $out && exit $$a\n'
              '  description = Writing the asset catalogue\n\n'
              'build build/eltail.jp.catalogue.json: asset_catalogue build/eltail.jp.elf | tools/asset_catalogue.py '
              'tools/asset_ids.tsv tools/asset_constraints.tsv tools/asset_undrawn.tsv eltail.jp.yaml symbol_addrs.txt '
              'undefined_syms.jp.txt build/memory_layout.ok build/catalogue_layouts.o ' + _catalogue_tools + ' '
+             'tools/asset_index.py tools/asset_files.py tools/entity_ids.tsv tools/world.py tools/world_names.tsv tools/ids.py '
              + ' '.join(_catalogue_headers) + '\n\n'
              'default build/eltail.jp.catalogue.json\n')
 

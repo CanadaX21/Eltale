@@ -9,7 +9,7 @@ BSS_ORDER_PAD(0)
 #endif
 /* the module's data, written from the ROM by ./configure (eltail.jp.yaml): this unit's .data, before its
    functions' statics, as the original's one unit (IDO starts and pads a unit on 16 bytes; docs/ASSETS.md) */
-#include "assets/pak_menu_module/pak_menu_data.textrecords.inc.c"
+#include "assets/interface/pak_menu/pak_menu_data.textrecords.inc.c"
 
 /* the menu's state, this unit's .bss, in its storage order */
 OSPfsState gPakMenuNotes[16];

@@ -6,7 +6,7 @@
  * 2D scene's tables (scene2d.h) and the images are a unit of their own.
  *
  * The images and their palettes follow this file's data in the ROM, as typed pieces of eltail.jp.yaml (PNG images in
- * assets/intro_overlay/): the scene's, then those the second file's screens draw. The tables and the code name
+ * assets/cutscenes/intro/): the scene's, then those the second file's screens draw. The tables and the code name
  * them (src/cutscenes/intro/intro.h). An edited image of another size moves everything after it, and every pointer
  * follows; the link asserts each texture and palette on an 8-byte boundary (the RDP loads them from 8-aligned
  * addresses).

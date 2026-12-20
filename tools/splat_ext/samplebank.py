@@ -60,7 +60,7 @@ class N64SegSamplebank(anim.N64SegAnim):
     WRITER = "tools/splat_ext/samplebank.py"
 
     def cache(self):
-        files = [self.patch_path(), Path(__file__).resolve(), HERE / "audiobank.py", HERE.parent / "vadpcm.py",
+        files = [Path(__file__).resolve(), HERE / "audiobank.py", HERE.parent / "vadpcm.py",
                  Path(vadpcm.STAMP)]
         digest = hashlib.sha1()
         for p in files:
@@ -131,7 +131,7 @@ class N64SegSamplebank(anim.N64SegAnim):
 
         bank_c = (options.opts.asset_path / self.dir / f"{self.ctl_name}.audiobank.inc.c").relative_to(
             options.opts.base_path)
-        out = [f"/* {self.name}: {what}, the sample table (.tbl) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the "
+        out = [f"/* {self.stem}: {what}, the sample table (.tbl) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the "
                f"original:",
                f"   {len(smp)} samples in VADPCM, each kept as PCM, {rel}/sample_NN.wav, decoded from the ROM",
                f"   ({self.WRITER} writes this file and the samples). The build encodes each one back with the codebook of",

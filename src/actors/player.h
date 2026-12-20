@@ -172,8 +172,8 @@ extern s32 gStaffSpiritScale[];
 extern s32 gBrianStatsExp;   /* gBrianStats.exp, which the Elements page's bar reads by this name */
 extern u8 gBrianStatsSpiritLevel;   /* gBrianStats.spiritLevel, the same */
 
-/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
- * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+/* Extracted display lists that this module draws (assets/graphics/setup/). The code names them by their RSP segment, not
+ * by a RAM address: the RSP adds the base that BuildFrame gives each segment. */
 extern Gfx gBrianSetupDL[];   /* segment 1: Brian's render setup (DrawBrian) */
 
 #endif

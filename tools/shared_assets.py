@@ -16,9 +16,12 @@ Writes one row per record: block, name, offset in the block, size (when symbol_a
 the records of the block whose initializers name it. A record nothing uses says so; an address the code builds as a
 number, not a name, would not show (the project has none into these blocks). Standard library only."""
 import collections
+import itertools
 import os
 import re
 import sys
+
+import asset_files
 
 ROOT, OUT = sys.argv[1], sys.argv[2]
 BLOCKS = ['gameplay_common', 'interiors_common', 'field_shared'] + ['region_%d' % i for i in range(6)] + ['segment1_gfx']
@@ -49,14 +52,11 @@ def read(path):
 
 direct = collections.defaultdict(set)      # record -> the maps / skies / main files naming it
 edges = collections.defaultdict(set)       # record -> the block records its own initializer names
-for d in sorted(os.listdir(os.path.join(ROOT, 'assets'))):
-    full = os.path.join(ROOT, 'assets', d)
-    if not os.path.isdir(full):
-        continue
-    for f in sorted(os.listdir(full)):
+for d, group in itertools.groupby(sorted(asset_files.read(ROOT), key=lambda f: f.segment), lambda f: f.segment):
+    for f in sorted(x.path for x in group):
         if not f.endswith('.inc.c'):
             continue
-        text = read(os.path.join(full, f))
+        text = read(os.path.join(ROOT, 'assets', f))
         if re.fullmatch(r'map_\d\d', d):
             for n in set(WORD.findall(text)) & names:
                 direct[n].add(d)

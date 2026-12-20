@@ -22,7 +22,7 @@ art is built from its PNGs; [CATALOGUE.md](CATALOGUE.md) lists it.
 
 **How it is known.** Each statement says:
 - **read from the code** (the default): from the C this source builds;
-- **counted**: over the typed map sources (`assets/map_*/*.maprecords.inc.c`, written by `./configure`);
+- **counted**: over the typed map sources (`assets/world/maps/*/*.maprecords.inc.c`, written by `./configure`);
 - **measured**: in ares, on the original ROM or on a test build where one is named.
 
 **On this page:** [Where it lives](#where-it-lives) · [The frame](#the-frame) · [The particle pool](#the-particle-pool)
@@ -40,8 +40,8 @@ art](#the-art) · [Changing the effects](#changing-the-effects) · [Limits](#lim
 | `src/world/spirits.c` | the spirits' sparkles: `UpdateSpiritSparkles`, `DrawSpiritSparkle` and the sparkle's frames |
 | `src/world/map_tables.c` | the flames' lists and frame tables, the map dust's and the second dust's lists; it includes their art |
 | `src/system/main.c` | the field loop, which resets the effects on a map's load and draws them each frame |
-| the spell bank (`assets/spell_bank/`) | the particles' textures and lists (puff, burst, ring, glow, staff hit), the projectiles' models, animations and materials, `gParticleColours` |
-| `assets/effects/` | the flames', the map dust's, the second dust's and the spirit sparkle's art as PNGs, written by `./configure`: the records files map_tables.c and spirits.c include |
+| the spell bank (`assets/battle/effects/`) | the particles' textures and lists (puff, burst, ring, glow, staff hit), the projectiles' models, animations and materials, `gParticleColours` |
+| `assets/world/effects/` | the flames', the map dust's, the second dust's and the spirit sparkle's art as PNGs, written by `./configure`: the records files map_tables.c and spirits.c include |
 | `src/graphics/effects.h`, `src/graphics/graphics_types.h`, `src/system/system_types.h` | the slots' records (`DustEmitter`, `SmokeTimer`, `SparkleBurst`, `StaffHitSlot`, `GlowSlot`, `ProjSlot`, `GroundRing`), `Dust`, `EFFECT_MATRIX_LIMIT` |
 
 ## The frame
@@ -156,9 +156,9 @@ and the scrolling textures.
     23 or 16 x 32 units).
 - **Frame selection:** frame `(index >> 1) & 7` of the kind's table (`gFlameFrameTables`): `DrawFlames` adds one to
   `index` each draw, so each of the 8 frames shows for two draws; the random start keeps neighbouring flames apart.
-- **The art** (`assets/effects/flame_art.records.inc.c`, PNGs `Flame{0,1}Palette{n}`, `Flame{0,1}Frame{n}`): per kind,
-  eight times a 256-colour palette, 0x200 zero bytes no code reads, and a 16 x 32 CI8 frame. All sixteen palettes are
-  the same bytes; each kind's setup list loads only its first, so a colour change goes in `Flame{k}Palette0`.
+- **The art** (`assets/world/effects/flame_art.records.inc.c`, PNGs `Flame{0,1}Palette{n}`, `Flame{0,1}Frame{n}`): per
+  kind, eight times a 256-colour palette, 0x200 zero bytes no code reads, and a 16 x 32 CI8 frame. All sixteen palettes
+  are the same bytes; each kind's setup list loads only its first, so a colour change goes in `Flame{k}Palette0`.
 - **Alignment:** the original has this art 4 bytes past an 8-byte boundary (after `gMapModelPaths`); its arrays are
   `u32`, the strongest alignment that keeps that place. Measured in ares: two test builds, one with the first kind's
   frames where the original has them and one with them moved onto 8-byte boundaries, each with the frames replaced by a
@@ -347,10 +347,10 @@ him back. At frames 29, 33, 37 and 41 it puts a ring at the same offset from whe
 
 | Art | Where (source) | Format | Drawn by | |
 |---|---|---|---|---|
-| the flames' palettes and frames | `assets/effects/flame_art.records.inc.c` | 16 x 32 CI8, 256-colour palettes | `DrawFlames` | the palettes after each kind's first: not known drawn |
-| the map dust's palette and 8 frames (a fiery burst with embers) | `assets/effects/map_dust_art.records.inc.c` | 32 x 32 CI8 (one picture of 8) | the map dust | not known drawn |
-| the second dust's texture (a blue drop) | `assets/effects/dust2_art.records.inc.c` | 8 x 16 RGBA16 | the second dust | not known drawn |
-| the spirit sparkle's 4 frames | `assets/effects/sparkle_art.records.inc.c` | 16 x 16 I8 (one picture of 4) | the spirits' sparkles | |
+| the flames' palettes and frames | `assets/world/effects/flame_art.records.inc.c` | 16 x 32 CI8, 256-colour palettes | `DrawFlames` | the palettes after each kind's first: not known drawn |
+| the map dust's palette and 8 frames (a fiery burst with embers) | `assets/world/effects/map_dust_art.records.inc.c` | 32 x 32 CI8 (one picture of 8) | the map dust | not known drawn |
+| the second dust's texture (a blue drop) | `assets/world/effects/dust2_art.records.inc.c` | 8 x 16 RGBA16 | the second dust | not known drawn |
+| the spirit sparkle's 4 frames | `assets/world/effects/sparkle_art.records.inc.c` | 16 x 16 I8 (one picture of 4) | the spirits' sparkles | |
 | the puff, the framed puffs, the sparkle | the spell bank's images | I8, I4 | the running dust and smoke; (the framed-puff sparkle) | the framed-puff sparkle's four: not known drawn |
 | the burst | the spell bank's `records_040C0` (a PNG-backed array) | 16 x 16 I8 | the sparkle bursts | |
 | the ring | the spell bank's `records_04748` (a PNG-backed array) | 8 x 8 I8 | the rings | |
@@ -395,7 +395,7 @@ between.)
 
 - **Pictures:** every texture above is a PNG; an edit is kept with `tools/asset_patches.py` ([ASSETS.md](ASSETS.md)).
 - **Colours:** the colours of colour-indexed art change in its palette's PNG, except the projectiles'. Their four
-  palettes are bytes in `assets/spell_bank/records_0AE68.spellrecords.inc.c` (`gProjPalette0`, `gProjPalette1`,
+  palettes are bytes in `assets/battle/effects/palettes.spellrecords.inc.c` (`gProjPalette0`, `gProjPalette1`,
   `gProjPalette2`, `gProjPalette3`), and 13, 9, 10 and 1 of their pictures share them. 21 pictures are grey and have no
   colours of their own: they take a row of `gParticleColours`, chosen by the look's `color`. (One, `gProjTex32`, is
   drawn both ways.) Another row recolours one spell; a changed row recolours every effect that uses it ("How an effect

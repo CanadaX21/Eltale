@@ -62,8 +62,8 @@ typedef struct {
 extern Gfx gCreditImageGfx[];   /* the render state for the credit images */
 
 /* The staff credits' scenes: StepSequenceScene and EndSequenceScene step through CREDIT_SCENE_COUNT of them. The
- * table is in their data (event_blob_b, typed: assets/event_blob_b/lists.records.inc.c; its other records are
- * declared in staff_credits_data.h), which checks its rows against the count when it builds. */
+ * table is in their data (event_blob_b, typed: assets/cutscenes/staff_credits/lists.records.inc.c; its other records
+ * are declared in staff_credits_data.h), which checks its rows against the count when it builds. */
 #define CREDIT_SCENE_COUNT 14
 extern SceneEntry gSceneSequence[];
 

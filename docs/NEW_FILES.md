@@ -343,7 +343,7 @@ one room can hold (people, chests, signs, spirits, the models in a frame) is in
 - **The build's last step** checks the original's files as strictly as without yours.
 - **`python3 tools/check_decls.py`** asks of a new file what it asks of all: every variable that is not `static` is
   declared once, in a header.
-- **The asset catalogue, the ids and the index of the world** are made from the original's blocks. They work on a build
-  with files of yours, and do not list what is in them. How they would take a 37th map has not been tried.
+- **The asset catalogue, its index, the ids and the index of the world** are made from the original's blocks. They work
+  on a build with files of yours, and do not list what is in them. How they would take a 37th map has not been tried.
 - **`tools/asset_patches.py`** keeps your edits to the files that `./configure` writes. Your own files are not among
   those: they are source, for you to keep under version control.

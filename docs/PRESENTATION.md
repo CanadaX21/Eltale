@@ -13,8 +13,8 @@ ending, the epilogue and the staff credits. Each of the five is built from typed
 |---|---|---|---|---|
 | the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `src/cutscenes/scene2d.h`; `cutscenes/intro/intro.h` |
 | the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `title_overlay/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `src/interface/title/title_data.h` |
-| the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `event_blob_a/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`cutscenes/ending_text.h`); `src/cutscenes/ending_data.h` |
-| the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `epilogue_tables.records.inc.c`, `epilogue_*.png` | `src/cutscenes/scene2d.h`; `src/cutscenes/epilogue/epilogue_data.h` |
+| the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `cutscenes/ending/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`cutscenes/ending_text.h`); `src/cutscenes/ending_data.h` |
+| the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `assets/cutscenes/epilogue/`: `tables.records.inc.c`, the pictures | `src/cutscenes/scene2d.h`; `src/cutscenes/epilogue/epilogue_data.h` |
 | the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `event_blob_b/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`cutscenes/staff_credits.h`); `src/cutscenes/staff_credits_data.h` |
 
 Every pointer in these files is a name, so a record, a text or an image may change size and what points at it follows. A
@@ -62,7 +62,7 @@ its code:
   fades the whole screen to black (a black image drawn over it, its alpha 10 more a frame) and ends the intro (the 1
   above).
 
-**The images** are in `assets/intro_overlay/`, each named in `cutscenes/intro/intro.h` where the C uses it. First come
+**The images** are in `assets/cutscenes/intro/`, each named in `cutscenes/intro/intro.h` where the C uses it. First come
 the scene's, in the order it shows them:
 - a staff over a round emblem (`gIntroStaffEmblem`, 304 x 224 CI8), with two palettes: the intro opens on its grey one
   and fades to its own;

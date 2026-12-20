@@ -22,7 +22,7 @@ import collections
 import re
 import sys
 
-GENERATED = re.compile(r'^(_[0-9A-Fa-f]+_bin|_binary_\w+_(start|end|size)|\w+_(ROM_START|ROM_END|VRAM|VRAM_END|'
+GENERATED = re.compile(r'^(raw_main_[0-9A-F]+_bin|_binary_\w+_(start|end|size)|\w+_(ROM_START|ROM_END|VRAM|VRAM_END|'
                        r'TEXT_START|TEXT_END|TEXT_SIZE|DATA_START|DATA_END|DATA_SIZE|RODATA_START|RODATA_END|'
                        r'RODATA_SIZE|BSS_START|BSS_END|BSS_SIZE))$')
 SYSTEM_PIECES = {                         # ROM start -> what it is (binary by design)
@@ -79,7 +79,7 @@ def main():
     bins = dict((a, note) for a, t, note in subs if t == 'bin')
     sections, names = {}, collections.defaultdict(set)
     for l in open(mapfile, encoding='utf-8', errors='replace'):
-        m = re.match(r'^ \.data\s+(0x[0-9a-f]+)\s+(0x[0-9a-f]+)\s+build/assets/([0-9A-F]+)\.bin\.o$', l.rstrip())
+        m = re.match(r'^ \.data\s+(0x[0-9a-f]+)\s+(0x[0-9a-f]+)\s+build/assets/raw/main/([0-9A-F]+)\.bin\.o$', l.rstrip())
         if m:
             sections[int(m.group(3), 16)] = (int(m.group(1), 16), int(m.group(2), 16))
             continue
@@ -89,7 +89,7 @@ def main():
     sections = dict((a, v) for a, v in sections.items() if a in bins)   # main's pieces (other segments have theirs)
     problems = []
     for a in sorted(a for a in bins if a not in sections):
-        problems.append('0: the binary piece at ROM 0x%X has no section in the map (build/assets/%X.bin.o)' % (a, a))
+        problems.append('0: the binary piece at ROM 0x%X has no section in the map (build/assets/raw/main/%X.bin.o)' % (a, a))
     seen = {'system': set(), 'game': set()}
     generated, n_game = 0, 0
     for a in sorted(sections):

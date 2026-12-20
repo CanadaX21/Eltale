@@ -129,8 +129,8 @@ extern Dust gDustEmitterTemplate;   /* the second dust template */
 extern u16 gFlameTexWidths[2];   /* the flame kinds' texture widths (DrawFlames) */
 extern u8 gFlameAlphas[4];
 
-/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
- * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+/* Extracted display lists that this module draws (assets/graphics/setup/). The code names them by their RSP segment, not
+ * by a RAM address: the RSP adds the base that BuildFrame gives each segment. */
 extern Gfx gMapSetupDL[];   /* segment 1: the map's render setup (DrawMapFrame) */
 
 /* Storage at an address that the linker gives, not a C file (undefined_syms.jp.txt, tools/memory_layout.tsv) */

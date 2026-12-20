@@ -149,7 +149,7 @@ Spirit* CheckSpiritPickup(ActorTransform* brian) {
 }
 /* ---- the sparkle (UpdateSpiritSparkles' template draws it): a unit quad, the list that draws it, and four 16x16 I8
    frames (the template's texture format 2 at 16 by 16; LoadDustTexture loads one as I 8-bit). A spirit's sparkle shows
-   frame animTimer >> 1 for animTimer 1, 3, 5 and 7, so all four frames are read: effects/sparkle_art.records.inc.c,
+   frame animTimer >> 1 for animTimer 1, 3, 5 and 7, so all four frames are read: sparkle_art.records.inc.c,
    their picture the four frames one under another. ---- */
 Vtx gSparkleVertices[4] = {
     { { { 1, 1, 1 }, 0, { 0x3C0, 0x0 }, { 0, 0, 0, 0 } } },
@@ -169,7 +169,7 @@ Gfx gSparkleDisplayList[] = {
     gsSP2Triangles(0, 1, 2, 0, 1, 3, 2, 0),
     gsSPEndDisplayList(),
 };
-#include "assets/effects/sparkle_art.records.inc.c"
+#include "assets/world/effects/sparkle_art.records.inc.c"
 /* then UpdateSpiritSparkles's template (a function-local static) and the env colours after it */
 void UpdateSpiritSparkles(void) {
     static Dust sFx = {                 /* the sparkle template (DrawSpiritSparkle draws it) */

@@ -15,8 +15,8 @@ void DrawShadows(mkst* dyn);
 extern ShadowRec gShadows[0x40];   /* AddShadow adds one while gShadowCount < 0x40 */
 extern s32 gShadowCount;
 
-/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
- * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+/* Extracted display lists that this module draws (assets/graphics/setup/). The code names them by their RSP segment, not
+ * by a RAM address: the RSP adds the base that BuildFrame gives each segment. */
 extern Vtx gShadowQuadVtx[];   /* segment 1: the quad every shadow is drawn with (src/graphics/shadow.c) */
 extern Gfx gShadowSetupDL[];   /* segment 1: the shadows' render setup, which loads their texture */
 

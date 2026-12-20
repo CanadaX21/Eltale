@@ -3,6 +3,41 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
+## Snapshot 28, 2026-12-19: The game's content by what it belongs to, and an index of it
+
+The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed.
+
+- **`assets/` follows the game.** A monster, a boss, a person or a map has one folder, under its name:
+  `assets/actors/monsters/were_hare/`, `assets/actors/people/melrode/edgar/`, `assets/world/maps/00_melrode/`. What
+  several of them use is in a `shared/` folder beside them. Before, the folders were the blocks of the ROM.
+  [docs/ASSETS.md](docs/ASSETS.md#what-configure-writes) lists them all.
+- **An index says what belongs to what.** `.venv/bin/python3 tools/asset_index.py find were hare` names the monster's
+  files, its records with their rows, what each of its animations is for, its moves and the rooms where it is met.
+  `uses FILE` says which lists, records and code name a file and whose it is, before you change it. It covers 462 things
+  and all 13,156 extracted files, and the asset catalogue holds it for programs
+  ([docs/CATALOGUE.md](docs/CATALOGUE.md#the-index)). The catalogue's `schema` is still 3: nothing in it was renamed.
+- **Every extracted file has a lasting identity,** and so has each of those 462 things. The 3,491 identities that
+  pictures and palettes had are unchanged.
+- **The changes you keep follow their files.** A change in `asset_patches/` now names the identity of its file and the
+  records it changes. A later version can give a file another name or folder, or put a record into another file, and the
+  change still finds it. Where its place is not certain, `./configure` stops and says so.
+- **`./configure` stops over a song or a binary piece of yours** in the place of the original's. Before, it wrote the
+  original over it.
+- **`ninja` stops on a picture that does not fit what loads it.** A PNG of another size whose display list or record was
+  not changed built without a word before, and the game drew slanted rows or a piece of the next picture. The message
+  names the picture and what loads it. [A picture of another size](docs/ASSETS.md#a-picture-of-another-size) has the
+  steps.
+- **A correction to [docs/ASSETS.md](docs/ASSETS.md):** it said that each file of animation records is one model's. 7 of
+  the 273 files hold the records of two, and 25 of the 212 models of monsters, bosses and people have theirs in more
+  than one file.
+
+**If you have changes of your own** in `asset_patches/`: update, and run `./configure`. It puts them back in the files'
+new places. If it stops over edits in `assets/` that you had not kept, run
+`python3 tools/asset_patches.py migrate --write`, then `./configure` again. [After an
+update](docs/ASSETS.md#after-an-update-of-this-repository) has the details, and what to do with a change that cannot be
+placed. C files of yours that include a file of `assets/` need its new path, which `tools/asset_former_paths.tsv` gives
+by the old one.
+
 ## Snapshot 27, 2026-12-19: Everything of a system in one folder
 
 The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed. The

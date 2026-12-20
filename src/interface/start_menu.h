@@ -71,7 +71,7 @@ typedef struct {
     u8* romEnd;
 } MapPageImage;                         /* a Map page image or card: where it loads, its ROM block */
 
-/* The Map page's region images (assets/map_image_0 to 5): each a 256-colour palette, then MAP_PAGE_IMAGE_WIDTH x
+/* The Map page's region images (assets/interface/map_page/): each a 256-colour palette, then MAP_PAGE_IMAGE_WIDTH x
  * MAP_PAGE_IMAGE_HEIGHT pixels, CI8. DrawMapPage draws one in MAP_PAGE_STRIPS loads of MAP_PAGE_STRIP_ROWS rows (a load
  * must fit the 2 KB of TMEM beside the palette, each row padded to 8 bytes), the last load the rows left. The six
  * share these sizes, which DrawMapPage's loads hold as immediates: an image of another size needs every image, these
@@ -147,7 +147,7 @@ extern MenuBgRows gStripHeights;   /* the strips' heights on screen */
 extern MenuBgTextures gMenuBgTextures;
 extern DigitText gZeroDigitText;
 
-/* The Map page's files (assets/map_image_N, assets/map_card_jp_N), each linked where DrawMapPage loads it
+/* The Map page's files (assets/interface/map_page/), each linked where DrawMapPage loads it
  * (gMapPageImages): its palette, then its pixels (undefined_syms.jp.txt names splat's labels). */
 extern u16 gMapPageImage0Palette[];
 extern u8 gMapPageImage0Pixels[];

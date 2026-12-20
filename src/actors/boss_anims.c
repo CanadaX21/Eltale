@@ -46,6 +46,6 @@ AnimEntry* gBossAnimTables[8] = {
 };
 
 /* The bosses' scene names and texts, the last boss's defeat text and the three tables that name them
- * (assets/boss_texts.textrecords.inc.c, written from the ROM; its texts in assets/boss_texts.strings.txt):
+ * (assets/text/boss_texts.textrecords.inc.c, written from the ROM; its texts in assets/text/boss_texts.strings.txt):
  * part of this unit's .data, after the data above. */
-#include "assets/boss_texts.textrecords.inc.c"
+#include "assets/text/boss_texts.textrecords.inc.c"

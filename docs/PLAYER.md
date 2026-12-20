@@ -196,8 +196,8 @@ hangs from part 21 and draws no list.
 | +0x064 | the animation table, 30 entries (part count, frames, part table, display-list table) | `gBrianModelAnims`, the same file |
 | +0x1CC | part 0's display list per drawn frame, 80 entries | `gBrianModelDlFrames`, the same file |
 | +0x30C | 41 words no part points at (raw) | `gBrianModelRaw_0030C`, the same file |
-| +0x3B0 | 23 textures: 19 RGBA16, 2 I4, 2 IA4 (no palettes) | `assets/brian_model/tex_*.png` |
-| +0x3940 | vertex runs and display lists, each run before the list that loads it | `assets/brian_model/vtx_*`, `dl_*`, `lists_03E30` |
+| +0x3B0 | 23 textures: 19 RGBA16, 2 I4, 2 IA4 (no palettes) | `assets/actors/brian/model/tex_*.png` |
+| +0x3940 | vertex runs and display lists, each run before the list that loads it | `assets/actors/brian/model/vtx_*`, `dl_*`, `lists_03E30` |
 
 The skeleton: part 2 is the root; parts 1, 7 and 12 hang from it, part 0 from part 1, parts 5, 10 and 22 from part 1,
 and so on (each part's parent is in its record). Part 22 draws no list (its index is the table's empty one): parts 15
@@ -228,10 +228,11 @@ changes per frame.
 
 ## Changing Brian
 
-- **Keys and parts:** edit `assets/brian_anim_NN/anim_NN.anim.inc.c`, then keep the change with
+- **Keys and parts:** edit `assets/actors/brian/animations/NN_<name>.anim.inc.c`, then keep the change with
   `python3 tools/asset_patches.py save <file>`. A part's key count follows its array (`ARRAY_COUNT`). A file may grow
   until it reaches the model; the link says so if it does not fit.
-- **Textures, vertices and lists:** edit the files in `assets/brian_model/` and keep them the same way (an image whole).
+- **Textures, vertices and lists:** edit the files in `assets/actors/brian/model/` and keep them the same way (an image
+  whole).
 - **The model's tables:** edit `src/actors/player_model.c` (source). An entry must keep pointing at its own file's part
   table: the loader loads file k for animation k.
 - **More room for the model:** lower `brian_model_LINK` (`undefined_syms.jp.txt`); the model may then grow by as much,

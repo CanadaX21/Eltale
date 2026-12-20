@@ -50,7 +50,7 @@ class N64SegSeqbank(anim.N64SegAnim):
     WRITER = "tools/splat_ext/seqbank.py"
 
     def cache(self):
-        files = [self.patch_path(), Path(__file__).resolve()]
+        files = [Path(__file__).resolve()]
         digest = hashlib.sha1()
         for p in files:
             digest.update(str(p).encode() + (p.read_bytes() if p.is_file() else b"<none>"))
@@ -85,7 +85,7 @@ class N64SegSeqbank(anim.N64SegAnim):
             self.songs.append((i, f[off:end], fill))
             pos = nxt
         rel = self.songs_dir().relative_to(options.opts.base_path)
-        out = [f"/* {self.name}: the sequence bank (ALSeqFile) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original,",
+        out = [f"/* {self.stem}: the sequence bank (ALSeqFile) at ROM 0x{self.rom_start:X}-0x{self.rom_end:X} of the original,",
                f"   {n} songs in libultra's compressed MIDI, each the file {rel}/song_NN.cmf extracted from the ROM",
                f"   ({self.WRITER} writes this file and the songs). Linked at address 0: a song's label is its offset in",
                "   the file, as alSeqFileNew expects. To use another song in a slot, point its .incbin at that file (outside",

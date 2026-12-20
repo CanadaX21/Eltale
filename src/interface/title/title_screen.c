@@ -5,7 +5,7 @@
  * title_fade.c (the fade): each of the overlay's sections is padded to 16 bytes at the same two points. LoadOvl_TitleScreen
  * copies the overlay to 0x8020C0D0, the slot the intro and the epilogue overlays also use; TitleLoop then calls the
  * slot's entry, TitleScreen_Init, and BuildFrame calls TitleScreen_Update once a frame. Its images, their palettes and
- * the prompts' texts lie after the three files' .data, each a piece of its own with its name (assets/title_overlay/,
+ * the prompts' texts lie after the three files' .data, each a piece of its own with its name (assets/interface/title/,
  * src/interface/title/title_data.h).
  *
  * Each entry starts afresh because the loader copies the whole image again: the copy restores every .data variable,

@@ -13,7 +13,7 @@ must respect, which memory hazards the original carries, and what a port must re
 | To change | Open | Read on |
 |---|---|---|
 | how many items Brian can carry | `INVENTORY_SIZE`, `src/interface/interface_types.h` | [What an item's record moves](#what-an-items-record-moves): the limit on drops and the save do not follow |
-| what an item does | its record in `assets/items.textrecords.inc.c`; `UseItem`, `src/interface/hud_items.c` | [Items, end to end](#items-end-to-end) |
+| what an item does | its record in `assets/interface/items/items.textrecords.inc.c`; `UseItem`, `src/interface/hud_items.c` | [Items, end to end](#items-end-to-end) |
 | a page of the Start menu | `src/interface/start_menu.c` | [The Start menu](#the-start-menu) |
 | a text or a picture | `assets/` | [Changing the interface](#changing-the-interface) |
 
@@ -42,15 +42,15 @@ The data, all built from typed sources (`./configure` writes them from your ROM;
 
 | Data | RAM | Source |
 |---|---|---|
-| main's interface block, its art | 0x80061850-0x8006C0C0 | 101 images and palettes in `assets/` (`ui_*.png`: 94 CI8 images, 7 TLUTs): the message window's palette and art, the menu sprite sheet's palette and its 90 blocks (78 images, 12 kept raw), the menu background, the Elements gauge |
-| main's interface block, its texts and tables | 0x8006C0C0-0x8006CC80 | one C unit `assets/save_menu.textrecords.inc.c`, its texts in `assets/save_menu.strings.txt` |
+| main's interface block, its art | 0x80061850-0x8006C0C0 | 101 images and palettes in `assets/interface/windows/` and `menus/` (94 CI8 images, 7 TLUTs): the message window's palette and art, the menu sprite sheet's palette and its 90 blocks (78 images, 12 kept raw), the menu background, the Elements gauge |
+| main's interface block, its texts and tables | 0x8006C0C0-0x8006CC80 | one C unit `assets/interface/save_menu/save_menu.textrecords.inc.c`, its texts in `assets/interface/save_menu/save_menu.strings.txt` |
 | the HUD's constants and the item handler tables | 0x8004F2C0-0x8004F4D0 | `src/interface/hud_items.c`'s .data |
 | the window and menu tables | 0x80061650-0x80061850 | the .data of `src/interface/save_menu.c`, `message.c`, `text.c`, `controller.c` |
-| the HUD's art before the font (in the resident bank) | 0x8039ADB0-0x803A3230 | images and palettes in `assets/` (`hud_*.png`), and 32 bytes nothing refers to |
-| the HUD's art from the font on, its records and lists (resident bank) | 0x803A3230-0x803AAA40 | one C unit `assets/hud_data.records.inc.c`: the images PNG-backed arrays (`hud_*.png`), the records, display lists and vertices typed |
-| the item records, names and descriptions (resident bank) | 0x803AAA40-0x803AB390 | one C unit `assets/items.textrecords.inc.c`, its texts in `assets/items.strings.txt` |
-| the item icons and their two palettes | ROM 0xD384B0-0xD3A8B0 (read by DMA) | `assets/item_icons/` |
-| the Map page's region maps and word cards | ROM 0xF2FB70-0xF74890, one file at a time loaded to its link address (0x801C0000) | `assets/map_image_<n>/`, `assets/map_card_jp_<n>/` ([The Map page](#the-map-page)) |
+| the HUD's art before the font (in the resident bank) | 0x8039ADB0-0x803A3230 | images and palettes in `assets/interface/hud/`, and 32 bytes nothing refers to |
+| the HUD's art from the font on, its records and lists (resident bank) | 0x803A3230-0x803AAA40 | one C unit `assets/interface/hud/hud_data.records.inc.c`: the images PNG-backed arrays (the PNGs beside it), the records, display lists and vertices typed |
+| the item records, names and descriptions (resident bank) | 0x803AAA40-0x803AB390 | one C unit `assets/interface/items/items.textrecords.inc.c`, its texts in `assets/interface/items/items.strings.txt` |
+| the item icons and their two palettes | ROM 0xD384B0-0xD3A8B0 (read by DMA) | `assets/interface/items/icons/` |
+| the Map page's region maps and word cards | ROM 0xF2FB70-0xF74890, one file at a time loaded to its link address (0x801C0000) | a folder each in `assets/interface/map_page/` ([The Map page](#the-map-page)) |
 
 The names are declared in `src/interface/interface_data.h` (the typed units') and the units' own headers.
 
@@ -96,13 +96,13 @@ The names are declared in `src/interface/interface_data.h` (the typed units') an
 
 Code loads them through `HudImage` records (image, CI4 flag, width, height: `LoadHUDTexture`), the markers through the
 bank's display lists. What nothing refers to is kept raw: four runs, and two 16-byte records in `HudImage`'s shape. From
-the font on, the art, the records and the lists are one unit (`assets/hud_data.records.inc.c`; every image from the
-font's first palette on lies 8 bytes past a 16-byte boundary, so the records can start no unit of their own). It also
-holds the font's fourth palette, which only `gHudFontPalettes[3]` names (no caller of `DrawHUDText` passes colour 3),
-and two I8 textures of labels (the lighting's Time, Amb, D1, D2, Fog, FogD; the camera's X, Y, Z, Dist, Cofs, Tofs, Crx,
-Cry, Angle) that only two lists nothing calls draw: a debug display the original never shows. The item menu's lists are
-named by what they draw: `gItemMenuSetupGfx`, `gItemCursorGfx` (the quill), `gItemLabelGfx` and `gItemNameLabelGfx` (the
-two boxes' labels), `gItemIconGreyGfx` (the icons' grey palette, `&gInventoryPalette[256]`).
+the font on, the art, the records and the lists are one unit (`assets/interface/hud/hud_data.records.inc.c`; every image
+from the font's first palette on lies 8 bytes past a 16-byte boundary, so the records can start no unit of their own).
+It also holds the font's fourth palette, which only `gHudFontPalettes[3]` names (no caller of `DrawHUDText` passes
+colour 3), and two I8 textures of labels (the lighting's Time, Amb, D1, D2, Fog, FogD; the camera's X, Y, Z, Dist, Cofs,
+Tofs, Crx, Cry, Angle) that only two lists nothing calls draw: a debug display the original never shows. The item menu's
+lists are named by what they draw: `gItemMenuSetupGfx`, `gItemCursorGfx` (the quill), `gItemLabelGfx` and
+`gItemNameLabelGfx` (the two boxes' labels), `gItemIconGreyGfx` (the icons' grey palette, `&gInventoryPalette[256]`).
 
 ## The Start menu
 
@@ -186,8 +186,8 @@ file, card 9. On a region map a blinking mark shows Brian's place: a town's mark
 position (through `gMapPageScale` and `gMapPageOrigin`) where the table gives him none. There a cursor is drawn too: A
 takes it up to move freely (`gMapFreeCursor`), and the compass points at it (`gCompassTargetX`, `gCompassTargetZ`).
 
-Each file is a 256-colour RGBA16 palette and then its CI8 pixels, built from typed sources: `assets/map_image_<n>/` and
-`assets/map_card_jp_<n>/`, each a `pal.tlut.rgba16.png` and an `image.ci8.png` ([ASSETS.md](ASSETS.md)). DrawMapPage
+Each file is a 256-colour RGBA16 palette and then its CI8 pixels, built from typed sources: a folder in
+`assets/interface/map_page/`, with a `pal.tlut.rgba16.png` and an `image.ci8.png` ([ASSETS.md](ASSETS.md)). DrawMapPage
 loads the file it shows whole, by DMA, to the RAM its `gMapPageImages` row holds, and loads it again only when another
 file is shown: it keeps the number of the file it loaded (`sLoadedMapImage`, a static nothing else reads or resets).
 
@@ -470,12 +470,13 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
 
 ## Changing the interface
 
-- **Texts**: edit `assets/save_menu.strings.txt` or `assets/items.strings.txt` (each text under its `@NAME`, in the
-  encoding [TEXT.md](TEXT.md) describes), keep the change with `python3 tools/asset_patches.py save <file>`, rebuild:
-  `tools/text_build.py` encodes the file into `build/include/strings/<name>.h`, each text the initializer of its array.
-  A text may change length: the arrays after it move and every pointer to one follows (shown on a lengthened Yes: both
-  prompt tables' entry 2 read the new text, the 66 names after it moved, every table entry still starts a text). In the
-  resident bank too: what follows in the bank moves, and `gInventoryPalette` follows its end (below).
+- **Texts**: edit `assets/interface/save_menu/save_menu.strings.txt` or `assets/interface/items/items.strings.txt` (each
+  text under its `@NAME`, in the encoding [TEXT.md](TEXT.md) describes), keep the change with
+  `python3 tools/asset_patches.py save <file>`, rebuild: `tools/text_build.py` encodes the file into
+  `build/include/strings/<name>.h`, each text the initializer of its array. A text may change length: the arrays after
+  it move and every pointer to one follows (shown on a lengthened Yes: both prompt tables' entry 2 read the new text,
+  the 66 names after it moved, every table entry still starts a text). In the resident bank too: what follows in the
+  bank moves, and `gInventoryPalette` follows its end (below).
 - **Images**: edit the PNG (same size; a CI8 or CI4 image keeps its palette's indices, the PNG's colours are for
   viewing) and keep it the same way. The Map page's word cards can change size too ([The Map page](#the-map-page)).
 - **Records**: edit the textrecords C file (an item's use bits, type, arguments; a box; a table entry) and keep it.

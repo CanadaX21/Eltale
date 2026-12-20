@@ -41,12 +41,13 @@ import struct
 import subprocess
 import sys
 
-import yaml
+import asset_files
 
 SCHEMA = 3
 ELF, MAP, OUT = 'build/eltail.jp.elf', 'build/eltail.jp.map', 'build/eltail.jp.catalogue.json'
 REGISTRY, CONSTRAINTS, BASEROM = 'tools/asset_ids.tsv', 'tools/asset_constraints.tsv', 'baserom.jp.z64'
 UNDRAWN = 'tools/asset_undrawn.tsv'     # the assets nothing is known to draw, each with why
+IMAGE_KINDS = ('texture', 'palette')     # what this catalogue's `assets` are; the registry holds every extracted file
 ID_FORMAT, ID_RE = 'asset-%05d', re.compile(r'^asset-(\d{5})$')
 
 # splat image types: (format, bits per texel); ci4tex and ci8tex are this project's (tools/splat_ext/): a sixth field
@@ -179,9 +180,8 @@ def with_addends(data, relocs):
 
 def read_config(path='eltail.jp.yaml'):
     """the top-level segments in ROM order, each with its subsegments [(start, end, type, name, args)]"""
-    d = yaml.safe_load(open(path, encoding='utf-8'))
     tops = []
-    for s in d['segments']:
+    for s in asset_files.segments(path):
         if isinstance(s, dict):
             subs = s.get('subsegments') or []
             if not subs and s.get('type') and s.get('type') != 'code':       # the segment is one piece
@@ -199,7 +199,7 @@ def read_config(path='eltail.jp.yaml'):
                 name, args = (str(sub[2]) if len(sub) > 2 else None), list(sub[3:])
             else:
                 start, typ, name, args = sub.get('start'), str(sub.get('type')), sub.get('name'), []
-                name = str(name) if name is not None else None
+                name = '/'.join(str(x) for x in (sub.get('dir'), name) if x) if name is not None else None
                 if sub.get('images'):           # a records unit's PNG-backed arrays (tools/splat_ext/anim.py)
                     args = [dict(images=sub['images'], include_in=sub.get('include_in'), dir=sub.get('dir'))]
             if isinstance(start, int):
@@ -287,26 +287,34 @@ def object_of(top, sub, entries):
     start, end, typ, name, args = sub
     if name is None:
         return None
-    base = name.split('/')[-1]
-    cands = []
-    for path, insec in entries:
-        b = os.path.basename(path)
-        if typ in IMAGE_TYPES:
-            ok = b == base + '.png.o'
-        elif typ == 'bin':
-            ok = b == base + '.bin.o'
-        elif typ in RECORD_TYPES:
-            ok = b == '%s.%s.inc.c.o' % (base, typ)
-        elif typ in ('.data', '.rodata'):
-            ok = path.endswith('/' + name + '.c.o') and insec == typ
-        elif typ in ('data', 'rodata'):
-            ok = b in ('%s.%s.s.o' % (base, typ), '%s.data.s.o' % base) and insec == '.' + typ
-        else:
-            ok = False
-        if ok:
-            cands.append((path, insec))
-    cands = sorted(set(cands))
+    by_path = _objects.get(id(entries))
+    if by_path is None:
+        by_path = _objects[id(entries)] = collections.defaultdict(set)
+        for path, insec in entries:
+            by_path[path].add(insec)
+            by_path[os.path.basename(path)].add(path)
+    file = 'build/assets/' + '/'.join(x for x in (top['splat_dir'], name) if x)
+    if typ in IMAGE_TYPES:
+        file += '.png.o'
+    elif typ == 'bin':
+        file += '.bin.o'
+    elif typ in RECORD_TYPES:
+        file += '.%s.inc.c.o' % typ
+    else:
+        file = None
+    if file:
+        cands = [(file, insec) for insec in by_path.get(file, ())]
+    elif typ in ('.data', '.rodata'):
+        cands = [(p, typ) for p in by_path.get(os.path.basename(name) + '.c.o', ()) if p.endswith('/' + name + '.c.o') and typ in by_path[p]]
+    elif typ in ('data', 'rodata'):
+        base = name.split('/')[-1]
+        cands = [(p, '.' + typ) for b in {'%s.%s.s.o' % (base, typ), '%s.data.s.o' % base} for p in by_path.get(b, ()) if '.' + typ in by_path[p]]
+    else:
+        cands = []
     return cands[0] if len(cands) == 1 else None
+
+
+_objects = {}                   # the linker script's entries by their objects' paths and names, for object_of
 
 
 # ------------------------------------------------------------------------------------------------ display lists
@@ -1051,7 +1059,7 @@ class Catalogue:
         gfx = {n for n, (addr, segs, t) in self.symaddrs.items() if t == 'Gfx'}
         self.raw_lists = set()
         for root in ('src', 'assets'):
-            for dp, dn, fn in os.walk(root):
+            for dp, dn, fn in asset_files.walk_listed(root):
                 for f in fn:
                     if f.endswith('.c'):
                         text = open(os.path.join(dp, f), encoding='utf-8', errors='replace').read()
@@ -1261,7 +1269,7 @@ class Catalogue:
             if r['id'] in seen:
                 self.problem('%s: %s is given twice' % (REGISTRY, r['id']))
             seen.add(r['id'])
-            if r['status'] not in ('active', 'retired') or r['kind'] not in ('texture', 'palette'):
+            if r['status'] not in ('active', 'retired') or r['kind'] not in asset_files.KINDS:
                 self.problem('%s: %s: kind %r, status %r' % (REGISTRY, r['id'], r['kind'], r['status']))
             if self.rom[r['rom']:r['rom'] + r['size']] == b'' or sha1(self.rom[r['rom']:r['rom'] + r['size']]) != r['sha1']:
                 self.problem('%s: %s: the original ROM does not hold the bytes its provenance names (0x%X, 0x%X '
@@ -1300,7 +1308,7 @@ class Catalogue:
                 self.problem('%s: the highest identity given went down from %s' % (REGISTRY, ID_FORMAT % cmark))
         active = {}
         for r in registry:
-            if r['status'] == 'active':
+            if r['status'] == 'active' and r['kind'] in IMAGE_KINDS:    # the other files' join: tools/asset_files.py
                 k = (r['rom'], r['kind'])
                 if k in active:
                     self.problem('%s: %s and %s join the same asset (0x%X, %s)' % (REGISTRY, active[k]['id'], r['id'],
@@ -1401,6 +1409,8 @@ class Catalogue:
                     self.past_reads.append((a, dict(r, command='entry %d' % g['entry']), r['offset'] + n - a['size']))
                 if (g['fmt'], g['bits']) != (a['fmt'], a['bits']):
                     found[(a['id'], 'drawn-as', '%s%d' % (g['fmt'], g['bits']))] += 1
+                elif a['width'] and g['height'] > 1 and g['width'] != a['width']:    # of a single row the width shows nothing
+                    found[(a['id'], 'row-width', '%d bytes' % (g['width'] * g['bits'] // 8))] += 1
             elif r['by'] == 'code':
                 for p in (r['loads'] if isinstance(r.get('loads'), list) else []):
                     if p['tlut'] and p.get('count') or not p['tlut'] and p.get('fmt') and p.get('bits'):

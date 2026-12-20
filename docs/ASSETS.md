@@ -13,43 +13,67 @@ limits.
 of it all for programs.
 
 **On this page:** [What ./configure writes](#what-configure-writes) · [Changing a file, and keeping the
-change](#changing-a-file-and-keeping-the-change) · [What else a change affects](#what-else-a-change-affects) · [Kept
-changes hold lines of the original game's data](#kept-changes-hold-lines-of-the-original-games-data) · [How the records
-are written](#how-the-records-are-written) · [How the original stored its
-graphics](#how-the-original-stored-its-graphics) · [Limits](#limits)
+change](#changing-a-file-and-keeping-the-change) · [After an update of this
+repository](#after-an-update-of-this-repository) · [A picture of another size](#a-picture-of-another-size) · [What else
+a change affects](#what-else-a-change-affects) · [Kept changes hold lines of the original game's
+data](#kept-changes-hold-lines-of-the-original-games-data) · [How the records are written](#how-the-records-are-written)
+· [How the original stored its graphics](#how-the-original-stored-its-graphics) · [Limits](#limits)
 
 ## What `./configure` writes
 
-| Family | Folder in `assets/` | Files | Its page |
-|---|---|---|---|
-| the 8 boss files | `boss_<name>/` | `records.anim.inc.c`: the animation records (each part's keyframes, each animation's part table, the display-list table and the animation table); `dl_<n>.gfx.inc.c` display lists; `vtx_<n>.vtx.inc.c` vertices; the textures as `.png` | below |
-| the 6 monster sets (67 monsters) | `monsters_<n>/` | `anims_<nn>.anim.inc.c`: one model's animation records each; `monster_data.records.inc.c`: the monsters' AI options and base data with their stats, the set's tables and its names; display lists, vertices, textures (517 RGBA16, 3 I4); `raw_*.bin`, `pad_*.bin`: bytes kept as they are | below; what the records say: [MONSTERS.md](MONSTERS.md) |
-| the 36 maps | `map_<nn>/` | each map's records, display lists, vertices and textures | [MAPS.md](MAPS.md) |
-| the NPC files | `npc_blob_<n>/`, `npc_held_objects/`, `shannon_actor/` | animation records, display lists, vertices, textures; each file's name pool as source text (`names.npcnames.txt`) | [NPCS.md](NPCS.md) |
-| Brian | `brian_model/`, `brian_anim_<nn>/` | the model's display lists, vertices and textures; his 30 animation files | [PLAYER.md](PLAYER.md) |
-| the spell bank | `spell_bank/` | the records as typed C (`*.spellrecords.inc.c`); I8 and I4 textures; CI8 textures with the palette their material names (`ci8tex`); raw pieces | below; what the records say: [SPELLS.md](SPELLS.md) |
-| the dialogue bank | `dialogue_bank/` | the NPCs' and the signs' strings as source text (`npc.dialogue.txt`, `signs.dialogue.txt`) | [TEXT.md](TEXT.md) |
-| the maps' day palettes | `day_palettes/`, `rotating_palette/` | the three palettes that the maps' 8-bit textures fade between through the day, and one that the game turns a step each frame and draws nothing with (`pal_<n>.tlut.rgba16.png`) | [VIEW.md](VIEW.md#lights-fog-the-sky-and-the-time-of-day) |
-| the font | `font/` | the dialogue font's sheet (`font_sheet.ci4.png`) and the text palettes | [TEXT.md](TEXT.md) |
-| the title overlay | `title_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the prompts' texts as one C unit (`title_texts.textrecords.inc.c`) with its texts as source text (`title_texts.strings.txt`); the end-command words between stored items and the unread rest of tables as `.bin` | [PRESENTATION.md](PRESENTATION.md) |
-| the splash and intro overlay | `intro_overlay/` | its images (`*.ci8.png`, `*.ci4.png`) and palettes (`*.tlut.rgba16.png`); the end-command words between stored items, the padding and the unread rest of each 16-colour palette's table as binary pieces (`*.bin`) | [PRESENTATION.md](PRESENTATION.md) |
-| the ending's data | `event_blob_a/` | its texts, NPC records, text pages and scenes as one C unit (`ending.textrecords.inc.c`) with its texts as source text (`ending.strings.txt`) | [PRESENTATION.md](PRESENTATION.md) |
-| the staff credits | `event_blob_b/` | the camera paths (`paths.records.inc.c`), the image lists and the scenes (`lists.records.inc.c`), the credit images and their palettes | [PRESENTATION.md](PRESENTATION.md) |
-| the epilogue | (`assets/` itself) | the 2D scene's tables (`epilogue_tables.records.inc.c`), the painting, its two palettes, the narration and its palette (`epilogue_*.png`) | [PRESENTATION.md](PRESENTATION.md) |
-| main's interface data | (`assets/` itself) | the message window's, the menu sheet's, the background's and the gauges' images and palettes (`ui_*.png`); the save pages' texts and tables as one C unit (`save_menu.textrecords.inc.c`) with its texts as source text (`save_menu.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
-| the resident bank's interface part | (`assets/` itself) | the HUD's images and palettes (`hud_*.png`); the item records, names and descriptions as one C unit (`items.textrecords.inc.c`) with its texts as source text (`items.strings.txt`) | [INTERFACE.md](INTERFACE.md) |
-| the item icons | `item_icons/` | the 32 icon slots and their two palettes | [INTERFACE.md](INTERFACE.md) |
-| the Map page | `map_image_<n>/`, `map_card_jp_<n>/` | the six region maps and the four word cards: each a palette (`pal.tlut.rgba16.png`) and its CI8 image (`image.ci8.png`) | [INTERFACE.md](INTERFACE.md) |
-| the Controller Pak manager's data | `pak_menu_module/` | `pak_menu_data.textrecords.inc.c`, which `src/interface/pak_menu/pak_menu.c` includes as its .data: the five sprite lists, the frame count and the two frame buffers' addresses, the font metrics; the six messages as source text (`pak_menu_data.strings.txt`); its 37 images and 17 palettes as PNG-backed arrays (`*.ci4.png`, `*.tlut.rgba16.png`; below) | [SAVE.md](SAVE.md) |
-| the effects' art in main's data | `effects/` | the flames' palettes and frames, the map dust's palette and frames, the second dust's texture, the spirit sparkle's frames: PNGs of the records files `src/world/map_tables.c` and `src/world/spirits.c` include in their .data (`flame_art`, `map_dust_art`, `dust2_art`, `sparkle_art`) | [EFFECTS.md](EFFECTS.md) |
-| the opening speech | (`assets/` itself) | `opening_speech.textrecords.inc.c`, which `src/actors/npc_enemy_tables.c` includes in its .data, its text as source text (`opening_speech.strings.txt`) | [TEXT.md](TEXT.md) |
-| the sound banks, their samples and the songs | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two bank files' records as typed C, each wavetable naming its sample; `music_samples.samplebank.s`, `sfx_samples.samplebank.s`: the two sample tables, each sample an `.incbin` of the build's encoding of its PCM file `samples/music/sample_NN.wav` or `samples/sfx/sample_NN.wav` (75 WAV files; `tools/vadpcm.py`); `songs.seqbank.s`: the sequence bank, each of the 44 songs an `.incbin` of `songs/song_NN.cmf` | [AUDIO.md](AUDIO.md) |
+The folders follow the game: what belongs to one monster, one person or one room's map is in one folder, under its name.
+What several of them use is in a `shared/` folder beside them, once, as it is in the ROM.
 
-Every image and palette above is in the asset catalogue a build can write, with an identity that does not change, its
-uses by the game's lists, code and tables, and the checks that hold its definition to those loads:
-[CATALOGUE.md](CATALOGUE.md). The catalogue also holds the records a tool reads the families above through: the root
-tables, every block with where the build put it, and the layouts of the records the tables lead to
-([CATALOGUE.md](CATALOGUE.md), "Records").
+| Folder in `assets/` | What it holds | Its page |
+|---|---|---|
+| `actors/brian/` | `model/`: Brian's display lists, vertices and textures (his model's tables are source, `src/actors/player_model.c`). `animations/`: his 30 animations, a file each, by number and use (`01_walk.anim.inc.c`) | [PLAYER.md](PLAYER.md) |
+| `actors/monsters/<name>/` | a monster's model: its animation records (`*.anim.inc.c`), display lists (`dl_<n>.gfx.inc.c`), vertices (`vtx_<n>.vtx.inc.c`) and textures (`.png`) | below; what the records say: [MONSTERS.md](MONSTERS.md) |
+| `actors/monsters/shared/set_<n>/` | what the monsters of one of the six sets share. `monster_data.records.inc.c`: each one's stats and moves, the set's tables and its monsters' names. Animation records, lists and pictures that two or more of them use | [MONSTERS.md](MONSTERS.md) |
+| `actors/bosses/<name>/`, `actors/bosses/` | each of the 8 bosses' model, as a monster's; `boss_data.records.inc.c`: the stats, moves, cameras and talk distances of all of them | [MONSTERS.md](MONSTERS.md) |
+| `actors/people/<place>/<name>/` | a person's model, under the place where they are met. `travellers/`: those who are met in more than one, such as Shannon | [NPCS.md](NPCS.md) |
+| `actors/people/shared/` | `area_<n>/`: the names of an area's people as source text (`names.npcnames.txt`) and what its models share. `held_objects/`: what people hold, and a few pictures that most of them use | [NPCS.md](NPCS.md) |
+| `world/maps/<nn>_<name>/` | a map: its records (rooms, doors, people, chests, fights), display lists, vertices and textures | [MAPS.md](MAPS.md) |
+| `world/shared/<block>/` | what several maps draw: the doors, trees and furniture of a region, of the fields or of the interiors | [MAPS.md](MAPS.md) |
+| `world/skies/`, `world/palettes/` | the skies' pictures with their palettes for the times of day, and their domes; the three palettes that the maps' 8-bit textures fade between through the day, and one that the game turns a step each frame and draws nothing with | [VIEW.md](VIEW.md#lights-fog-the-sky-and-the-time-of-day) |
+| `world/effects/` | the flames, the map dust, the second dust and the spirit's sparkle, which `src/world/map_tables.c` and `src/world/spirits.c` include in their data | [EFFECTS.md](EFFECTS.md) |
+| `battle/spells/` | every spell's record, the record of its look, its name | [SPELLS.md](SPELLS.md) |
+| `battle/effects/` | what spells and blows draw: particles, projectiles, their models, materials and palettes | [EFFECTS.md](EFFECTS.md) |
+| `interface/` | `hud/`, `windows/`, `menus/` (the menu sheet, the background, the gauges), `items/` (the item records and their texts; `icons/`), `map_page/` (the six region maps and the four word cards), `save_menu/`, `pak_menu/` (the Controller Pak manager), `title/`, `fonts/` | [INTERFACE.md](INTERFACE.md), [SAVE.md](SAVE.md), [PRESENTATION.md](PRESENTATION.md), [TEXT.md](TEXT.md) |
+| `cutscenes/` | `intro/`, `ending/`, `staff_credits/`, `epilogue/`: their pictures, records and texts | [PRESENTATION.md](PRESENTATION.md) |
+| `text/` | what people and signs say (`npc.dialogue.txt`, `signs.dialogue.txt`), the bosses' names and words, the opening speech | [TEXT.md](TEXT.md) |
+| `graphics/setup/` | the render setups that the game's own code begins a drawing with | [VIEW.md](VIEW.md) |
+| `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two banks' records, each wavetable naming its sample. `samples/`: 75 sounds as WAV files. `songs/`: the 44 songs. `*.samplebank.s`, `songs.seqbank.s`: the tables that join them | [AUDIO.md](AUDIO.md) |
+| `raw/<block>/` | bytes of the ROM that stay binary: padding, end-command words (a display list's end command that stands alone between two stored items), content that nothing reads | below |
+
+Three things cannot be told from a folder's name:
+- **A model is not always one file.** A monster's, a boss's or a person's animation records are usually one file,
+  `animations.anim.inc.c`. But the original laid some out together: 7 of the 273 animation files hold the records of two
+  models and stand in `shared/` (`anims_<nn>.anim.inc.c`), and 25 of the 212 models have theirs in more than one file.
+- **Some models are in the ROM and not in the game.** `actors/people/unplaced/` holds models that no map places, by
+  their position in the ROM; `unused/`, of people and of monsters, what no model leads to.
+- **The names are for finding things.** A monster's, a person's or a map's folder has the English name that
+  [WORLD.md](WORLD.md#names) gives them.
+
+**To find a thing, ask the index.** The build writes it into the asset catalogue, and one command reads it:
+
+```
+$ .venv/bin/python3 tools/asset_index.py find were hare
+Were Hare (ウェアラビット): a monster
+  identity   entity-00002; in the C, MONSTER0_WERE_HARE
+  files      assets/actors/monsters/were_hare/ (30 of its own, 1 shared)
+  ...
+$ .venv/bin/python3 tools/asset_index.py uses assets/actors/people/shared/held_objects/tex_01.i4.png
+```
+
+The first names a thing's files, its records with their rows, its animations with what each is for, its moves, and the
+rooms where it is met. The second says who is affected before you change a file: which lists, records and code name it,
+and which people or monsters it belongs to. [CATALOGUE.md](CATALOGUE.md#the-index) has the whole of it, for programs
+too.
+
+Every file in `assets/` has an identity that does not change when a later version gives the file another name or folder
+([CATALOGUE.md](CATALOGUE.md#identity)). The catalogue also holds, for every image and palette, its uses by the game's
+lists, code and tables, and for programs the root tables, every block with where the build put it, and the layouts of
+the records ([CATALOGUE.md](CATALOGUE.md#records)).
 
 Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its family's header (`src/world/map_data.h`,
 `src/battle/spell_data.h`, `src/interface/interface_data.h`; in `src/actors/`, `npc_data.h`, `monster_data.h`,
@@ -57,10 +81,11 @@ Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its 
 structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`, `gMonSet0BaseData`).
 
 **What stays binary pieces of the ROM** is content that nothing in the game reads, the end-command words between stored
-items, padding, and the SDK's code and data. `python3 tools/check_raw_pieces.py` accounts for every one of them from
-your ROM's bytes: zeros and end-command words by themselves, the rest by `tools/raw_pieces.tsv`, which says what each
-unread piece looks like and why it is not source. A piece with neither explanation fails the check, so content that the
-game loads cannot stay binary unseen. `tools/asset_patches.py` does not keep an edit to a binary piece.
+items, padding, and the SDK's code and data. It stands in `assets/raw/`, by block. `python3 tools/check_raw_pieces.py`
+accounts for every one of them from your ROM's bytes: zeros and end-command words by themselves, the rest by
+`tools/raw_pieces.tsv`, which says what each unread piece looks like and why it is not source. A piece with neither
+explanation fails the check, so content that the game loads cannot stay binary unseen. `tools/asset_patches.py` does not
+keep an edit to a binary piece.
 
 The records are written by this repository's own splat segment types (`tools/splat_ext/`, which splat loads through
 `extensions_path` in `eltail.jp.yaml`). They take each record's layout and field names from the project's C types, which
@@ -74,18 +99,20 @@ texture is declared in the format the game draws it in.
 `./configure` rewrites `assets/` from the ROM every time it runs, so an edit made there does not last on its own.
 `tools/asset_patches.py` keeps it apart, under `asset_patches/` at the same path, and the extraction puts it back:
 
-- **text** (records, display lists, vertex runs) is kept as a unified diff against the generated text, which is kept
-  beside the file as `FILE.pristine`;
-- **an image** is kept whole (an edited PNG; its size may change, with the display list that loads it), with a `.base`
-  file that names the image it replaces;
+- **text** (records, display lists, vertex runs) is kept as a unified diff against the generated text, whose untouched
+  copy stands at the same path under `assets/.original/`;
+- **an image** is kept whole (an edited PNG; its size may change, together with what loads it:
+  [below](#a-picture-of-another-size)), with a `.base` file that names the image it replaces;
 - **a sound** (a sample's WAV file under `audio/samples/`) is kept whole the same way; its length may change, with the
   codebook and loop of the wavetables that play it ([AUDIO.md](AUDIO.md), "A sample");
 - **source text** (the dialogue bank, the NPC files' name pools) is kept the same way, and the build encodes it.
 
 1. Run `./configure` once, so that `assets/` exists.
-2. Edit a generated file. For example monster 0's `modelScale` in `assets/monsters_0/monster_data.records.inc.c`
-   (`0.07f`; `0.105f` makes it half as large again, and changes much more than its picture: below), a keyframe in
-   `assets/boss_guilty/records.anim.inc.c`, a texture, or a line of dialogue in `assets/dialogue_bank/npc.dialogue.txt`.
+2. Edit a generated file. For example the Were Hare's `modelScale` in
+   `assets/actors/monsters/shared/set_0/monster_data.records.inc.c` (`0.07f`; `0.105f` makes it half as large again, and
+   changes much more than its picture: [below](#what-else-a-change-affects)), a keyframe in
+   `assets/actors/bosses/guilty/animations.anim.inc.c`, a texture, or a line of dialogue in
+   `assets/text/npc.dialogue.txt`.
 3. Keep the change: `python3 tools/asset_patches.py save FILE` (or `save --all` for every edited file).
 4. Build: `ninja`. It writes the changed ROM to `build/eltail.jp.z64` and then compares it with the original's SHA-1,
    which now fails (`build/eltail.jp.z64: FAILED`): that comparison is for the original build, and a changed ROM is
@@ -96,8 +123,8 @@ texture is declared in the format the game draws it in.
    reach that range; the tool rewrites the two words only when they differ, and `--check` only compares them.
 
 **One change from beginning to end.** The Were Hare, a monster of the Holy Plains, starts a fight with 9 HP. Its line in
-`assets/monsters_0/monster_data.records.inc.c` begins so, and the comment above the table names the fields in their
-order (`monsterType`, `monsterID`, `currHP`, `maxHP`, ...):
+`assets/actors/monsters/shared/set_0/monster_data.records.inc.c` begins so, and the comment above the table names the
+fields in their order (`monsterType`, `monsterID`, `currHP`, `maxHP`, ...):
 
 ```c
     /* MONSTER0_WERE_HARE   */ { BODY_ON_GROUND, MONSTER0_WERE_HARE, 9, 9, 0, 0, 5, 1, ...
@@ -106,8 +133,8 @@ order (`monsterType`, `monsterID`, `currHP`, `maxHP`, ...):
 The second 9 is `maxHP`. Make it 18, then:
 
 ```
-$ python3 tools/asset_patches.py save assets/monsters_0/monster_data.records.inc.c
-assets/monsters_0/monster_data.records.inc.c: saved asset_patches/monsters_0/monster_data.records.inc.c.patch (+1 -1 lines)
+$ python3 tools/asset_patches.py save assets/actors/monsters/shared/set_0/monster_data.records.inc.c
+assets/actors/monsters/shared/set_0/monster_data.records.inc.c: saved asset_patches/actors/monsters/shared/set_0/monster_data.records.inc.c.patch (+1 -1 lines)
 $ ninja
 (what it does, step by step)
 build/eltail.jp.z64: FAILED
@@ -126,15 +153,21 @@ At every later `./configure`, the generated files are written from the ROM again
 
 - **A text change applies exactly or not at all.** Made against this very generated text, each hunk must match at the
   line it names. Made against an earlier text (a newer version of the tools or the definitions changed the file), each
-  hunk's context must occur exactly once after the previous hunk, and the extraction reports each hunk it placed so.
-  Otherwise `./configure` stops and names the patch, and leaves it as it is:
+  hunk's context must occur exactly once after the previous hunk, or its lines exactly once in the record that they
+  stood in, and the extraction reports each hunk it placed so. Another record that happens to have the same lines is not
+  taken for it. Otherwise `./configure` stops and names the patch, and leaves it as it is:
   [below](#when-a-kept-change-no-longer-fits).
 - **An image or a sound is put back** only when the freshly extracted one is the one its `.base` names; otherwise
   `./configure` stops and names it.
 - **An edit not kept yet stops `./configure`** before the split would overwrite it: keep it with `save`, or drop it with
   `python3 tools/asset_patches.py restore FILE`.
+- **A song and a binary piece** are not kept. `./configure` stops over one that has other bytes than your ROM, so that
+  yours is not written over: put it into a folder of your own, outside `assets/`. For a song, name it there in
+  `assets/audio/songs.seqbank.s`, whose change is kept ([AUDIO.md](AUDIO.md#changing-the-audio)).
 - **To take a kept change back,** delete it under `asset_patches/` and run
   `python3 tools/asset_patches.py restore FILE`: the file is then the original's again.
+- **A change that comes from elsewhere,** by `git pull` or from a backup, goes into its file at the next `./configure`.
+  Until then `save` does not replace it with an edit of yours in the same file, and says how to have both.
 
 `python3 tools/asset_patches.py check` applies every kept change in memory and reports; `list` lists them. A clean clone
 of the repository, your ROM and your `asset_patches/` folder rebuild the same changed ROM. The repository ships no kept
@@ -143,28 +176,85 @@ changes: the original build uses none.
 All of this is for files that the game has. A C file of your own, or a picture that takes no original one's place, goes
 into a folder of its own and needs no keeping: [NEW_FILES.md](NEW_FILES.md).
 
+### After an update of this repository
+
+A later version may give a file another name or another folder, put a record into another file, or order a table anew.
+Your kept changes follow by themselves: each names the identity of its file, and for text also the records it changes,
+by where the original ROM has them. After an update:
+
+1. Run `./configure`. It puts every kept change back, wherever its file is now.
+2. If it stops and says that files of an earlier version hold edits that are not kept, run
+   `python3 tools/asset_patches.py migrate`. It shows what it would do; `migrate --write` does it: the edits are kept,
+   and the earlier version's files are cleared out of `assets/`. It keeps no change of a song or a binary piece:
+   `./configure` stops over a song of yours and says where to put it, and a binary piece that you changed stays at its
+   old place.
+3. Run `./configure` again, then `ninja`.
+
+`migrate --write` also writes the kept changes of an earlier version in the present form, at the files' present paths,
+and leaves them as they were in `asset_patches.before/`. The builds before and after are the same. You need not run it
+for that: `./configure` places changes kept by version 1.0 and later as they are. If `migrate --write` is cut off, every
+command says so until you run it again, and it starts from that copy.
+
+It never guesses. A change kept by version 1.0 names no record, so in a file with many equal lines (a map's lists, an
+animation's keys) it can have more than one place in the new file. `./configure` then stops, as it does where a line
+reads otherwise now, and the next part applies.
+
 ### When a kept change no longer fits
 
-A later version of this repository may write a generated file differently, with a name where a number stood, for
-example. A text change kept against the older file then stops `./configure`. Nothing is lost by that: the patch stays in
+A later version of this repository may write a generated line differently, with a name where a number stood, for
+example. A text change kept against the older line then stops `./configure`, which names the patch and, where the hunk
+stands in a record, the record and the file that has it now. Nothing is lost by that: the patch stays in
 `asset_patches/` as you saved it, and it is the record of your change, the original's lines marked `-` and yours marked
 `+`. The game's data is the same as before, so the change can be made again:
 
 1. Move the patch that `./configure` names to a folder of your own, outside `asset_patches/`.
-2. Run `./configure` again. It writes the file without the change. If it names another patch, move that one too.
-3. Make each change in the new file, from the patch's lines. Its numbers still hold: where the new file has a name, you
-   may write the old number or the name. The compiler sees the same value, and the headers that define the names say
-   which number each one is.
+2. Run `./configure` again. It writes the files without the change. If it names another patch, move that one too.
+3. Make each change in the file that has its record now, from the patch's lines. Its numbers still hold: where the new
+   file has a name, you may write the old number or the name. The compiler sees the same value, and the headers that
+   define the names say which number each one is.
 4. Keep the change with `save FILE`, and build.
 
 The new ROM is then the one the change gave before, byte for byte, if nothing else in your version is different. If you
 still have the old ROM, compare the two (`sha1sum`). An image or a sound needs none of this as long as the original's
 picture or sound is the same: its `.base` file names what it replaces by its content, not by the text around it.
 
-**A file can also get another name** in a later version. Its kept change then has no file to go to, and `./configure`
-names it and stops. The changelog lists the old names and the new. Move a picture or a sound in `asset_patches/`, with
-its `.base` file, to the new name. Make a text change again in the new file, as above: its lines may hold old names,
-too.
+## A picture of another size
+
+A picture's width and height stand in two places: in the PNG, and in whatever loads it. The game never compares them. If
+only the PNG changes, the game draws slanted rows or a piece of the next picture. So `ninja` compares them before it
+writes the ROM (`tools/check_images.py`), and stops on a load that does not fit:
+
+```
+FAIL check_images: assets/actors/monsters/were_hare/tex_080.rgba16.png (gMonSet0Tex_080 in the C) is 16 x 16, RGBA 16-bit,
+32 bytes a row: the display list gMonSet0Mon00DL_05 (assets/actors/monsters/were_hare/dl_05.gfx.inc.c) loads it in rows of 16 bytes
+```
+
+To give a picture another size:
+
+1. Ask who loads it: `.venv/bin/python3 tools/asset_index.py uses FILE`. Every list, record and function named there has
+   to change with it.
+2. Change the PNG. The texture memory of the console holds 4 KB, and 2 KB beside a palette, so a larger picture may need
+   a smaller format or several loads. A side whose texture repeats or mirrors must be a power of two.
+3. **In a display list,** change the load. This is the one for that 8 x 8 picture made 16 x 16:
+
+   ```c
+   gsDPLoadTextureTile(gMonSet0Tex_080, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 0, 0, 7, 7, 0, ..., 3, 3, ...)      /* before */
+   gsDPLoadTextureTile(gMonSet0Tex_080, G_IM_FMT_RGBA, G_IM_SIZ_16b, 16, 0, 0, 0, 15, 15, 0, ..., 4, 4, ...)   /* after */
+   ```
+
+   The numbers are the width, then the corners of the part to load (its last column and row), and after the two wrap
+   modes the masks: the power of two at which the texture repeats (2^3 is 8, 2^4 is 16). The vertices' texture
+   coordinates count texels, so a surface that showed the whole picture now shows a quarter of the larger one: double
+   the coordinates of the vertices it is drawn with, in the model's `vtx_` files.
+4. **In a record** (a sprite's or a menu piece's width and height) or **in the game's C,** change the numbers there.
+5. Keep both files (`save --all`) and build.
+
+The check reads what the build can know: the display lists', the records' and the C's loads whose size is written down.
+A size that is worked out while the game runs it does not judge. Where a picture has grown and nothing loads its new
+rows, it says so and goes on. It also says so where a list of the original reads on into the next picture and you have
+changed that one, because a piece of it shows there too. In the original ten loads, of eight pictures, do not fit. They
+are the game's own, listed with their reasons in `tools/asset_constraints.tsv`, and the check lets them pass. If you
+mean a load of yours to be like that, `.venv/bin/python3 tools/asset_catalogue.py accept` adds it.
 
 ## What else a change affects
 
@@ -176,16 +266,16 @@ where one was also tried in a build, the page says so.
 
 | To change | The records | What it affects |
 |---|---|---|
-| a monster or a boss, its moves, its animations; to add or move one | `monsters_<n>/`, `boss_<name>/`, `boss_data.records.inc.c` | [MONSTERS.md](MONSTERS.md#changing-a-monster) |
-| a spell, its look; to add one | `spell_bank/` | [SPELLS.md](SPELLS.md#changing-a-spell); its colours: [EFFECTS.md](EFFECTS.md#changing-the-effects) |
-| a room: its floors, walls, models, doors, chests, signs, spirits; to add one | `map_<nn>/`, and main's tables in `src/` | [MAPS.md](MAPS.md#changing-a-map) |
-| the fights of a room | `map_<nn>/` | [MAPS.md](MAPS.md#what-each-field-of-a-rooms-fights-moves) |
-| a room's cameras and light | `map_<nn>/` | [VIEW.md](VIEW.md#changing-the-view) |
-| a person, what they say | the maps' NPC records, `npc_blob_<n>/`, `dialogue_bank/` | [NPCS.md](NPCS.md#changing-an-npc) |
-| Brian: his animations, size and speed | `brian_anim_<nn>/`, `brian_model/`, `src/` | [PLAYER.md](PLAYER.md#changing-brian), [MOVEMENT.md](MOVEMENT.md#changing-movement-and-collision) |
-| an item, the size of the inventory, a window, a menu page | `items.textrecords.inc.c`, `src/` | [INTERFACE.md](INTERFACE.md#changing-the-interface) |
+| a monster or a boss, its moves, its animations; to add or move one | `actors/monsters/`, `actors/bosses/` | [MONSTERS.md](MONSTERS.md#changing-a-monster) |
+| a spell, its look; to add one | `battle/spells/`, `battle/effects/` | [SPELLS.md](SPELLS.md#changing-a-spell); its colours: [EFFECTS.md](EFFECTS.md#changing-the-effects) |
+| a room: its floors, walls, models, doors, chests, signs, spirits; to add one | `world/maps/<nn>_<name>/`, and main's tables in `src/` | [MAPS.md](MAPS.md#changing-a-map) |
+| the fights of a room | `world/maps/<nn>_<name>/` | [MAPS.md](MAPS.md#what-each-field-of-a-rooms-fights-moves) |
+| a room's cameras and light | `world/maps/<nn>_<name>/` | [VIEW.md](VIEW.md#changing-the-view) |
+| a person, what they say | the maps' NPC records, `actors/people/`, `text/` | [NPCS.md](NPCS.md#changing-an-npc) |
+| Brian: his animations, size and speed | `actors/brian/`, `src/` | [PLAYER.md](PLAYER.md#changing-brian), [MOVEMENT.md](MOVEMENT.md#changing-movement-and-collision) |
+| an item, the size of the inventory, a window, a menu page | `interface/`, `src/` | [INTERFACE.md](INTERFACE.md#changing-the-interface) |
 | what a save holds | `src/interface/save_format.h` | [SAVE.md](SAVE.md#to-save-more) |
-| the intro, the ending, the epilogue, the staff credits | `event_blob_a/`, `event_blob_b/`, `epilogue_tables.records.inc.c`, the overlays | [PRESENTATION.md](PRESENTATION.md#changing-a-scene) |
+| the intro, the ending, the epilogue, the staff credits | `cutscenes/`, `src/cutscenes/` | [PRESENTATION.md](PRESENTATION.md#changing-a-scene) |
 | a sound or a song | `audio/` | [AUDIO.md](AUDIO.md#changing-the-audio) |
 | the rules of a battle | `src/` | [BATTLE.md](BATTLE.md#changing-the-battle) |
 
@@ -270,7 +360,7 @@ This half is for whoever changes the extraction or the configuration. An edit of
 
   The resident bank's HUD is the same case without code: every image from the HUD font's first palette on lies 8 bytes
   past a 16-byte boundary, so the HUD's records (0x803A86F8) can start no unit; one records unit runs from the font, the
-  last image on a 16-byte boundary, to the item records (`assets/hud_data.records.inc.c`).
+  last image on a 16-byte boundary, to the item records (`assets/interface/hud/hud_data.records.inc.c`).
 
   A records file can also stand in the middle of a C file's data, where the original's art lies among the file's own
   definitions on 4- and 8-byte boundaries (main's effects' art in `map_tables.c` and `spirits.c`). The C file includes

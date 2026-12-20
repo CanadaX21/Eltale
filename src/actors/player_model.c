@@ -1,9 +1,9 @@
 /* Brian's model: the tables at its beginning, which name his display lists and his animations. (docs/PLAYER.md)
  * They are the model's first 0x3B0 bytes, as InitBrian loads them to brian_model_VRAM (0x80206000 in the original).
  * The rest of the model (textures, vertex runs, display lists) is written from the ROM at extraction
- * (assets/brian_model/), and each animation's keys and part table are in its own file (assets/brian_anim_NN/), which
- * LoadBrianAnimation loads to the animation buffer while that animation plays: an entry here points into its file as
- * loaded there. Generated once from the original ROM, by the ROM walk (docs/METHODOLOGY.md) of the model and each file. */
+ * (assets/actors/brian/model/). Each animation's keys and part table are in a file of their own
+ * (assets/actors/brian/animations/), which LoadBrianAnimation loads to the animation buffer while that animation plays:
+ * an entry here points into its file as loaded there. Generated once from the original ROM, by the ROM walk (docs/METHODOLOGY.md) of the model and each file. */
 #include "common.h"
 #include "actors/player_model.h"
 

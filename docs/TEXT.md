@@ -18,7 +18,8 @@ selects. Every tool that reads or writes the game's text goes through the one co
 
 **The sheet.** `gFontSheet`, read whole by `loadTextTextureAndPal` (0xE790 bytes, with the four 16-colour palettes,
 `gTextPalettes`): 30 strips of 304 x 13 CI4 texels (`FontStrip`), one per glyph row. A cell is 10 texels wide
-(`gFontMetrics[0]`), so a strip holds 30 cells. The build extracts the sheet as `assets/font/font_sheet.ci4.png`.
+(`gFontMetrics[0]`), so a strip holds 30 cells. The build extracts the sheet as
+`assets/interface/fonts/font_sheet.ci4.png`.
 
 **The bytes:**
 
@@ -63,14 +64,14 @@ The other way round, a select the rule would write but the string leaves out is 
 is drawn from the row already selected: the Controller Pak manager's damaged-pak prompt goes on in a row after three
 spaces ([SAVE.md](SAVE.md)).
 
-**The source text** (the dialogue bank's `assets/dialogue_bank/*.dialogue.txt`, the NPC files' name pools): a character
-of the glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2; `{pal N}`,
-`{font N}`, `{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is the
-cell in row R, column C, written so where the table gives the cell no character, or not one alone. The build encodes the
-text back into the original bytes (`tools/text_build.py`). Changing a string and keeping the change:
-[ASSETS.md](ASSETS.md). A new string goes at the end of its part under any name that is a C identifier, and the build
-gives it its offset ([ADDING_CONTENT.md](ADDING_CONTENT.md)). The limits the build checks are the code's: a string's
-`MESSAGE_TEXT_SIZE`, a name's `SPEAKER_NAME_SIZE`, and the u16 offsets the records hold.
+**The source text** (the dialogue bank's `assets/text/*.dialogue.txt`, the NPC files' name pools): a character of the
+glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2; `{pal N}`, `{font N}`,
+`{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is the cell in row
+R, column C, written so where the table gives the cell no character, or not one alone. The build encodes the text back
+into the original bytes (`tools/text_build.py`). Changing a string and keeping the change: [ASSETS.md](ASSETS.md). A new
+string goes at the end of its part under any name that is a C identifier, and the build gives it its offset
+([ADDING_CONTENT.md](ADDING_CONTENT.md)). The limits the build checks are the code's: a string's `MESSAGE_TEXT_SIZE`, a
+name's `SPEAKER_NAME_SIZE`, and the u16 offsets the records hold.
 
 **The glyph table** (`glyphs` in `text/encoding.json`): the 900 cells, each with its character, a grade and where its
 character came from. 832 are verified, 1 corrected, 1 uncertain, 1 a second drawing of another cell, and 65 empty.
@@ -98,11 +99,12 @@ Each cell's `source` and, where they differ, its `lead` stay in the file, so the
 traced.
 
 The interface's texts in the dialogue's encoding (the save pages', the item names and descriptions) are kept as source
-text too: `assets/save_menu.strings.txt` and `assets/items.strings.txt` ([INTERFACE.md](INTERFACE.md)). So is the
-opening speech, `assets/opening_speech.strings.txt` (`src/actors/npc_enemy_tables.c` includes its records file in its
-data). `StartNPCTextFromRAM` copies `MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in
-them: the link checks it (`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes; the
-drawing stops at the end mark.
+text too: `assets/interface/save_menu/save_menu.strings.txt` and `assets/interface/items/items.strings.txt`
+([INTERFACE.md](INTERFACE.md)). So is the opening speech, `assets/text/opening_speech.strings.txt`
+(`src/actors/npc_enemy_tables.c` includes its records file in its data). `StartNPCTextFromRAM` copies
+`MESSAGE_TEXT_SIZE` (0x4B0) bytes from it, so its text and end mark must fit in them: the link checks it
+(`undefined_syms.jp.txt`). The copy also takes what follows the text up to those bytes; the drawing stops at the end
+mark.
 
 ## The HUD font
 
@@ -140,9 +142,9 @@ where the build takes it: the generated records for the monsters' and spells' na
 `--list` prints them.
 
 **Changing a HUD string.** The build writes the HUD names as bytes, not as source text: u8 arrays in the generated
-records (`assets/monsters_*/monster_data.records.inc.c`, `assets/spell_bank/`). The bosses' names are bytes in
-`src/actors/boss_anims.c`, each with the name it reads. `HudEncoding().encode('...')` gives the bytes for a new text,
-and [ASSETS.md](ASSETS.md) shows how a changed record file is kept.
+records (`assets/actors/monsters/shared/set_*/monster_data.records.inc.c`, `assets/battle/spells/`). The bosses' names
+are bytes in `src/actors/boss_anims.c`, each with the name it reads. `HudEncoding().encode('...')` gives the bytes for a
+new text, and [ASSETS.md](ASSETS.md) shows how a changed record file is kept.
 
 ## The names, in the game's Japanese
 

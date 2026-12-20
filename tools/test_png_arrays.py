@@ -25,6 +25,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import asset_catalogue as ac  # noqa: E402
+import asset_files  # noqa: E402
 import png_arrays  # noqa: E402
 
 LINE = png_arrays.LINE
@@ -60,7 +61,7 @@ def main():
     symaddrs = ac.read_symbol_addrs()
     rom = open(ac.BASEROM, 'rb').read()
     sources = []
-    for root, dirs, files in os.walk('assets'):
+    for root, dirs, files in asset_files.walk_listed('assets'):
         for f in sorted(files):
             if f.endswith('.inc.c'):
                 p = os.path.join(root, f)
@@ -73,7 +74,7 @@ def main():
         header = 'build/include/png/%s.h' % stem
         # 1. the original's bytes, and a second run
         text = open(header, encoding='utf-8').read()
-        top = next(t for t in cfg.values() for s in t['subs'] if s[3] == stem)
+        top = next(t for t in cfg.values() for s in t['subs'] if s[3] and s[3].split('/')[-1] == stem)
         defs = dict(re.findall(r'#define (\w+)_PNG \{ \\\n(.*?) \\\n\}', text, re.S))
         arrays = png_arrays.arrays(open(src, encoding='utf-8').read(), src)
         bad = []

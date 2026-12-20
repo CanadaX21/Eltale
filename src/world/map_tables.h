@@ -27,14 +27,14 @@ extern Gfx gDustGfx2[10];   /* its display list */
 extern SkyRecord gSkyRecords[8];
 extern u8 gPropAlpha[MAP_COUNT];   /* per map: the opacity of the see-through models and the water and the scrolling textures, not of the props */
 
-/* The file includes this art in its data (assets/effects/). The records writer reads this header too, so the generated
-   files define it with these types; what only map_tables.c reads comes after them. */
-extern u64 gMapDustPalette[];   /* effects/map_dust_art.records.inc.c */
-extern u8 gMapDustTextures[];   /* effects/map_dust_art.records.inc.c: 8 frames of 0x400 */
-extern u8 gDustTexture2[];   /* effects/dust2_art.records.inc.c */
+/* The file includes this art in its data (assets/world/effects/). The records writer reads this header too, so the
+   generated files define it with these types; what only map_tables.c reads comes after them. */
+extern u64 gMapDustPalette[];   /* map_dust_art.records.inc.c */
+extern u8 gMapDustTextures[];   /* map_dust_art.records.inc.c: 8 frames of 0x400 */
+extern u8 gDustTexture2[];   /* dust2_art.records.inc.c */
 
-/* map_tables.c's flames' art (effects/flame_art.records.inc.c): per kind (0x11, 0x12) eight times a palette, 0x200
-   bytes no code reads and a 16 x 32 CI8 frame; u32 keeps each on 4 bytes, as the original has them. */
+/* map_tables.c's flames' art (assets/world/effects/flame_art.records.inc.c): per kind (0x11, 0x12) eight times a palette,
+   0x200 bytes no code reads and a 16 x 32 CI8 frame; u32 keeps each on 4 bytes, as the original has them. */
 extern u32 gFlame0Palette0[];
 extern RawWord gFlame0Gap0[];
 extern u32 gFlame0Frame0[];
@@ -85,7 +85,7 @@ extern RawWord gFlame1Gap7[];
 extern u32 gFlame1Frame7[];
 
 /* between map_tables.c's map dust palette (u64: on 8 bytes, as the original has it) and its 8 frames (one
-   picture: the code steps them by 0x400), effects/map_dust_art.records.inc.c: */
+   picture: the code steps them by 0x400), map_dust_art.records.inc.c: */
 extern RawWord gMapDustGap[];
 
 #endif

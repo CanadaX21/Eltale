@@ -2,8 +2,8 @@
 #define CUTSCENES_EPILOGUE_EPILOGUE_DATA_H
 
 /* The epilogue overlay's data (credits_overlay, game mode 5), built from typed sources: the 2D scene's tables
- * (assets/epilogue_tables.records.inc.c, src/cutscenes/scene2d.h's types), the painting with its colours and its sepia
- * colours, the narration with its 16 colours (PNG images). 20 of its 23 functions are C; Epilogue_Update,
+ * (assets/cutscenes/epilogue/tables.records.inc.c, src/cutscenes/scene2d.h's types), the painting with its colours and
+ * its sepia colours, the narration with its 16 colours (PNG images). 20 of its 23 functions are C; Epilogue_Update,
  * Epilogue_PlayScene and Epilogue_DrawBackdrop stay assembly, with equivalent C in the non-matching configuration. */
 
 #include "common.h"

@@ -35,7 +35,7 @@ class Build:
         self.elf_path = os.path.join(root, 'build', 'eltail.jp.elf')
         self.rom_path = os.path.join(root, 'build', 'eltail.jp.z64')
         cat = os.path.join(root, 'build', 'eltail.jp.catalogue.json')
-        for p, how in ((self.elf_path, './configure && ninja'), (self.rom_path, './configure && ninja'),
+        for p, how in ((self.elf_path, './configure && ninja'),
                        (cat, 'ninja -f catalogue.ninja build/eltail.jp.catalogue.json (docs/CATALOGUE.md); the '
                              'default build does not write it')):
             if not os.path.exists(p):
@@ -51,6 +51,8 @@ class Build:
 
     # -- the ROM --------------------------------------------------------------------------------------------------
     def build_rom_sha1(self):
+        if not os.path.exists(self.rom_path):       # the catalogue needs the linked program alone
+            raise FileNotFoundError('%s is missing: ./configure && ninja' % os.path.relpath(self.rom_path, self.root))
         return hashlib.sha1(open(self.rom_path, 'rb').read()).hexdigest()
 
     def check_rom(self, rom):
@@ -65,8 +67,8 @@ class Build:
     def layout(self, type_name, sdk=()):
         """The layout of `type_name` from the project's headers, and the SDK headers named in `sdk` (paths under
         include/2.0I/, such as 'PR/libaudio.h'): a c_layout Aggregate (.size, .members, .member(name))."""
-        key = (type_name, tuple(sdk))
-        if key not in self._layouts:
+        key, heads = (type_name, tuple(sdk)), ('every header', tuple(sdk))
+        if heads not in self._layouts:
             texts = []
             inc = os.path.join(self.root, 'include')
             for dirpath, dirs, files in [w for top in (inc, os.path.join(self.root, 'src')) for w in os.walk(top)]:
@@ -77,7 +79,9 @@ class Build:
                         texts.append(open(os.path.join(dirpath, f), encoding='utf-8', errors='replace').read())
             for h in ('PR/ultratypes.h',) + tuple(sdk):
                 texts.append(open(os.path.join(inc, '2.0I', h), encoding='utf-8', errors='replace').read())
-            self._layouts[key] = self.c_layout.Layouts(texts).get(type_name)
+            self._layouts[heads] = self.c_layout.Layouts(texts)
+        if key not in self._layouts:
+            self._layouts[key] = self._layouts[heads].get(type_name)
         return self._layouts[key]
 
     def define(self, name, sdk=()):

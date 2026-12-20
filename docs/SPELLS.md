@@ -525,7 +525,7 @@ machine code's own tests. None reads them.
 
 ## Changing a spell
 
-- **The records** are in `assets/spell_bank/`, which `./configure` writes from your ROM; keep an edit with
+- **The records** are in `assets/battle/spells/`, which `./configure` writes from your ROM; keep an edit with
   `tools/asset_patches.py` ([ASSETS.md](ASSETS.md)).
 - **See what an edit does before playing it:** build, then `python3 tools/combat.py flight 0.0 brian 70` steps a spell
   at a distance, frame by frame, and `python3 tools/combat.py json` writes every distance, and every enemy's move, for
@@ -578,8 +578,8 @@ changes every effect that uses it, and not only spells': statuses, item lights a
 ### A new spell
 
 Four tables are read by the same element and index. Each has an array for every element, all in
-`assets/spell_bank/records_00000.spellrecords.inc.c`, and the new spell needs a row at the end of its element's (0 fire,
-1 earth, 2 water, 3 wind, 4 the bosses'):
+`assets/battle/spells/spells.spellrecords.inc.c`, and the new spell needs a row at the end of its element's (0 fire, 1
+earth, 2 water, 3 wind, 4 the bosses'):
 1. `gSpellDefGroup0` to `gSpellDefGroup4` (read through `gSpellDefs`): its rules, above;
 2. `gSpellAnimDefGroup0` to `gSpellAnimDefGroup4` (`gSpellAnimDefs`): its pictures and sounds;
 3. `gSpellBurstDefGroup0` to `gSpellBurstDefGroup4` (`gSpellBurstDefs`): its sparkles;

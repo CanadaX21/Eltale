@@ -246,9 +246,9 @@ share RAM.
 `python3 tools/world.py plan 30.15` draws a room as a plan, with its walls, its floor and everything that stands in it
 ([WORLD.md](WORLD.md), "A room's plan").
 
-Edit a generated file under `assets/map_NN/`, keep the change with `python3 tools/asset_patches.py save FILE` (it is put
-back after every extraction), then build and fix the boot checksum as
-[ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change) describes: `ninja` writes the changed ROM, whose
+Edit a generated file in the map's folder, `assets/world/maps/NN_<name>/`, keep the change with
+`python3 tools/asset_patches.py save FILE` (it is put back after every extraction), then build and fix the boot checksum
+as [ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change) describes: `ninja` writes the changed ROM, whose
 comparison with the original then fails, as it must for a changed ROM, and `python3 tools/n64crc.py build/eltail.jp.z64`
 fixes the header's checksum. A set's placed models stand in another file than the count of them
 (`MapModelData.transform_count`): the length to change is the array's in `src/world/map_data.h`, which the count
@@ -310,8 +310,9 @@ All 355 doors of the kind are laid out so, but for the two of room 30.11, which 
 **What is drawn is a mesh of its own.** A floor or a wall that moves has to be moved there too, or Brian walks through
 what he sees and is stopped by what he does not. 1,348 of the 1,976 geometry entries have a display list of their own
 and its vertices, in two files of the map's folder that carry the entry's number: entry 36 of map 30 has
-`assets/map_30/geo36dl.gfx.inc.c` and `geo36vtx.vtx.inc.c`. 591 draw a list of a block that maps share, most door leaves
-among them, so a change to it shows wherever it is used. 37 draw nothing. Two things go with a vertex:
+`assets/world/maps/30_brannoch_castle/geo36dl.gfx.inc.c` and `geo36vtx.vtx.inc.c`. 591 draw a list of a block that maps
+share, most door leaves among them, so a change to it shows wherever it is used. 37 draw nothing. Two things go with a
+vertex:
 - **the picture on it.** The second pair of numbers is the place in the texture. To keep the picture's size, move it in
   proportion: divide the difference between two corners of the same face by the distance between them, and multiply by
   how far the vertex moves;

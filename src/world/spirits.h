@@ -25,7 +25,7 @@ extern u8 gSpiritsFound[0x10];   /* spirits found: one bit per spirit flag (IsSp
 extern SubmapSpirits gSubmapSpiritTable[];
 extern Vtx gSparkleVertices[4];
 extern Gfx gSparkleDisplayList[];
-extern u8 gSparkleFrames[4][256];   /* effects/sparkle_art.records.inc.c: the four 16 x 16 I8 frames, rows the code indexes */
+extern u8 gSparkleFrames[4][256];   /* sparkle_art.records.inc.c: the four 16 x 16 I8 frames, rows the code indexes */
 extern u8 gSparkleEnvColors[2][4];   /* two RGBA env colours */
 
 #endif

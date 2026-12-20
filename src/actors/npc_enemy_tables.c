@@ -141,4 +141,4 @@ RomRange gNpcBlobs[7] = {            /* each NPC area's blob in ROM: its NPCs' m
    it to StartNPCTextFromRAM on a new game's first field start, the submap's first NPC speaking; then zero bytes to
    the maps' tables. StartNPCTextFromRAM copies MESSAGE_TEXT_SIZE (0x4B0) bytes, so it also reads the tables after
    it (0x1B8 bytes in the original); the text's end mark stops the drawing before them */
-#include "assets/opening_speech.textrecords.inc.c"
+#include "assets/text/opening_speech.textrecords.inc.c"

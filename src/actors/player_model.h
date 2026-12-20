@@ -8,8 +8,8 @@
  * (brian_anim_00-29, each loaded by LoadBrianAnimation to the animation buffer, BRIAN_ANIM_BUFFER in
  * src/actors/player.h, while that animation plays), built from typed sources: the model's tables are
  * src/actors/player_model.c, its textures, vertices and lists and the animation files' records are written
- * from the ROM at extraction (assets/brian_model/, assets/brian_anim_NN/). A game C unit that uses one of these records
- * includes it. */
+ * from the ROM at extraction (assets/actors/brian/model/, assets/actors/brian/animations/). A game C unit that uses one
+ * of these records includes it. */
 
 /* the model: its tables (player_model.c) */
 extern Gfx* gBrianModelDLists[25];

@@ -1,4 +1,4 @@
-# The asset catalogue
+# The asset catalogue and the index
 
 [Documentation](README.md) · Data and tools
 
@@ -22,6 +22,16 @@ below):
 - the RAM layout's regions as this build placed them;
 - the root tables that the game's code reads, with every word in them that holds an address and what it names.
 
+And it holds an index of the game's content ([below](#the-index)):
+- every file that `./configure` extracts, with what it uses and what uses it;
+- the game's things (its monsters, bosses, people, maps, spells, items, songs and sounds, and Brian), each with its
+  names, its files, its records and its relations to the others.
+
+To look something up, ask the index by name; nothing has to be read by hand:
+
+    .venv/bin/python3 tools/asset_index.py find were hare
+    .venv/bin/python3 tools/asset_index.py uses assets/actors/people/shared/held_objects/tex_01.i4.png
+
 The catalogue is generated from the project's own definitions and from the build, and nobody edits it. It holds no bytes
 of the game: offsets, sizes, formats, names and SHA-1 hashes only. A tool that uses it reads the bytes themselves from
 its user's own ROM.
@@ -31,8 +41,8 @@ in the wrong format still builds the original ROM, because the bytes are the sam
 
 **On this page:** [Making it](#making-it) · [What an asset is](#what-an-asset-is) · [The five layers](#the-five-layers)
 · [Identity](#identity) · [References](#references) · [Evidence and coverage](#evidence-and-coverage) ·
-[Constraints](#constraints) · [Records](#records) · [The file](#the-file) · [Reading it from a tool or a
-port](#reading-it-from-a-tool-or-a-port) · [Limits](#limits)
+[Constraints](#constraints) · [Records](#records) · [The index](#the-index) · [The file](#the-file) · [Reading it from a
+tool or a port](#reading-it-from-a-tool-or-a-port) · [Limits](#limits)
 
 ## Making it
 
@@ -40,7 +50,7 @@ port](#reading-it-from-a-tool-or-a-port) · [Limits](#limits)
     ninja -f catalogue.ninja build/eltail.jp.catalogue.json
 
 `configure.py` writes `catalogue.ninja`, which includes `build.ninja`. Running it links the ELF if it must, then runs
-`tools/asset_catalogue.py build`.
+`tools/asset_catalogue.py build` and, to add the index, `tools/asset_index.py build`.
 - Plain `ninja` does not run it.
 - Name the catalogue as the target, as above. `catalogue.ninja` includes `build.ninja`, so ninja would also build any
   default that `build.ninja` declares; where that default is the ROM's check, its SHA-1 step would run too and stop a
@@ -72,6 +82,10 @@ each of the records' checks and requires the problem that names it:
 - an address the build does not relocate;
 - a parallel table not in the build;
 - a member's offset the compiler does not give.
+
+And the index has its own, `.venv/bin/python3 tools/test_asset_index.py`: answers known from the headers and the pages,
+the index against itself and against the disk, and a fault for each rule of the identities and for each kind of load
+that does not fit its picture.
 
 ## What an asset is
 
@@ -123,12 +137,16 @@ icons.
 
 ## Identity
 
-An identity is a name, not a place: `asset-` and five digits, given once, in the order of the assets' first bytes in the
-original ROM, and frozen in `tools/asset_ids.tsv`. It does not encode an offset, an address, a symbol or a name, so none
-of those can change it.
+An identity is a name, not a place: `asset-` and five digits, given once and frozen in `tools/asset_ids.tsv`. It does
+not encode an offset, an address, a symbol, a name or a path, so none of those can change it.
+
+**Every extracted file has one,** and so has every located image. The kinds are `texture`, `palette`, `display-list`,
+`vertices`, `records`, `text`, `table`, `sound`, `song` and `raw` (a binary piece). The catalogue's `assets` are the
+images and palettes, with all that is said of them on this page; its `files` are all of them ([The index](#the-index)).
+Your kept changes go by these identities too ([ASSETS.md](ASSETS.md#after-an-update-of-this-repository)).
 
 **The join.** The registry's row joins an identity to its asset by the asset's first byte in the original ROM and its
-kind (texture or palette). The row also states the asset's length there and the SHA-1 of those bytes.
+kind. The row also states the asset's length there and the SHA-1 of those bytes.
 - **A typed asset:** that first byte is the start of its piece in `eltail.jp.yaml`, which every build keeps.
 - **A located asset:** it is the original address `symbol_addrs.txt` declares for the name the build gives its first
   byte. The name moves with the bytes in any build. `source.joined_by` says `symbol`. While the piece holding it still
@@ -161,11 +179,16 @@ kind (texture or palette). The row also states the asset's length there and the 
   Without git, as in a copy, that comparison is skipped and the run says so. It compares with that one version: the
   changes before it are the commits' own record.
 
-**`.venv/bin/python3 tools/asset_catalogue.py mint`** appends a row for each catalogued asset without one, after the
-highest identity given, and touches no other row.
+**To give new identities:** `.venv/bin/python3 tools/asset_files.py mint` appends a row for each extracted file without
+one, after the highest identity given, and touches no other row; `.venv/bin/python3 tools/asset_catalogue.py mint` does
+it for the images and palettes, located ones included. Neither gives one while a row is missing or out of its order.
+`./configure` stops on a file without an identity, on an identity whose file is gone, on a row whose bytes are not the
+original ROM's and on one that has another length than its file, and says what to write in the row
+(`.venv/bin/python3 tools/asset_files.py check` says the same). Whether a located image is still where its row says,
+only the catalogue can tell.
 
 **What a change does to identities:**
-- **Renaming** a symbol, a file or a piece: nothing.
+- **Renaming** a symbol, a file or a piece, or putting the file into another folder: nothing.
 - **Moving or resizing** an asset in a modified build (a kept change to its image, data that grows before it): nothing.
   `build` changes; `original` does not. A located asset joined through its symbol follows its bytes, and its
   `source.offset` follows them when data grows inside its piece. Its extent stays the one its identity was given: a load
@@ -192,8 +215,8 @@ that keys its files by identity keeps them through any rename.
 
 ## References
 
-Each reference names the asset it reads (`asset`), what uses it (`by`) and where (`in`: the source file and the symbol
-that holds the use).
+Each reference names the asset it reads (`asset`), what uses it (`by`) and where (`in`, an object: the source `file` and
+the `symbol` that holds the use, and for a display list the `command`, below).
 
 ### `list`
 
@@ -209,9 +232,10 @@ What a list reference gives:
 - `load`: `block`, `tile` or `tlut`.
 - `row_bytes`: a tile load's row.
 - `drawn`: the format, depth and size its render tile draws.
-- `palette`, for a colour-indexed draw: the palette TMEM holds at the first draw after the load (a triangle, a texture
-  rectangle, a call to another list, or the list's end). Lists often load it after the texture's tile size and before
-  the triangles, and it stays in TMEM for later textures of the same list. It is given as one of:
+- `palette`, for a colour-indexed draw: the palette that TMEM, the console's 4 KB of texture memory, holds at the first
+  draw after the load (a triangle, a texture rectangle, a call to another list, or the list's end). Lists often load it
+  after the texture's tile size and before the triangles, and it stays in TMEM for later textures of the same list. It
+  is given as one of:
   - an asset and offset (`"alternate": true` when it is not the piece's own palette);
   - `{"inherited": true}`: nothing loaded it in this list, so the caller set it;
   - `{"unresolved": NAME}`: it came from a runtime buffer, NAME (the map palette `FadeMapPalette` writes).
@@ -384,16 +408,29 @@ on every use, and a 32x64 texture typed 64x32 would show its row.
 
 **Reads past an asset's end.** Such a load draws the bytes after the asset, so the check also requires those bytes to be
 the original ROM's. An edit to the asset that follows, or a modified build that moves something else there, is reported:
-that load would draw something else.
+that load would draw something else. For example, two people's lists read past the end of
+`assets/actors/people/shared/held_objects/tex_01.i4.png` into `tex_02.i4.png`, so whoever recolours the second changes
+them as well. The index names them (`read_past_by`, below).
+
+**What it reports of a changed game** is for you to look at, not a fault of the catalogue: it is written all the same,
+the index works, and the command's exit status is 1. Look at the place that the message names. If what it shows there is
+what you want, nothing needs doing. If it is a new use of an image that its definition does not describe, `accept`
+(above) records it.
 
 **A table entry drawn at a size** (a parallel table's or a record's) is checked as a list's load is: a format other than
-its asset's type is `drawn-as`, a window past its end `reads-past-end`.
+its asset's type is `drawn-as`, a window past its end `reads-past-end`, and a width other than its picture's `row-width`
+(not of a single row, where the width shows nothing).
+
+**Pictures are held to their loads in every build.** The catalogue is made on request, but plain `ninja` runs the same
+comparison before it writes the ROM (`tools/check_images.py`), and stops where a load does not fit its picture and is
+not accepted here. [ASSETS.md](ASSETS.md#a-picture-of-another-size) says how to change a picture's size.
 
 ## Records
 
 Beside the images and palettes, the catalogue holds the game's records as this build holds them. Each part is generated,
 by `tools/record_catalogue.py` (asset_catalogue.py's `build` calls it):
-- the layouts from the project's C headers (`tools/c_layout.py`, IDO's o32 rules), checked by the compiler;
+- the layouts from the project's C headers (`tools/c_layout.py`, which lays them out as the game's compiler does),
+  checked by that compiler;
 - the addresses from the ELF and the link map;
 - what an address word names from the build's relocations (the objects': the linked ELF keeps none);
 - the regions from the RAM layout's definition (`tools/memory_layout.tsv`, [MEMORY.md](MEMORY.md)).
@@ -505,6 +542,99 @@ Two commands write it:
 
 The registry's table rows are the inventory of the root tables.
 
+## The index
+
+The rest of the catalogue describes bytes: where an asset lies and what loads it. The index says what it is *for*. It
+answers three questions without reading the source: what belongs to this thing, what does this file belong to, and who
+else is affected if I change it.
+
+**Asking it.** Each command is `.venv/bin/python3 tools/asset_index.py` with one of these, and first has ninja bring the
+catalogue up to date.
+
+| Ask | Answer |
+|---|---|
+| `find WORDS` | a thing or a file by its English or Japanese name, its constant or part of its path |
+| `uses WHAT` | for a file, a record's name, the label of a text (`DLG_NPC_0C98`) or an identity: whose it is, what uses it, what it uses, the code that names it, the code that loads its block, and who reads on into it from the picture before |
+| `show ID` | everything the index has on an identity, as JSON |
+
+```
+$ .venv/bin/python3 tools/asset_index.py find "dragon's potion"
+Dragon's Potion (魔法の火酒): an item
+  identity   entity-00333; in the C, ITEM_DRAGONS_POTION
+  files      assets/interface/items/icons/ (1 of its own)
+  record     assets/interface/items/items.textrecords.inc.c: gItemData, row ITEM_DRAGONS_POTION
+  name       assets/interface/items/items.strings.txt: gItemName04
+  found      23.25 a house; 24.2 Shamwood; 25.4 the pirate ship, inner cabin; 29.0 Boil Hole; 30.1, 30.15 Brannoch Castle; from Were Cat
+  more       docs/INTERFACE.md, docs/WORLD.md
+```
+
+### `files`
+
+One object for each extracted file:
+- `id`, `path`, `kind`, `block` (the segment of the configuration it is in);
+- `original` and `build`: its first byte and size in the original ROM and in this build's;
+- `records`: the names in the C of what it holds;
+- `uses`, `used_by`: the files it leads to and those that lead to it, by identity;
+- `code`: the game's C that names something in it;
+- `loaded_by`: the code that names its whole block to load it, as a sky's or an icon's is;
+- `belongs_to`: the things it is part of;
+- `read_past_by`: the few loads of the original that read past the end of the picture before it and into this file: the
+  list's file, its `symbol`, how many `bytes` of this file, and the picture that it means to load (`past_the_end_of`);
+- `kept_as`: how `tools/asset_patches.py` keeps a change to it: `patch` (its changed lines), `whole`, or null for a
+  binary piece or a song, which it does not keep.
+
+### `entities`
+
+One object for each thing. `kind` is `player`, `monster`, `boss`, `person`, `map`, `spell`, `item`, `song` or `sound`.
+All have:
+- `id`, and `told_by`: the record that tells it from all others;
+- `name`: `ja` as the game spells it, `en`, and `en_source` (whether that is Quest 64's official name, this project's,
+  or made from the constant or the place);
+- `files`: what is its own, `shared_files`: what others use too, both by identity, and `folder`;
+- `described_in`: the pages that explain it.
+
+Each kind adds what it has:
+
+| Field | Of | What it says |
+|---|---|---|
+| `game` | all but people and Brian | its constant in the C and its number, with its set where it has one |
+| `records` | most | an object for each record: what it `holds` (`stats`, `moves`, `name`, ...), its `symbol` and its `file`, and for a row of a table the `row`, counted from 0, and the `row_name` where the row has one |
+| `models` | those with a body | the table of its animations, and for each animation its number, parts, frames, file and, where the code says it, its role: standing, walking, hit, a move |
+| `moves`, `met_in` | monsters; bosses have `met_in` | the spells and blows it has; the rooms where it can be met |
+| `placed`, `says`, `gives` | people | an object for each place: the `room`, the spot, and the record that puts them there (`symbol`, `file`, `row`); the labels of their texts; the items they give |
+| `places`, `rooms` | maps | the places it is, and its rooms |
+| `found` | items | where it lies, who gives it or leaves it |
+| `shows` | spells | the pictures that its stages draw |
+
+### Where it comes from
+
+Nothing of the index is written by hand but the identities. What leads to what is read from the linked program: every
+address in every object file names its target. What belongs to a thing is what its own records reach, and what another
+thing reaches too is shared. The names come from the game's strings, the headers' constants and `tools/world_names.tsv`,
+the places from `tools/world.py`. So the index of a build that you changed tells of your game: a person whom you added
+is in it, with the files you gave them.
+
+### The identities of things
+
+`tools/entity_ids.tsv` gives each thing `entity-` and five digits. The rules are those of the assets: rows are appended,
+never renumbered, deleted or given to another thing, and every catalogue checks that. A row is joined to the thing by
+the first byte, in the original ROM, of the record that tells it from all others: the record of its name or, where it
+has none of its own there, another record that only it has (a boss's table of animations, a map's vertex run, a song, a
+sound, the row of a boss's spell).
+
+That join is the reason why the identity holds where a number would not. A monster's place in its set, an item's in its
+table or a file's name may change; the record of its name is still that record. Its English name stays with it as well:
+the row keeps the number that the thing had in the original, under which `tools/world_names.tsv` has the name. A thing
+that you add has no such record in the original ROM, and its `id` is null: key it by `told_by`, the name of its own.
+
+### What it does not say
+
+- **What a file is used for where only a number says it.** A frame that the code finds by counting from another, or a
+  palette that a setting picks, has no address that names it. Such a file shows the code that loads its block.
+- **Whether something is seen.** `used_by` means that something leads there, not that a shipped room shows it. A file
+  with no user is not proven unused either.
+- **Which song plays where.** The maps' songs are in [AUDIO.md](AUDIO.md).
+
 ## The file
 
 ```
@@ -522,6 +652,8 @@ The registry's table rows are the inventory of the root tables.
 "tables": [ {"id", "family", "symbol", "header", "type", "count", "element_size", "original", "build", "what",
              "links"}, ... ],
 "symbols": [ {"name", "vram", "rom", "type", "count", "size", "header", "bss"}, ... ],
+"files": [ {"id", "path", "kind", "block", "original", "build", "records", "uses", "used_by", ...}, ... ],
+"entities": [ {"id", "kind", "name", "told_by", "files", "shared_files", ...}, ... ],
 "problems": [ ... ]
 }
 ```
@@ -548,7 +680,9 @@ The registry's table rows are the inventory of the root tables.
   `original.rom`, `original.size` long, with `original.sha1`, and a typed texture is `original.width` x
   `original.height` there. For the ROM a build wrote, use `build`.
 - **Decode** by `format`. Find a colour-indexed texture's palette by its identity, and the alternates by its references.
-- **Key** whatever you store by `id`, never by an offset or a symbol: those change, the identity does not.
+- **Key** whatever you store by `id`, never by an offset, a symbol or a path: those change, the identity does not.
+- **To show a user the game's content,** start at `entities` and follow `files` and `records`. To warn before a change,
+  look at the file's `belongs_to` and `used_by`.
 - **Respect the constraints** when you replace an asset: a load that reads past an asset's end reads the next one too.
 - **Check a window whole.** A reference's `unheld` spans are the bytes its window reads that no asset holds, each with
   its hash in the build: a view's own bytes, the end-command words between the images it reaches.
@@ -569,8 +703,10 @@ The registry's table rows are the inventory of the root tables.
 
 - **Families.** Images, palettes, and the records of the root tables' families (maps, NPC files, monster sets, boss
   files, the resident bank's boss tables, the skies, and Brian's animation tables): their layouts, their blocks and the
-  tables' address words. Display lists, vertex runs, audio and text are not families of their own here. A record no root
-  table leads to directly is reached by following the layouts' pointers from one that does.
+  tables' address words. Display lists, vertex runs, audio and text are in the index as files, with their identities and
+  their uses, but their formats are not described here: a list's and a run's are the SDK's, a sound's and a text's are
+  on their pages. A record no root table leads to directly is reached by following the layouts' pointers from one that
+  does.
 - **Code facts are not in it.** Which maps also load `field_shared`, and what a loader copies where (LoadMap's sky
   palettes and textures), are the code's. A tool reads them from the code, or keeps them citing it.
 - **Assets it does not reach.** A located asset is found only where the project's own references reach it. The images

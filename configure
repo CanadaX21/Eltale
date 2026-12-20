@@ -33,6 +33,8 @@ if ! command -v "${CPP:-cpp}" > /dev/null; then
     echo "Error: the C preprocessor (cpp) not found: install build-essential (docs/BUILDING.md, step 1)"
     exit 1
 fi
+# every file that the split will write, with the identity that kept changes go by (tools/asset_files.py)
+"$PYTHON" tools/asset_files.py write || { echo "Error: eltail.jp.yaml and tools/asset_ids.tsv disagree: nothing split" >&2; exit 1; }
 # authored asset changes (tools/asset_patches.py): stop before the split would overwrite an edit that is not kept
 "$PYTHON" tools/asset_patches.py guard --begin-split || { echo "Error: an edit in assets/ is not kept: nothing split" >&2; exit 1; }
 # the VADPCM codec (tools/vadpcm/, PROVENANCE.md): the split decodes the sample tables with it, the build encodes
@@ -41,8 +43,7 @@ fi
 # stop when the split fails: configure.py would otherwise write a build from the files an earlier split left (what
 # the split did rewrite becomes the new pristine copies first, so the next guard does not read it as edits)
 "$PYTHON" tools/splat/split.py eltail.jp.yaml || { "$PYTHON" tools/asset_patches.py resync; echo "Error: splat failed: configure.py not run" >&2; exit 1; }
-# the display lists', vertex runs' and textures' pristine copies and kept changes (the record files' are the
-# record types' own)
+# every generated file's untouched copy (assets/.original/), and your kept changes put back
 "$PYTHON" tools/asset_patches.py extracted || { echo "Error: a kept asset change failed: configure.py not run" >&2; exit 1; }
 # no typed asset file may name another segment's record (splat names display-list addresses from every segment)
 "$PYTHON" tools/check_asset_names.py || { echo "Error: an asset file names another segment's record: configure.py not run" >&2; exit 1; }

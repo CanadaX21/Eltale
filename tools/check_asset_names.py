@@ -11,7 +11,7 @@ RAM: the original build would still match (the same address), and a modified bui
 not move with the file's.
 
 ./configure runs this after the split and the kept changes (tools/asset_patches.py). In every typed segment's
-generated C (assets/<segment>/*.inc.c, comments and strings left out), each identifier must be one of:
+generated C (the *.inc.c files under assets/, comments and strings left out), each identifier must be one of:
   - a name undefined_syms.jp.txt (the linker script's list) defines from this segment's own objects; from a block the
     link locks in place (both its RAM address and its size asserted; the maps' shared blocks no longer are, built from
     typed sources since: their records are the blocks' own symbols, admitted by the scope rule below); from a symbol
@@ -42,6 +42,8 @@ import os
 import re
 import sys
 
+import asset_files
+
 ASSETS = 'assets'
 SYMBOLS = 'symbol_addrs.txt'
 LINKER_NAMES = 'undefined_syms.jp.txt'
@@ -58,6 +60,7 @@ _COMMENTS = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 _STRINGS = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
 _TOP = re.compile(r'^  - name:\s*(\w+)')
 _TOP_END = re.compile(r'^  - \[(0x[0-9A-Fa-f]+)')
+_DEFINES = re.compile(r'^[A-Za-z_][\w \t*]*?\b(\w+)\s*(?:\[[^\]\n]*\]\s*)*=', re.M)
 _FIELD = re.compile(r'^    (start|vram):\s*(0x[0-9A-Fa-f]+)')
 
 
@@ -122,13 +125,19 @@ def segments_of(path=CONFIG):
     return [t['name'] for t in tops if t.get('name')], ranges
 
 
-def owner(expr, names):
-    """the top-level segment whose objects a linker-list expression starts from (the longest name that prefixes its
-    first identifier), or None (a number, or a symbol of no segment)"""
+def owner(expr, names, labels):
+    """the top-level segment whose objects a linker-list expression starts from: of a file's label, the segment that the
+    list of files gives it; else the longest segment name that prefixes the first identifier. None for a number or a
+    symbol of no segment"""
     m = re.match(r'\s*\(?\s*([A-Za-z_]\w*)', expr)
     if not m:
         return None
     first = m.group(1)
+    path = re.sub(r'(_bin|_\w*__png)$', '', first)
+    while path != first and path:                       # an image's label ends in its type, once or twice
+        if path in labels:
+            return labels[path]
+        path = path.rpartition('_')[0]
     best = None
     for n in names:
         if (first == n or first.startswith(n + '_')) and (best is None or len(n) > len(best)):
@@ -141,18 +150,26 @@ def check(root='.'):
     scoped, unscoped = symbols(os.path.join(root, SYMBOLS))
     defs, locked = linker_list(os.path.join(root, LINKER_NAMES))
     names, ranges = segments_of(os.path.join(root, CONFIG))
-    typed = sorted(set(s for segs in scoped.values() for s in segs))
+    listed = asset_files.read(root)
+    if not listed:
+        return ['%s is missing or empty: ./configure writes it (tools/asset_files.py)' % asset_files.LIST], 0, 0
+    labels = {asset_files.label(re.sub(r'\.(png|bin)$', '', f.path)): f.segment for f in listed if f.path.endswith(('.png', '.bin'))}
+    by_segment = collections.defaultdict(list)
+    for f in listed:
+        if f.path.endswith(ASSET_C):
+            by_segment[f.segment].append(f.path)
     errors, nseg, nfiles = [], 0, 0
-    for seg in typed:
-        d = os.path.join(root, ASSETS, seg)
-        if not os.path.isdir(d):
-            continue
-        files = [n for n in sorted(os.listdir(d)) if n.endswith(ASSET_C)]
+    for seg in sorted(by_segment):
+        files = sorted(by_segment[seg])
         nseg += 1 if files else 0
         lo, hi = ranges.get(seg, (None, None))
+        own = set()                                     # what the segment's files define themselves
+        for name in files:
+            with open(os.path.join(root, ASSETS, name), encoding='utf-8') as f:
+                own.update(_DEFINES.findall(f.read()))
         for name in files:
             nfiles += 1
-            path = os.path.normpath(os.path.join(d, name))
+            path = os.path.normpath(os.path.join(root, ASSETS, name))
             with open(path, encoding='utf-8') as f:
                 text = _STRINGS.sub('""', _COMMENTS.sub(' ', f.read()))
             bad = collections.OrderedDict()
@@ -160,7 +177,7 @@ def check(root='.'):
                 if ident in bad:
                     continue
                 if ident in defs:
-                    t = owner(defs[ident], names)
+                    t = owner(defs[ident], names, labels)
                     num = re.fullmatch(r'\s*(0x[0-9A-Fa-f]+|\d+)\s*', defs[ident])
                     on_purpose = seg in scoped.get(ident, ()) and t in scoped.get(ident, ())
                     if t is not None and t != seg and t not in locked and not on_purpose:
@@ -172,7 +189,7 @@ def check(root='.'):
                 elif ident in scoped:
                     if seg not in scoped[ident]:
                         bad[ident] = 'a record of %s, not of %s' % (', '.join(sorted(scoped[ident])), seg)
-                elif ident in unscoped and lo is not None and lo <= unscoped[ident] < hi:
+                elif ident in unscoped and ident not in own and lo is not None and lo <= unscoped[ident] < hi:
                     bad[ident] = ('a name of no segment at 0x%08X, inside %s\'s RAM (0x%08X-0x%08X), not one of its '
                                   'records' % (unscoped[ident], seg, lo, hi))
             for ident, what in bad.items():

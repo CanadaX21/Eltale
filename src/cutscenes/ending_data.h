@@ -2,8 +2,8 @@
 #define CUTSCENES_ENDING_DATA_H
 
 /* The ending's data (event_blob_a: EndingLoop loads it to gEventBlob), built from typed sources:
- * assets/event_blob_a/ending.textrecords.inc.c, which tools/splat_ext/textrecords.py writes from the ROM at
- * extraction, and its texts, assets/event_blob_a/ending.strings.txt (the dialogue's encoding). Each scene
+ * assets/cutscenes/ending/ending.textrecords.inc.c, which tools/splat_ext/textrecords.py writes from the ROM at
+ * extraction, and its texts, assets/cutscenes/ending/ending.strings.txt (the dialogue's encoding). Each scene
  * (gEndingScenes, cutscenes/ending_text.h) names its NPC records and its timed text records (TimedTextPage), each its
  * text and its speaker's name: on screen a record is one message window, its text shown a screenful at a time
  * (docs/PRESENTATION.md); a text may change length, and every pointer to one follows.

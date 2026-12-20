@@ -13,7 +13,7 @@
 #            quest64: the official English name, from the US release of Quest 64, spelled as it is there
 #            translation: the English translation of Eltale Monsters, only where it differs
 #            editorial: a label of this project's own, for a place or a boss's spell with no name in either game
-# evidence   picture:NAME  read from that picture of the build (assets/NAME)
+# evidence   picture:NAME  read from the picture of that block of the build (a segment of eltail.jp.yaml)
 #            text:LABEL    that string of the build holds the name
 #            us:OFFSET     the string at that offset of the US Quest 64 ROM holds the name
 #            us-picture:OFFSET   read from the picture at that offset of the US ROM

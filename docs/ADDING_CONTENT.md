@@ -28,12 +28,12 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
 | System | What the example adds | Where it is written | What links it | Its limits |
 |---|---|---|---|---|
 | Item id | `ITEM_HERB_TEA`, 26 | `src/interface/item_ids.h` | the name stands for the number wherever a record or the code means the item | one byte; 0xFF (`ITEM_NONE`) is no item |
-| Item records | item 26's record; item 25's first | `assets/items.textrecords.inc.c` (`gItemData`) | the item id: `gItemData[id]` | `ITEM_RECORD_COUNT` rows (`src/interface/interface_data.h`); the use bits and type the item code reads ([INTERFACE.md](INTERFACE.md)) |
-| Item texts | a name and a description | `assets/items.strings.txt`; the two arrays and the two table rows in the records file | `gItemNamePtrs[id]`, `gItemDescriptionPtrs[id]` | `ITEM_COUNT` rows each; a description line holds 16 glyphs (the original's longest) |
-| Item icon | slot 26 | `assets/item_icons/item_icon_26.ci8.png` | `ItemMenu` reads slot id from the ROM | 32 slots (an id past them reads the text palettes); the icons' shared palette |
-| Dialogue | two strings | `assets/dialogue_bank/npc.dialogue.txt`, at its end | `NpcRecord.message`, `.altMessage`: u16 offsets, written as the strings' names | `MESSAGE_TEXT_SIZE` bytes a string; the NPC part below 64 KiB |
-| NPC name | one name | `assets/npc_blob_0/names.npcnames.txt`, at its end; declared in `src/actors/npc_data.h` | `NpcRecord.name`, an address in the area's file | `SPEAKER_NAME_SIZE` (0x20) bytes |
-| NPC | one record | `assets/map_13/records_456C0.maprecords.inc.c` (`gMap13Npcs`); the model's scope to map 13 in `symbol_addrs.txt` | the map header's NPC list (its count is the list's `ARRAY_COUNT`) | `NPC_MAX` (16) records one submap; a model of the submap's area file |
+| Item records | item 26's record; item 25's first | `assets/interface/items/items.textrecords.inc.c` (`gItemData`) | the item id: `gItemData[id]` | `ITEM_RECORD_COUNT` rows (`src/interface/interface_data.h`); the use bits and type the item code reads ([INTERFACE.md](INTERFACE.md)) |
+| Item texts | a name and a description | `assets/interface/items/items.strings.txt`; the two arrays and the two table rows in the records file | `gItemNamePtrs[id]`, `gItemDescriptionPtrs[id]` | `ITEM_COUNT` rows each; a description line holds 16 glyphs (the original's longest) |
+| Item icon | slot 26 | `assets/interface/items/icons/26.ci8.png` | `ItemMenu` reads slot id from the ROM | 32 slots (an id past them reads the text palettes); the icons' shared palette |
+| Dialogue | two strings | `assets/text/npc.dialogue.txt`, at its end | `NpcRecord.message`, `.altMessage`: u16 offsets, written as the strings' names | `MESSAGE_TEXT_SIZE` bytes a string; the NPC part below 64 KiB |
+| NPC name | one name | `assets/actors/people/shared/area_0/names.npcnames.txt`, at its end; declared in `src/actors/npc_data.h` | `NpcRecord.name`, an address in the area's file | `SPEAKER_NAME_SIZE` (0x20) bytes |
+| NPC | one record | `assets/world/maps/13_melrode_monastery/records_456C0.maprecords.inc.c` (`gMap13Npcs`); the model's scope to map 13 in `symbol_addrs.txt` | the map header's NPC list (its count is the list's `ARRAY_COUNT`) | `NPC_MAX` (16) records one submap; a model of the submap's area file |
 | Inventory | nothing | | the item id, one byte | `INVENTORY_SIZE` (150) slots; 0xFF is an empty slot, so ids stop at 0xFE |
 | Save | nothing | | the inventory, saved whole ([SAVE.md](SAVE.md)) | the format is unchanged |
 
@@ -109,16 +109,16 @@ it leaves out). To choose a spell for an item or an enemy, or an enemy to drop t
    `symbol_addrs.txt`, the model scoped to map 13
    (`gNpcArea0Chr0D288Anims = 0x8021B978; // segment:map_13 defined:True`, beside its map 0 line).
 3. The generated files:
-   - `assets/items.textrecords.inc.c`: after the last record item 25's, all zeros, and item 26's,
+   - `assets/interface/items/items.textrecords.inc.c`: after the last record item 25's, all zeros, and item 26's,
      `{ ITEM_USE_FIELD | ITEM_USE_BATTLE, ITEM_TYPE_HEAL, 30, 5, 0, 0 }`; the arrays `gItemName26` and
      `gItemDescription26` after 25's; `gItemName26` and `gItemDescription26` at the end of the two pointer tables;
-   - `assets/items.strings.txt`: `@gItemName26` and `@gItemDescription26` with their texts;
-   - `assets/dialogue_bank/npc.dialogue.txt`: the two strings at the end;
-   - `assets/npc_blob_0/names.npcnames.txt`: the name at the end;
-   - `assets/map_13/records_456C0.maprecords.inc.c`: the record at the end of `gMap13Npcs`. Its first fields are
-     `17, NPC_TALK_ITEM, 1, 0, ITEM_HERB_TEA`: the submap, what a talk does, that she stands still, no flags, and the
-     gift;
-   - `assets/item_icons/item_icon_26.ci8.png`: the icon (16 x 16, the shared palette's indices).
+   - `assets/interface/items/items.strings.txt`: `@gItemName26` and `@gItemDescription26` with their texts;
+   - `assets/text/npc.dialogue.txt`: the two strings at the end;
+   - `assets/actors/people/shared/area_0/names.npcnames.txt`: the name at the end;
+   - `assets/world/maps/13_melrode_monastery/records_456C0.maprecords.inc.c`: the record at the end of `gMap13Npcs`. Its
+     first fields are `17, NPC_TALK_ITEM, 1, 0, ITEM_HERB_TEA`: the submap, what a talk does, that she stands still, no
+     flags, and the gift;
+   - `assets/interface/items/icons/26.ci8.png`: the icon (16 x 16, the shared palette's indices).
 4. Keep the changes, `python3 tools/asset_patches.py save --all`, and run `./configure` again (the split, the kept
    changes put back, the names checked).
 5. Build: `ninja`. The ROM step's SHA-1 check fails, as for any modified build. The header edits also reorder a unit's

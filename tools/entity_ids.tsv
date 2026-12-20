@@ -1,0 +1,473 @@
+# tools/entity_ids.tsv: the identities of the game's things in the index (docs/CATALOGUE.md, "The index"; tools/asset_index.py).
+# One row per identity. It is a name, not a place: it says nothing of the thing's name, its number in a table or its files, so
+# none of those can change it. The rules are the asset registry's (tools/asset_ids.tsv): append-only, the rows from
+# entity-00001 in order, none deleted, moved or renumbered, an identity never given to another thing.
+# Columns: id; kind; status (active, retired); rom: where the record that tells the thing from all others begins in the original
+# ROM: the record of its name, or, for a thing without one, its own record (a map's file, a song, a sound, the row of a
+# boss's spell); batch: the run that gave it; number: the thing's place in the original's table (4; 0.12, a set or a school and
+# a place in it), under which tools/world_names.tsv has its English name, so that the name stays with the thing when a table is
+# put in another order; note: the record, and the thing's name then, for a reader.
+# highest identity given: entity-00462
+id	kind	status	rom	batch	number	note
+entity-00001	player	active	0x869684	1		gBrianModelAnims: Brian
+entity-00002	monster	active	0xADA0E0	1	0.0	gMonSet0Mon00Name: Were Hare
+entity-00003	monster	active	0xADA0EC	1	0.1	gMonSet0Mon01Name: Hell Hound
+entity-00004	monster	active	0xADA0F4	1	0.2	gMonSet0Mon02Name: Man Eater
+entity-00005	monster	active	0xADA0FC	1	0.3	gMonSet0Mon03Name: Big Mouth
+entity-00006	monster	active	0xADA108	1	0.4	gMonSet0Mon04Name: Bumbershoot
+entity-00007	monster	active	0xADA110	1	0.5	gMonSet0Mon05Name: Parassault
+entity-00008	monster	active	0xADA118	1	0.6	gMonSet0Mon06Name: Ork Jr
+entity-00009	monster	active	0xADA124	1	0.7	gMonSet0Mon07Name: Gremlin
+entity-00010	monster	active	0xADA12C	1	0.8	gMonSet0Mon08Name: Skeleton
+entity-00011	monster	active	0xADA134	1	0.9	gMonSet0Mon09Name: Ghosthound
+entity-00012	monster	active	0xADA140	1	0.10	gMonSet0Mon10Name: Merrow
+entity-00013	monster	active	0xADA14C	1	0.11	gMonSet0Mon11Name: Wolf Goat
+entity-00014	monster	active	0xB6146C	1	1.0	gMonSet1Mon00Name: Goblin
+entity-00015	monster	active	0xB61474	1	1.1	gMonSet1Mon01Name: Frog King
+entity-00016	monster	active	0xB61480	1	1.2	gMonSet1Mon02Name: Apophis
+entity-00017	monster	active	0xB61488	1	1.3	gMonSet1Mon03Name: Mad Doll
+entity-00018	monster	active	0xB61494	1	1.4	gMonSet1Mon04Name: Death Hugger
+entity-00019	monster	active	0xB6149C	1	1.5	gMonSet1Mon05Name: Kobold
+entity-00020	monster	active	0xB614A4	1	1.6	gMonSet1Mon06Name: Man Trap
+entity-00021	monster	active	0xB614B0	1	1.7	gMonSet1Mon07Name: Bat
+entity-00022	monster	active	0xB614BC	1	1.8	gMonSet1Mon08Name: Frog Knight
+entity-00023	monster	active	0xB614C8	1	1.9	gMonSet1Mon09Name: Marionasty
+entity-00024	monster	active	0xB614D4	1	1.10	gMonSet1Mon10Name: Dark Goblin
+entity-00025	monster	active	0xB614E0	1	1.11	gMonSet1Mon11Name: Hot Lips
+entity-00026	monster	active	0xB614EC	1	1.12	gMonSet1Mon12Name: Ghost Stalker
+entity-00027	monster	active	0xB614FC	1	1.13	gMonSet1Mon13Name: Treant
+entity-00028	monster	active	0xB61504	1	1.14	gMonSet1Mon14Name: Cockatrice
+entity-00029	monster	active	0xBBBE9C	1	2.0	gMonSet2Mon00Name: Multi Optics
+entity-00030	monster	active	0xBBBEA8	1	2.1	gMonSet2Mon01Name: Mimic
+entity-00031	monster	active	0xBBBEB0	1	2.2	gMonSet2Mon02Name: Crawler
+entity-00032	monster	active	0xBBBEB8	1	2.3	gMonSet2Mon03Name: Scorpion
+entity-00033	monster	active	0xBBBEC0	1	2.4	gMonSet2Mon04Name: Scarecrow
+entity-00034	monster	active	0xBBBEC8	1	2.5	gMonSet2Mon05Name: Wyvern
+entity-00035	monster	active	0xBBBED0	1	2.6	gMonSet2Mon06Name: Skelebat
+entity-00036	monster	active	0xBBBED8	1	2.7	gMonSet2Mon07Name: Cryshell
+entity-00037	monster	active	0xBBBEE0	1	2.8	gMonSet2Mon08Name: Blood Gel
+entity-00038	monster	active	0xBBBEEC	1	2.9	gMonSet2Mon09Name: Caterpillar
+entity-00039	monster	active	0xBBBEF4	1	2.10	gMonSet2Mon10Name: Fish Man
+entity-00040	monster	active	0xC2F844	1	3.0	gMonSet3Mon00Name: Sandman
+entity-00041	monster	active	0xC2F84C	1	3.1	gMonSet3Mon01Name: Were Cat
+entity-00042	monster	active	0xC2F854	1	3.2	gMonSet3Mon02Name: Nightmare
+entity-00043	monster	active	0xC2F85C	1	3.3	gMonSet3Mon03Name: Blue Man
+entity-00044	monster	active	0xC2F864	1	3.4	gMonSet3Mon04Name: Winged Sunfish
+entity-00045	monster	active	0xC2F870	1	3.5	gMonSet3Mon05Name: Gloom Wing
+entity-00046	monster	active	0xC2F87C	1	3.6	gMonSet3Mon06Name: Ogre
+entity-00047	monster	active	0xC2F884	1	3.7	gMonSet3Mon07Name: Rocky
+entity-00048	monster	active	0xC2F890	1	3.8	gMonSet3Mon08Name: Red Wyvern
+entity-00049	monster	active	0xC2F89C	1	3.9	gMonSet3Mon09Name: Flamed Mane
+entity-00050	monster	active	0xC2F8A4	1	3.10	gMonSet3Mon10Name: Magma Fish
+entity-00051	monster	active	0xC2F8B0	1	3.11	gMonSet3Mon11Name: Red Rose Knight
+entity-00052	monster	active	0xC2F8BC	1	3.12	gMonSet3Mon12Name: White Rose Knight
+entity-00053	monster	active	0xC99E50	1	4.0	gMonSet4Mon00Name: Ork
+entity-00054	monster	active	0xC99E54	1	4.1	gMonSet4Mon01Name: Ghost
+entity-00055	monster	active	0xC99E5C	1	4.2	gMonSet4Mon02Name: Will-O'-Wisp
+entity-00056	monster	active	0xC99E6C	1	4.3	gMonSet4Mon03Name: Sprite
+entity-00057	monster	active	0xC99E74	1	4.4	gMonSet4Mon04Name: Jack-O'-Lantern
+entity-00058	monster	active	0xC99E80	1	4.5	gMonSet4Mon05Name: Arachnoid
+entity-00059	monster	active	0xC99E88	1	4.6	gMonSet4Mon06Name: Lamia
+entity-00060	monster	active	0xC99E90	1	4.7	gMonSet4Mon07Name: Temptress
+entity-00061	monster	active	0xC99E98	1	4.8	gMonSet4Mon08Name: Pixie
+entity-00062	monster	active	0xC99EA0	1	4.9	gMonSet4Mon09Name: Grangach
+entity-00063	monster	active	0xC99EA8	1	4.10	gMonSet4Mon10Name: Thunder Gel
+entity-00064	monster	active	0xC99EB4	1	4.11	gMonSet4Mon11Name: Termant
+entity-00065	monster	active	0xCC2248	1	5.0	gMonSet5Mon00Name: Judgment
+entity-00066	monster	active	0xCC2254	1	5.1	gMonSet5Mon01Name: Pale Rider
+entity-00067	monster	active	0xCC2260	1	5.2	gMonSet5Mon02Name: Pin Head
+entity-00068	monster	active	0xCC2268	1	5.3	gMonSet5Mon03Name: Spriggan
+entity-00069	boss	active	0xCD42B4	1	0	gSolvaringAnims: Solvaring
+entity-00070	boss	active	0xCDF40C	1	1	gZelseAnims: Zelse
+entity-00071	boss	active	0xCC8584	1	2	gNeptyAnims: Nepty
+entity-00072	boss	active	0xCEC440	1	3	gSylphAnims: Sylph
+entity-00073	boss	active	0xCF7EAC	1	4	gFargoAnims: Fargo
+entity-00074	boss	active	0xD08338	1	5	gGuiltyAnims: Guilty
+entity-00075	boss	active	0xD2A58C	1	6	gBeigisAnims: Beigis
+entity-00076	boss	active	0xD1B290	1	7	gMammonAnims: Mammon
+entity-00077	person	active	0x8D1830	1		gNpcArea0Name_5FB20: Edgar
+entity-00078	person	active	0x8D183C	1		gNpcArea0Name_5FB2C: Kain
+entity-00079	person	active	0x8D184C	1		gNpcArea0Name_5FB3C: Sandra
+entity-00080	person	active	0x8D1858	1		gNpcArea0Name_5FB48: Amanda
+entity-00081	person	active	0x8D1864	1		gNpcArea0Name_5FB54: Frank
+entity-00082	person	active	0x8D1870	1		gNpcArea0Name_5FB60: Billy
+entity-00083	person	active	0x8D187C	1		gNpcArea0Name_5FB6C: Todd
+entity-00084	person	active	0x8D1888	1		gNpcArea0Name_5FB78: Pete
+entity-00085	person	active	0x8D189C	1		gNpcArea0Name_5FB8C: Ralph
+entity-00086	person	active	0x8D18A4	1		gNpcArea0Name_5FB94: Sheep
+entity-00087	person	active	0x8D194C	1		gNpcArea0Name_5FC3C: Horse
+entity-00088	person	active	0x926AFC	1		gNpcArea1Name_5519C: Rufus
+entity-00089	person	active	0x926B2C	1		gNpcArea1Name_551CC: Katherin
+entity-00090	person	active	0x926B50	1		gNpcArea1Name_551F0: Elena
+entity-00091	person	active	0xA70294	1		gNpcArea6Name_5C104: Morague
+entity-00092	person	active	0x95D43C	1		gNpcArea2Name_3683C: Leonitis
+entity-00093	person	active	0x95D458	1		gNpcArea2Name_36858: Russel
+entity-00094	person	active	0x95D470	1		gNpcArea2Name_36870: Ellis
+entity-00095	person	active	0x988528	1		gNpcArea3Name_2B048: Rick
+entity-00096	person	active	0x988534	1		gNpcArea3Name_2B054: Kevin
+entity-00097	person	active	0x988540	1		gNpcArea3Name_2B060: Oscar
+entity-00098	person	active	0x9E1594	1		gNpcArea4Name_59014: Nick
+entity-00099	person	active	0x9E15B4	1		gNpcArea4Name_59034: Jade
+entity-00100	person	active	0x9E15CC	1		gNpcArea4Name_5904C: Sheldon
+entity-00101	person	active	0x9E15E4	1		gNpcArea4Name_59064: Elgin
+entity-00102	person	active	0x9E15F8	1		gNpcArea4Name_59078: Roy
+entity-00103	person	active	0xA77F00	1		gShannonName: Shannon
+entity-00104	person	active	0xA70240	1		gNpcArea6Name_5C0B0: Kiliac
+entity-00105	person	active	0x8D18EC	1		gNpcArea0Name_5FBDC: Auden
+entity-00106	person	active	0x8D18F8	1		gNpcArea0Name_5FBE8: Gylmyne
+entity-00107	person	active	0x8D1904	1		gNpcArea0Name_5FBF4: Marmaduke
+entity-00108	person	active	0x8D1910	1		gNpcArea0Name_5FC00: Pat
+entity-00109	person	active	0x8D191C	1		gNpcArea0Name_5FC0C: Cerius
+entity-00110	person	active	0x8D1928	1		gNpcArea0Name_5FC18: Grand Abbot
+entity-00111	person	active	0x8D1934	1		gNpcArea0Name_5FC24: Gelis
+entity-00112	person	active	0x8D1940	1		gNpcArea0Name_5FC30: Fergus
+entity-00113	person	active	0x926BA0	1		gNpcArea1Name_55240: Cristole
+entity-00114	person	active	0x926BAC	1		gNpcArea1Name_5524C: Scottfort
+entity-00115	person	active	0x926BBC	1		gNpcArea1Name_5525C: Grant
+entity-00116	person	active	0x926BC8	1		gNpcArea1Name_55268: Gibson
+entity-00117	person	active	0x926BD4	1		gNpcArea1Name_55274: Hew
+entity-00118	person	active	0x926BE0	1		gNpcArea1Name_55280: Pasart
+entity-00119	person	active	0x926BEC	1		gNpcArea1Name_5528C: Felzen
+entity-00120	person	active	0x926BF8	1		gNpcArea1Name_55298: Kate
+entity-00121	person	active	0x926AF0	1		gNpcArea1Name_55190: Flora
+entity-00122	person	active	0x8D1844	1		gNpcArea0Name_5FB34: Tim
+entity-00123	person	active	0x8D1894	1		gNpcArea0Name_5FB84: Katie
+entity-00124	person	active	0x8D18B4	1		gNpcArea0Name_5FBA4: Elspet
+entity-00125	person	active	0x8D18C0	1		gNpcArea0Name_5FBB0: Agnes
+entity-00126	person	active	0x8D18CC	1		gNpcArea0Name_5FBBC: Ingram
+entity-00127	person	active	0x8D18D8	1		gNpcArea0Name_5FBC8: Holly
+entity-00128	person	active	0xA702D8	1		gNpcArea6Name_5C148: Epona
+entity-00129	person	active	0x8D18E4	1		gNpcArea0Name_5FBD4: Marion
+entity-00130	person	active	0xA7024C	1		gNpcArea6Name_5C0BC: Curtis
+entity-00131	person	active	0x926B08	1		gNpcArea1Name_551A8: Davy
+entity-00132	person	active	0x926B14	1		gNpcArea1Name_551B4: Rocks
+entity-00133	person	active	0x926B20	1		gNpcArea1Name_551C0: Clay
+entity-00134	person	active	0x926B38	1		gNpcArea1Name_551D8: Annabell
+entity-00135	person	active	0x926B44	1		gNpcArea1Name_551E4: Mable
+entity-00136	person	active	0x926B5C	1		gNpcArea1Name_551FC: Claire
+entity-00137	person	active	0x926B64	1		gNpcArea1Name_55204: Walter
+entity-00138	person	active	0x926B70	1		gNpcArea1Name_55210: Thom
+entity-00139	person	active	0x926B7C	1		gNpcArea1Name_5521C: Gilbert
+entity-00140	person	active	0x926B88	1		gNpcArea1Name_55228: Steve
+entity-00141	person	active	0x926B94	1		gNpcArea1Name_55234: Maggie
+entity-00142	person	active	0xA70268	1		gNpcArea6Name_5C0D8: Teruma
+entity-00143	person	active	0xA70258	1		gNpcArea6Name_5C0C8: Arkart
+entity-00144	person	active	0x95D448	1		gNpcArea2Name_36848: Naltese
+entity-00145	person	active	0x95D49C	1		gNpcArea2Name_3689C: Leila
+entity-00146	person	active	0x95D4A8	1		gNpcArea2Name_368A8: Donovan
+entity-00147	person	active	0x95D4C0	1		gNpcArea2Name_368C0: Alexandir
+entity-00148	person	active	0x95D4C8	1		gNpcArea2Name_368C8: Galita
+entity-00149	person	active	0x95D430	1		gNpcArea2Name_36830: Olden
+entity-00150	person	active	0x95D464	1		gNpcArea2Name_36864: Rosa
+entity-00151	person	active	0x95D47C	1		gNpcArea2Name_3687C: Camelia
+entity-00152	person	active	0x95D488	1		gNpcArea2Name_36888: Margeret
+entity-00153	person	active	0x95D490	1		gNpcArea2Name_36890: Glion
+entity-00154	person	active	0x95D4B4	1		gNpcArea2Name_368B4: Jiryo
+entity-00155	person	active	0xA702A8	1		gNpcArea6Name_5C118: Dorothy
+entity-00156	person	active	0xA702B8	1		gNpcArea6Name_5C128: Lloyd
+entity-00157	person	active	0xA702C4	1		gNpcArea6Name_5C134: Jeff
+entity-00158	person	active	0xA702D0	1		gNpcArea6Name_5C140: Efna
+entity-00159	person	active	0x988500	1		gNpcArea3Name_2B020: Micah
+entity-00160	person	active	0x988508	1		gNpcArea3Name_2B028: Gelus
+entity-00161	person	active	0x988514	1		gNpcArea3Name_2B034: Byson
+entity-00162	person	active	0x988520	1		gNpcArea3Name_2B040: Hector
+entity-00163	person	active	0x988548	1		gNpcArea3Name_2B068: Leonardo
+entity-00164	person	active	0x988554	1		gNpcArea3Name_2B074: Tilly
+entity-00165	person	active	0x988560	1		gNpcArea3Name_2B080: Anette
+entity-00166	person	active	0x98856C	1		gNpcArea3Name_2B08C: Rysha
+entity-00167	person	active	0x9E164C	1		gNpcArea4Name_590CC: Deanna
+entity-00168	person	active	0x9E1658	1		gNpcArea4Name_590D8: William
+entity-00169	person	active	0x9E1664	1		gNpcArea4Name_590E4: Zing
+entity-00170	person	active	0x9E1670	1		gNpcArea4Name_590F0: Lenbil
+entity-00171	person	active	0x9E167C	1		gNpcArea4Name_590FC: Linton
+entity-00172	person	active	0x9E1688	1		gNpcArea4Name_59108: Zafa
+entity-00173	person	active	0x9E1694	1		gNpcArea4Name_59114: Balu
+entity-00174	person	active	0x9E16A0	1		gNpcArea4Name_59120: Jared
+entity-00175	person	active	0x9E16A8	1		gNpcArea4Name_59128: Damon
+entity-00176	person	active	0x9E16B0	1		gNpcArea4Name_59130: Ian
+entity-00177	person	active	0x9E1588	1		gNpcArea4Name_59008: Dolgo
+entity-00178	person	active	0x9E15A0	1		gNpcArea4Name_59020: Opal
+entity-00179	person	active	0x9E15AC	1		gNpcArea4Name_5902C: Coral
+entity-00180	person	active	0x9E15C0	1		gNpcArea4Name_59040: Amber
+entity-00181	person	active	0x9E15D8	1		gNpcArea4Name_59058: Elle
+entity-00182	person	active	0x9E15EC	1		gNpcArea4Name_5906C: Dio
+entity-00183	person	active	0x9E1600	1		gNpcArea4Name_59080: Roach
+entity-00184	person	active	0x9E160C	1		gNpcArea4Name_5908C: Cindy
+entity-00185	person	active	0x9E1618	1		gNpcArea4Name_59098: Rhett
+entity-00186	person	active	0x9E1620	1		gNpcArea4Name_590A0: Canny
+entity-00187	person	active	0x9E162C	1		gNpcArea4Name_590AC: Talco
+entity-00188	person	active	0x9E1638	1		gNpcArea4Name_590B8: Ring
+entity-00189	person	active	0x9E1640	1		gNpcArea4Name_590C0: Tina
+entity-00190	person	active	0xA702FC	1		gNpcArea6Name_5C16C: Sabastian
+entity-00191	person	active	0xA140C0	1		gNpcArea5Name_32A00: Tom
+entity-00192	person	active	0xA140CC	1		gNpcArea5Name_32A0C: Kolles
+entity-00193	person	active	0xA140D8	1		gNpcArea5Name_32A18: Stewart
+entity-00194	person	active	0xA140E0	1		gNpcArea5Name_32A20: Tinvel
+entity-00195	person	active	0xA140EC	1		gNpcArea5Name_32A2C: Hersh
+entity-00196	person	active	0xA140F8	1		gNpcArea5Name_32A38: Vilgue
+entity-00197	person	active	0xA14104	1		gNpcArea5Name_32A44: Valens
+entity-00198	person	active	0xA14110	1		gNpcArea5Name_32A50: Andrew
+entity-00199	person	active	0xA1411C	1		gNpcArea5Name_32A5C: Roddy
+entity-00200	person	active	0xA14128	1		gNpcArea5Name_32A68: Morris
+entity-00201	person	active	0xA14134	1		gNpcArea5Name_32A74: Zonne
+entity-00202	person	active	0xA14140	1		gNpcArea5Name_32A80: Ryure
+entity-00203	person	active	0xA1414C	1		gNpcArea5Name_32A8C: Janat
+entity-00204	person	active	0xA70308	1		gNpcArea6Name_5C178: Bronze
+entity-00205	person	active	0xA70314	1		gNpcArea6Name_5C184: Gelson
+entity-00206	person	active	0xA70320	1		gNpcArea6Name_5C190: Walt
+entity-00207	person	active	0xA7032C	1		gNpcArea6Name_5C19C: Edward
+entity-00208	person	active	0xA70338	1		gNpcArea6Name_5C1A8: Bation
+entity-00209	person	active	0xA702F0	1		gNpcArea6Name_5C160: Lavaar
+entity-00210	person	active	0xA7027C	1		gNpcArea6Name_5C0EC: Boren
+entity-00211	person	active	0xA70288	1		gNpcArea6Name_5C0F8: Macren
+entity-00212	person	active	0xA702A0	1		gNpcArea6Name_5C110: Colleen
+entity-00213	person	active	0xA702E4	1		gNpcArea6Name_5C154: Chappy
+entity-00214	person	active	0xA14158	1		gNpcArea5Name_32A98: Bart
+entity-00215	person	active	0xA70270	1		gNpcArea6Name_5C0E0: Kelly
+entity-00216	map	active	0xEF280	1	0	gMap00Geo09Vtx: Melrode
+entity-00217	map	active	0x133F20	1	1	gMap01Geo07Vtx: Dondoran
+entity-00218	map	active	0x165E70	1	2	gMap02Geo06Vtx: Holy Plains
+entity-00219	map	active	0x19C1D0	1	3	gMap03Geo01Vtx: Dondoran Flats
+entity-00220	map	active	0x1CA8C0	1	4	gMap04Geo03Vtx: Larapool
+entity-00221	map	active	0x206D70	1	5	gMap05Geo03Vtx: West Carmagh
+entity-00222	map	active	0x251D30	1	6	gMap06Geo04Vtx: Normoon
+entity-00223	map	active	0x2768B0	1	7	gMap07Geo03Vtx: East Limelin
+entity-00224	map	active	0x2A8510	1	8	gMap08Geo08Vtx: Limelin
+entity-00225	map	active	0x2F63B0	1	9	gMap09Geo03Vtx: Dindom Dries
+entity-00226	map	active	0x3457F0	1	10	gMap10Geo00Vtx: Shamwood
+entity-00227	map	active	0x36B800	1	11	gMap11Geo06Vtx: Brannoch and Moor
+entity-00228	map	active	0x3C9490	1	12	gMap12Geo01Vtx: Isle of Skye
+entity-00229	map	active	0x3F1BA0	1	13	gMap13Geo07Vtx: Melrode Monastery
+entity-00230	map	active	0x4374F0	1	14	gMap14Geo09Vtx: Dondoran Castle
+entity-00231	map	active	0x487890	1	15	gMap15Geo03Vtx: Melrode Houses
+entity-00232	map	active	0x49D830	1	16	gMap16Geo04Vtx: Dondoran Houses
+entity-00233	map	active	0x4CD2E0	1	17	gMap17Geo05Vtx: Larapool Inn
+entity-00234	map	active	0x4E44A0	1	18	gMap18Geo04Vtx: Larapool Houses
+entity-00235	map	active	0x4F4E70	1	19	gMap19Geo01Vtx: Normoon Rooms
+entity-00236	map	active	0x4FFFE0	1	20	gMap20Geo04Vtx: Normoon Houses
+entity-00237	map	active	0x51A6C0	1	21	gMap21Geo06Vtx: Limelin Castle
+entity-00238	map	active	0x56DB40	1	22	gMap22Geo02Vtx: Limelin Houses
+entity-00239	map	active	0x59D6F0	1	23	gMap23Geo03Vtx: Greenoch Brannoch Houses
+entity-00240	map	active	0x5D6D20	1	24	gMap24Geo00Vtx: Shamwood Rooms
+entity-00241	map	active	0x5E99E0	1	25	gMap25Geo03Vtx: Skye and Ship Rooms
+entity-00242	map	active	0x6078D0	1	26	gMap26Geo00Vtx: Blue Cave
+entity-00243	map	active	0x665670	1	27	gMap27Geo00Vtx: Cull Hazard
+entity-00244	map	active	0x6C4880	1	28	gMap28Geo00Vtx: Baragoon Tunnel
+entity-00245	map	active	0x71EB90	1	29	gMap29Geo00Vtx: Boil Hole
+entity-00246	map	active	0x7428A0	1	30	gMap30Geo00Vtx: Brannoch Castle
+entity-00247	map	active	0x785690	1	31	gMap31Geo00Vtx: Connor Forest
+entity-00248	map	active	0x7C1CE0	1	32	gMap32Geo00Vtx: Glencoe Forest
+entity-00249	map	active	0x7EF930	1	33	gMap33Geo00Vtx: Windward Forest
+entity-00250	map	active	0x8231F0	1	34	gMap34Geo00Vtx: The World of Mammon
+entity-00251	map	active	0x851240	1	35	gMap35Geo00Vtx: Neptys Lair
+entity-00252	spell	active	0xD490C0	1	0.0	gSpellName0_00: Fire Ball Lv1
+entity-00253	spell	active	0xD490D0	1	0.1	gSpellName0_01: Fire Ball Lv2
+entity-00254	spell	active	0xD490E0	1	0.2	gSpellName0_02: Power Staff Lv1
+entity-00255	spell	active	0xD490EC	1	0.3	gSpellName0_03: Homing Arrow Lv1
+entity-00256	spell	active	0xD490FC	1	0.4	gSpellName0_04: Hot Steam Lv1
+entity-00257	spell	active	0xD49108	1	0.5	gSpellName0_05: Fire Ball Lv3
+entity-00258	spell	active	0xD49118	1	0.6	gSpellName0_06: Compression
+entity-00259	spell	active	0xD49124	1	0.7	gSpellName0_07: Power Staff Lv2
+entity-00260	spell	active	0xD49130	1	0.8	gSpellName0_08: Fire Pillar
+entity-00261	spell	active	0xD4913C	1	0.9	gSpellName0_09: Homing Arrow Lv2
+entity-00262	spell	active	0xD4914C	1	0.10	gSpellName0_10: Fire Bomb
+entity-00263	spell	active	0xD49158	1	0.11	gSpellName0_11: Vampire's Touch
+entity-00264	spell	active	0xD49164	1	0.12	gSpellName0_12: Magma Ball
+entity-00265	spell	active	0xD49170	1	0.13	gSpellName0_13: Extinction
+entity-00266	spell	active	0xD4917C	1	0.14	gSpellName0_14: Hot Steam Lv2
+entity-00267	spell	active	0xD49188	1	1.0	gSpellName1_00: Rock Lv1
+entity-00268	spell	active	0xD49190	1	1.1	gSpellName1_01: Rock Lv2
+entity-00269	spell	active	0xD49198	1	1.2	gSpellName1_02: Spirit Armor Lv1
+entity-00270	spell	active	0xD491A8	1	1.3	gSpellName1_03: Rolling Rock Lv1
+entity-00271	spell	active	0xD491B8	1	1.4	gSpellName1_04: Weakness Lv1
+entity-00272	spell	active	0xD491C4	1	1.5	gSpellName1_05: Rock Lv3
+entity-00273	spell	active	0xD491CC	1	1.6	gSpellName1_06: Magnet Rock
+entity-00274	spell	active	0xD491D8	1	1.7	gSpellName1_07: Spirit Armor Lv2
+entity-00275	spell	active	0xD491E8	1	1.8	gSpellName1_08: Avalanche
+entity-00276	spell	active	0xD491F0	1	1.9	gSpellName1_09: Confusion
+entity-00277	spell	active	0xD49200	1	1.10	gSpellName1_10: Weakness Lv2
+entity-00278	spell	active	0xD4920C	1	1.11	gSpellName1_11: Rock Shower
+entity-00279	spell	active	0xD49214	1	1.12	gSpellName1_12: Magic Barrier
+entity-00280	spell	active	0xD49220	1	1.13	gSpellName1_13: Rolling Rock Lv2
+entity-00281	spell	active	0xD49230	1	1.14	gSpellName1_14: Weaken All
+entity-00282	spell	active	0xD4923C	1	2.0	gSpellName2_00: Water Pillar Lv1
+entity-00283	spell	active	0xD4924C	1	2.1	gSpellName2_01: Water Pillar Lv2
+entity-00284	spell	active	0xD4925C	1	2.2	gSpellName2_02: Healing Lv1
+entity-00285	spell	active	0xD49268	1	2.3	gSpellName2_03: Soul Searcher Lv1
+entity-00286	spell	active	0xD49274	1	2.4	gSpellName2_04: Water Pillar Lv3
+entity-00287	spell	active	0xD49284	1	2.5	gSpellName2_05: Ice Wall
+entity-00288	spell	active	0xD4928C	1	2.6	gSpellName2_06: Ice Knife
+entity-00289	spell	active	0xD49294	1	2.7	gSpellName2_07: Exit
+entity-00290	spell	active	0xD4929C	1	2.8	gSpellName2_08: Escape
+entity-00291	spell	active	0xD492A4	1	2.9	gSpellName2_09: Return
+entity-00292	spell	active	0xD492AC	1	2.10	gSpellName2_10: Healing Lv2
+entity-00293	spell	active	0xD492B8	1	2.11	gSpellName2_11: Soul Searcher Lv2
+entity-00294	spell	active	0xD492C4	1	2.12	gSpellName2_12: Walking Water
+entity-00295	spell	active	0xD492D4	1	2.13	gSpellName2_13: Drain Magic
+entity-00296	spell	active	0xD492E0	1	2.14	gSpellName2_14: Invalidity
+entity-00297	spell	active	0xD492EC	1	3.0	gSpellName3_00: Wind Cutter Lv1
+entity-00298	spell	active	0xD492FC	1	3.1	gSpellName3_01: Wind Cutter Lv2
+entity-00299	spell	active	0xD4930C	1	3.2	gSpellName3_02: Restriction Lv1
+entity-00300	spell	active	0xD49318	1	3.3	gSpellName3_03: Evade Lv1
+entity-00301	spell	active	0xD49324	1	3.4	gSpellName3_04: Silence Lv1
+entity-00302	spell	active	0xD49330	1	3.5	gSpellName3_05: Wind Cutter Lv3
+entity-00303	spell	active	0xD49340	1	3.6	gSpellName3_06: Large Cutter
+entity-00304	spell	active	0xD4934C	1	3.7	gSpellName3_07: Restriction Lv2
+entity-00305	spell	active	0xD49358	1	3.8	gSpellName3_08: Wind Bomb
+entity-00306	spell	active	0xD49364	1	3.9	gSpellName3_09: Evade Lv2
+entity-00307	spell	active	0xD49370	1	3.10	gSpellName3_10: Cyclone
+entity-00308	spell	active	0xD49378	1	3.11	gSpellName3_11: Slow Enemy
+entity-00309	spell	active	0xD49380	1	3.12	gSpellName3_12: Wind Walk
+entity-00310	spell	active	0xD4938C	1	3.13	gSpellName3_13: Silence Lv2
+entity-00311	spell	active	0xD49398	1	3.14	gSpellName3_14: Ultimate Wind
+entity-00312	spell	active	0xD4A498	1	4.0	gSpellDefGroup4: Solvaring: punch
+entity-00313	spell	active	0xD4A4DC	1	4.1	gSpellDefGroup4 + 0x44: Solvaring: thorns
+entity-00314	spell	active	0xD4A520	1	4.2	gSpellDefGroup4 + 0x88: Zelse: cutters
+entity-00315	spell	active	0xD4A564	1	4.3	gSpellDefGroup4 + 0xCC: Zelse: beam
+entity-00316	spell	active	0xD4A5A8	1	4.4	gSpellDefGroup4 + 0x110: Nepty: balls
+entity-00317	spell	active	0xD4A5EC	1	4.5	gSpellDefGroup4 + 0x154: Nepty: turn
+entity-00318	spell	active	0xD4A630	1	4.6	gSpellDefGroup4 + 0x198: Fargo: ball
+entity-00319	spell	active	0xD4A674	1	4.7	gSpellDefGroup4 + 0x1DC: Fargo: bomb
+entity-00320	spell	active	0xD4A6B8	1	4.8	gSpellDefGroup4 + 0x220: Sylph: laser
+entity-00321	spell	active	0xD4A6FC	1	4.9	gSpellDefGroup4 + 0x264: Sylph: cutters
+entity-00322	spell	active	0xD4A740	1	4.10	gSpellDefGroup4 + 0x2A8: Guilty: punch
+entity-00323	spell	active	0xD4A784	1	4.11	gSpellDefGroup4 + 0x2EC: Guilty: claw
+entity-00324	spell	active	0xD4A7C8	1	4.12	gSpellDefGroup4 + 0x330: Beigis: cutter
+entity-00325	spell	active	0xD4A80C	1	4.13	gSpellDefGroup4 + 0x374: Beigis: beam
+entity-00326	spell	active	0xD4A850	1	4.14	gSpellDefGroup4 + 0x3B8: Mammon: light
+entity-00327	spell	active	0xD4A894	1	4.15	gSpellDefGroup4 + 0x3FC: Mammon: waves
+entity-00328	spell	active	0xD4A8D8	1	4.16	gSpellDefGroup4 + 0x440: Mammon: needles
+entity-00329	item	active	0xD848DC	1	0	gItemName00: Spirit Light
+entity-00330	item	active	0xD848E8	1	1	gItemName01: Fresh Bread
+entity-00331	item	active	0xD848F8	1	2	gItemName02: Honey Bread
+entity-00332	item	active	0xD84908	1	3	gItemName03: Healing Potion
+entity-00333	item	active	0xD84914	1	4	gItemName04: Dragon's Potion
+entity-00334	item	active	0xD84920	1	5	gItemName05: Dew Drop
+entity-00335	item	active	0xD84930	1	6	gItemName06: Mint Leaves
+entity-00336	item	active	0xD8493C	1	7	gItemName07: Heroes Drink
+entity-00337	item	active	0xD8494C	1	8	gItemName08: Silent Flute
+entity-00338	item	active	0xD84958	1	9	gItemName09: Siren's Bell
+entity-00339	item	active	0xD8496C	1	10	gItemName10: Replica Doll
+entity-00340	item	active	0xD8497C	1	11	gItemName11: Giant's Shoes
+entity-00341	item	active	0xD84988	1	12	gItemName12: Silver Amulet
+entity-00342	item	active	0xD84998	1	13	gItemName13: Golden Amulet
+entity-00343	item	active	0xD849A8	1	14	gItemName14: White Wings
+entity-00344	item	active	0xD849BC	1	15	gItemName15: Yellow Wings
+entity-00345	item	active	0xD849D0	1	16	gItemName16: Blue Wings
+entity-00346	item	active	0xD849E4	1	17	gItemName17: Green Wings
+entity-00347	item	active	0xD849F8	1	18	gItemName18: Red Wings
+entity-00348	item	active	0xD84A0C	1	19	gItemName19: Black Wings
+entity-00349	item	active	0xD84A20	1	20	gItemName20: Earth Orb
+entity-00350	item	active	0xD84A30	1	21	gItemName21: Wind Jade
+entity-00351	item	active	0xD84A44	1	22	gItemName22: Water Jewel
+entity-00352	item	active	0xD84A5C	1	23	gItemName23: Fire Ruby
+entity-00353	item	active	0xD84A70	1	24	gItemName24: Eletale Book
+entity-00354	item	active	0xD84A80	1	25	gItemName25: Dark Gaol Key
+entity-00355	song	active	0xE98494	1	0	gSong00: boss battle
+entity-00356	song	active	0xE993E4	1	1	gSong01: baragoon tunnel
+entity-00357	song	active	0xE9A15C	1	2	gSong02: melrode
+entity-00358	song	active	0xE9B6E0	1	3	gSong03: dondoran castle
+entity-00359	song	active	0xE9C044	1	4	gSong04: no name
+entity-00360	song	active	0xE9C6A4	1	5	gSong05: shamwood
+entity-00361	song	active	0xE9CDFC	1	6	gSong06: skye and ship rooms
+entity-00362	song	active	0xE9DD10	1	7	gSong07: houses
+entity-00363	song	active	0xE9E854	1	8	gSong08: limelin castle
+entity-00364	song	active	0xE9EF88	1	9	gSong09: crystal valley
+entity-00365	song	active	0xE9FEF0	1	10	gSong10: cull hazard
+entity-00366	song	active	0xEA0C34	1	11	gSong11: blue cave 2
+entity-00367	song	active	0xEA184C	1	12	gSong12: connor forest
+entity-00368	song	active	0xEA2118	1	13	gSong13: battle
+entity-00369	song	active	0xEA3444	1	14	gSong14: neptys lair
+entity-00370	song	active	0xEA39BC	1	15	gSong15: melrode monastery
+entity-00371	song	active	0xEA45C0	1	16	gSong16: no name
+entity-00372	song	active	0xEA4B0C	1	17	gSong17: no name
+entity-00373	song	active	0xEA5630	1	18	gSong18: boil hole
+entity-00374	song	active	0xEA688C	1	19	gSong19: save pages
+entity-00375	song	active	0xEA7004	1	20	gSong20: epilogue
+entity-00376	song	active	0xEABD30	1	21	gSong21: fields
+entity-00377	song	active	0xEAD0E0	1	22	gSong22: dindom dries
+entity-00378	song	active	0xEADF50	1	23	gSong23: blue cave
+entity-00379	song	active	0xEAE698	1	24	gSong24: glencoe forest
+entity-00380	song	active	0xEAEBDC	1	25	gSong25: dondoran
+entity-00381	song	active	0xEAF5E0	1	26	gSong26: isle of skye
+entity-00382	song	active	0xEB0330	1	27	gSong27: opening
+entity-00383	song	active	0xEB32B4	1	28	gSong28: no name
+entity-00384	song	active	0xEB3468	1	29	gSong29: no name
+entity-00385	song	active	0xEB35CC	1	30	gSong30: knocked down
+entity-00386	song	active	0xEB373C	1	31	gSong31: brannoch castle
+entity-00387	song	active	0xEB576C	1	32	gSong32: no name
+entity-00388	song	active	0xEB90A4	1	33	gSong33: world of mammon
+entity-00389	song	active	0xEBA1C4	1	34	gSong34: larapool
+entity-00390	song	active	0xEBAD10	1	35	gSong35: connor fortress
+entity-00391	song	active	0xEBBFDC	1	36	gSong36: limelin
+entity-00392	song	active	0xEBC734	1	37	gSong37: normoon
+entity-00393	song	active	0xEBD9C8	1	38	gSong38: ending
+entity-00394	song	active	0xEBFA44	1	39	gSong39: brannoch and moor
+entity-00395	song	active	0xEC2414	1	40	gSong40: no name
+entity-00396	song	active	0xEC4A40	1	41	gSong41: last boss battle
+entity-00397	song	active	0xEC861C	1	42	gSong42: ending last scene
+entity-00398	song	active	0xECB628	1	43	gSong43: victory
+entity-00399	sound	active	0xECB7D0	1	0	gSfxCtlSound00: cursor
+entity-00400	sound	active	0xECB8C0	1	1	gSfxCtlSound01: decide
+entity-00401	sound	active	0xECB8D8	1	2	gSfxCtlSound02: cancel
+entity-00402	sound	active	0xECB8F0	1	3	gSfxCtlSound03: typing
+entity-00403	sound	active	0xECB908	1	4	gSfxCtlSound04: spirit gain
+entity-00404	sound	active	0xECB930	1	5	gSfxCtlSound05: no name
+entity-00405	sound	active	0xECBA00	1	6	gSfxCtlSound06: no name
+entity-00406	sound	active	0xECBAD0	1	7	gSfxCtlSound07: no name
+entity-00407	sound	active	0xECBBA0	1	8	gSfxCtlSound08: door open
+entity-00408	sound	active	0xECBC70	1	9	gSfxCtlSound09: door close
+entity-00409	sound	active	0xECBD40	1	10	gSfxCtlSound10: enemy knocked out
+entity-00410	sound	active	0xECBE10	1	11	gSfxCtlSound11: heal
+entity-00411	sound	active	0xECBEE0	1	12	gSfxCtlSound12: no name
+entity-00412	sound	active	0xECBFB0	1	13	gSfxCtlSound13: no name
+entity-00413	sound	active	0xECC080	1	14	gSfxCtlSound14: no name
+entity-00414	sound	active	0xECC0A8	1	15	gSfxCtlSound15: no name
+entity-00415	sound	active	0xECC0D0	1	16	gSfxCtlSound16: no name
+entity-00416	sound	active	0xECC1A0	1	17	gSfxCtlSound17: no name
+entity-00417	sound	active	0xECC270	1	18	gSfxCtlSound18: no name
+entity-00418	sound	active	0xECC370	1	19	gSfxCtlSound19: spell undo
+entity-00419	sound	active	0xECC440	1	20	gSfxCtlSound20: no name
+entity-00420	sound	active	0xECC510	1	21	gSfxCtlSound21: no name
+entity-00421	sound	active	0xECC5E0	1	22	gSfxCtlSound22: no name
+entity-00422	sound	active	0xECC6B0	1	23	gSfxCtlSound23: swish
+entity-00423	sound	active	0xECC780	1	24	gSfxCtlSound24: hit
+entity-00424	sound	active	0xECC840	1	25	gSfxCtlSound25: map source 0
+entity-00425	sound	active	0xECC930	1	26	gSfxCtlSound26: no name
+entity-00426	sound	active	0xECC948	1	27	gSfxCtlSound27: map source 1
+entity-00427	sound	active	0xECCA38	1	28	gSfxCtlSound28: no name
+entity-00428	sound	active	0xECCB28	1	29	gSfxCtlSound29: no name
+entity-00429	sound	active	0xECCB40	1	30	gSfxCtlSound30: map source 2
+entity-00430	sound	active	0xECCB58	1	31	gSfxCtlSound31: no name
+entity-00431	sound	active	0xECCB70	1	32	gSfxCtlSound32: map source 3
+entity-00432	sound	active	0xECCB88	1	33	gSfxCtlSound33: footstep
+entity-00433	sound	active	0xECCBA0	1	34	gSfxCtlSound34: no name
+entity-00434	sound	active	0xECCBB8	1	35	gSfxCtlSound35: no name
+entity-00435	sound	active	0xECCBD0	1	36	gSfxCtlSound36: no name
+entity-00436	sound	active	0xECCCC0	1	37	gSfxCtlSound37: no name
+entity-00437	sound	active	0xECCDB0	1	38	gSfxCtlSound38: no name
+entity-00438	sound	active	0xECCEA0	1	39	gSfxCtlSound39: no name
+entity-00439	sound	active	0xECCF60	1	40	gSfxCtlSound40: no name
+entity-00440	sound	active	0xECD050	1	41	gSfxCtlSound41: no name
+entity-00441	sound	active	0xECD068	1	42	gSfxCtlSound42: no name
+entity-00442	sound	active	0xECD080	1	43	gSfxCtlSound43: no name
+entity-00443	sound	active	0xECD098	1	44	gSfxCtlSound44: no name
+entity-00444	sound	active	0xECD0B0	1	45	gSfxCtlSound45: no name
+entity-00445	sound	active	0xECD0C8	1	46	gSfxCtlSound46: no name
+entity-00446	sound	active	0xECD0E0	1	47	gSfxCtlSound47: no name
+entity-00447	sound	active	0xECD0F8	1	48	gSfxCtlSound48: no name
+entity-00448	sound	active	0xECD110	1	49	gSfxCtlSound49: no name
+entity-00449	sound	active	0xECD128	1	50	gSfxCtlSound50: no name
+entity-00450	sound	active	0xECD140	1	51	gSfxCtlSound51: no name
+entity-00451	sound	active	0xECD158	1	52	gSfxCtlSound52: no name
+entity-00452	sound	active	0xECD170	1	53	gSfxCtlSound53: stat growth
+entity-00453	sound	active	0xECD188	1	54	gSfxCtlSound54: no name
+entity-00454	sound	active	0xECD1A0	1	55	gSfxCtlSound55: no name
+entity-00455	sound	active	0xECD1B8	1	56	gSfxCtlSound56: no name
+entity-00456	sound	active	0xECD1D0	1	57	gSfxCtlSound57: no name
+entity-00457	sound	active	0xECD1E8	1	58	gSfxCtlSound58: no name
+entity-00458	sound	active	0xECD200	1	59	gSfxCtlSound59: item get
+entity-00459	sound	active	0xECD218	1	60	gSfxCtlSound60: no name
+entity-00460	sound	active	0xECD230	1	61	gSfxCtlSound61: no name
+entity-00461	sound	active	0xECD320	1	62	gSfxCtlSound62: no name
+entity-00462	sound	active	0xECD338	1	63	gSfxCtlSound63: no name

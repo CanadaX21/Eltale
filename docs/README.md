@@ -9,11 +9,11 @@ complete it is.
 | You want to | Go this way |
 |---|---|
 | get to know the code | [`src/README.md`](../src/README.md) names the systems and where common changes begin. [Architecture](ARCHITECTURE.md) maps every file, and [the game's flow](GAME_FLOW.md) follows it from power-on to the staff credits. Then take one system and read its page with its source beside it: [Saves](SAVE.md) is a small, complete one to begin with, [Battles](BATTLE.md) has the most in it |
-| look something up | [Monsters and bosses](MONSTERS.md), [Spells](SPELLS.md), [the world](WORLD.md) and [its index](WORLD_INDEX.md): each thing the game has, with its name, its numbers and its place in the data |
+| look something up | [Monsters and bosses](MONSTERS.md), [Spells](SPELLS.md), [the world](WORLD.md) and [its index](WORLD_INDEX.md): each thing the game has, with its name, its numbers and its place in the data. [The index](CATALOGUE.md#the-index) names the files of any of them, and what else uses a file |
 | change something | [The game's data](ASSETS.md) says how a file is edited and the change kept. Then the section "Changing ..." on the page of the thing itself says what else moves with it |
 | add something | [Adding across the systems](ADDING_CONTENT.md) for a person, an item or a line; [Adding files of your own](NEW_FILES.md) for code and pictures |
 | run the game somewhere else | [Porting](PORTING.md) has the two routes and what each must supply, [the platform](PLATFORM.md) what the game asks of the N64; each system's page has a section "For a port" |
-| read the data with a program | [The asset catalogue](CATALOGUE.md) for pictures and records; "The data, for tools" in [Monsters](MONSTERS.md), [Spells](SPELLS.md) and [the world](WORLD.md); `tools/save_format.json` for the save |
+| read the data with a program | [The asset catalogue](CATALOGUE.md) for pictures and records, and its [index](CATALOGUE.md#the-index) for what belongs to what; "The data, for tools" in [Monsters](MONSTERS.md), [Spells](SPELLS.md) and [the world](WORLD.md); `tools/save_format.json` for the save |
 | know whether to believe a statement | [Methodology](METHODOLOGY.md#how-the-statements-in-these-pages-are-known) says what the pages mean by "read from the code", "counted", "measured" and "inferred"; [Observing the original game](OBSERVING.md) runs many of the measurements on your own copy |
 
 ## The pages
@@ -58,7 +58,8 @@ complete it is.
   change affects
 - [Adding across the systems](ADDING_CONTENT.md): a new person who gives a new item, followed through every system
 - [Adding files of your own](NEW_FILES.md): a C file, a picture, a block of the ROM; what a new map would need
-- [The asset catalogue](CATALOGUE.md): every picture and record, with an identity that lasts, for programs to read
+- [The asset catalogue and the index](CATALOGUE.md): every file, picture and record with an identity that lasts, what
+  belongs to which monster, person, map or spell, and who uses what
 
 **Porting**
 - [Porting](PORTING.md): recompiling the machine code, or compiling this source for another machine; the defects and

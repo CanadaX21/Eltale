@@ -320,9 +320,9 @@ ModelPart gMapModelPaths[4] = {   /* the animated models' paths (DrawMapFrame) *
     { sMapModelPathKeys2, 5, 80, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } },
     { sMapModelPathKeys3, 5, 80, { 0.0f, 0.0f, 0.0f }, 0, 0, 0, 0, NULL, 0, { 0, 0 } },
 };
-/* the flames' art (effects/flame_art.records.inc.c): per kind eight times a 256-colour palette, 0x200 zero bytes
+/* the flames' art (flame_art.records.inc.c): per kind eight times a 256-colour palette, 0x200 zero bytes
    and a 16 x 32 CI8 frame; every palette is the same, and each kind's setup list loads only its first */
-#include "assets/effects/flame_art.records.inc.c"
+#include "assets/world/effects/flame_art.records.inc.c"
 static Vtx sFlameQuad0[4] = {
     { { { 8, 23, 0 }, 0, { 960, 0 }, { 0, 0, 0, 0 } } },
     { { { -8, 23, 0 }, 0, { 0, 0 }, { 0, 0, 0, 0 } } },
@@ -375,9 +375,9 @@ static u32* sFlameFrames1[8] = {
     gFlame1Frame4, gFlame1Frame5, gFlame1Frame6, gFlame1Frame7,
 };
 u32** gFlameFrameTables[2] = { sFlameFrames0, sFlameFrames1 };   /* their 8 texture frames, [kind - 0x11] (DrawFlames) */
-/* the map dust's art (effects/map_dust_art.records.inc.c): its 256-colour palette, 0x200 zero bytes, its 8 CI8
+/* the map dust's art (map_dust_art.records.inc.c): its 256-colour palette, 0x200 zero bytes, its 8 CI8
    textures of 32 x 32 (UpdateDustEmitter picks one per object, 0x400 apart) */
-#include "assets/effects/map_dust_art.records.inc.c"
+#include "assets/world/effects/map_dust_art.records.inc.c"
 static Vtx sMapDustQuad[4] = {
     { { { 1, 1, 1 }, 0, { 1984, 0 }, { 0, 0, 0, 0 } } },
     { { { -1, 1, 1 }, 0, { 0, 0 }, { 0, 0, 0, 0 } } },
@@ -397,8 +397,8 @@ Gfx gMapDustGfx[16] = {   /* the map dust's display list (gMapDustTemplate) */
     gsSP2Triangles(0, 1, 2, 0, 1, 3, 2, 0),
     gsSPEndDisplayList(),
 };
-/* the second dust's texture, 8 x 16 RGBA16 (gDustEmitterTemplate; effects/dust2_art.records.inc.c) */
-#include "assets/effects/dust2_art.records.inc.c"
+/* the second dust's texture, 8 x 16 RGBA16 (gDustEmitterTemplate; dust2_art.records.inc.c) */
+#include "assets/world/effects/dust2_art.records.inc.c"
 static Vtx sDustQuad2[4] = {
     { { { 1, 2, 1 }, 0, { 448, 0 }, { 0, 0, 0, 0 } } },
     { { { -1, 2, 1 }, 0, { 0, 0 }, { 0, 0, 0, 0 } } },

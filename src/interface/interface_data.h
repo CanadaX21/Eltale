@@ -124,9 +124,9 @@ extern u8 gGaugeFillRight[];   /* its right half */
 extern u8 gMenuSheetPixels[];   /* the sprite sheet's first block (gMenuSprite00) */
 
 /* The save and title pages' texts and tables, the save places' names (main's data, 0x8006C0C0-0x8006CC80): one
- * C unit the textrecords type writes from the ROM (assets/save_menu.textrecords.inc.c), its texts in
- * assets/save_menu.strings.txt, encoded at build time. The save menu (src/interface/save_menu.c) reads them; the last three
- * bytes are the intro's (Intro_Update, src/cutscenes/intro/intro.c, keeps its Controller Pak check's state there). */
+ * C unit the textrecords type writes from the ROM (assets/interface/save_menu/save_menu.textrecords.inc.c), its texts
+ * in save_menu.strings.txt beside it, encoded at build time. The save menu (src/interface/save_menu.c) reads them; the
+ * last three bytes are the intro's (Intro_Update, src/cutscenes/intro/intro.c, keeps its Controller Pak check's state there). */
 extern u8 gSaveTextCheckingPak[];   /* the message while the Controller Pak is checked, gSaveMessageTexts[0] */
 extern u8 gSaveTextLoading[];   /* while data is loaded, gSaveMessageTexts[1] */
 extern u8 gSaveTextSaving[];   /* while data is saved, gSaveMessageTexts[2] */
@@ -189,7 +189,7 @@ extern u8 gIntroFirstFrameDone;   /* 0 until Intro_Update has let a frame pass b
 extern u8 gIntroPakChecked;   /* set when Intro_Update's Controller Pak check is over; nothing clears it, so the check is made once after power-on */
 
 /* The resident bank's item tail (RAM 0x803AAA40-0x803AB390): one C unit the textrecords type writes from the ROM
- * (assets/items.textrecords.inc.c), its texts in assets/items.strings.txt, encoded at
+ * (assets/interface/items/items.textrecords.inc.c), its texts in assets/interface/items/items.strings.txt, encoded at
  * build time. The item code (src/interface/hud_items.c), Brian (player.c) and the pickup message (map_objects.c) read it. */
 extern WingDest gWingData[];   /* the Wings' destinations by the item's itemArg1, UseWings; the map, the submap, Brian's x, z and yaw */
 /* The item ids. Each id has a name and a description (gItemNamePtrs, gItemDescriptionPtrs: ITEM_COUNT rows each),

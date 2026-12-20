@@ -192,8 +192,8 @@ ares).
 
 The module's data is typed, and is the unit's own .data as in the original, which compiled it into one unit with the
 code (IDO starts and pads a unit on 16 bytes, and these records lie on 4- and 8-byte boundaries): `pak_menu.c` includes
-the records `./configure` writes from the ROM (`assets/pak_menu_module/pak_menu_data.textrecords.inc.c`: the five sprite
-lists, the six messages as texts in `pak_menu_data.strings.txt`, the frame count, the frame buffers' two fixed
+the records `./configure` writes from the ROM (`assets/interface/pak_menu/pak_menu_data.textrecords.inc.c`: the five
+sprite lists, the six messages as texts in `pak_menu_data.strings.txt`, the frame count, the frame buffers' two fixed
 addresses, the font metrics, and its 37 images and 17 palettes as PNG-backed arrays, [ASSETS.md](ASSETS.md)). The up
 arrow's record draws 16 x 22 from a 16 x 15 image, so the 7 rows under the arrow are the down arrow image's first 7: the
 dot below it, as the original draws it (seen in ares: with the list scrolled, the drawn arrow matches those 22 rows'

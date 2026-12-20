@@ -56,7 +56,7 @@ class N64SegDialogue(CommonSegCodeSubsegment):
     def split(self, rom_bytes: bytes):
         enc = text_codec.Encoding(str(options.opts.base_path / "text" / "encoding.json"))
         parts = enc.data["banks"]["dialogue"]["parts"]
-        part = next((p for p in parts if p["name"] == self.name), None)
+        part = next((p for p in parts if p["name"] == Path(self.name).name), None)
         if part is None:
             _fail(f"{self.name}: no part of that name in text/encoding.json")
         prefix = part["prefix"]

@@ -36,7 +36,7 @@ from world import runs                          # noqa: E402
 
 HEADERS = {'maps': 'src/world/map_ids.h', 'items': 'src/interface/item_ids.h', 'spells': 'src/battle/spell_ids.h', 'monsters': 'src/actors/enemy_ids.h', 'bosses': 'src/actors/enemy_ids.h'}
 MARK = re.compile(r'(/\* ids\.py: (\w+) \*/\n)(.*?)(/\* end \*/)', re.S)
-LINE = re.compile(r'#define (\w+) +(0x[0-9A-Fa-f]+|\d+)(?: +/\* (.*) \*/)?$')
+LINE = re.compile(r'#define (\w+) +(0x[0-9A-Fa-f]+|\d+)(?: +/\* ?(.*?) ?\*/)?$')
 
 # the maps whose identifier is not simply the name of their one place: the identifier, and what the line says of it beside the places. The reason stands
 # over each. The last dungeon, the World of Mammon, has rooms in five maps besides its own: they keep the name of the place whose models they borrow

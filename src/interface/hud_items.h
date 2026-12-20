@@ -145,8 +145,8 @@ typedef struct {
 } IconRect;                          /* a rectangle in the icon sheet */
 
 /* The HUD's art and records in the resident bank: one C unit from the HUD font to the item records
-   (assets/hud_data.records.inc.c, written from the ROM at extraction; its images the PNGs beside it), since
-   every image from the font's first palette on lies 8 bytes past a 16-byte boundary. Textures and palettes
+   (assets/interface/hud/hud_data.records.inc.c, written from the ROM at extraction; its images the PNGs beside it),
+   since every image from the font's first palette on lies 8 bytes past a 16-byte boundary. Textures and palettes
    are u64 arrays, kept on the 8-byte boundaries the RDP loads from; what no code, list or data word refers
    to is raw. */
 extern u64 gHudFontTexture[];   /* the HUD font, CI4 144 x 45 (gHudFontImage) */
@@ -200,8 +200,8 @@ extern Gfx gItemLabelGfx[];   /* draws the item box's label, "Item" (ItemMenu) *
 extern Gfx gItemNameLabelGfx[];   /* draws the name box's label, "Name" (ItemMenu) */
 extern Gfx gItemIconGreyGfx[];   /* loads the item icons' grey palette, &gInventoryPalette[256], before ItemMenu draws them */
 
-/* Extracted display lists that this module draws (assets/segment1_gfx/). The code names them by their RSP segment, not by a
- * RAM address: the RSP adds the base that BuildFrame gives each segment. */
+/* Extracted display lists that this module draws (assets/graphics/setup/). The code names them by their RSP segment, not
+ * by a RAM address: the RSP adds the base that BuildFrame gives each segment. */
 extern Gfx gItemTextSetupDL[];   /* segment 1: the setup before an item's name and description (ItemMenu) */
 
 /* A place in the frame's FrameDynamic, by its segment address */

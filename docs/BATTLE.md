@@ -775,8 +775,8 @@ bank are resident; a battle's start loads only the battle music and Brian's anim
 
 ## What each side can cast
 
-Read from the 67 monster records' AI options in the six monster sets (`assets/monsters_*/`) and the 8 boss records'
-(`gBossBaseData`), against the spell table in the ROM [static]:
+Read from the 67 monster records' AI options in the six monster sets (`assets/actors/monsters/shared/`) and the 8 boss
+records' (`gBossBaseData`), against the spell table in the ROM [static]:
 - **The enemies' moves**: 128 moves, 8 of them melee and 120 spells, naming 52 distinct spells. By effect:
   - damage 95;
   - status-only 11 (defence, agility, silence);

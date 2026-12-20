@@ -85,7 +85,8 @@ ninja
 game's data to `assets/`, most of it as C and text. It then puts back any change you have kept
 ([ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change)), checks that no asset file names a record of another
 segment, and writes `build.ninja`. `ninja` compiles the C with IDO 5.3, encodes the texts and pictures, assembles,
-links, and compares the result with the original. A matching build ends with
+links, checks that every picture fits what loads it, and compares the result with the original. A matching build ends
+with
 
 ```
 build/eltail.jp.z64: OK

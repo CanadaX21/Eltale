@@ -258,9 +258,10 @@ Each file is a code segment at its load address, of, in ROM order:
 - `records` units: raw display lists and vertex runs (below);
 - `bin` pieces: bytes no played animation reads (no played list loads them and no record the code uses names them):
   bytes no list reads at all, lone end-of-display-list commands, zero pads before a texture-aligned unit;
-- the name pool, one `npcnames` part (`tools/splat_ext/npcnames.py`): source text, `assets/<file>/names.npcnames.txt`,
-  through the dialogue's encoding (`text/encoding.json`, its `npc_names` bank; `tools/text_build.py` encodes it at build
-  time and defines each name as a label).
+- the name pool, one `npcnames` part (`tools/splat_ext/npcnames.py`): source text, `names.npcnames.txt` in the file's
+  shared folder (`assets/actors/people/shared/area_<n>/`; Shannon's beside her model), through the dialogue's encoding
+  (`text/encoding.json`, its `npc_names` bank; `tools/text_build.py` encodes it at build time and defines each name as a
+  label).
 
 Names: a model's records are named from its area and its animation table's offset in the original file
 (`gNpcArea0Chr06984Anims`, `...Anim0Part00Keys`, `...DLists`, `...DL_03`, `...Vtx_03`), which is the identity the map
@@ -294,10 +295,15 @@ game plays draws them (`tools/asset_undrawn.tsv` lists them).
 
 ## Changing an NPC
 
-Edit the generated files under `assets/<file>/` after `./configure`, then keep the change with
+A person's model is a folder under `assets/actors/people/`, by place and name.
+`.venv/bin/python3 tools/asset_index.py find NAME` gives it, with the record that puts the person into a room and the
+labels of what they say. Edit the files after `./configure`, then keep the change with
 `python3 tools/asset_patches.py save <file>` (it goes to `asset_patches/`; `./configure` writes the files from the ROM
 again and puts kept changes back):
 
+- what they say: the text under its label (`@DLG_NPC_0C98`) in `assets/text/npc.dialogue.txt` ([TEXT.md](TEXT.md));
+- where they stand, and which text is theirs: their record in the map's file
+  ([below](#what-each-field-of-a-persons-record-moves));
 - an animation: the keyframe arrays and part tables (`*.anim.inc.c`); a count the code reads as an array's length is
   written `ARRAY_COUNT(...)`, so adding or removing keys keeps it right;
 - colours: the `gsDPSetPrimColor` commands in the display lists (`*.gfx.inc.c`);

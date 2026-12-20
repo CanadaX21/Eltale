@@ -179,7 +179,7 @@ The doors test the item, not the story: whoever holds it can pass, whether or no
 Nothing in the game takes a key item away
 ([GAME_FLOW.md](GAME_FLOW.md#the-storys-progress-the-bosses-flags-and-the-key-items)).
 
-The people explain most of them (the strings are in `assets/dialogue_bank/npc.dialogue.txt`):
+The people explain most of them (the strings are in `assets/text/npc.dialogue.txt`):
 - **Earth Orb.** In thanks for Solvaring's defeat, King Scottfort opens the hidden door behind the throne, to the
   treasure room (`DLG_NPC_3080`); the door there asks for the Orb (14.1 to 14.12). Until then, the king says, the
   thieves have closed the way to Loch Kilderey (`DLG_NPC_2E70`): Connor Forest's door to the Dondoran Flats, 31.0 to
