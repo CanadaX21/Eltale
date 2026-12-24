@@ -79,6 +79,9 @@ void LoadRoomSigns(void) {
         }
     }
 }
+/* The first sign of the room that Brian can read: he is within its radius, it lies within 45 degrees of his facing,
+ * and he stands within 45 degrees of its front (not needed with SIGN_ANY_SIDE). Writes the yaw that turns him to it
+ * into `angle`. NULL when there is none. */
 SignSlot* FindSignTarget(ActorTransform* brian) {
     s32 i;
     SignSlot* entry;

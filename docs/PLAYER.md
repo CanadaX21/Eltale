@@ -4,8 +4,9 @@
 
 Brian, the player character, is one model (`brian_model`) and thirty animation files (`brian_anim_00` to
 `brian_anim_29`). Unlike every other character's, his model stays in RAM for the whole game, and his animations are
-streamed one at a time into a buffer below it. This page describes what the files hold, how the game loads, selects and
-plays them, how this source builds them, how to change them, and what in them is known not to be typed.
+streamed one at a time into a buffer below it. This page describes the contents of these files, how the game loads,
+selects and plays the animations, how the build represents them, how to change them, and which parts remain untyped. To
+change the shape of the model, see [MODELS.md](MODELS.md).
 
 **Where to find the rest.** [MOVEMENT.md](MOVEMENT.md) has how he walks, turns and goes through doors,
 [BATTLE.md](BATTLE.md) what he does in a battle, [NPCS.md](NPCS.md) the other characters. The record types are
@@ -284,13 +285,13 @@ nowhere else.
 - **The skeleton is in every animation file.** Each part's pivot and its parent are fields of `ModelPart`, and each of
   the thirty files has its own copy of the 23 or 24 rows. Two of them already differ in up to five parts. Longer arms
   are thirty edits.
-- **His scale and radius** are in his stats (`gNewGameStats`: 0.07, 50), and reach what a monster's do
-  ([MONSTERS.md](MONSTERS.md), "What each field of its record moves"): how near everything comes, what touches him,
-  where his spells start, how far back the cameras stand. Two more things hang on them: the door and chest offsets
-  above, and **the doorways**, whose walls leave room for 3.5 units. `RespawnAtSavePoint` sets his radius back to 50
-  after every load and every defeat, so another radius has to be written there too. A save holds his stats, the scale
-  among them. The size he is drawn at is set before a save is loaded (`InitBrian`) and not again, so an old save leaves
-  him at the new size and gives the walls the old one (`MoveBrian`).
+- **His scale and radius** are in his stats (`gNewGameStats`: 0.07, 50), and reach what a monster's do ([What each field
+  of a monster's record affects](MONSTERS.md#what-each-field-of-a-monsters-record-affects)): how near everything comes,
+  what touches him, where his spells start, how far back the cameras stand. Two more things hang on them: the door and
+  chest offsets above, and **the doorways**, whose walls leave room for 3.5 units. `RespawnAtSavePoint` sets his radius
+  back to 50 after every load and every defeat, so another radius has to be written there too. A save holds his stats,
+  the scale among them. The size he is drawn at is set before a save is loaded (`InitBrian`) and not again, so an old
+  save leaves him at the new size and gives the walls the old one (`MoveBrian`).
 - **His other starting stats** feed the battle's rules: the four spirits together are his attack
   ([BATTLE.md](BATTLE.md)).
 

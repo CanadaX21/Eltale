@@ -24,8 +24,8 @@ see](#what-this-inventory-covers-and-what-it-cannot-see) · [The library's funct
 
 ## Summary
 
-- Game code scanned: 602 functions in 41 objects (main's C units, and those of the title, intro and epilogue overlays
-  and of the Controller Pak module, each with its functions still kept as assembly).
+- Game code scanned: 602 functions in 41 objects (main's C units except its six libultra modules, and those of the
+  title, intro and epilogue overlays and of the Controller Pak module, each with its functions still kept as assembly).
 - The library linked into main: 329 functions (verified 284, probable 25, unresolved 20).
 - The game calls 90 of them directly, at 375 call sites, in 15 services: intro overlay (C units) 3, main (C) 344,
   Controller Pak module (C unit) 28.

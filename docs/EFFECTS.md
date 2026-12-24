@@ -2,18 +2,18 @@
 
 [Documentation](README.md) · Rendering and presentation
 
-This page says how the game makes and draws its effects:
+This page describes how the game creates and draws its effects:
 - the particle pool every puff, dust and sparkle comes from, and the templates that fill it;
-- the effects that keep their own slots: damage numbers, the staff's hits, the ground rings, the projectiles, the
-  level-up glows;
+- the effects with dedicated slots: damage numbers, the staff's hits, the ground rings, the projectiles, the level-up
+  glows;
 - the map's effect props: the flames, the spinning props, the smoke (on this page a map prop is any placed model of a
   special kind; where [MAPS.md](MAPS.md) and [VIEW.md](VIEW.md) say just "props" they mean those of `MODEL_KIND_PROP`,
   the trees and the like);
-- how each one is created, how long it lives, what happens when its slots are full, how it is drawn and how it picks its
-  frames;
-- where its art is, and what an edit of it can change.
+- how each effect is created, its lifetime, what happens when its slots are full, and how the game draws it and selects
+  its frames;
+- where the artwork is stored, and what editing it affects.
 
-It is for anyone who changes an effect, its art or its numbers, or ports the game's drawing.
+Read it before you change an effect or its artwork, or port the game's rendering.
 
 **Where to find the rest.** [VIEW.md](VIEW.md) describes the frame the effects are drawn into (the camera, the matrices,
 the display lists), [BATTLE.md](BATTLE.md) the battle that spawns the damage numbers, the rings and the projectiles,
@@ -220,7 +220,7 @@ A frame holds 64 at most, and a further one is left out without a sign.
   `DIGITS_CRITICAL` red.
 - **Staff's hits:** 16 streaks from the hit in random directions (3 to 6 units a frame, slowing 0.6 a frame), each drawn
   along its velocity and stretched by the distance it has gone; alpha 250 and 150 on alternate frames, fading over the
-  last 8.
+  last 7.
 - **Ground rings:** 16 points on a circle, each at the height of the floor under it (a floor more than 40 units off
   keeps the ring's height); phase 1 grows the ring (a quarter sine) over its type's duration, phase 3 fades it over 10
   frames; it then holds (phase 2) until `StartGroundRing` fades it.

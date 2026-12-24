@@ -3,16 +3,16 @@
 [Documentation](README.md) · Rendering and presentation
 
 The game draws its interface in 2D over the scene: the Start menu's pages, the save pages, message windows, the HUD and
-the item bar. This page says where that code and data live and how the 2D layer draws. Then it takes the parts one by
-one: the Start menu and its states, the message windows, the save pages, the HUD, and the items, from the inventory to
-the use of one, end to end. After that it says how to change the interface's data in this source, what a modified build
-must respect, which memory hazards the original carries, and what a port must replace.
+the item bar. This page first describes where the code and data are and how the 2D layer is drawn. It then covers the
+Start menu and its states, the message windows, the save pages, the HUD, and items from the inventory to their use. The
+final sections explain how to change the interface's data, the constraints on a modified build, the memory hazards
+present in the original, and what a port must replace.
 
 **To change something, start here.**
 
 | To change | Open | Read on |
 |---|---|---|
-| how many items Brian can carry | `INVENTORY_SIZE`, `src/interface/interface_types.h` | [What an item's record moves](#what-an-items-record-moves): the limit on drops and the save do not follow |
+| how many items Brian can carry | `INVENTORY_SIZE`, `src/interface/interface_types.h` | [What an item's record affects](#what-an-items-record-affects): the limit on drops and the save do not follow |
 | what an item does | its record in `assets/interface/items/items.textrecords.inc.c`; `UseItem`, `src/interface/hud_items.c` | [Items, end to end](#items-end-to-end) |
 | a page of the Start menu | `src/interface/start_menu.c` | [The Start menu](#the-start-menu) |
 | a text or a picture | `assets/` | [Changing the interface](#changing-the-interface) |
@@ -485,7 +485,9 @@ Each item, what it does and every place it comes from: [WORLD.md](WORLD.md#items
 - **Tables in C** (`src/interface/hud_items.c`, `src/interface/message.c`, `src/interface/start_menu.c`, ...): ordinary
   source.
 
-### What an item's record moves
+<a id="what-an-items-record-moves"></a>
+
+### What an item's record affects
 
 An item's number is its place in four tables, and the number is also what everything else keeps: the inventory, a save,
 a chest, a person's gift, a monster's drop, a door's key. So giving a number another meaning changes what an old save

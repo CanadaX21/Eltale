@@ -423,6 +423,8 @@ void EndBattleTurn(MonsterBattleData* actor) {
         gBattleState |= BATTLE_TURN_START;
     }
 }
+/* The first zone of the list that holds the point, its edges included, or NULL. Where zones overlap, their order in
+ * the data decides. */
 EncounterZone* FindEncounterZone(f32 x, f32 z, EncounterZoneList* zones) {
     s32 n;
     EncounterZone* zone;
@@ -446,6 +448,10 @@ EncounterZone* FindEncounterZone(f32 x, f32 z, EncounterZoneList* zones) {
     }
     return zone;
 }
+/* Picks the spot a random encounter is centred on: at random, one of the first six circles of the room's list whose
+ * centre is 50 to 90 units from Brian (the squares, 2,500 and 8,100, are compared). NULL when no circle is that far
+ * away or the room has no encounters. Despite its name it returns the circle, and a Brian standing on a circle's
+ * centre does not count. */
 EncounterCircle* IsInEncounterCircle(f32 brian_x, f32 brian_z) {
     f32 dx;
     f32 dz;

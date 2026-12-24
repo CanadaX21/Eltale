@@ -59,7 +59,7 @@ typedef struct {
  MonsterBattleData* target;   /* the actor the digits float over (DrawDamageNumbers reads its stats->flyY) */
  u8 damageDigits[8];
  u16 damageDisplayTimer;
- char unkE[2];
+ char unkE[2];                /* no code reads or writes it; alignment alone would leave this gap */
  s32 kind;
  s32 numDigits;
  s32 stackIndex;

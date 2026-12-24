@@ -10,13 +10,13 @@
 /* spell update (UpdateSpells; names from vbhayden's Quest 64 scratches) */
 typedef struct {
     u16 timer;          /* a view of ProjSlot (effects.c); 7 = finish */
-    char unk2[6];
+    char unk2[6];       /* ProjSlot's period, age and colour */
     u16 flags;          /* 0x08: 1 = active */
-    char unkA[2];
+    char unkA[2];       /* ProjSlot.unkA */
     f32 x;              /* 0x0C */
     f32 y;
     f32 z;
-    char unk18[0x10];
+    char unk18[0x10];   /* ProjSlot's angle, scaleX, scaleY and scaleZ */
     f32 vx;             /* 0x28 */
     f32 vy;
     f32 vz;
@@ -61,10 +61,10 @@ typedef struct {
     u16 shots_left;
     u16 timer;
     u16 shot;
-    u16 unk6;
+    u16 unk6;           /* no code reads or writes it; alignment alone would leave this gap */
     s32 spell;          /* 0x08 */
     u16 flags;
-    u16 unkE;
+    u16 unkE;           /* as unk6 */
     SpellDef* def;          /* 0x10: the spell (shot_gap: frames between shots) */
     MonsterBattleData* caster;  /* 0x14 */
 } SpellQueue;           /* gSpellQueues[4], 0x18 each */

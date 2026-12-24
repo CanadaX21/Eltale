@@ -346,6 +346,8 @@ void SpellOrigin_RandomAbove(SpellSlot* spell, MonsterBattleData* monster) {
     }
     spell->y = monster->transform.pos.y + (2.0 * monster->transform.base.monster->height * monster->transform.scale) + spell->def->radius;
 }
+/* Starts the spell at the caster's feet (a flying caster's flyY minus its radius), ahead of the caster and 1.5 times as
+ * far to its right. "Ahead" is the distance to the target for an enemy, and ten times his collision radius for Brian. */
 void SpellOrigin_AheadRight(SpellSlot *spell, MonsterBattleData *monster)
 {
     f32 d;
@@ -722,6 +724,9 @@ MonsterBattleData* SpellTouch_Near(spell, arg1)
     return hit;
 }
 
+/* A touch without a distance test: it reports the spell's target, wherever it stands, until the spell has hit it once.
+ * After that a spell on the enemies reports another enemy it has not hit, the last one in gEnemies first, and NULL
+ * when all of them are hit. gLastAutoHitEnemy keeps that enemy. */
 MonsterBattleData* SpellTouch_Sure(SpellSlot* spell, s32 slot) {
     MonsterBattleData* enemy_transform;
     MonsterBattleData* spell_target;
@@ -938,6 +943,9 @@ void SpellEffect_DamageCure(SpellSlot* spell, MonsterBattleData* hit) {
     SpellEffect_Damage(spell, hit);
     SpellEffect_Cure(spell, hit);
 }
+/* Targets the enemy with the smallest angle from the caster's facing, or from the spell's own direction with
+ * SPELL_AIM_ALONG. Neither distance nor a widest angle limits the choice, so an enemy behind Brian is targeted when no
+ * other is nearer to his facing. An enemy's spell always targets Brian. */
 void SpellTarget_Facing(SpellSlot* spell) {
     MonsterBattleData* caster;
     EnemyAction* enemy;

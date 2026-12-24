@@ -200,6 +200,8 @@ void DrawHUD(mkst* dyn) {
         gSpellBannerTimer--;
     }
 }
+/* Brian's HP and MP. The numbers show the current values at once; the bars, 56 pixels at full, close half of the
+ * remaining difference each frame. It divides by maxHP and maxMP, neither of which may be 0. */
 void DrawHPMPGauge(ActorTransform* brian) {
     BrianData1* stats;
     s32 bar;
@@ -299,6 +301,9 @@ void DrawSpiritCounters(mkst* dyn, BrianData1* stats) {
         gSpiritFlashTimer--;
     }
 }
+/* The compass, turned by the camera's yaw. Its pointer shows the direction to gCompassTargetX and Z
+ * (MapCursorToWorld), only in a room of one of the six area maps that has no mark of its own there (gMapPageMarker), not
+ * while the map changes, and not within 10 units of the target. */
 void DrawCompass(mkst* dyn) {
     f32 dx;
     f32 dz;
@@ -702,6 +707,9 @@ void UpdateStatusVisuals(MonsterBattleData* actor, u16 statusBits, u16 kind, s16
         }
     }
 }
+/* Draws the status icons over an actor, and also keeps them: it counts statusTimer and statusFxTimer down, removes an
+ * icon or an effect whose status has ended, and moves the effects with the actor. Those times therefore pass only in
+ * frames in which this runs. An effect that loops is given 8 more frames to end. */
 void DrawMonsterStatusIcons(MonsterBattleData* actor) {
     ActorStats* data;
     f32 y;
@@ -821,6 +829,9 @@ void func_80023E04(void) {   /* empty in the original; nothing in the ROM calls 
 void func_80023E0C(void) {   /* empty in the original; nothing in the ROM calls it */
 }
 
+/* The card of the enemy whose turn it is: its name, and with STATUS_REVEALED its numbers and element. The numbers are
+ * the monster record's (MonsterBaseData), not the HP it has left or its strength under a status. The card slides in
+ * during the first frames of gMonsterCardTimer. */
 void DrawMonsterCard(void) {
     s32 slide;
 
@@ -1041,6 +1052,9 @@ void LoadHUDTexture(HudImage* tex, s32 s, s32 t, s32 width, s32 height) {
                               G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
     }
 }
+/* Draws a texture rectangle inside the clip limits (gClipLeft and the rest). `lrx` and `lry` are the width and the
+ * height, not a corner. What is cut off at the left or the top moves s and t by as many texels as pixels, which is
+ * right only for a texture drawn at its own size. */
 void DrawClippedTexRect(s32 ulx, s32 uly, s32 lrx, s32 lry, s32 s, s32 t, s32 dsdx, s32 dtdy) {
     ulx += gScreenOffsetX;
     lrx += ulx;

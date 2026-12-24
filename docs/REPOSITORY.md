@@ -1,20 +1,20 @@
-# What is in the repository: folders, files, tools
+# Repository layout and tools
 
 [Documentation](README.md) · Project overview
 
-This page says what is where in the repository, and what each tool is for. [ARCHITECTURE.md](ARCHITECTURE.md) goes
-through the source itself, file by file.
+This page lists the folders and files of the repository and the purpose of each tool. [ARCHITECTURE.md](ARCHITECTURE.md)
+describes the individual source files.
 
 ## Folders and files
 
-| Path | What it holds |
+| Path | Contents |
 |---|---|
-| `src/` | the source, a folder for each system of the game with its code, its headers, its types, its names and the declarations of its data; [`src/README.md`](../src/README.md) says what is where and where common changes begin |
+| `src/` | the source, with one folder for each system's code, headers, types, constants and data declarations. [`src/README.md`](../src/README.md) describes the folders and lists starting points for common changes |
 | `src/actors/`, `audio/`, `battle/`, `cutscenes/`, `graphics/`, `interface/`, `system/`, `world/` | the game: 38 C files of the main program, five of which hold tables alone (`*_tables.c`, `boss_anims.c`), and the files of the next two rows |
-| `src/interface/title/`, `src/interface/pak_menu/`, `src/cutscenes/intro/`, `src/cutscenes/epilogue/` | the programs that are loaded only at times: the title screen, the Controller Pak manager, the splash and intro, the epilogue. A function of theirs that is still assembly is taken from your ROM by a `GLOBAL_ASM` line. `src/cutscenes/scene2d.inc.c` is the 2D scene engine, one source that the intro and the epilogue each include and compile as a copy of their own |
-| `src/actors/player_model.c` | the tables of Brian's model, the first 0x3B0 bytes of his model's block: source, not extracted, because they cannot be written from their bytes. Each of his 30 animations is a file of its own, loaded to the same buffer when it plays, so the table's entry for an animation points into that file at an address that 13 entries share. The C names each file's part table instead, and the link puts every pointer right ([PLAYER.md](PLAYER.md)). The rest of the model is extracted into `assets/actors/brian/model/` |
+| `src/interface/title/`, `src/interface/pak_menu/`, `src/cutscenes/intro/`, `src/cutscenes/epilogue/` | the overlays, which the game loads only when needed: the title screen, the Controller Pak manager, the splash and intro, and the epilogue. Functions that are still assembly are taken from your ROM by a `GLOBAL_ASM` line. `src/cutscenes/scene2d.inc.c`, the 2D scene engine, is included by both the intro and the epilogue, and each compiles its own copy |
+| `src/actors/player_model.c` | the tables of Brian's model, the first 0x3B0 bytes of his model's block: hand-written source, because the extraction cannot derive them from the ROM's bytes alone. Each of the 30 animations is a separate file, and all of them are loaded into the same buffer. Different animations can therefore have the same address (13 entries of the table share one), and the address does not show which file is meant. The C names each file's part table instead, and the linker fills in the address ([PLAYER.md](PLAYER.md)). The rest of the model is extracted into `assets/actors/brian/model/` |
 | `src/sched/`, `src/libultra/` | Nintendo's part of the main program in C: the SDK's sample scheduler, six files of its library |
-| `src/mods/` | not there: where files of your own go ([NEW_FILES.md](NEW_FILES.md)) |
+| `src/mods/` | the location for files that you add. The folder does not exist until you create it ([NEW_FILES.md](NEW_FILES.md)) |
 | `include/` | what belongs to no one system: `common.h`, which every C file includes, the vectors and matrices (`game_types.h`), the ROM's blocks as the linker places them (`segment_symbols.h`). [`include/README.md`](../include/README.md) lists them. In `include/2.0I/`, the 19 headers of the Nintendo 64 SDK that the build reads, unmodified |
 | `asm/entry.s` | the boot entry, the one assembly source file |
 | `text/` | the game's two text encodings: `encoding.json` (the dialogue font) and `hud_font.json` (the HUD font) |
@@ -28,9 +28,9 @@ through the source itself, file by file.
 
 ## The tools
 
-Most tools have a longer description at their top, and the pages named here explain their subject. Run them from the
-repository's root. Nearly all need Python's standard library alone; the few that say `.venv` need the packages that
-`tools/setup.sh` installs.
+Run the tools from the root of the repository. Most have a detailed description at the top of the file, and the linked
+pages explain their subject. Nearly all require only Python's standard library. Commands that start with
+`.venv/bin/python3` use the packages installed by `tools/setup.sh`.
 
 ### To set up, build and check a build
 
@@ -40,7 +40,7 @@ repository's root. Nearly all need Python's standard library alone; the few that
 | `configure`, `configure.py` | checks your ROM, splits it, puts your kept changes back, writes `build.ninja` |
 | `python3 tools/verify.py` | checks a finished build on its own terms, and prints the figures of the README |
 | `python3 first_diff.py` | names the first places where a build differs from the original, by their functions and data |
-| `python3 tools/n64crc.py build/eltail.jp.z64` | writes the header's boot checksum into a changed ROM, without which the console does not start it; `--check` only compares |
+| `python3 tools/n64crc.py build/eltail.jp.z64` | updates the boot checksum in the header of a modified ROM. The console does not start a ROM with an incorrect checksum. `--check` only compares |
 
 ### To change the game
 
@@ -70,7 +70,7 @@ repository's root. Nearly all need Python's standard library alone; the few that
 
 ### To check the source
 
-`./configure` and `ninja` run some of these themselves. The others are for after an edit.
+`./configure` and `ninja` run some of these automatically. Run the others after an edit.
 
 | Tool | What it catches |
 |---|---|

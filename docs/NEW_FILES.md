@@ -2,20 +2,20 @@
 
 [Documentation](README.md) · Data and tools
 
-Changing what the game has is an edit of its source or its data ([ASSETS.md](ASSETS.md); one example across the systems
-is in [ADDING_CONTENT.md](ADDING_CONTENT.md)). This page is about what the game does not have: a new C file, and a new
-block of the ROM, such as one that holds pictures. It follows one small example, and then says what each step of it
-rests on, so that you can do something else with it.
+This page explains how to add a C file, or a block of data such as a set of images, that does not exist in the original
+game. It builds one small example and then explains each step, so that you can adapt it. To edit the game's existing
+source and data instead, see [ASSETS.md](ASSETS.md). For an addition that uses only existing systems, see
+[ADDING_CONTENT.md](ADDING_CONTENT.md).
 
 | What you add | Where you put it | What the build does with it |
 |---|---|---|
-| code, or data that is always in RAM | `src/mods/NAME.c` | compiles it as it does the game's own files and links it behind the last of them, as a part of the main program |
-| data or code that is loaded when it is needed: pictures above all | `src/mods/blocks/NAME.c` | makes it a block of the ROM of its own, with a place in RAM |
-| a header for either | `src/mods/NAME.h`, beside it | nothing: include it as `"mods/NAME.h"` |
+| code, or data that is always in RAM | `src/mods/NAME.c` | compiles it like the game's own files and links it after them, as part of the main program |
+| data or code that is loaded only when needed, such as images | `src/mods/blocks/NAME.c` | makes it a separate block of the ROM with its own RAM address |
+| a header for either | `src/mods/NAME.h` | nothing. Include it as `"mods/NAME.h"` |
 
-Run `./configure` after you add or remove a file, and `ninja` after any change. There is no list to enter the files in.
-The folders say that they are new, and `eltail.jp.yaml` goes on describing the original ROM alone. Remove your files and
-undo your changes to the game's, run `./configure`, and the build is the original ROM again.
+Run `./configure` after you add or remove a file, and `ninja` after any change. The build finds the files by their
+folder, so there is no list to update, and `eltail.jp.yaml` continues to describe only the original ROM. To return to
+the original ROM, remove your files, revert your edits to the game's files, and run `./configure` again.
 
 **On this page:** [An example: a picture on the HUD](#an-example-a-picture-on-the-hud) · [What each step rests
 on](#what-each-step-rests-on) · [How much room there is](#how-much-room-there-is) · [A new map](#a-new-map) · [What the
@@ -23,8 +23,9 @@ project's tools know of your files](#what-the-projects-tools-know-of-your-files)
 
 ## An example: a picture on the HUD
 
-It takes both kinds: a block that holds the picture, and a C file with a function that loads the block and draws it. One
-line in the game calls the function. What follows is the whole of it, and it was built from this page as it stands.
+The example uses both kinds of file: a block that contains the picture, and a C file with a function that loads the
+block and draws it. One line in the game's own code calls the function. The listings below are complete, and the example
+has been built directly from this page.
 
 **1. The picture:** a 32 x 32 PNG, `src/mods/blocks/hello_picture.rgba16.png`. Any will do. This draws one:
 
@@ -122,9 +123,8 @@ void DrawHello(void);
 +    DrawHello();
 ```
 
-**6. The build:** `./configure`, then `ninja`. A ROM with files of your own in it cannot be the original, so the last
-step does not compare it with the original's SHA-1. It writes the checksum that the console's boot code tests, and says
-so:
+**6. The build:** `./configure`, then `ninja`. A ROM that contains your files differs from the original, so the last
+step does not compare its SHA-1. It writes the checksum that the console's boot code verifies:
 
 ```
 bss_order check: 54 units (39 with .bss, 34 BSS_ORDER_PAD slots), 0 failed; 2 new in src/mods/, with no original order to keep
@@ -138,76 +138,80 @@ spell's name begins at (105, 50), so the picture covers its first rows while it 
 
 ### The C file
 
-The main program (`main`) is one block that the console's boot code loads: its code first, then its data. Behind them is
-the memory that starts empty (`.bss`), which the game's first instructions clear. Each part of a new file goes behind
-the game's own parts of that kind. Everything after it moves: the rest of `main`, what stands in RAM right behind
-`main`, and every later block of the ROM. You have nothing to adjust for that, because every reference in the source is
-a name ([MEMORY.md](MEMORY.md); [ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change)).
+The main program (`main`) is one block that the console's boot code loads: its code first, then its data. After them
+comes the uninitialised memory (`.bss`), which the game's first instructions clear. The build places each section of a
+new file after the game's own sections of the same kind. Everything after it moves: the rest of `main`, the data that
+directly follows `main` in RAM, and every later block of the ROM. No manual adjustment is needed, because the source
+refers to code and data by name and the linker updates the addresses ([MEMORY.md](MEMORY.md);
+[ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change)).
 
-The compiler is the game's, IDO 5.3 at `-O2`. It takes C of 1989: declarations stand at the start of a block. Names are
-shared with the whole game, so a second function or variable of one name stops the link. `static` ones are your file's
-own.
+New files are compiled with the game's original compiler, IDO 5.3, at `-O2`. It accepts C89, so declarations must come
+at the start of a block. Global names are shared with the whole game, and a duplicate function or variable name stops
+the link. Names declared `static` are private to your file.
 
 ### The block
 
-`main` is in RAM all the time, and there is little room for it. So pictures, sounds and rooms lie in the ROM, and the
-game copies them to RAM when it needs them. The compiler, however, must know the address that each name will have once
-it is there. That is what a block is: a piece of the ROM whose names are all made for one place in RAM. It is right only
-when it is copied to exactly that place. `NAME_VRAM` is the place; `NAME_ROM_START` and `NAME_ROM_END` are the piece of
+`main` stays in RAM permanently, and space for it is limited. Images, sounds and rooms therefore remain in the ROM until
+the game copies them to RAM. The linker must still assign each symbol the address that it will have after the copy. A
+block is a section of the ROM whose symbols are all linked for one RAM address, so it works only when it is copied to
+exactly that address. `NAME_VRAM` is the RAM address. `NAME_ROM_START` and `NAME_ROM_END` are the bounds of the block in
 the ROM.
 
-Nothing loads a block for you. Until your code copies it, its names lead to whatever that RAM holds.
+Blocks are not loaded automatically. Until your code copies the block, its symbols refer to whatever data is currently
+at those addresses.
 
-A block may hold code too, and variables. Its empty memory is stored in the ROM as zeros, so a copy sets its variables
-back to their first values.
+A block can also contain code and variables. Its uninitialised variables are stored in the ROM as zeros, so copying the
+block again resets all its variables to their initial values.
 
 ### The copy
 
-`dma_write` (`src/system/dma.c`) copies from the ROM to RAM and returns when the copy is done. It also drops what the
-CPU's caches held of that RAM, for data and for code. Three things to know:
+`dma_write` (`src/system/dma.c`) copies from the ROM to RAM and returns when the copy is done. It also invalidates the
+CPU's data and instruction caches for that range. Three constraints apply:
 
 - **It is for the main thread**, where all of the game's own logic and drawing runs. The sound and the scheduler have
   threads of their own.
-- **The places have to fit the hardware:** the RAM on 8 bytes, the ROM on 2. The build puts every block on 16.
-- **The main thread waits for it.** A few kilobytes do not hold up a frame (the item menu loads its icons so, while it
-  is open). Hundreds of kilobytes belong where the game itself loads a place, while the screen is black.
+- **Addresses must be aligned:** the RAM address to 8 bytes and the ROM address to 2. The build aligns every block
+  to 16.
+- **The main thread waits for the copy.** A few kilobytes do not delay a frame. The item menu, for example, loads its
+  icons this way while it is open. Load hundreds of kilobytes only where the game itself loads a new place, while the
+  screen is black.
 
-The example copies once and remembers that it has, since nothing else is ever loaded over its place. A block that shares
-its place with another has to be copied again after the other has been there.
+The example copies its block once and sets a flag, because nothing else is loaded into that range. A block that shares
+its RAM with another must be copied again after the other has been loaded.
 
-What your code writes itself is another matter. The graphics processors read RAM, not the CPU's cache. The game writes
-the cache back for the frame's own display list and matrices (at the end of `BuildFrame`). For a picture or a vertex
-that your code changes, call `osWritebackDCache(address, size)` before the frame is sent. What `dma_write` has copied is
-in RAM already.
+Data that your code writes needs separate handling, because the graphics processors read RAM and not the CPU's cache.
+The game writes the cache back for the frame's own display list and matrices (at the end of `BuildFrame`). For a picture
+or a vertex that your code changes, call `osWritebackDCache(address, size)` before the frame is sent. Data copied by
+`dma_write` is already in RAM.
 
 ### The picture
 
-The line `TYPE NAME[] = NAME_PNG;   /* FILE */` is the one that the game's own records use ([ASSETS.md](ASSETS.md),
-"PNG-backed arrays"). The end of the file's name says in which format the build writes the texels:
+The line `TYPE NAME[] = NAME_PNG; /* FILE */` is the one that the game's own records use ([ASSETS.md](ASSETS.md),
+"PNG-backed arrays"). The file name's extension determines the format in which the build writes the texels:
 
 | File | A texel | To draw it |
 |---|---|---|
-| `.rgba16.png` | a colour in 16 bits, one of them for transparency | palettes off (`G_TT_NONE`) |
-| `.ci8.png`, `.ci4.png` | a place in a palette of 256 or of 16 colours, taken from the PNG's own indices | `G_TT_RGBA16`, with the palette loaded first |
-| `.tlut.rgba16.png` | such a palette, one colour a pixel | |
-| `.i8.png` | a grey in 8 bits | palettes off |
+| `.rgba16.png` | a 16-bit colour, including one bit for transparency | palettes off (`G_TT_NONE`) |
+| `.ci8.png`, `.ci4.png` | an index into a palette of 256 or 16 colours, taken directly from the PNG's indices | `G_TT_RGBA16`, with the palette loaded first |
+| `.tlut.rgba16.png` | one colour of such a palette per pixel | loaded as the palette of a `.ci8` or `.ci4` image |
+| `.i8.png` | an 8-bit grey value | palettes off |
 
-Give a picture the type `u64`. The graphics hardware loads from addresses on 8 bytes, and an array of that type stands
-on them whatever comes before it. The hardware holds 4 KB of texels at a time, and only 2 KB of them while palettes are
-on: a palette takes the upper half. The example's picture is 2 KB.
+Give a picture the type `u64`. The graphics hardware loads textures from 8-byte aligned addresses, and an array of `u64`
+always has that alignment. Texture memory has 4 KB, of which only 2 KB are available while palettes are enabled, because
+the palette occupies the upper half. The example's picture is 2 KB.
 
-**A larger picture spoils the HUD if it is loaded in one piece.** `gHudRenderSetup` has put the HUD's palette into that
-upper half, the picture overwrites it, and the gauges and the compass, which are drawn later and load no palette of
-their own, come out in wrong colours. Draw a larger one in strips of 2 KB, as the Map page's are
-(`src/interface/start_menu.c`), or load the palette again after it, as `gHudRenderSetup` does:
+**A larger picture corrupts the HUD's colours if it is loaded in one piece.** `gHudRenderSetup` loads the HUD's palette
+into the upper half of texture memory, and the picture would overwrite it. The gauges and the compass are drawn later
+without loading a palette of their own, so they would appear in the wrong colours. Draw a larger one in strips of 2 KB,
+as the Map page's are (`src/interface/start_menu.c`), or load the palette again after it, as `gHudRenderSetup` does:
 `gDPLoadTLUT_pal256(gDisplayListHead++, gNumberPalette);`.
 
 ### The call
 
-New code runs only when the game calls it, and the place of the call decides when it runs and what it finds. Some
-places, from the outside in:
+New code runs only when the game calls it. The position of the call determines when your code runs and what state is
+available to it. The table lists suitable positions, from the outermost to the innermost:
 
-| Where | When it runs | What it finds |
+| Where | When it runs | Available state |
 |---|---|---|
 | `mainproc` (`src/system/main.c`), after `InitGraphics()` | once, at power-on | segment 1 and the spell bank are in RAM; there is no game yet, and no map |
 | `FieldLoop` (`src/system/main.c`), after `ResetHUD()` | each time a place is loaded: through a door, by a spell, after a battle lost, from a save | the map and its people are in RAM, and the screen is still black, so a long copy is not seen |
@@ -217,66 +221,67 @@ places, from the outside in:
 
 [GAME_FLOW.md](GAME_FLOW.md) says what makes each of these run.
 
-Drawing code also inherits the state that the draws before it left, and leaves its own to those after it. The example
-changes one thing that the HUD counts on, the palettes, and puts it back. [VIEW.md](VIEW.md#what-a-draw-finds) says what
-each draw finds and which settings it sets for itself. Logic has the same question in another form: does the function
-that uses a value run before your code or after it?
+Drawing code inherits the graphics state left by earlier drawing, and passes its own state on to later drawing. The
+example disables palettes, which the HUD depends on, and then enables them again. [VIEW.md](VIEW.md#what-a-draw-finds)
+describes the state that each drawing step receives and the settings that it makes itself. Order matters for game logic
+as well: check whether the function that reads a value runs before or after your code.
 
 ### A header that one of the game's files includes
 
 IDO places a file's `.bss` variables by numbers that it gives out as it meets declarations. An `extern` variable, a
 struct or a `typedef` more in a header can therefore move the variables of every file that includes it
-([DECLARATIONS.md](DECLARATIONS.md)). The game would still run. But the build checks that the original's files are laid
-out as they were, with your files as without them, since that is how it finds a mistake in them, and it would stop and
-name the file.
+([DECLARATIONS.md](DECLARATIONS.md)). A few of the game's functions need the original order ([What depends on the
+order](DECLARATIONS.md#what-depends-on-the-order)). A build with files in `src/mods/` therefore checks that the
+variables of the game's own files are where they were, and stops and names the file if they are not.
 
-So the example has two headers. The one that `src/interface/hud_items.c` includes holds only a prototype, which takes no
-such number; nor does a `#define`. If a file of the game needs more than that from you, run
-`python3 tools/bss_order.py fix` after the change: it puts the order back.
+The example therefore uses two headers. The one that `src/interface/hud_items.c` includes contains only a prototype.
+Prototypes and `#define`s take no such number and cannot affect the order. If one of the game's files needs other
+declarations from your header, run `python3 tools/bss_order.py fix` after the change to restore the original order.
 
 ## How much room there is
 
 ### In RAM
 
-Behind `main` stands segment 1 (a few display lists that stay in RAM), and behind that your blocks, one after the other
-by their names, up to the spell bank at 0x800C0000. In the original, 158,272 bytes are free there, and nothing of the
-game is ever loaded into them ([MEMORY.md](MEMORY.md#unused-ram) says how that was found, and what the runs did not
-cover). As `main` grows, the blocks move up. The link stops when the last of them would reach the spell bank.
+In RAM, `main` is followed by segment 1 (a few display lists that stay loaded) and then by your blocks, in alphabetical
+order of their names. They must end before the spell bank at 0x800C0000. In the original, 158,272 bytes are free there,
+and nothing of the game is ever loaded into them ([MEMORY.md](MEMORY.md#unused-ram) explains how this was established
+and what the test runs did not cover). As `main` grows, the blocks move to higher addresses. The link stops if the last
+block would reach the spell bank.
 
-That is the room for what is in RAM at the same time. For more, give a block another place, with a comment anywhere in
-its file:
+By default, all blocks must fit in this space together. If you need more, or if two blocks are never needed at the same
+time, assign a block another address with a comment anywhere in its file:
 
-| In the file | The block's place |
+| In the file | Where the block is loaded |
 |---|---|
-| nothing | behind the block before it, below the spell bank |
-| `/* RAM: with NAME */` | where the block NAME of `src/mods/blocks/` starts. The two take turns. The next block stands behind the longer of them |
-| `/* RAM: after NAME */` | behind a block of the original, by its name in `eltail.jp.yaml`: `gameplay_common` for a map outdoors or a dungeon, `interiors_common` for rooms indoors |
-| `/* RAM: 0x802BB4D0 */` | there |
+| nothing | after the preceding block, below the spell bank |
+| `/* RAM: with NAME */` | at the start of the block NAME of `src/mods/blocks/`, so only one of the two can be loaded at a time. The next block follows the longer of them |
+| `/* RAM: after NAME */` | after a block of the original, given by its name in `eltail.jp.yaml`: `gameplay_common` for a map outdoors or a dungeon, `interiors_common` for rooms indoors |
+| `/* RAM: 0x802BB4D0 */` | at that address |
 
-For the last two you have to see to the room yourself (the build checks only that a map ends where the game's maps have
-to). [MEMORY.md](MEMORY.md) lists every region of RAM with what is loaded there and when, and three more ranges that
-nothing uses (127,792, 42,320 and 34,720 bytes). Any range is yours for as long as nothing is loaded into it between
-your copy and the last use of it.
+With the last two options, you must check yourself that enough space is available. The build checks only that a map ends
+within the limit for the game's maps. [MEMORY.md](MEMORY.md) lists every region of RAM with what is loaded there and
+when, and three more ranges that nothing uses (127,792, 42,320 and 34,720 bytes). You can use any range for as long as
+nothing else is loaded into it between your copy and your last use of the data.
 
 ### In the ROM
 
-Blocks stand before the fill that ends the ROM, 571,248 bytes of no use, so the file grows by what you add. An emulator
-does not mind. Where the size must stay the cartridge's 16 MB, cut the built file there:
-`truncate -s 16777216 build/eltail.jp.z64`. That takes away fill alone as long as you have added less than there is of
-it. The checksum stays right, since it covers only the ROM's first megabyte.
+Blocks are placed before the 571,248 bytes of unused fill at the end of the ROM, so the file grows by the size of your
+additions. The emulators used for testing accept the larger file. If the size must remain the cartridge's 16 MB,
+truncate the built file: `truncate -s 16777216 build/eltail.jp.z64`. This removes only fill as long as your additions
+are smaller than the fill. The checksum remains valid because it covers only the ROM's first megabyte.
 
 ### In a frame
 
-A frame has room for 2,560 commands in its display list and for 550 matrices. Nothing stops it at either limit: what
-goes past one overwrites what lies behind it. The longest list measured in the original has 1,195 commands
-([VIEW.md](VIEW.md#the-frame)). The example's picture takes 14, a model drawn from lists of its own only the few that
-call them, and a matrix for each part.
+A frame has room for 2,560 commands in its display list and for 550 matrices. The game does not check either limit, and
+exceeding one overwrites the data that follows. The longest list measured in the original has 1,195 commands
+([VIEW.md](VIEW.md#the-frame)). The example's image adds 14 commands. A model whose display lists are stored separately
+adds only the few commands that call those lists, plus one matrix for each of its parts.
 
 ## A new map
 
 A map is a block like any other, placed `after gameplay_common`, or `after interiors_common` for rooms indoors. The game
-finds everything in it from one row of a table. What follows was worked out from the code, and **no 37th map has been
-built**: it is a list of what to see to, not a tested recipe.
+finds everything in it from one row of a table. This section is based on reading the code. **No 37th map has been
+built**, so treat it as a list of requirements and not as a tested procedure.
 
 **The block.** Its C file holds the records that [MAPS.md](MAPS.md) describes, in the types of
 `src/world/world_types.h`: the rooms (`Submap`) with their doors and entrances, the placed models, the geometry with its
@@ -329,9 +334,14 @@ needs such a file of its own: a block, in RAM where the game's own stand (`after
 |---|---|
 | the music: `gMapBgmTable` (`src/audio/sound.c`; `MAP_BGM_ROWS` is its length) | no song is asked for, so the one that plays goes on |
 | the Map page: `gMapLocationTable` (`src/interface/start_menu.c`) | **the page shows the table's last picture, the World of Mammon** |
-| the inns: `gRespawnLocationTbl` (`src/actors/player.c`; the loop over it counts 17), and the list of maps in `DrawSaveList` (`src/interface/save_menu.c`) | **after a defeat Brian wakes at the room's entrance 0. The save list has no name for the place, and the code picks one by a variable it has not set: on the second row that is the first save's hours of play, which gives a wrong name below 17 hours and from there on reads an empty entry or past the table. On the console that can stop the game** |
+| the inns: `gRespawnLocationTbl` (`src/actors/player.c`; the loop over it counts 17), and the list of maps in `DrawSaveList` (`src/interface/save_menu.c`) | **after a defeat, Brian wakes at the room's entrance 0, and the save list shows a wrong name or can stop the game (below)** |
 | chests (`gMapObjectTable`), spirits (`gSubmapSpiritTable`), signs (`gSigns`), bosses (`gBossPlacements`) | none |
 | the ship's swaying camera: `gCameraBobRooms` (`src/graphics/camera.c`) | none |
+
+**The save list needs an entry for every map in which the game can be saved.** `DrawSaveList` has no default case, so
+for an unlisted map it selects the name with a variable that it has not set. On the list's second row, that variable
+happens to hold the first save's hours of play. Below 17 hours the list shows a wrong place name. From 17 hours on, the
+code reads an empty entry or past the end of the table, which can stop the game on the console.
 
 **What all maps share.** Each chest has one of 256 bits that a save keeps, and each spirit one of 128. The game uses 88
 and 98. A save also keeps the map's number, so the original game cannot load a save made in a map it does not have. What
@@ -340,10 +350,10 @@ one room can hold (people, chests, signs, spirits, the models in a frame) is in
 
 ## What the project's tools know of your files
 
-- **The build's last step** checks the original's files as strictly as without yours.
+- **The build's last step** applies the same checks to the original's files whether or not you have added your own.
 - **`python3 tools/check_decls.py`** asks of a new file what it asks of all: every variable that is not `static` is
   declared once, in a header.
 - **The asset catalogue, its index, the ids and the index of the world** are made from the original's blocks. They work
   on a build with files of yours, and do not list what is in them. How they would take a 37th map has not been tried.
-- **`tools/asset_patches.py`** keeps your edits to the files that `./configure` writes. Your own files are not among
-  those: they are source, for you to keep under version control.
+- **`tools/asset_patches.py`** keeps your edits to the files that `./configure` writes. It does not track the files that
+  you add, which are ordinary source to keep under version control.

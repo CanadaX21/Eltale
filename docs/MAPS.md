@@ -2,14 +2,14 @@
 
 [Documentation](README.md) · Gameplay
 
-The game's 36 maps are the rows of `gMapTable` (`src/world/map_tables.c`). This page says what a map's data is, how the
-game loads and reads it, how this source builds it, and how to change it. Every record is a C type from
-`src/world/world_types.h` or a header it includes, and every reference into or out of a map is a name. So a change to a
-map's records may move its later data: everything that points at it follows.
+The game's 36 maps are the rows of `gMapTable` (`src/world/map_tables.c`). This page describes the data of a map, how
+the game loads and reads it, how the build represents it, and how to change it. Every record has a C type from
+`src/world/world_types.h` or a header that it includes, and every reference into or out of a map uses a symbol. If a
+change to one record moves the data after it, the linker updates all references to that data.
 
-**Where to find the rest.** Which place each map and room is, and what is in it: [WORLD.md](WORLD.md) and
-[WORLD_INDEX.md](WORLD_INDEX.md). How Brian meets floors, walls and doors: [MOVEMENT.md](MOVEMENT.md). The source names
-the maps in `src/world/map_ids.h` (`MAP_LIMELIN_CASTLE` is map 21); rooms go by their number.
+**Where to find the rest.** [WORLD.md](WORLD.md) and [WORLD_INDEX.md](WORLD_INDEX.md) identify the location that each
+map and room represents, and list its contents. [MOVEMENT.md](MOVEMENT.md) explains collision with floors, walls and
+doors. The source names the maps in `src/world/map_ids.h` (`MAP_LIMELIN_CASTLE` is map 21); rooms go by their number.
 
 **On this page:** [Where a map lives in RAM](#where-a-map-lives-in-ram) · [The map file](#the-map-file) · [How the build
 represents a map](#how-the-build-represents-a-map) · [Changing a map](#changing-a-map) · [Rows in main's map
@@ -264,7 +264,9 @@ Changes of these kinds were built, and compared with the original record by reco
 (map 29) and in a mode-4 tile (map 9), with the lists and offsets that follow; a pack that no zone named made the one a
 zone draws; a floor raised by 40 under a spirit spot; and a prop of a type that no prop had placed (map 25).
 
-### What a change to a room moves, and what has to move with it
+<a id="what-a-change-to-a-room-moves-and-what-has-to-move-with-it"></a>
+
+### What a change to a room affects
 
 A room is described several times over: what is drawn, what is stood on, what stops a walker, what lies where, and what
 the doors say. The game keeps some of these together by itself. The rest agree only because the data was made to agree,
@@ -276,7 +278,7 @@ so a change to one has to be made in the others by hand.
 | **a placed model**: its place, angle or scale | its own floor, which is in its space; in every room that uses the same model set. 31 of the sets serve two to five rooms | its **tile**: the tile lists say where a model is looked for, so one moved to another tile is drawn and stood on only where its old tile is searched, until the lists name it there (models of the untiled list are looked for everywhere); the walls around it; a chest, a sign or a person that belongs to it |
 | **the order of a set's models**: one added or removed before others | nothing | every number that counts in the set: the tile lists and their offsets, the doors' `model`, the entrances' `doorModel`. A new model at the end moves none. The lists the drawing sorts the models into have room for 256 and no bound ("Models, tiles and what is drawn", above) |
 | **a wall** (`NavMeshData`) | what Brian and the people are stopped by, and an enemy on the ground while it acts; flying enemies, spells, and Brian in the middle of a door are stopped by none | the camera has walls of its own. Brian's radius is 3.5 units, people's and the camera's 4, an enemy's its own: a passage has to leave twice that, and 0.2 more, since a wall pushes a little farther than it has to |
-| **a door's trigger** (`MapDoor`) | where Brian leaves, and for a `DOOR_PASSAGE` the way he walks on, along `angle` | the gap in the walls; for the other kinds the door's model, named by `model`, whose flags have `MODEL_DOOR` if it is to move. `DOOR_THROUGH` slides him to that model in 8 frames from wherever he stood, so the trigger has to lie close in front of it. Where two triggers overlap, only the first in the list that holds him and lets him pass its item test is asked, even if he faces the other's way (`CheckDoorTriggers`) |
+| **a door's trigger** (`MapDoor`). [How the game finds a door](MOVEMENT.md#doors) | where Brian leaves, and for a `DOOR_PASSAGE` the way he walks on, along `angle` | the gap in the walls; for the other kinds the door's model, named by `model`, whose flags have `MODEL_DOOR` if it is to move. `DOOR_THROUGH` slides him to that model in 8 frames from wherever he stood, so the trigger has to lie close in front of it. Where two triggers overlap, only the first in the list that holds him and lets him pass its item test is asked, even if he faces the other's way (`CheckDoorTriggers`) |
 | **which way a `DOOR_THROUGH` door is passed** | his animation and the door's: he pulls the leaf toward him or pushes it away | **`DOOR_PULL`**: set when the trigger's angle is the model's own, clear when it is the opposite, since a leaf always turns to the same side of its model. All 355 doors of this kind keep the rule. **The model on the other side has to be turned to suit:** he comes out along that model's own angle where the door he left by has the bit, and the other way where it has not (`SpawnBrian`). Where a door leads back through the same model, as for 322 of them, it has the other value |
 | **where a door leads** (`dest`) | the music, the sky, the people and the monsters of the other room; the points the Return and Exit spells lead to, which go by the kinds of the two maps ([GAME_FLOW.md](GAME_FLOW.md)) | the entrance there. He arrives by the flags of the door he left through, and a `DOOR_THROUGH` arrival is placed by the entrance's `doorModel`, not by its x and z. The entrance must not stand in a trigger that takes him at once: one he faces, or one with `DOOR_ANY_FACING`. The door back. And the story: which places can be reached in what order ([WORLD.md](WORLD.md)) |
 | **what a door asks for** (`keyItem`, with `DOOR_NEEDS_ITEM` or `DOOR_REFUSES_ITEM`) | nothing is shown: a door whose test fails does nothing | the door on the other side, which has a test of its own or none; and whether the item can be had before it is needed. 19 doors ask for one of the items 20 to 25 ([WORLD.md](WORLD.md), "What opens the way"). Two triggers on one spot, one with each flag, lead to two places for the same item (room 26.4) |
@@ -285,7 +287,7 @@ so a change to one has to be made in the others by hand.
 | **a sign** | from where and facing what it can be read | the post, which is a placed model. **A sign's `yaw` has the opposite sign** to every other angle: it faces minus its yaw |
 | **a spirit** | its height | its z is stored with the sign reversed. Its flag must be its own: 0 to 127, of which the game uses 0 to 97. One more than the 98 can never be used: Brian starts with 4, his levels give 98, and he holds 4 x 50 |
 | **an inn** | where a rest is possible: an `NPC_TALK_INN` person, whose words hold the question (`TEXT_CHOICE`) | a row in `gRespawnLocationTbl` for where Brian wakes, and the number 17 in `RespawnAtSavePoint`, which counts its rows; without a row he stands at the room's entrance 0. And the place's name in the save list, which `DrawSaveList` picks by a `switch` over the map's number: a new inn in a map it lists shows one of that map's inns, and one in a map it does not list, or in map 23, shows a wrong name or stops the game |
-| **a room's fights** | | "What each field of a room's fights moves", below |
+| **a room's fights** | | [What each field of the encounter records affects](#what-each-field-of-the-encounter-records-affects), below |
 | **`area`** | the file of people the room can place, and the monster set | the two go by the same number, and a room has either people or fights: one marked for encounters sets up no people. **Area 6 has people and no monster set:** `gMonsterSets` has six rows, 0 to 5, and `LoadMonsterSet` does not check, so none of its 44 rooms can be given fights without another `area` |
 
 **A new room** goes at the end of its map. Beside its `Submap` row it needs one in every list the map keeps by room: the
@@ -307,12 +309,12 @@ trigger z = z + 6 sin(angle) + d cos(angle)
 
 All 355 doors of the kind are laid out so, but for the two of room 30.11, which no working door leads to (measured).
 
-**What is drawn is a mesh of its own.** A floor or a wall that moves has to be moved there too, or Brian walks through
-what he sees and is stopped by what he does not. 1,348 of the 1,976 geometry entries have a display list of their own
-and its vertices, in two files of the map's folder that carry the entry's number: entry 36 of map 30 has
-`assets/world/maps/30_brannoch_castle/geo36dl.gfx.inc.c` and `geo36vtx.vtx.inc.c`. 591 draw a list of a block that maps
-share, most door leaves among them, so a change to it shows wherever it is used. 37 draw nothing. Two things go with a
-vertex:
+**What is drawn is a separate mesh** ([MODELS.md](MODELS.md) explains how to edit one). A floor or a wall that moves has
+to be moved there too, or Brian walks through what he sees and is stopped by what he does not. 1,348 of the 1,976
+geometry entries have a display list of their own and its vertices, in two files of the map's folder that carry the
+entry's number: entry 36 of map 30 has `assets/world/maps/30_brannoch_castle/geo36dl.gfx.inc.c` and
+`geo36vtx.vtx.inc.c`. 591 draw a list of a block that maps share, most door leaves among them, so a change to it shows
+wherever it is used. 37 draw nothing. Two things go with a vertex:
 - **the picture on it.** The second pair of numbers is the place in the texture. To keep the picture's size, move it in
   proportion: divide the difference between two corners of the same face by the distance between them, and multiply by
   how far the vertex moves;
@@ -327,7 +329,9 @@ door's, an entrance's, a person's and a chest's are in radians.
 **A model is drawn and stood on at `model_scale` times its numbers,** and so is the box: at scale 2, vertices raised by
 40 raise the floor by 80.
 
-### What each field of a room's fights moves
+<a id="what-each-field-of-a-rooms-fights-moves"></a>
+
+### What each field of the encounter records affects
 
 A room's fights are three lists that have to agree: the **zones** Brian can be in, the **spots** a fight can stand on,
 and the **packs** the zones name.

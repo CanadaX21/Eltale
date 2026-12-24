@@ -1,28 +1,28 @@
-# The game's data: what the build writes, and how to change it
+# The game's data: extraction and editing
 
 [Documentation](README.md) · Data and tools
 
-Most of the game's data is typed source. `./configure` writes it from your ROM into `assets/`, as C files, source text
-and images, and `ninja` compiles it like the C in `src/`. The ROM that comes out is byte-identical to the original, and
-every record can be read and changed as C. This page covers what applies to every family of data: what is written where,
-how to change a file and keep the change, and what else a change affects. Each family's own page has its format and its
-limits.
+`./configure` extracts the game's data from your ROM into `assets/`, mostly as C source, text and images. `ninja` then
+compiles those files together with the code in `src/`. Without changes, the result is byte-identical to the original
+ROM. This page explains the layout of `assets/`, how to edit a file and preserve the change, and how to find out what
+else a change affects. The page of each system describes its formats and limits.
 
-**Where to find the rest.** [ADDING_CONTENT.md](ADDING_CONTENT.md) follows one addition across the game's systems, and
-[NEW_FILES.md](NEW_FILES.md) says how to add files that the game does not have. [CATALOGUE.md](CATALOGUE.md) is the list
-of it all for programs.
+**Where to find the rest.** [ADDING_CONTENT.md](ADDING_CONTENT.md) follows one addition through every system it
+involves. [MODELS.md](MODELS.md) explains how to change the colours and the shape of a model.
+[NEW_FILES.md](NEW_FILES.md) explains how to add C files and images of your own. [CATALOGUE.md](CATALOGUE.md) describes
+the machine-readable list of all assets.
 
 **On this page:** [What ./configure writes](#what-configure-writes) · [Changing a file, and keeping the
 change](#changing-a-file-and-keeping-the-change) · [After an update of this
 repository](#after-an-update-of-this-repository) · [A picture of another size](#a-picture-of-another-size) · [What else
-a change affects](#what-else-a-change-affects) · [Kept changes hold lines of the original game's
-data](#kept-changes-hold-lines-of-the-original-games-data) · [How the records are written](#how-the-records-are-written)
-· [How the original stored its graphics](#how-the-original-stored-its-graphics) · [Limits](#limits)
+a change affects](#what-else-a-change-affects) · [Before you share your changes](#before-you-share-your-changes) · [How
+the records are written](#how-the-records-are-written) · [How the original stored its
+graphics](#how-the-original-stored-its-graphics) · [Limits](#limits)
 
 ## What `./configure` writes
 
-The folders follow the game: what belongs to one monster, one person or one room's map is in one folder, under its name.
-What several of them use is in a `shared/` folder beside them, once, as it is in the ROM.
+The directory structure follows the game's content. Each monster, person and map has a folder under its own name. Files
+used by several of them are in a `shared/` folder at the same level, stored once, as in the ROM.
 
 | Folder in `assets/` | What it holds | Its page |
 |---|---|---|
@@ -45,16 +45,17 @@ What several of them use is in a `shared/` folder beside them, once, as it is in
 | `audio/` | `music_bank.audiobank.inc.c`, `sfx_bank.audiobank.inc.c`: the two banks' records, each wavetable naming its sample. `samples/`: 75 sounds as WAV files. `songs/`: the 44 songs. `*.samplebank.s`, `songs.seqbank.s`: the tables that join them | [AUDIO.md](AUDIO.md) |
 | `raw/<block>/` | bytes of the ROM that stay binary: padding, end-command words (a display list's end command that stands alone between two stored items), content that nothing reads | below |
 
-Three things cannot be told from a folder's name:
+The folder names do not show three details:
 - **A model is not always one file.** A monster's, a boss's or a person's animation records are usually one file,
   `animations.anim.inc.c`. But the original laid some out together: 7 of the 273 animation files hold the records of two
   models and stand in `shared/` (`anims_<nn>.anim.inc.c`), and 25 of the 212 models have theirs in more than one file.
-- **Some models are in the ROM and not in the game.** `actors/people/unplaced/` holds models that no map places, by
-  their position in the ROM; `unused/`, of people and of monsters, what no model leads to.
-- **The names are for finding things.** A monster's, a person's or a map's folder has the English name that
-  [WORLD.md](WORLD.md#names) gives them.
+- **Some models are in the ROM but are not used in the game.** `actors/people/unplaced/` contains models that no map
+  places, named by their position in the ROM. The `unused/` folders of people and of monsters contain data that no model
+  refers to.
+- **Folder names are English names chosen for navigation.** [WORLD.md](WORLD.md#names) gives the source of each.
 
-**To find a thing, ask the index.** The build writes it into the asset catalogue, and one command reads it:
+**Use the index to locate an asset.** The build stores the index in the asset catalogue, and `tools/asset_index.py`
+searches it:
 
 ```
 $ .venv/bin/python3 tools/asset_index.py find were hare
@@ -65,10 +66,10 @@ Were Hare (ウェアラビット): a monster
 $ .venv/bin/python3 tools/asset_index.py uses assets/actors/people/shared/held_objects/tex_01.i4.png
 ```
 
-The first names a thing's files, its records with their rows, its animations with what each is for, its moves, and the
-rooms where it is met. The second says who is affected before you change a file: which lists, records and code name it,
-and which people or monsters it belongs to. [CATALOGUE.md](CATALOGUE.md#the-index) has the whole of it, for programs
-too.
+`find` lists the files of a monster, person or other entity, its records and their rows, the purpose of each animation,
+its moves, and the rooms where it appears. `uses` shows what a change to a file affects: the display lists, records and
+code that refer to it, and the people or monsters it belongs to. [CATALOGUE.md](CATALOGUE.md#the-index) describes all
+the commands and the data behind them.
 
 Every file in `assets/` has an identity that does not change when a later version gives the file another name or folder
 ([CATALOGUE.md](CATALOGUE.md#identity)). The catalogue also holds, for every image and palette, its uses by the game's
@@ -80,12 +81,12 @@ Every record is a symbol in `symbol_addrs.txt`, declared with its C type in its 
 `boss_data.h` and `player_model.h`); the images' and raw pieces' names are in `undefined_syms.jp.txt`. The names are
 structural: by file, set, map or model and index (`gMonSet0Mon10Anim0Part00Keys`, `gMonSet0BaseData`).
 
-**What stays binary pieces of the ROM** is content that nothing in the game reads, the end-command words between stored
-items, padding, and the SDK's code and data. It stands in `assets/raw/`, by block. `python3 tools/check_raw_pieces.py`
-accounts for every one of them from your ROM's bytes: zeros and end-command words by themselves, the rest by
-`tools/raw_pieces.tsv`, which says what each unread piece looks like and why it is not source. A piece with neither
-explanation fails the check, so content that the game loads cannot stay binary unseen. `tools/asset_patches.py` does not
-keep an edit to a binary piece.
+**Some content remains as binary files:** content that nothing in the game reads, the end-command words between stored
+items, padding, and the SDK's code and data. These files are in `assets/raw/`, grouped by block.
+`python3 tools/check_raw_pieces.py` accounts for every one of them. It recognizes zeros and end-command words from the
+bytes, and looks up the rest in `tools/raw_pieces.tsv`, which describes each unread piece and why it has not been
+converted to source. A piece without either explanation fails the check, so content that the game loads cannot remain
+binary unnoticed. `tools/asset_patches.py` does not keep an edit to a binary piece.
 
 The records are written by this repository's own splat segment types (`tools/splat_ext/`, which splat loads through
 `extensions_path` in `eltail.jp.yaml`). They take each record's layout and field names from the project's C types, which
@@ -96,41 +97,44 @@ texture is declared in the format the game draws it in.
 
 ## Changing a file, and keeping the change
 
-`./configure` rewrites `assets/` from the ROM every time it runs, so an edit made there does not last on its own.
-`tools/asset_patches.py` keeps it apart, under `asset_patches/` at the same path, and the extraction puts it back:
+`./configure` regenerates `assets/` from the ROM every time it runs, which would discard your edits.
+`tools/asset_patches.py` saves them as *kept changes* under `asset_patches/`, at the same relative path, and the next
+extraction applies them again:
 
-- **text** (records, display lists, vertex runs) is kept as a unified diff against the generated text, whose untouched
-  copy stands at the same path under `assets/.original/`;
-- **an image** is kept whole (an edited PNG; its size may change, together with what loads it:
-  [below](#a-picture-of-another-size)), with a `.base` file that names the image it replaces;
-- **a sound** (a sample's WAV file under `audio/samples/`) is kept whole the same way; its length may change, with the
-  codebook and loop of the wavetables that play it ([AUDIO.md](AUDIO.md), "A sample");
-- **source text** (the dialogue bank, the NPC files' name pools) is kept the same way, and the build encodes it.
+- **Text** (records, display lists and vertices) is saved as a unified diff against the generated file. An unmodified
+  copy of that file is at the same path under `assets/.original/`.
+- **An image** is saved as a complete PNG, with a `.base` file that identifies the image it replaces. Its size may
+  change if you also change everything that loads it ([below](#a-picture-of-another-size)).
+- **A sound** (a sample's WAV file under `audio/samples/`) is saved in the same way. Its length may change if you also
+  adjust the codebook and loop of the wavetables that play it ([AUDIO.md](AUDIO.md), "A sample").
+- **Source text** (the dialogue bank and the NPC files' names) is saved as a diff, like other text. The build encodes
+  it.
 
 1. Run `./configure` once, so that `assets/` exists.
-2. Edit a generated file. For example the Were Hare's `modelScale` in
-   `assets/actors/monsters/shared/set_0/monster_data.records.inc.c` (`0.07f`; `0.105f` makes it half as large again, and
-   changes much more than its picture: [below](#what-else-a-change-affects)), a keyframe in
-   `assets/actors/bosses/guilty/animations.anim.inc.c`, a texture, or a line of dialogue in
-   `assets/text/npc.dialogue.txt`.
-3. Keep the change: `python3 tools/asset_patches.py save FILE` (or `save --all` for every edited file).
-4. Build: `ninja`. It writes the changed ROM to `build/eltail.jp.z64` and then compares it with the original's SHA-1,
-   which now fails (`build/eltail.jp.z64: FAILED`): that comparison is for the original build, and a changed ROM is
-   expected to fail it. If `ninja` stops with any other error, the ROM in `build/` is not the changed one.
-5. Fix the cartridge header's boot checksum: `python3 tools/n64crc.py build/eltail.jp.z64`. The console's boot code
-   checksums the megabyte after it (ROM 0x1000 to 0x101000, main's code and data) and does not start the game when the
-   two words at 0x10 disagree. A change that moves later data changes the references to it in main, so most size changes
-   reach that range; the tool rewrites the two words only when they differ, and `--check` only compares them.
+2. Edit a generated file: a value in a monster's record, a keyframe in an `animations.anim.inc.c`, a texture, or a line
+   of dialogue in `assets/text/npc.dialogue.txt`. Check first [what else the change
+   affects](#what-else-a-change-affects).
+3. Save the change with `python3 tools/asset_patches.py save FILE`, or use `save --all` for every edited file. Songs and
+   binary pieces cannot be saved this way (below).
+4. Run `ninja`. It writes the changed ROM to `build/eltail.jp.z64` and then compares its SHA-1 with the original's. A
+   changed ROM is expected to fail this comparison (`build/eltail.jp.z64: FAILED`). If `ninja` stops with an error and
+   the output does not contain that line, the build itself has failed, and the ROM in `build/` does not contain your
+   change ([Building a modified game](BUILDING.md#building-a-modified-game)).
+5. Update the boot checksum in the ROM's header with `python3 tools/n64crc.py build/eltail.jp.z64`. The console's boot
+   code calculates a checksum over ROM 0x1000 to 0x101000, which contains the main program's code and data, and does not
+   start the game if the result differs from the two words at 0x10. Even a change to later data can affect that range:
+   if the data changes size, everything after it moves, and the main program's references to it change. The tool
+   rewrites the two words only if necessary. With `--check` it only compares them.
 
-**One change from beginning to end.** The Were Hare, a monster of the Holy Plains, starts a fight with 9 HP. Its line in
-`assets/actors/monsters/shared/set_0/monster_data.records.inc.c` begins so, and the comment above the table names the
-fields in their order (`monsterType`, `monsterID`, `currHP`, `maxHP`, ...):
+**A complete example.** The Were Hare, a monster of the Holy Plains, starts a fight with 9 HP. Its record is in
+`assets/actors/monsters/shared/set_0/monster_data.records.inc.c`. The comment above the table names the fields in order
+(`monsterType`, `monsterID`, `currHP`, `maxHP`, ...), and the row begins:
 
 ```c
     /* MONSTER0_WERE_HARE   */ { BODY_ON_GROUND, MONSTER0_WERE_HARE, 9, 9, 0, 0, 5, 1, ...
 ```
 
-The second 9 is `maxHP`. Make it 18, then:
+The second 9 is `maxHP`. Change it to 18, then save the change and build:
 
 ```
 $ python3 tools/asset_patches.py save assets/actors/monsters/shared/set_0/monster_data.records.inc.c
@@ -144,60 +148,78 @@ $ python3 tools/n64crc.py build/eltail.jp.z64
 build/eltail.jp.z64: header checksum E13AE2DC 4FB65CE8: OK
 ```
 
-`FAILED` is right here: the ROM is written, and it is no longer the original. The header's checksum still fits, because
-the monsters lie beyond the megabyte that it covers. The Were Hare now starts with 18 HP. It also has 18 MP, and healing
-on it counts from 18, since the code reads `maxHP` for all three: what else a field does is on the page of the thing it
-belongs to, here [MONSTERS.md](MONSTERS.md#changing-a-monster).
+`FAILED` is the expected result: the ROM was written, and it differs from the original. The header's checksum remains
+valid because the monster data lies beyond the megabyte that it covers. The Were Hare now starts with 18 HP. It also has
+18 MP, and healing restores a percentage of 18, up to 18, because the code reads `maxHP` for all of these. The page of
+each system describes such effects field by field, in this case [MONSTERS.md](MONSTERS.md#changing-a-monster).
 
-At every later `./configure`, the generated files are written from the ROM again and the kept changes put back.
+Every later run of `./configure` regenerates the files from the ROM and then applies the kept changes. The following
+rules protect your work:
 
-- **A text change applies exactly or not at all.** Made against this very generated text, each hunk must match at the
-  line it names. Made against an earlier text (a newer version of the tools or the definitions changed the file), each
-  hunk's context must occur exactly once after the previous hunk, or its lines exactly once in the record that they
-  stood in, and the extraction reports each hunk it placed so. Another record that happens to have the same lines is not
-  taken for it. Otherwise `./configure` stops and names the patch, and leaves it as it is:
-  [below](#when-a-kept-change-no-longer-fits).
-- **An image or a sound is put back** only when the freshly extracted one is the one its `.base` names; otherwise
-  `./configure` stops and names it.
-- **An edit not kept yet stops `./configure`** before the split would overwrite it: keep it with `save`, or drop it with
-  `python3 tools/asset_patches.py restore FILE`.
-- **A song and a binary piece** are not kept. `./configure` stops over one that has other bytes than your ROM, so that
-  yours is not written over: put it into a folder of your own, outside `assets/`. For a song, name it there in
-  `assets/audio/songs.seqbank.s`, whose change is kept ([AUDIO.md](AUDIO.md#changing-the-audio)).
-- **To take a kept change back,** delete it under `asset_patches/` and run
-  `python3 tools/asset_patches.py restore FILE`: the file is then the original's again.
-- **A change that comes from elsewhere,** by `git pull` or from a backup, goes into its file at the next `./configure`.
-  Until then `save` does not replace it with an edit of yours in the same file, and says how to have both.
+- **A text change is applied exactly or not at all.** If the generated file is the one that the change was made against,
+  each hunk must match at its recorded line. If a newer version of the tools or definitions has altered the generated
+  file, a hunk is placed only where its context occurs exactly once after the previous hunk, or where its lines occur
+  exactly once in the record that they came from. The extraction reports each hunk placed this way, and does not confuse
+  it with another record that contains the same lines. If a hunk cannot be placed, `./configure` stops, names the patch,
+  and leaves it unchanged ([below](#when-a-kept-change-no-longer-fits)).
+- **An image or a sound is applied** only if the newly extracted file is the one identified by its `.base` file.
+  Otherwise `./configure` stops and names it.
+- **Unsaved edits stop `./configure`** before the extraction can overwrite them. Save them with `save`, or discard them
+  with `python3 tools/asset_patches.py restore FILE`.
+- **Songs and binary pieces cannot be saved as kept changes.** `save --all` skips them without a message. `./configure`
+  does find them: if you have edited one, it stops instead of overwriting the file, and names it. Move the file to a
+  folder of your own outside `assets/`. For a song, enter its new path in `assets/audio/songs.seqbank.s` and save the
+  change to that file ([AUDIO.md](AUDIO.md#changing-the-audio)).
+- **To remove a kept change,** delete it from `asset_patches/` and run `python3 tools/asset_patches.py restore FILE`,
+  which restores the original file.
+- **A change added to `asset_patches/` from elsewhere,** by `git pull` or from a backup, is applied by the next
+  `./configure`. Until then, `save` does not replace it with your own edit of the same file, and explains how to combine
+  the two.
 
-`python3 tools/asset_patches.py check` applies every kept change in memory and reports; `list` lists them. A clean clone
-of the repository, your ROM and your `asset_patches/` folder rebuild the same changed ROM. The repository ships no kept
-changes: the original build uses none.
+`python3 tools/asset_patches.py check` tests whether every kept change still applies, without writing anything, and
+`list` lists them. To reproduce a changed ROM elsewhere, you need the same version of the repository, your ROM and your
+`asset_patches/` folder. If you also edited files that git tracks, such as the C source, the headers or
+`symbol_addrs.txt`, you need those changes too, as a commit or a diff. The repository itself contains no kept changes.
 
-All of this is for files that the game has. A C file of your own, or a picture that takes no original one's place, goes
-into a folder of its own and needs no keeping: [NEW_FILES.md](NEW_FILES.md).
+This procedure applies to files extracted from the original game. New C files, and images that do not replace an
+original one, belong in `src/mods/`, which the extraction does not touch: [NEW_FILES.md](NEW_FILES.md).
 
 ### After an update of this repository
 
-A later version may give a file another name or another folder, put a record into another file, or order a table anew.
-Your kept changes follow by themselves: each names the identity of its file, and for text also the records it changes,
-by where the original ROM has them. After an update:
+[Updating](BUILDING.md#updating) gives the complete steps for moving to a newer version. This section describes what
+happens to your kept changes.
 
-1. Run `./configure`. It puts every kept change back, wherever its file is now.
-2. If it stops and says that files of an earlier version hold edits that are not kept, run
-   `python3 tools/asset_patches.py migrate`. It shows what it would do; `migrate --write` does it: the edits are kept,
-   and the earlier version's files are cleared out of `assets/`. It keeps no change of a song or a binary piece:
-   `./configure` stops over a song of yours and says where to put it, and a binary piece that you changed stays at its
-   old place.
-3. Run `./configure` again, then `ninja`.
+A later version of this repository may rename or move a file, move a record to another file, or reorder a table. Kept
+changes follow automatically. A change saved with Snapshot 28 or later stores the identity of its file and, for text,
+identifies the records it changes by their position in the original ROM. For an older one, the tool finds the file by
+its former path. The next `./configure` applies every kept change to the current location of its file.
 
-`migrate --write` also writes the kept changes of an earlier version in the present form, at the files' present paths,
-and leaves them as they were in `asset_patches.before/`. The builds before and after are the same. You need not run it
-for that: `./configure` places changes kept by version 1.0 and later as they are. If `migrate --write` is cut off, every
-command says so until you run it again, and it starts from that copy.
+If a file that contains an unsaved edit has moved in the new version, `./configure` stops and names it. Run
+`python3 tools/asset_patches.py migrate` to see what would be done, then `migrate --write` to do it. This saves the
+edits as kept changes and removes the earlier version's files from `assets/`. The next `./configure` can refuse an edit
+that was saved in this way if the new version generates a different text for that file, and you then have to make the
+edit again. It is therefore safer to save your edits before you update. Songs and binary pieces cannot be saved this
+way. For a song that you changed, `./configure` stops and tells you where to put the file. Then run `./configure` again.
+A binary piece that you changed is left at its old path without a message, and the build reads the original one at the
+new path. [A copy with your own changes from before Snapshot
+28](BUILDING.md#a-copy-with-your-own-changes-from-before-snapshot-28) explains how to find the new path.
 
-It never guesses. A change kept by version 1.0 names no record, so in a file with many equal lines (a map's lists, an
-animation's keys) it can have more than one place in the new file. `./configure` then stops, as it does where a line
-reads otherwise now, and the next part applies.
+`migrate --write` also rewrites kept changes from an earlier version in the current format, at the files' current paths,
+and leaves copies of the old ones in `asset_patches.before/`. This does not change the ROM that you build, and it is
+optional: `./configure` applies changes kept by version 1.0 and later without it. If `migrate --write` is interrupted,
+every command reports this until you run it again. It then resumes from that copy.
+
+`./configure` applies a kept change only if it can determine exactly where the change belongs. Otherwise it stops and
+leaves the change as you saved it. This happens, for example, in the following cases:
+
+- **A line that the change replaces is now generated differently,** for example with a name in place of a number.
+- **The lines of the change occur in more than one place.** A map's display lists and an animation's keyframes, for
+  example, contain many identical lines. A change saved with Snapshot 28 (the current version 1.0) or later names the
+  record that it belongs to, which usually identifies the right place. A change saved with Snapshot 27 or earlier does
+  not name its record. This includes the first version 1.0, which was published on 18 December 2026 and replaced the
+  next day.
+
+In both cases, follow [When a kept change no longer fits](#when-a-kept-change-no-longer-fits).
 
 ### When a kept change no longer fits
 
@@ -220,9 +242,9 @@ picture or sound is the same: its `.base` file names what it replaces by its con
 
 ## A picture of another size
 
-A picture's width and height stand in two places: in the PNG, and in whatever loads it. The game never compares them. If
-only the PNG changes, the game draws slanted rows or a piece of the next picture. So `ninja` compares them before it
-writes the ROM (`tools/check_images.py`), and stops on a load that does not fit:
+An image's dimensions are recorded in two places: in the PNG, and in the display list, record or code that loads it. The
+game does not compare them. If only the PNG changes, the game draws skewed rows or part of the next image in memory.
+`ninja` therefore checks both before it writes the ROM (`tools/check_images.py`), and stops if a load does not match:
 
 ```
 FAIL check_images: assets/actors/monsters/were_hare/tex_080.rgba16.png (gMonSet0Tex_080 in the C) is 16 x 16, RGBA 16-bit,
@@ -231,8 +253,8 @@ FAIL check_images: assets/actors/monsters/were_hare/tex_080.rgba16.png (gMonSet0
 
 To give a picture another size:
 
-1. Ask who loads it: `.venv/bin/python3 tools/asset_index.py uses FILE`. Every list, record and function named there has
-   to change with it.
+1. Find everything that loads it with `.venv/bin/python3 tools/asset_index.py uses FILE`. Every display list, record and
+   function in the output must be changed as well.
 2. Change the PNG. The texture memory of the console holds 4 KB, and 2 KB beside a palette, so a larger picture may need
    a smaller format or several loads. A side whose texture repeats or mirrors must be a power of two.
 3. **In a display list,** change the load. This is the one for that 8 x 8 picture made 16 x 16:
@@ -249,27 +271,28 @@ To give a picture another size:
 4. **In a record** (a sprite's or a menu piece's width and height) or **in the game's C,** change the numbers there.
 5. Keep both files (`save --all`) and build.
 
-The check reads what the build can know: the display lists', the records' and the C's loads whose size is written down.
-A size that is worked out while the game runs it does not judge. Where a picture has grown and nothing loads its new
-rows, it says so and goes on. It also says so where a list of the original reads on into the next picture and you have
-changed that one, because a piece of it shows there too. In the original ten loads, of eight pictures, do not fit. They
-are the game's own, listed with their reasons in `tools/asset_constraints.tsv`, and the check lets them pass. If you
-mean a load of yours to be like that, `.venv/bin/python3 tools/asset_catalogue.py accept` adds it.
+The check covers the loads whose size is stated in a display list, in a record or in the C. It cannot check a size that
+the game calculates while running. In two cases it prints a warning and continues: when an image has grown and nothing
+loads its new rows, and when a display list of the original reads past its own image into one that you have changed,
+because part of your image then appears there too. Ten loads in the original, of eight images, do not match their
+images. They are listed with their reasons in `tools/asset_constraints.tsv`, and the check accepts them. To accept an
+intentional mismatch of your own, run `.venv/bin/python3 tools/asset_catalogue.py accept`.
 
 ## What else a change affects
 
-The records describe one game, so a number in one family is often read by the code of another: an enemy's size sets the
-distance from which it attacks, a room's camera decides which trees are solid, a step in an animation is a step over the
-ground. Nothing in the build checks such agreements. Each page below says, field by field, what follows from a change,
-what stays as it was, and what has to be changed with it. They were worked out from the code and counted from the data;
-where one was also tried in a build, the page says so.
+Data in one system often affects another. An enemy's size determines the distance from which it attacks, a room's camera
+determines which trees are solid, and the movement in a walking animation determines how far a character travels. The
+build does not check that such values agree. The pages below describe, field by field, what a change affects, what it
+leaves unchanged, and what must be changed with it. These descriptions come from the code and from counts over the data.
+Where a change was also tested in a build, the page says so.
 
 | To change | The records | What it affects |
 |---|---|---|
 | a monster or a boss, its moves, its animations; to add or move one | `actors/monsters/`, `actors/bosses/` | [MONSTERS.md](MONSTERS.md#changing-a-monster) |
 | a spell, its look; to add one | `battle/spells/`, `battle/effects/` | [SPELLS.md](SPELLS.md#changing-a-spell); its colours: [EFFECTS.md](EFFECTS.md#changing-the-effects) |
 | a room: its floors, walls, models, doors, chests, signs, spirits; to add one | `world/maps/<nn>_<name>/`, and main's tables in `src/` | [MAPS.md](MAPS.md#changing-a-map) |
-| the fights of a room | `world/maps/<nn>_<name>/` | [MAPS.md](MAPS.md#what-each-field-of-a-rooms-fights-moves) |
+| the colours or the shape of a model: a monster, a person, a spell | its `vtx_` and `dl_` files | [MODELS.md](MODELS.md) |
+| the fights of a room | `world/maps/<nn>_<name>/` | [MAPS.md](MAPS.md#what-each-field-of-the-encounter-records-affects) |
 | a room's cameras and light | `world/maps/<nn>_<name>/` | [VIEW.md](VIEW.md#changing-the-view) |
 | a person, what they say | the maps' NPC records, `actors/people/`, `text/` | [NPCS.md](NPCS.md#changing-an-npc) |
 | Brian: his animations, size and speed | `actors/brian/`, `src/` | [PLAYER.md](PLAYER.md#changing-brian), [MOVEMENT.md](MOVEMENT.md#changing-movement-and-collision) |
@@ -279,19 +302,25 @@ where one was also tried in a build, the page says so.
 | a sound or a song | `audio/` | [AUDIO.md](AUDIO.md#changing-the-audio) |
 | the rules of a battle | `src/` | [BATTLE.md](BATTLE.md#changing-the-battle) |
 
-## Kept changes hold lines of the original game's data
+<a id="kept-changes-hold-lines-of-the-original-games-data"></a>
 
-A kept change is a diff of generated text, an image or a sound, and all of them are written from your ROM. A patch's
-context lines, and the lines it replaces, are the original game's records; a kept image is the whole picture. Sharing
-them shares that data. A kept sound is the WAV you saved: the game's sample if you edited it, or your own recording if
-you replaced it.
+## Before you share your changes
+
+Kept changes contain parts of the original game's data. A kept change is a diff of generated text, an image or a sound,
+all of which come from your ROM. The context lines of a patch, and the lines it replaces, are the original game's
+records, and a kept image is the complete image. If you share them, you share that data. A kept sound is the WAV you
+saved: the game's sample if you edited it, or your own recording if you replaced it.
 
 ## How the records are written
 
-A `textrecords` file (`tools/splat_ext/textrecords.py`) is a records file whose byte arrays are texts in the dialogue's
-encoding: each text is in the `.strings.txt` file beside it, under its `@NAME`, and the C writes the array as
-`NAME_TEXT`, which `tools/text_build.py` defines from that file at build time (`build/include/strings/<name>.h`). A text
-may change length: the arrays after it move, and every pointer to one follows.
+A *records file* (`*.records.inc.c` and its variants) is generated C source. It contains the game's records as
+initialised arrays of the types declared in the headers, under the conventions below.
+
+Records that contain text in the dialogue font's encoding are in `*.textrecords.inc.c` files
+(`tools/splat_ext/textrecords.py`). Each text is in the `.strings.txt` file of the same folder, under a line `@NAME`.
+The C file initialises the array with the macro `NAME_TEXT`, which `tools/text_build.py` generates from the text at
+build time (`build/include/strings/<name>.h`). A text may change length: the arrays after it move, and the linker
+updates every pointer to them.
 
 - Each record is a C array of its type, in ROM order, or a single value where the game has one. A record of a structure
   type is written one element a line, with the field names, in the rows' order, in a comment over it; an angle's name
@@ -330,9 +359,16 @@ may change length: the arrays after it move, and every pointer to one follows.
 - A list that other records enter at places inside it is written a run a line, each with its place: a map's tile lists,
   which its tile offsets point into, and a room's wall indices. The tile offsets themselves are written as the map's
   rows of tiles.
-- **A field named `unk...`** is one whose use was not found: no code reads it. It is 0 in every record of the game, but
-  for `SpellDef.unk3E`, which five spells set ([SPELLS.md](SPELLS.md)).
-- **Raw data.** Bytes that nothing the game's C code is known to read as a type are declared `RawWord` or `RawByte`
+- **A field named `unk...`** is one whose purpose is unknown. In an extracted record, the name states that no game code
+  was found to read the field. It does not state that the field is padding or that it had no purpose when the game was
+  made. Most of these fields are 0 in every record, but some are not: five spells set `SpellDef.unk3E`
+  ([SPELLS.md](SPELLS.md)), 89 of the 538 doors set `MapDoor.unk1C`, which on 67 of them repeats the number of the
+  door's model, every entrance stores one of two pairs of values in `MapEntrance.unkC`, and `unk40[3]` in a map's header
+  equals the number of its submaps. The comment beside such a field in the headers gives the values found and anything
+  else that is known about it. A field that no comment covers, neither its own nor that of a field before it, occupies
+  only the space that alignment would leave between its neighbours anyway. Keep the original values when you edit a
+  record, and do not reuse these fields without checking the code.
+- **Raw data.** Bytes that the game's C code is not known to read as any type are declared `RawWord` or `RawByte`
   (`include/raw_data.h`): no type is claimed for them. A raw word that is the address of a named record is written as
   that name, so it still follows a layout change. Bytes that nothing reaches at all (end-of-list commands after a
   texture, alignment padding) are binary pieces.

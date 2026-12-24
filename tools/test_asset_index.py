@@ -64,6 +64,25 @@ with open(asset_index.CATALOGUE, encoding='utf-8') as f:
 ix.read_past(doc)
 after = {r['file']: r['bytes'] for f in ix.files if f['path'].endswith('held_objects/tex_02.i4.png') for r in f['read_past_by']}
 check({F[i]['path'].split('/')[-2]: n for i, n in after.items()} == {'edgar': 0x18, 'ryure': 0x8}, 'who reads past a picture into the next one: the two that tools/asset_constraints.tsv tells of', after)
+after = [(r['symbol'], r['bytes'], r.get('raw')) for f in ix.files if f['path'].endswith('held_objects/tex_11.rgba16.png') for r in f['read_past_by']]
+check(sorted(after, key=str) == [('gNpcHeldDL_00Raw', 0xE0, True), ('gNpcHeldDL_01', 0xE0, None)], 'the two lists that read past held_objects/tex_10, the one kept as raw words marked', after)
+# a scrolling model names its texture by a number (MODEL_KIND_SCROLLING): the maps that src/world/map_data.h's records give the kind to
+scrolls = {}
+for d, _, ns in os.walk('assets/world/maps'):
+    for n in ns:
+        with open(os.path.join(d, n), 'rb') as h:
+            text = h.read().decode('utf-8', 'replace') if n.endswith('.c') else ''
+        for k in re.findall(r'\bMODEL_KIND_SCROLLING(_\d)?\b', text):
+            scrolls.setdefault(int(k[1:] or 0), set()).add(int(os.path.relpath(d, 'assets/world/maps').replace(os.sep, '/').split('/')[0][:2]))
+has = lambda path: {e['game']['number'] for e in E['map'] for p in paths(e) | paths(e, 'shared_files') if re.search(path, p)}
+got = [has(r'/%s\.rgba16\.png$' % n) for n in ('gameplay_common/tex_093b0', 'gameplay_common/tex_0a3b0', r'maps/32_\w+/tex_18', r'maps/17_\w+/tex_06', r'maps/27_\w+/tex_17')]
+check(got == [scrolls[k] for k in range(5)] == [{3, 5}, {4, 5, 7, 10}, {32}, {17}, {27}], 'a scrolling texture belongs to the maps whose models have its kind', (got, scrolls))
+exact = {m: {re.sub(r'.*/(\w+/tex_\w+)\.rgba16\.png$', r'\1', F[p]['path'] if p in F else p) for p in ix.scrolling(m, ix.W.R.maps[m][1])} for m in range(len(ix.W.R.maps))}
+want = {m: {n for k, n in enumerate(('gameplay_common/tex_093b0', 'gameplay_common/tex_0a3b0')) if m in scrolls[k]} for m in exact}
+check(all(len(exact[m]) == 1 and '_common' not in str(exact[m]) for m in (17, 27, 32)) and all(exact[m] == want[m] for m in exact if m not in (17, 27, 32)), 'and to no other: each map has the scrolling textures of its own kinds alone', exact)
+horse = named('person', 'Horse')
+unplayed = {F[i]['path'] for f in ix.files if f['path'] in paths(horse) and '.anim' in f['path'] for i in f['uses'] if 'chr00d90' in F[i]['path']}
+check(unplayed and not unplayed & (paths(horse) | paths(horse, 'shared_files')), 'what only an animation that never plays names is not the Horse\'s', unplayed)
 check('DLG_NPC_0C98' in next(f for f in ix.files if f['path'].endswith('text/npc.dialogue.txt'))['records'] and 'DLG_NPC_0C98' in named('person', 'Edgar')['says'], 'a line that is said, by its label')
 place = named('person', 'Edgar')['placed'][0]
 check((place['room'], place['symbol'], place['row']) == ('0.0', 'gMap00Npcs', 0) and os.path.isfile(place['file']), 'the record that places a person', place)

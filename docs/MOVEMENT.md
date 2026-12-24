@@ -2,13 +2,14 @@
 
 [Documentation](README.md) · Gameplay
 
-This page says how the game moves anything through its world:
+This page explains how characters move through the world and collide with it:
 - the collision service that every mover calls;
 - the maps' collision data: the faces, their flags, the walls;
 - Brian's step from the stick to his new place, frame by frame;
+- the doors: how the game finds one, and how Brian leaves and arrives;
 - how the NPCs, the enemies and the camera use the same service.
 
-It is for anyone who changes how the world collides or how Brian moves, edits a map's collision, or ports the game.
+Read it before you change Brian's movement, edit a map's collision data, or port the game.
 
 **Where to find the rest.** [MAPS.md](MAPS.md) describes the map files that hold the collision data,
 [PLAYER.md](PLAYER.md) Brian's model and the animations his states play, [BATTLE.md](BATTLE.md) movement inside a
@@ -17,11 +18,11 @@ battle, [VIEW.md](VIEW.md) the camera and the frame's pacing.
 **How it is known.** Each statement says:
 - **read from the code** (the default): from the C this source builds;
 - **measured**: in an emulator on the original ROM, at the places named;
-- **counted**: over the typed map sources (`assets/*/*.maprecords.inc.c`, written by `./configure`).
+- **counted**: over the typed map sources (`assets/world/maps/*/*.maprecords.inc.c`, written by `./configure`).
 
 **On this page:** [Where it lives](#where-it-lives) · [The service: PollWorldCollision](#the-service-pollworldcollision)
 · [The collision data: an editable layer in the typed maps](#the-collision-data-an-editable-layer-in-the-typed-maps) ·
-[Brian's step, frame by frame](#brians-step-frame-by-frame) · [Changing movement and
+[Brian's step, frame by frame](#brians-step-frame-by-frame) · [Doors](#doors) · [Changing movement and
 collision](#changing-movement-and-collision) · [For a port](#for-a-port) · [Limits](#limits)
 
 ## Where it lives
@@ -233,14 +234,27 @@ defeat, the walk through a door and the pick-up call it too. The other states ru
 - **Against a wall:** measured in map 12, room 0, a run stopped at the wall. The speed (the step made) fell from 1.79 to
   1.08, then to about 0, and with the stick held he crept along the wall.
 
-Then, in states 0-2, `ApplyFloorEffect` runs. In the field loop, `CheckDoorTriggers` runs with his position and yaw,
-while no item menu, message, spell input or map change is active and Brian is not busy (`ACTOR_BUSY`); it returns 0 in a
-battle:
+Then, in states 0-2, `ApplyFloorEffect` runs.
+
+**The state table.** `gBrianStateHandlers` (`BrianStateHandler`: transform, state block, animation table) holds one
+handler per state. `UpdateBrian` calls the current one each frame. States 0-2 share `BrianFieldMovement`.
+
+## Doors
+
+This section describes how the game finds the door that Brian has walked into, and how he leaves the room and arrives in
+the next one. [The game's flow](GAME_FLOW.md#through-a-door) follows the rest of the change of place: the fade, the
+loading of the next room and the entrance.
+
+The field loop calls `CheckDoorTriggers` (`src/world/collision.c`) with Brian's position and yaw, while no item menu,
+message, spell input or map change is active and Brian is not busy (`ACTOR_BUSY`). The function returns 0 in a battle.
+Its tests, and what follows when a door passes them:
+
 - **The door's rectangle:** each door of the submap is a rectangle turned by the door's angle (`halfWidth`,
   `halfDepth`).
 - **Doors that ask for an item:** `DOOR_NEEDS_ITEM` opens only with the item (`keyItem`) in the inventory, and
-  `DOOR_REFUSES_ITEM` only without it. A door whose test fails is skipped, and the search goes on. The original's 19
-  such doors, their items and where the items come from: [GAME_FLOW.md](GAME_FLOW.md), The story's progress.
+  `DOOR_REFUSES_ITEM` only without it. A door whose test fails is skipped, and the search goes on. [The story's
+  progress](GAME_FLOW.md#the-storys-progress-the-bosses-flags-and-the-key-items) lists the original's 19 such doors,
+  their items and where the items come from.
 - **Facing:** unless `DOOR_ANY_FACING`, Brian must face within 22.5° of the door's angle.
 - **One door per frame:** the first rectangle he is inside, of a door whose key test passed, ends the search, whether or
   not he warps.
@@ -271,11 +285,6 @@ battle:
     (`BrianState_ThroughDoor`);
   - **no kind:** he stands, in the state `SpawnBrian` set before its switch.
 
-  ([GAME_FLOW.md](GAME_FLOW.md))
-
-**The state table.** `gBrianStateHandlers` (`BrianStateHandler`: transform, state block, animation table) holds one
-handler per state. `UpdateBrian` calls the current one each frame. States 0-2 share `BrianFieldMovement`.
-
 ## Changing movement and collision
 
 - **Brian's speeds and their factors** are constants in the states (a change is C, built as any other
@@ -294,7 +303,9 @@ handler per state. `UpdateBrian` calls the current one each frame. States 0-2 sh
 - **Walls** are the vertices and index pairs of the submap's `NavMeshData` rows. Moving a vertex moves every segment
   that uses it.
 
-### What Brian's speed moves
+<a id="what-brians-speed-moves"></a>
+
+### What Brian's speed affects
 
 His step is more than how fast he looks. `UpdateBrian` keeps its length (`gBrianStepDistance`), and the rest of the game
 counts time in it:
@@ -314,7 +325,7 @@ than that can set his centre down beyond a wall, and he is then pushed out on it
 frame. A spell that doubles his movement (`moveScale`) widens his ring and not his step.
 
 **A floor moved or widened** needs its box and its normals changed with it, and a wall that held the old edge stays
-([MAPS.md](MAPS.md), "What a change to a room moves").
+([What a change to a room affects](MAPS.md#what-a-change-to-a-room-affects)).
 
 ## For a port
 

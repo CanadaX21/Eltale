@@ -508,7 +508,7 @@ print (c_files)
 # which by default it does only for a unit with a GLOBAL_ASM block. These units have none, and their statics keep
 # their names (the asset catalogue names the display lists among them) with --force. Forcing
 # every unit fails: two statics of one name in a unit stop it (src/audio/audio.c's `i`).
-KEEP_STATICS = {'src/world/map_tables.c', 'src/actors/npc_enemy_tables.c', 'src/world/spirits.c', 'src/graphics/effects.c'}
+KEEP_STATICS = {'src/world/map_tables.c', 'src/world/map.c', 'src/actors/npc_enemy_tables.c', 'src/world/spirits.c', 'src/graphics/effects.c'}
 
 for c_file in c_files:
     keep = {'ASM_PROC_FLAGS': '$ASM_PROC_FLAGS --force'} if c_file in KEEP_STATICS else None

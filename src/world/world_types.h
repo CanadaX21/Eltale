@@ -18,10 +18,11 @@ typedef struct {
     f32 halfDepth;
     u16 flags;          /* DOOR_ (below the struct) */
     u16 keyItem;        /* the item DOOR_NEEDS_ITEM / DOOR_REFUSES_ITEM test */
-    char unk18[2];
+    char unk18[2];      /* 0 in every record; no code reads it. Alignment does not explain it: purpose unknown */
     u16 model;          /* the door's model (index into gMapModels), copied to gPendingWarp.door when used. A DOOR_PASSAGE has none to move:
                            the number it holds is copied and not used */
-    char unk1C[2];      /* set on 89 of the 538 doors; no code reads it */
+        char unk1C[2];      /* no code reads it. Set on 89 of the 538 doors, 86 of them passages. Read as one u16 it equals model on 67, and on
+                           21 of the other 22 it is the model of another door of the map: probably a model number too (inferred) */
     u16 dest[3];        /* 0x1E: map, submap and entrance the door leads to (SetDoorWarp) */
 } MapDoor;              /* a door / warp trigger, 0x24 (gSubmapHeader->doors[]): a box of half size
                           halfWidth x halfDepth at (x, z), turned by angle (the way Brian must face) */
@@ -54,7 +55,7 @@ typedef struct {
     f32 yrot;
     char unkC[2];                /* { 2, 1 } in 436 entrances, { 2, 0 } in the other 106; no code reads it */
     u16 doorModel;               /* copied to gEntranceDoorModel */
-    char unk10[4];
+    char unk10[4];               /* 0 in every record; no code reads it. Alignment does not explain it: purpose unknown */
 } MapEntrance;              /* 0x14: where Brian appears when he enters a submap (gSubmapHeader->entrances[gPendingWarp.entrance]) */
 
 typedef struct {
@@ -251,7 +252,7 @@ typedef struct {
     s16 x;
     s16 y;
     s16 z;
-    u16 unk6;
+    u16 unk6;               /* 0 in every vertex; no code reads it. Alignment does not explain it: purpose unknown */
 } GeometryVertex;                   /* 8 bytes */
 
 typedef struct {
@@ -262,11 +263,11 @@ typedef struct {
     s16 y_max;
     s16 z_min;
     s16 z_max;
-    s32 unkC;
+    s32 unkC;               /* 0 in every model; no code reads it. Alignment does not explain it: purpose unknown */
     Gfx* dl;                /* 0x10: the model's display list */
     GeometryFace* faces;
     u16 face_count;
-    u16 unk1A;
+    u16 unk1A;              /* 0 in every model; no code reads it. Alignment alone would leave this gap */
     GeometryVertex* vertices;
 } ModelGeometry;                    /* 0x20: gMapGeometry[ModelTransform.index] (names from vbhayden's Quest 64 scratches) */
 
@@ -301,7 +302,7 @@ typedef struct {
 /* ==== Things to find: chests, spirits, signs (docs/MAPS.md) ==== */
 typedef struct {
     ActorTransform transform;
-    s32 unk68;
+    s32 unk68;                   /* no code reads or writes it, and alignment does not explain it: purpose unknown */
 } MapObject;                     /* 0x6C: a map object drawn by DrawMapObjects */
 
 typedef struct {
@@ -358,11 +359,11 @@ typedef struct {
     u16 frames;                     /* the particle's frames left (Dust.frames): DrawDust counts it down before
                                        DrawSpiritSparkle runs, so bit 0, which picks the colour from
                                        gSparkleEnvColors, alternates each frame */
-    char unk2[0x16];
+    char unk2[0x16];                /* Dust's flags to dustDL: how the particle is drawn */
     f32 x;                          /* 0x18 */
     f32 y;
     f32 z;
-    char unk24[0xC];
+    char unk24[0xC];                /* Dust's roll, scaleX and scaleY */
     f32 velX;                       /* 0x30 */
     f32 velY;
     f32 velZ;
@@ -390,11 +391,11 @@ typedef struct {
 typedef struct {
     SignObject* sign;
     f32 angle;                      /* Brian's yaw minus the direction to the sign, set when found (SignRef.readYaw) */
-    s32 unk8;
+    s32 unk8;                       /* LoadRoomSigns sets it to 0; nothing reads it */
 } SignSlot;                     /* 0xC: a sign in the room (gRoomSigns); LoadSignText reads it as a SignRef */
 
 typedef struct {
-    char unk0[0x1C];
+    char unk0[0x1C];                     /* SignObject's map to flags */
     u16 nameOffset;                      /* offset into gDialogueSignsRom of the 0x20 bytes for gSpeakerName */
     u16 textOffset;                      /* offset of the 0x200 bytes for gTextBuffer */
 } SignText;                       /* a SignObject as LoadSignText reads it: its name and text offsets */

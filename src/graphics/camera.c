@@ -311,6 +311,10 @@ void CameraMode_Field(Camera* cam) {
         }
     }
 }
+/* The fixed camera: its position stays and it turns toward the point it looks at. When the pitch or the yaw would pass
+ * one of the setup's limits, it is held there and the focus is moved onto the limited direction. Pitch limits that are
+ * both 0, or yaw limits that are equal, mean no limit. A smallest yaw above the largest describes a range that passes
+ * through pi. */
 void CameraMode_Fixed(Camera* cam) {
     f32 dx;
     f32 dy;
@@ -477,6 +481,9 @@ void CameraFollowHeight(Camera* cam, MonsterBattleData* target) {
     cam->focus_y += cam->focus_speed_y;
     cam->focus_speed_y = cam->focus_speed_y * (cam->drag * 0.8);
 }
+/* Turns the camera's position around the target like a damped spring: each frame orbit_pull times the angle left to
+ * orbit_yaw is added to orbit_speed, and orbit_drag then slows it. Without CAMERA_TURN or CAMERA_TURN_KEEP nothing
+ * pulls, and the turn runs out. The distance to the target does not change. */
 void CameraTurnToAngle(Camera* cam, Vec3f* target) {
     f32 dx;
     f32 dz;

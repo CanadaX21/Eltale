@@ -101,6 +101,10 @@ void nnScEventBroadcast(NNSched *sc, NNScMsg *msg)
         osSendMesg(client->msgQ, (OSMesg *)msg, OS_MESG_NOBLOCK);
     }
 }
+/* The audio thread's loop: sound goes before pictures. If a graphics task is on the RSP it is asked to yield; the
+ * audio task runs, and the graphics task is resumed (yieldFlag 1). If the graphics task had finished instead of
+ * yielding (2), its completion message, taken here, is sent again for nnScExecuteGraphics. A graphics task that waited
+ * for the audio (graphicsTaskSuspended) is let go. */
 void nnScExecuteAudio(NNSched *sc)
 {
     OSMesg msg = (OSMesg)0;
@@ -140,6 +144,9 @@ void nnScExecuteAudio(NNSched *sc)
         osSendMesg(task->msgQ, task->msg, OS_MESG_BLOCK);
     }
 }
+/* The graphics thread's loop: waits until the task's frame buffer is free and no audio task runs, starts the task,
+ * then waits for the RSP and for the RDP. Only then does the frame go to the screen, and the sender hears that the
+ * task is done. */
 void nnScExecuteGraphics(NNSched *sc)
 {
     OSMesg msg = (OSMesg)0;

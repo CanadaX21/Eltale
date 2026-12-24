@@ -547,6 +547,9 @@ void DrawDialogueBox(void) {
     gDPPipeSync(gDisplayListHead++);
 }
 
+/* One frame of a window's opening (10 frames) or closing (8), growing from or shrinking to its centre; quillTimer
+ * counts the frames. Returns -1 on the last one, else 0. The steps are whole pixels, so a width that 10 does not
+ * divide jumps to its full size at the end. */
 s32 AnimateMessageWindow(s32 slot) {
     Message* msg;
     s32 ret;
@@ -750,6 +753,8 @@ void DrawMoreTextQuill(s32 slot) {
     DrawBoxTexture(2, x, y, 12, 12);
 }
 
+/* Measures a choice box from its lines, 13 pixels a line and 10 a character with a margin, and leaves the size in
+ * gChoiceBoxSize, from which the opening window takes it. Bytes from TEXT_CODE up count as no character. */
 void SetMessageWindowSize(s32 slot) {
     s32 longest;
     s32 i;

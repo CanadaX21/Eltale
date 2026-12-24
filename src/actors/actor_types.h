@@ -106,7 +106,7 @@ typedef struct {
     f32 height;     /* 0x1C: hit height: 0.5x mid-body, 1x the over-enemy icon, 2x where effects start above
                        (Quest decomp: hitboxWidth) */
     f32 modelScale;        /* the model's size; radius, height, the root's movement, max_range and hit_range are
-                              multiplied by it too (docs/MONSTERS.md, "What each field of its record moves") */
+                              multiplied by it too (docs/MONSTERS.md, "What each field of a monster's record affects") */
     u16 aiFlags;           /* MONSTER_AI_RANDOM (below the struct); 0x1 is set on 38 of the 67 monsters and tested by no code */
     u16 element;
     s16 hitAnim;           /* the animation it plays when hit (DamageEnemy) */
@@ -157,7 +157,8 @@ typedef struct {
     u8 agiLevel;
     u8 defLevel;
     u8 spiritLevel;
-    u8 unk35;
+    u8 unk35;              /* 0x35-0x37: 0 at a new game, and only copied with the whole struct, into the save and back; alignment alone would
+                              leave these three bytes */
     u8 unk36;
     u8 unk37;
 } BrianData1;    /* 0x38 in Eltale: Brian's state block (PlayerState, gPlayerState) follows it at gBrianStats + 0x38, and the save
@@ -165,11 +166,11 @@ typedef struct {
 
 typedef struct {
     s16 timer;              /* a view of ProjSlot (effects.c) */
-    s16 unk2;
+    s16 unk2;               /* 0x02-0x07: ProjSlot's period, age and colour, which this view's users leave alone */
     s16 unk4;
     s16 unk6;
     u16 flags;
-    char unkA[2];
+    char unkA[2];           /* ProjSlot.unkA */
     f32 x;                  /* 0x0C: kept on the monster (DrawMonsterStatusIcons) */
     f32 y;
     f32 z;
@@ -236,13 +237,14 @@ typedef struct {                /* an actor's place, motion, model and animation
 typedef struct {
  u16  statusFlags;    /* 0x00: the STATUS_ bits (below the struct) */
  u8 statusTimers[0x10];       /* 0x02: per-status counters (CountDownStatuses counts them down) */
- u8 status[7];
- char unk19[0x9];
+ u8 status[7];        /* 0x12: the icon shown for each kind of status (gStatusIcons), 0 = none */
+ char unk19[0x9];     /* no code reads or writes it, nor unk29 and unk54. Each fills its array to 16 elements, the number of status slots, and
+                         ends where the next one begins: the arrays were probably declared with 16, of which the game uses 7 or 4 */
  s8 statusTimer[7];   /* 0x22: frames left per status, 0 = no limit (DrawMonsterStatusIcons counts them down) */
- char unk29[0x9];
- s8 statusFxTimer[0x12];
+ char unk29[0x9];     /* as unk19 */
+ s8 statusFxTimer[0x12];  /* 0x32: the same for the effects (statusFx); the game uses 4 */
  StatusFxObject* statusFx[4];
- char unk54[0x30];
+ char unk54[0x30];    /* as unk19 */
  u16 atk;      /* 0x84: times atkScale >> 4 = an enemy's hit (CalcEnemyMeleeDamage); Brian's is the four
                   spirit levels' total, his staff power (SetupBrianForBattle, CalcStaffPower) */
  u16 agi;
@@ -305,7 +307,7 @@ typedef struct {
     u16 currMP;     /* 0x0C (drained by SpellEffect_DrainMP, capped by the base data's maxMP) */
     u16 unkE;
     f32 movementBoundSize;
-    s32 unk14;
+    s32 unk14;      /* 0x14, 0x18: no code reads or writes them, and alignment does not explain them: purpose unknown */
     s32 unk18;
     EnemyAIOption* defaultOption;   /* 0x1C */
     f32 pushX;      /* 0x20: a push the boss effect script gives (flag 8); MoveEnemy adds it and decays it by 0.9 */
@@ -356,7 +358,7 @@ typedef struct PlayerState {        /* Brian's state block (gPlayerState; Quest'
     u16 spellPresses;               /* 0x120: 1-3 button presses: the MP cost index (gSpellMpCosts) */
     u16 spellId;                    /* 0x122: the spell being cast: element << 8 | index into gSpellDefs */
     u16 subTimer;
-    char unk126[2];
+    char unk126[2];                 /* 0x126: no code reads or writes it, and alignment does not explain it: purpose unknown */
     u16 floorTimer;                 /* 0x128: frames to the next hit from a damaging floor (FLOOR_KIND_DAMAGE;
                                        ApplyFloorEffect) */
     char unk12A[2];
@@ -456,7 +458,7 @@ typedef struct {
                                     item, in its low byte (StartNPCTalk) */
     u16 message;               /* the text when talked to (StartNPCText) */
     u16 altMessage;               /* the other text: item already taken / flag set (StartNPCTalk) */
-    s32 unkC;
+    s32 unkC;                /* 0 in every record; no code reads it. Alignment does not explain it: purpose unknown */
     AnimEntry* anims;
     u8* name;
     u16 talkAnim;              /* the animation it plays when talked to (UpdateNPCs) */
@@ -489,7 +491,7 @@ typedef struct {
     f32 spawnYaw;
     f32 turnLeft;              /* the whole turn toward Brian when talked to (StartNPCTalk), made in 15 equal steps */
     ActorTransform transform;   /* 0x14 */
-    char unk7C[4];
+    char unk7C[4];           /* no C code reads or writes it, and alignment does not explain it: purpose unknown */
     NpcRecord* record;       /* its record */
 } Npc;                  /* an NPC, 0x84 (gNpcs[]) */
 

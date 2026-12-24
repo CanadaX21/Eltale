@@ -2,11 +2,11 @@
 
 [Documentation](README.md) · World and combat data
 
-Random battles draw on 67 monsters, and eight bosses stand in the way of the story. This page gives each one's strength,
-size and rewards, where it is met and in what company, the moves it has, and how it picks between them. It also says
-from where each move can reach Brian, which is not the same as from where it is picked: 25 of the 128 moves are picked
-at some distances from which they cannot touch a Brian who stands still. (For four of them it is a matter of about half
-a unit or less.)
+The game has 67 monsters, which appear in random battles, and eight bosses. This page lists the stats, size and rewards
+of each, where it appears and in which groups, its moves, and how it selects them. It also gives the distance from which
+each move can hit Brian. This differs from the distance at which the enemy selects the move: 25 of the 128 moves can be
+selected at a distance from which they cannot hit Brian if he stands still, although for four of them the difference is
+about half a unit or less.
 
 **To change something, start here.**
 
@@ -16,9 +16,9 @@ a unit or less.)
 | which move it picks, and from how far | the move's record, beside it; the rule is `PickEnemyAIOption` in `src/actors/npc_enemy.c` | [How an enemy picks its move](#how-an-enemy-picks-its-move) |
 | how far the move reaches | a blow: `EnemyMeleeAttack`, the same file. A spell: its record in `assets/battle/spells/`, moved by `src/battle/spells.c` | [Where a move reaches](#where-a-move-reaches) |
 
-The distance a move is picked from and the distance it reaches are stored apart, so a change of one does not move the
-other. `python3 tools/combat.py json` works both out for your build. `assets/` is not in the repository: `./configure`
-writes it from your ROM ([ASSETS.md](ASSETS.md)).
+The distance at which a move is selected and the distance from which it can hit are stored separately, so changing one
+does not change the other. `python3 tools/combat.py json` calculates both for your build. `assets/` is not in the
+repository: `./configure` writes it from your ROM ([ASSETS.md](ASSETS.md)).
 
 **Where to find the rest.** [BATTLE.md](BATTLE.md) has the rules of a battle: turns, hits, damage, statuses, what
 winning gives. [SPELLS.md](SPELLS.md) has the spells the enemies cast. [WORLD.md](WORLD.md) has the places and the
@@ -768,7 +768,9 @@ for an enemy, whose HP and MP start from `maxHP`. `unk2E`, `unk35` and `unk36` a
 - **A pack can bring up to six enemies** in all: `gEnemies` has six places, and nothing checks the sum.
 - The other limits of a battle's data are in [BATTLE.md](BATTLE.md), "Limits a change must respect".
 
-### What each field of its record moves
+<a id="what-each-field-of-its-record-moves"></a>
+
+### What each field of a monster's record affects
 
 The rest of the battle reads the same record, so a field usually decides more than its name says. A length below is the
 record's number times the enemy's scale. The same table holds for a boss, whose record is in `gBossBaseData`, except
@@ -820,8 +822,17 @@ It now casts from places the spell cannot reach. Three rules explain the table, 
 - For a boss, the places his effect scripts draw at (`UpdateBossEffectScript`).
 
 **What does not.**
-- How its spells fly: their speed, lifetime and reach are the spell's own. They only start a little farther out and
-  higher. (The pictures of 17 spells take their size from the caster, and do grow.)
+- How its spells fly. A spell's speed and lifetime do not depend on its caster. The scale only moves the point where the
+  spell starts, farther out and higher, and the effect depends on where that point is (`originType`,
+  [SPELLS.md](SPELLS.md#how-a-spell-travels)). For every enemy made half as large again, and a Brian who stands still,
+  the same calculation gives:
+  - **At the caster's middle or feet,** as for Wind Cutter: the spell's range ends less than 2 units from where it did.
+  - **In front of the caster:** 34 of the 36 moves that cast such a spell reach 1 to 15 units farther. The other two are
+    the Fire Balls of the Wyvern (2.5) and the Red Wyvern (3.8), which never touch him. Both monsters fly, and the spell
+    starts so high that it ends before it has come down to him.
+  - **Behind the caster,** as for Homing Arrow Lv1: the spell reaches 4 to 11 units less far.
+
+  (The pictures of 17 spells take their size from the caster, and do grow.)
 - The ring it may walk in, which comes from its agility. One with a longer stride therefore meets the edge of its ring
   sooner.
 - Time: the wind-up, the hold, the length of an animation.
@@ -853,7 +864,9 @@ status and leave the scale:
 - **the end of a battle,** for Brian himself. He would stay small, but no enemy, boss or item of the game casts
   Compression at him, so only a modification that lets one do so meets this.
 
-### What each field of a move moves
+<a id="what-each-field-of-a-move-moves"></a>
+
+### What each field of a move affects
 
 A move is one `EnemyAIOption` in the list `aiOptions` points to.
 

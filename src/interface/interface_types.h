@@ -46,7 +46,7 @@ typedef struct {
     s16 healLightModel;
     u16 healLightColour;
     u16 healLightFlags;
-    char unk6[2];
+    char unk6[2];                  /* 0, as unk16; no code reads them. Alignment alone would leave these gaps */
     f32 healItemLightWidth;
     f32 healItemLightHeight;
     s16 wingLightModel;
@@ -132,7 +132,7 @@ typedef struct Message
     u8 name[SPEAKER_NAME_SIZE];     /* 0x17: speaker name, 0xFF-terminated (0xFF first = no name tag) */
     char unk37;
     s16 lineCount;                      /* lines in use */
-    s16 unk3A;
+    s16 unk3A;                          /* 0x3A: MessageLines.unk4 (0), but 0 for the save menu's choice box; nothing reads it */
     u8 lines[4][0x18];              /* 0x3C: the window's lines, 0xFF-terminated */
     u8 text[MESSAGE_TEXT_SIZE];     /* 0x9C: the message text (Eltale's 0x4B0, Quest 0x400): slots are 0x9FC */
     u8 page[MESSAGE_TEXT_SIZE];     /* 0x54C: the page being shown (PageMessage fills it, DrawMessageText draws it) */
@@ -140,7 +140,7 @@ typedef struct Message
 
 typedef struct {
     s32 lineCount;          /* lines in use */
-    s32 unk4;
+    s32 unk4;               /* never set, so 0; OpenMessageWindow copies it to Message.unk3A, which nothing reads */
     u8* lines[4];           /* the lines to copy into the window */
 } MessageLines;             /* gMessageLines */
 
@@ -158,7 +158,7 @@ typedef struct {
 
 typedef struct {
     u16 displayTimer;
-    s16 unk2;
+    s16 unk2;       /* no code reads or writes it; alignment alone would leave this gap */
     Vec3f* pos;
     f32 offsetX;
     f32 offsetY;

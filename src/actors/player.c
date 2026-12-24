@@ -851,6 +851,8 @@ void BrianState_ThroughDoor(ActorTransform* brian, PlayerState* state, AnimEntry
         brian->yrot = state->endYaw;
     }
 }
+/* Picking an item up, a state of 90 frames (`timer`). With 32 left the item joins the inventory and its message opens.
+ * After the animation the state lasts until every message window is closed. */
 void BrianState_PickUpItem(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
     if (state->timer != 0) {
         ApplyBrianMovement(brian, anims, &gBrianMovement);
@@ -876,6 +878,9 @@ void BrianState_PickUpItem(ActorTransform* brian, PlayerState* state, AnimEntry*
         gTalkTarget = 0;
     }
 }
+/* Using an item. When `timer`, the frames of the raising animation, runs out, UseItem applies it. Wings end the battle
+ * turn at once. Any other item waits 15 frames, then asks every 8 frames whether a spell is still active, since an
+ * item's spell has to finish before the turn does. `timer` goes on counting down past 0, so UseItem runs only once. */
 void BrianState_UseItem(MonsterBattleData* brian, PlayerState* state, AnimEntry* anims) {
     state->timer--;
     if (!state->timer) {
@@ -903,6 +908,9 @@ void BrianState_UseItem(MonsterBattleData* brian, PlayerState* state, AnimEntry*
         EndBattleTurn(brian);
     }
 }
+/* The victory pose, as long as its animation (`timer`). In its last 37 frames Brian turns back toward savedYRot, a
+ * fifth of the angle left each frame. The map's music then returns, but not after the last boss, whose defeat leads to
+ * the ending. */
 void BrianState_Victory(ActorTransform* brian, PlayerState* state, AnimEntry* anims) {
     f32 diff;
 

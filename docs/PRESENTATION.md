@@ -2,20 +2,20 @@
 
 [Documentation](README.md) · Rendering and presentation
 
-This page has what the game shows outside play, as data you can read and change: the splash and intro, the title, the
-ending, the epilogue and the staff credits. Each of the five is built from typed sources, the files below, which
-`./configure` writes from your ROM.
+This page describes the presentation sequences outside normal play: the splash and intro, the title screen, the ending,
+the epilogue and the staff credits. The build creates each of them from editable source files, listed below, which
+`./configure` extracts from your ROM.
 
 **Where to find the rest.** [GAME_FLOW.md](GAME_FLOW.md) has the order the game plays them in, and
 [ASSETS.md](ASSETS.md) how to keep a change.
 
 | What | Mode, loader | Segment, RAM | Files in `assets/` | Types, declarations |
 |---|---|---|---|---|
-| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `intro_overlay/`: the images and palettes | `src/cutscenes/scene2d.h`; `cutscenes/intro/intro.h` |
-| the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `title_overlay/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `src/interface/title/title_data.h` |
+| the splash and intro's images | `MODE_SPLASH`, `LoadOvl_Splash_and_Intro` | `intro_overlay` at the overlay slot | `cutscenes/intro/`: the images and palettes | `src/cutscenes/scene2d.h`; `cutscenes/intro/intro.h` |
+| the title's art and prompts | `MODE_TITLE`, `LoadOvl_TitleScreen` | `title_overlay` at the overlay slot (0x8020C0D0) | `interface/title/`: the images and palettes, the prompts' texts (`title_texts.strings.txt`) | `src/interface/title/title_data.h` |
 | the ending's scenes | `MODE_ENDING`, `EndingLoop` | `event_blob_a` at `gEventBlob` (0x801C0000) | `cutscenes/ending/ending.textrecords.inc.c`, `ending.strings.txt` | `EndingScene`, `TimedTextPage` (`cutscenes/ending_text.h`); `src/cutscenes/ending_data.h` |
-| the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `assets/cutscenes/epilogue/`: `tables.records.inc.c`, the pictures | `src/cutscenes/scene2d.h`; `src/cutscenes/epilogue/epilogue_data.h` |
-| the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `event_blob_b/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`cutscenes/staff_credits.h`); `src/cutscenes/staff_credits_data.h` |
+| the epilogue | `MODE_EPILOGUE`, `LoadOvl_Epilogue` | `credits_overlay` (its historical name) at the overlay slot | `cutscenes/epilogue/`: `tables.records.inc.c`, the images | `src/cutscenes/scene2d.h`; `src/cutscenes/epilogue/epilogue_data.h` |
+| the staff credits | `MODE_STAFF_CREDITS`, `StaffCreditsLoop` | `event_blob_b` at `gEventBlob` | `cutscenes/staff_credits/`: `paths.records.inc.c`, `lists.records.inc.c`, the images and palettes | `SceneEntry`, `CameraPath`, `CreditImage` (`cutscenes/staff_credits.h`); `src/cutscenes/staff_credits_data.h` |
 
 Every pointer in these files is a name, so a record, a text or an image may change size and what points at it follows. A
 count stored beside its list's pointer is written `ARRAY_COUNT` of that list; the epilogue header's count of cue lists,

@@ -395,7 +395,7 @@ class Index:
         const = self.constants('src/world/map_ids.h', r'MAP_[A-Z]\w*')
         for m in W.maps:
             seg = 'map_%02d' % m['id']
-            files = [f.path for f in self.list if f.segment == seg and f.kind != 'raw']
+            files = [f.path for f in self.list if f.segment == seg and f.kind != 'raw'] + self.scrolling(m['id'], '.' + seg)
             at = next(f.rom for f in self.list if f.segment == seg)
             places = [dict(ja=p, en=e, rooms=r) for (p, e), r in ids.map_places(W, m['id'])]
             small = {'And': 'and', 'Of': 'of'}
@@ -483,6 +483,29 @@ class Index:
                              records=[self.record('the sound', name)])
 
     # -- what belongs to whom ---------------------------------------------------------------------------------------------
+    def scrolling(self, m, section):
+        """the textures that DrawMapTranslucent (src/world/map.c) loads for a map's scrolling models. A model names its texture only by its
+        kind, an index into the function's sTextures, so no address leads from the map to a texture of a block that maps share"""
+        import world
+        W, E = self.W, self.W.b.elf
+        first, last = (W.b.define('MODEL_KIND_SCROLLING' + x) for x in ('', '_4'))
+        h, sec, _ = W.R.maps[m]
+        read = lambda a, n: E.bytes_at(a, n, section=sec)
+        sets = {W.R.submap(m, s)['modelSet'] for s in range(h['submapCount'])}
+        drawn = {t['flags'] & W.b.define('MODEL_KIND') for k in sets for t in world.placed(W, read, h, k) if not t['flags'] & W.b.define('MODEL_PATH')}
+        out = set()
+        for kind in (k for k in drawn if first <= k <= last):
+            at = int.from_bytes(E.bytes_at(E.sym('sTextures')['value'] + 4 * (kind - first), 4), 'big')
+            # several blocks are linked at one address: the map's own comes first, then a block that is in RAM with the map (interiors_common
+            # only with an interior, gameplay_common only with the others)
+            absent = '.gameplay_common' if h['flags'] & W.b.define('MAP_IS_INTERIOR') else '.interiors_common'
+            inside = lambda x: x in E.by_name and 0 <= at - E.by_name[x]['addr'] < E.by_name[x]['size']
+            home = next((x for x in (section,) + world.SHARED if x != absent and inside(x)), None)
+            n = home and self.g.at(home, at)
+            if n in self.file_of:
+                out.add(self.file_of[n])
+        return sorted(out)
+
     def own(self):
         """the files that each thing's own records reach, told apart: its own, and those it shares with others of the index"""
         tables = {self.defined.get(m['table']) for e in self.entities for m in e.get('models', ())}
@@ -549,15 +572,15 @@ class Index:
         built = [(int(f['build']['rom'], 16), int(f['build']['size'], 16), f) for f in self.files if 'build' in f]
         for r in doc['references']:
             a, size = assets.get(r['asset']), r.get('size')
-            if a is None or a['coverage'] != 'typed' or r['in'].get('raw') or not (size or r['by'] == 'table' and r.get('drawn')):
+            if a is None or a['coverage'] != 'typed' or not (size or r['by'] == 'table' and r.get('drawn')):
                 continue
             n = int(size, 16) if size else r['drawn']['width'] * r['drawn']['height'] * r['drawn']['bits'] // 8
             lo = int(a['build']['rom'], 16) + int(a['build']['size'], 16)
             hi = int(a['build']['rom'], 16) + int(r['offset'], 16) + n
             for rom, size, f in built if hi > lo else ():
                 if min(hi, rom + size) > max(lo, rom):
-                    f['read_past_by'].append(dict(file=at.get(r['in']['file'], r['in']['file']), symbol=r['in']['symbol'],
-                                                  bytes=min(hi, rom + size) - max(lo, rom), past_the_end_of=a['id']))
+                    row = dict(file=at.get(r['in']['file'], r['in']['file']), symbol=r['in']['symbol'], bytes=min(hi, rom + size) - max(lo, rom), past_the_end_of=a['id'])
+                    f['read_past_by'].append(dict(row, raw=True) if r['in'].get('raw') else row)     # raw: a list that nothing is known to draw
 
     # -- the identities ------------------------------------------------------------------------------------------------
     def registry_faults(self):
@@ -770,8 +793,9 @@ def uses(doc, what):
         out += ['  %-10s %s, %s' % ('the code' if n == 0 else '', c['file'], c['symbol']) for n, c in enumerate(f['code'])]
         for r in f['read_past_by']:
             own = [title(things[i]) if i in things else i for i in files[r['file']]['belongs_to']] if r['file'] in files else []
-            out.append('  is read by   %s, 0x%X bytes of it, past the end of %s%s' % (
-                name(r['file']), r['bytes'], name(r['past_the_end_of']), ' (%s)' % ', '.join(own) if own else ''))
+            out.append('  is read by   %s, 0x%X bytes of it, past the end of %s%s%s' % (
+                name(r['file']), r['bytes'], name(r['past_the_end_of']), ' (%s)' % ', '.join(own) if own else '',
+                ' [%s, a list that nothing is known to draw]' % r['symbol'] if r.get('raw') else ''))
         said = [title(e) for e in doc['entities'] if what in e.get('says', ())]
         if said:
             out.append('  %s is said by %s' % (what, ', '.join(said)))

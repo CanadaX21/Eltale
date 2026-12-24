@@ -5,9 +5,9 @@
 Brian can learn 60 spells, 15 for each element, and the eight bosses have 17 of their own. This page describes all 77:
 what casting one takes, what it does, how it travels, how far it reaches, and which enemies and items cast it.
 
-A spell's record does not say how far it reaches. Its numbers (a speed, a lifetime, a size, a way of steering) only mean
-something together, through the code that moves it. So each table here gives what the record stores and, apart from it,
-what those values come to in the game.
+A spell's record does not contain a range. The range results from several values, such as speed, lifetime, size and
+steering, combined by the code that moves the spell. The tables on this page therefore list the stored values separately
+from their calculated effect in the game.
 
 **Where to find the rest.** [BATTLE.md](BATTLE.md) has the rules every spell shares: turns, accuracy, damage, what each
 status does. [MONSTERS.md](MONSTERS.md) has the enemies: which spells each casts, and from how far.
@@ -24,8 +24,8 @@ status does. [MONSTERS.md](MONSTERS.md) has the enemies: which spells each casts
   `NPT_TURN`); the labels in square brackets are this project's reading of those. The source's identifiers follow these
   names: 2.2 is `SPELL_HEALING_1`, 4.5 `SPELL_NEPTY_TURN` (`src/battle/spell_ids.h`).
 
-A frame is one step of the game's logic, 30 a second when the game keeps up ([ARCHITECTURE.md](ARCHITECTURE.md)). A unit
-is the game's own: Brian is 3.5 units in radius and 11.2 tall, and the circle of a random battle is 100 units in radius.
+A frame is one step of the game's logic. The field runs at most 30 a second ([VIEW.md](VIEW.md#the-frame)). A unit is
+the game's own: Brian is 3.5 units in radius and 11.2 tall, and the circle of a random battle is 100 units in radius.
 
 **On this page:** [How a spell travels](#how-a-spell-travels) · [Brian's spells](#brians-spells) · [How far each
 reaches](#how-far-each-reaches) · [The bosses' spells](#the-bosses-spells) · [Who else casts Brian's
@@ -540,7 +540,9 @@ machine code's own tests. None reads them.
 - **More shots need free places.** Sixteen spells can be in the air at once and four casts can have shots waiting.
   Beyond that `SpawnSpell` takes the last place, used or not.
 
-### What each field of its record moves
+<a id="what-each-field-of-its-record-moves"></a>
+
+### What each field of a spell's record affects
 
 One record serves everyone who casts the spell: 39 of Brian's 60 are also cast by an enemy or an item, so a change made
 for one is a change for all.
@@ -561,9 +563,9 @@ for one is a change for all.
 | `projectile_type`, `speed`, `homing`, `gravity`, `launchSpeed`, `launchDirection` | how it flies ("How a spell travels") | they only mean something together, and `speed`, `homing`, `launchSpeed` and `launchDirection` only for a spell that flies (`SPELL_MOVE_FLIES`). `speed`, `homing` and `launchSpeed` are rows of tables of five, `originType` of ten, and nothing checks them: a larger number reads past the table |
 | `groundMode`, `touchMode` | what the ground does to it, and how it touches | `SPELL_TOUCH_LANDED` needs a spell that lands. `SPELL_GROUND_LANDS` also shakes the camera, and gives the spell 8 frames more from where it lands |
 
-**What none of them moves:** from how far an enemy picks the spell. That is the `max_range` of its move
-([MONSTERS.md](MONSTERS.md), "What each field of a move moves"). A spell given a longer reach is not cast from farther
-off until the move says so, and one given a shorter reach is still cast from where it can no longer touch.
+**What none of them moves:** from how far an enemy picks the spell. That is the `max_range` of its move ([What each
+field of a move affects](MONSTERS.md#what-each-field-of-a-move-affects)). A spell given a longer reach is not cast from
+farther off until the move says so, and one given a shorter reach is still cast from where it can no longer touch.
 `python3 tools/combat.py json` on the changed build lists both for every enemy.
 
 **Its look** is in two records of its own, by the same element and index (`gSpellAnimDefs`, `gSpellBurstDefs`). It
@@ -590,8 +592,9 @@ With a row missing the game reads what lies after the array. `tools/combat.py` c
 the new spell too.
 
 **An enemy** can have it at once: name it in a move's `action_tag`. A boss's spell needs a number below 20, the rows of
-the effect scripts its number also starts ([MONSTERS.md](MONSTERS.md), "What each field of a move moves"). **An item**
-can too: `itemArg1` of an `ITEM_TYPE_SPELL` item is the same number. Both take element x 0x100 + index.
+the effect scripts its number also starts ([What each field of a move
+affects](MONSTERS.md#what-each-field-of-a-move-affects)). **An item** can too: `itemArg1` of an `ITEM_TYPE_SPELL` item
+is the same number. Both take element x 0x100 + index.
 
 **Brian** has no free place for a sixteenth. The four buttons give each element 15 paths of one to three presses (the
 order of the second and third does not matter), and its 15 spells take all of them. `GetSpellFromPath` looks at 15

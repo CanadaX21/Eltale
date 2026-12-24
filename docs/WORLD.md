@@ -2,14 +2,15 @@
 
 [Documentation](README.md) · World and combat data
 
-This page says where the original game puts its places, people and things, how the places join, and what opens the way
-from the first room to the last. Use it to find a place in the data, to see what a changed door, item or boss would open
-or cut off, and to learn what a Japanese name in the source refers to.
+This page documents the locations of the original game, the people and items in them, the connections between them, and
+the conditions that open the route from the first room to the last. Use it to locate a place in the data, to find out
+which areas a change to a door, an item or a boss would open or block, and to identify the Japanese names used in the
+source.
 
-**Where to find the rest.** How the game loads a map, takes Brian through a door, runs a character or uses an item is in
-[MAPS.md](MAPS.md), [MOVEMENT.md](MOVEMENT.md), [NPCS.md](NPCS.md) and [INTERFACE.md](INTERFACE.md). Here is what the
-original does with them. [WORLD_INDEX.md](WORLD_INDEX.md) goes on with every room of every map and every character by
-name.
+**Where to find the rest.** [MAPS.md](MAPS.md), [MOVEMENT.md](MOVEMENT.md), [NPCS.md](NPCS.md) and
+[INTERFACE.md](INTERFACE.md) explain the systems behind maps, doors, characters and items. This page covers the content
+that the original game creates with them. [WORLD_INDEX.md](WORLD_INDEX.md) goes on with every room of every map and
+every character by name.
 
 **How it is known.** The tables on both pages are written by `tools/world.py` from the build's own records, so they
 follow the source ("The data, for tools", below). The text around them is written by hand and describes the original

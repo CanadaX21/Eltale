@@ -63,6 +63,9 @@ void LoadEndingScene(s32 index) {
     gFieldOfView = entry->fieldOfView;
     RequestMusic(entry->music);
 }
+/* One frame of an ending scene's text. The first page opens 60 frames into the scene (LoadEndingScene), each later one
+ * 15 frames after the last window has closed. When no page is left it starts the change to the next scene and returns
+ * 1, once; otherwise it returns 0. */
 s32 StepEndingText(void) {
     s32 ret = 0;
 

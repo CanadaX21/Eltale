@@ -28,7 +28,7 @@ typedef struct {
     s16 map;
     s16 room;
     s8 song;
-    s8 pad;
+    s8 pad;     /* 0 in every row; no code reads it. Alignment alone would leave this byte */
 } BgmEntry;
 
 /* The state src/audio/sound.c defines (.bss), in its storage order: the order of these declarations is the

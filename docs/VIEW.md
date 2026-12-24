@@ -2,16 +2,16 @@
 
 [Documentation](README.md) · Rendering and presentation
 
-This page says how the game turns its world into a picture each frame:
-- the frame's build and its memory;
-- the settings each draw finds, and how each kind of thing is mixed into the picture;
+This page explains how the game renders each frame:
+- how a frame is constructed, and the memory that it uses;
+- the graphics state at each drawing step, and how each kind of object is blended into the image;
 - the camera and its modes;
 - the projection and what is culled;
 - the lights, the fog, the sky and the day's palettes;
 - the graphics commands the game uses.
 
-It is for anyone who changes the camera or the lighting, ports the game to another renderer, or wants to know what the
-game asks of the N64's graphics hardware.
+Read it before you change the camera or the lighting, or port the game to another renderer. It also documents how the
+game uses the N64's graphics hardware.
 
 **Where to find the rest.** [EFFECTS.md](EFFECTS.md) has the shadows, particles and flames, [INTERFACE.md](INTERFACE.md)
 the 2D layer drawn on top, and [ARCHITECTURE.md](ARCHITECTURE.md) maps the source.
@@ -757,7 +757,9 @@ the clock's step to 8.
   cameras ran up to 65 degrees (above) and no prop was seen to disappear. The HUD, the menus and the message windows
   were stretched sideways, as the 2D layer's 320-wide screen predicts.
 
-### What a camera or a light moves besides the picture
+<a id="what-a-camera-or-a-light-moves-besides-the-picture"></a>
+
+### What a camera or a light affects besides the picture
 
 **A camera setup** (`CameraSetup`) does more than frame the room, because other parts of the game ask where the camera
 is.

@@ -225,6 +225,9 @@ void UpdateSmokeTimers(void) {
         timer++;
     }
 }
+/* The level-up puff's update (Dust.update). It takes the room's fog colour, 64 brighter in each channel, so that it
+ * suits the light of the place. `frames` indexes gLevelUpPuffAlphas: a longer life in the template needs a longer
+ * table. */
 void UpdateLevelUpPuff(Dust* dust) {
     s32 r;
     s32 g;
@@ -561,6 +564,10 @@ void ResetStaffHitEffects(void) {
         gStaffHitSlots[i].timer = 0;
     }
 }
+/* Moves and draws the sparks of a staff's hit. Each is a streak that starts at the spark's position and points ahead
+ * along its velocity. It is as long as the distance travelled, so it grows as it flies. A spark keeps 0.6 of its speed
+ * each frame, flickers between two opacities and fades over its last 7 frames. Past EFFECT_MATRIX_LIMIT it still moves
+ * and ages, undrawn. */
 void DrawStaffHitEffects(mkst* dyn) {
     s32 t;
     s32 drawn;
@@ -962,6 +969,9 @@ void DrawProjectileModel(ProjSlot* slot, Mtx* mtxBuf) {
     }
 }
 
+/* Sets up an effect's material (ProjModelDef) in the display list: texture, combiner, palette and geometry mode. It
+ * also scrolls the texture by ds and dt, so the scrolling advances once for each draw. A palette is loaded only when
+ * it differs from the last one loaded (gLastProjPalette). */
 void SetProjectileTexture(ProjSlot* slot) {
     static u8* gProjPalettes[4] = { gProjPalette0, gProjPalette1, gProjPalette2, gProjPalette3 };
     u32 size;

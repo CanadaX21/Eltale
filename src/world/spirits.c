@@ -110,6 +110,8 @@ void SetupMapSpirits(void) {
     }
 }
 
+/* The first spirit that Brian can take: not taken yet, less than 20 units away (400 is its square), and in front of
+ * him within 5 units to either side of his facing. Height is not tested. NULL when there is none. */
 Spirit* CheckSpiritPickup(ActorTransform* brian) {
     
     Spirit* spirit;

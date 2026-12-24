@@ -29,7 +29,7 @@ typedef struct {
     ALCSeq seq;             /* 0x098: what the player plays, alCSeqNew'd from seqBuffer (StartSequence) */
     u8* seqBuffer;          /* 0x190: the sequence data (0x8000 bytes, InitMusicPlayer) */
     s32 seqId;              /* 0x194: the sequence loaded into it (LoadSequence) */
-    char unk198[4];
+    char unk198[4];         /* no C code reads or writes it, and alignment does not explain it: purpose unknown */
 } MusicSlot;                /* 0x19C */
 
 void ReadAudioRom(u32 rom, void* dst, s32 size);

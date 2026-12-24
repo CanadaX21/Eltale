@@ -2,15 +2,20 @@
 
 [Documentation](README.md) · Project overview
 
-This page says how the game moves between its title, its field, its menus and its ending, and what happens when Brian
-goes through a door, warps, rests at an inn, is defeated or beats the last boss. Every value below has a name in the
-headers, with a comment that says which code sets and reads it; here is how they fit together.
-[ARCHITECTURE.md](ARCHITECTURE.md) says where the code is.
+This page explains how the game moves between the title screen, the field, the menus and the ending. It also describes
+what happens when Brian goes through a door, warps, rests at an inn, is defeated or beats the last boss. The headers
+name every value used here and comment on the code that sets and reads it. This page shows how those values work
+together. [ARCHITECTURE.md](ARCHITECTURE.md) lists where the code is.
 
-**How it is known.** Everything here is read from the code (`src/system/main.c` for the loops). None of it was traced
-running, apart from what [BATTLE.md](BATTLE.md) and [SAVE.md](SAVE.md) report for their own parts, the end sequence's
-frame counts (below, 5), the Start menu's check during a spirit window (The Start menu) and the 19 doors that test an
-item ([WORLD.md](WORLD.md#what-was-seen-running)), run in the ares emulator.
+**How it is known.** Everything here is read from the code (`src/system/main.c` for the loops), unless noted otherwise.
+The following was observed in the ares emulator:
+- the frame counts of the end sequence ([The opening and the ending](#the-opening-and-the-ending), step 5);
+- the Start menu's check during a spirit window ([The Start menu and the save
+  pages](#the-start-menu-and-the-save-pages));
+- the Return spell after the Wings to map 6 ([Warps, a defeat, the inn](#warps-a-defeat-the-inn));
+- the 19 doors that test an item ([WORLD.md](WORLD.md#what-was-seen-running)).
+
+[BATTLE.md](BATTLE.md) and [SAVE.md](SAVE.md) state what was observed for their own subjects.
 
 **On this page:** [The modes, and the loop that runs them](#the-modes-and-the-loop-that-runs-them) · [The state of play:
 gGameState](#the-state-of-play-ggamestate) · [A field start](#a-field-start) · [A change of place](#a-change-of-place) ·
@@ -105,6 +110,9 @@ it is still set from `InitNewGame`, which `mainproc`'s outer loop runs before ev
 
 ### Through a door
 
+This section follows a change of place from the door to the next room. [Movement and collision](MOVEMENT.md#doors)
+describes how the game finds the door that Brian has walked into, and how he moves through each kind of door.
+
 1. `CheckDoorTriggers` (`src/world/collision.c`) finds a door Brian walked into: inside its box, facing its way unless
    the door has `DOOR_ANY_FACING`, and its key test passed (`CheckDoorKeyItem`: `DOOR_NEEDS_ITEM`, `DOOR_REFUSES_ITEM`).
    `SetDoorWarp` copies its destination (map, submap, entrance), its flags and its angle into `gPendingWarp`.
@@ -122,19 +130,21 @@ it is still set from `InitNewGame`, which `mainproc`'s outer loop runs before ev
    door model (`gEntranceDoorModel`: its place and angle, and the arrival's offset), not by the entrance: the entrance's
    x and z then give only his first floor poll. The kinds are listed at `MapDoor.flags` (`src/world/world_types.h`).
 
-`LoadMap` also keeps the points the Return and Exit spells lead to (`gReturnDest`, `gExitDest` and their rooms and
-entrances). The first of these rules that fits the arrival decides, unless `gCurrentMap` was set to -1 before the load
-(a new game's first load, a respawn at the save point after a defeat or a loaded save, the ending's and the staff
-credits' loads): then none runs.
-1. into map 11: the Return point, only for an arrival in its submap 0 from a submap 2 (the submap left,
-   `gCurrentSubmap`, of whichever map); any other arrival into map 11 records nothing, and rules 3 and 4 are not tried,
-   though map 11 is a field;
-2. into map 6: the Return point, at every arrival, with the arrival's entrance (-1 after the Wings, below);
-3. from a `MAP_IS_TOWN` into a `MAP_IS_FIELD`: the Return point, the field's entrance;
-4. into a `MAP_IS_DUNGEON` from another map: the Exit point, its entrance (map 26's room 4 is kept as its room 2,
-   entrance 1).
+`LoadMap` also records where the Return and Exit spells lead (`gReturnDest` and `gExitDest`, with their rooms and
+entrances). It does not do so when `gCurrentMap` was set to -1 before the load: on a new game's first load, on a respawn
+at the save point after a defeat or a loaded save, and on the loads of the ending and the staff credits. Otherwise it
+applies the first of these rules that matches the arrival:
 
-No other arrival changes them.
+1. **Into map 11 (Brannoch and the moor).** An arrival in submap 0 sets the Return point if the submap just left
+   (`gCurrentSubmap`) was number 2. The code does not check which map that submap belonged to. Any other arrival in map
+   11 records nothing, and rules 3 and 4 are not tried even though map 11 is a field.
+2. **Into map 6 (Normoon).** Every arrival sets the Return point, with the arrival's entrance. After the Wings that
+   entrance is -1 (see below).
+3. **From a town (`MAP_IS_TOWN`) to a field (`MAP_IS_FIELD`).** The Return point becomes the field's entrance.
+4. **From another map to a dungeon (`MAP_IS_DUNGEON`).** The Exit point becomes the dungeon's entrance. An arrival in
+   room 4 of map 26 (the Blue Cave) is stored as room 2, entrance 1.
+
+No other arrival changes either point.
 
 ### Warps, a defeat, the inn
 
@@ -247,11 +257,13 @@ Two things record progress, and they gate different things.
 [WORLD.md](WORLD.md#what-opens-the-way) names the six items, where each comes from and its doors, shows how the bosses
 bar the way as well, and works out the order of the story from both.
 
-So the way opens to whoever holds the item, whether or not its boss's story flag is set: a port or a mod that gates the
-way on the flags differs from the original. A boss's drop is refused, like a monster's, when Brian holds 3 of the item
-or 141 items (`UpdateBrian`; [INTERFACE.md](INTERFACE.md)), and nothing else gives items 20 to 23. The data's bound, 142
-items held at most with every source taken and none used ([INTERFACE.md](INTERFACE.md)), does not rule that out for the
-last key taken: read from the data, not played.
+The way therefore opens for whoever holds the item, whether or not the boss's story flag is set. A port or a mod that
+tests the flags instead behaves differently from the original.
+
+A boss's drop, like a monster's, is refused when Brian already holds 3 of the item or 141 items in all (`UpdateBrian`;
+[INTERFACE.md](INTERFACE.md)), and nothing else gives items 20 to 23. According to the data, a player who takes every
+item and uses none can hold at most 142 ([INTERFACE.md](INTERFACE.md)), so the data does not rule out that the last key
+item is refused. This is a conclusion from the data and has not been reproduced in play.
 
 ## Where the other states are
 

@@ -16,7 +16,7 @@ typedef struct EpilogueBackdropPicture {
     /* 0x00 */ u8* image;
     /* 0x04 */ u16* palette;
     /* 0x08 */ u32 width;
-    /* 0x0C */ s32 unkC;
+    /* 0x0C */ s32 unkC;    /* 0 in the table's one row; alignment does not explain it: purpose unknown */
 } EpilogueBackdropPicture; /* size = 0x10 */
 
 extern RawGfx gEpilogueSetupDL[];   /* the set-up list (raw display-list words) */

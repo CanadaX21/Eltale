@@ -2,14 +2,13 @@
 
 [Documentation](README.md) · Verification
 
-The docs describe what the game does. Most of it is read from the code. Some of it was measured by running your own copy
-of the original ROM in the [ares](https://ares-emu.net/) emulator: the RAM a boot fills, a defect's effect, a frame
-count. The observation kit in `tools/observe/` runs those measurements again, from the build's own symbols and types, so
-a developer can check a claim against the original game rather than trust it. It is also how new run-time questions get
-answered.
+Most statements in this documentation are read from the code. Some were measured by running the original ROM in the
+[ares](https://ares-emu.net/) emulator: for example, the contents of RAM after startup, the effect of a defect, or a
+frame count. The observation kit in `tools/observe/` repeats many of those measurements on your own copy of the ROM. It
+takes addresses and types from your build, so you can verify a documented statement or investigate a new question about
+the running game.
 
-**The kit is optional.** The build, the modification tests and the byte-identity check never use it, and nothing here
-needs to be installed to build or modify the game.
+**The kit is optional.** You do not need it to build the ROM, verify it or modify the game.
 
 **On this page:** [What you need](#what-you-need) · [Running it](#running-it) · [How a probe works](#how-a-probe-works)
 · [What ares's debugger gives](#what-aress-debugger-gives) · [The probes](#the-probes)

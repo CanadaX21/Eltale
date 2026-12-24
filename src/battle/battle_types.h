@@ -157,7 +157,7 @@ typedef struct {
     s16 model;
     u16 color;
     u16 flags;
-    u16 unk6;
+    u16 unk6;       /* 0 in every stage; no code reads it. Alignment alone would leave this gap */
     f32 size_x;
     f32 size_y;
 } SpellAnimStage;                    /* 0x10: one of a SpellAnimDef's stages; a boss script counts them flat across the table */
@@ -167,7 +167,7 @@ typedef struct {
     s16 model;      /* 0x00: index into gEffectModels, < 0 = none */
     u16 color;      /* 0x02 */
     u16 flags;   /* 0x04: SpawnEffectObject's flags argument for the effect (ProjSlot.flags) */
-    u16 unk6;
+    u16 unk6;       /* as SpellAnimStage's, and so are unk16, unk26 and unk36 below */
     f32 size_x;     /* 0x08 */
     f32 size_y;     /* 0x0C */
     s16 trail_model;    /* 0x10: the trail stage (each stage laid out as a SpellAnimStage) */

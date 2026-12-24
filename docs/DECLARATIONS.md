@@ -8,8 +8,9 @@ kind is declared, why the original compiler makes that harder than usual (it pla
 the order of the declarations it meets), how the original layout is kept anyway, and what to do after a change.
 
 **On this page:** [Where things are declared](#where-things-are-declared) · [Why the original compiler makes this hard:
-IDO 5.3's .bss order](#why-the-original-compiler-makes-this-hard-ido-53s-bss-order) · [How the project keeps the
-original order: BSS_ORDER_PAD](#how-the-project-keeps-the-original-order-bss_order_pad) · [Units with .bss
+IDO 5.3's .bss order](#why-the-original-compiler-makes-this-hard-ido-53s-bss-order) · [What depends on the
+order](#what-depends-on-the-order) · [How the project keeps the original order:
+BSS_ORDER_PAD](#how-the-project-keeps-the-original-order-bss_order_pad) · [Units with .bss
 statics](#units-with-bss-statics) · [For contributors](#for-contributors) · [The checks](#the-checks) ·
 [Limits](#limits)
 
@@ -80,13 +81,43 @@ With `-g` (the game's units are compiled `-O2 -g3`) every new declaration takes 
 | a struct tag first named inside a declaration | 1 more: `void f(struct New *p);` takes 1, `extern struct New *p;` takes 2 |
 
 So a header that gains or loses a declaration moves every later block number in every unit that includes it, and a unit
-whose variables straddle a multiple of 256 gets another `.bss` order. Nothing in the source changed, but the variables
+gets another `.bss` order if one of its variables passes a multiple of 256, or if the declaration moves only its
+function statics ([Units with .bss statics](#units-with-bss-statics)). Nothing in the source changed, but the variables
 are at other addresses, every reference to them changes, and the build is no longer the original ROM. Units compiled
 without `-g` (the title overlay, Brian's model, the SDK library units) are not affected: there a declaration takes no
 block number, and the order is the order of the definitions.
 
 These numbers were measured on this project's units and flags, and the rule predicts the built `.bss` of all of its C
 units exactly (`tools/bss_order.py` does the prediction).
+
+## What depends on the order
+
+The original build depends on it completely. If one variable moves, the instructions that refer to it change, and the
+ROM no longer matches.
+
+In a modified build, most of the game's code works in any order, because it refers to variables by name and the linker
+fills in their addresses. A few functions are exceptions. They write past the end of one uninitialised variable, and
+need the variable that follows it in the original to be there:
+
+| Variable | What is written past its end | What has to follow it |
+|---|---|---|
+| `gBrianMovement` (`src/actors/player.c`) | `BrianWalkThroughDoor` uses its two floats as a `Vec3f`. The third float is an angle that is added to the door's to turn Brian | `D_8007A920` |
+| `gEnemyStep` (`src/actors/npc_enemy.c`) | `SpawnEnemyLandingBurst` and `UpdateBossEffectScript` use its two floats as an `OddVector`. The third float is the scale of an effect | `D_8007C078` |
+| `gDrawList` (`src/world/map.c`) | `SortMapModels` does not check the length of this list of 256 models. Map 26's set 0 puts up to 288 there | `gLateDrawList`, which that set leaves empty |
+| `gTranslucentProps` (`src/world/map.c`) | the same function puts up to 57 models of map 27's set 0 into this list of 44 | `D_80082910` |
+| `gSaveRecordBuffer` (`src/interface/save_menu.c`) | `ScanSaveList` reads a save's record of 0x80 bytes into its 0x68 bytes | `gSaveRecordBufferTail`. The link stops if it is not there |
+
+If something else follows one of the first four, these functions overwrite it.
+
+A changed order does not always separate such a pair, but one new declaration can be enough. For example, an `extern`
+variable added at the end of `src/graphics/camera.h` raises the block numbers of `FadeMapPalette`'s static variables in
+`src/world/map.c`, but not those of the variables that `world/map.h` declares ([Units with .bss
+statics](#units-with-bss-statics)). One of the statics, `gMapPaletteFadeTotal`, then lies between `gTranslucentProps`
+and `D_80082910`, and `SortMapModels` would overwrite it on map 27.
+
+**What is known.** The table lists the cases found by reading the code. There may be others. The two lists of
+`SortMapModels` were also measured in the original ROM, with 286 and 56 models. No build with a changed order has been
+run. For that reason, run `fix` (below) in every modified build instead of judging whether a changed order is harmless.
 
 ## How the project keeps the original order: `BSS_ORDER_PAD`
 
@@ -129,7 +160,9 @@ same values, and a second run changes nothing. Before predicting anything, `chec
 - the first slot before the unit's `.bss` declarations, and in a unit with `.bss` statics, a slot between those
   declarations and the statics; a `-g` unit with more than one `.bss` variable and no slot fails.
 
-A build that does not need the original layout can define `NO_BSS_ORDER_PADS`: the pads drop out.
+A build that does not need the original layout can leave the pads out: add `-DNO_BSS_ORDER_PADS` to the `DEFINES` line
+in `configure.py`. Twelve of the game's files then get another order. By the tool's rule, the pairs in [What depends on
+the order](#what-depends-on-the-order) stay together, but no such build has been run.
 
 The symbol-table reading and the layout rule follow zeldaret/oot's `tools/ido_block_numbers.py` and `tools/fix_bss.py`
 (CC0-1.0), written for IDO 7.1, checked here against IDO 5.3.
@@ -154,12 +187,21 @@ the statics' declarations must agree. The second slot shifts the statics as a gr
 - **A new global.** Define it in its unit; declare it in the unit's header, with the unit's other state if it is `.bss`;
   include the header where it is used. In the reference build every `.bss` variable is one of the original's, so record
   its address in `symbol_addrs.txt` (a renamed one too: `check` fails on a `.bss` variable without one). In a modified
-  build its place does not matter.
+  build, a new variable has no original address. If you define it in one of the game's files without an initial value,
+  the check reports the file and `fix` leaves it unchanged. Give the variable an initial value, which places it among
+  the initialised data, or define it in a file of your own in `src/mods/` ([NEW_FILES.md](NEW_FILES.md)).
 - **A new function.** Its prototype in its module's header, among the others in definition order.
 - **A new type.** In the header of the module whose interface uses it, before the prototypes; a type that several
   modules share in its system's `_types.h`.
-- **Any source edit** (a header, or a function body: a declaration added before or between a unit's statics moves them).
-  Run `python3 tools/bss_order.py fix`, then build. The reference build is the original ROM again.
+- **A field that you identify.** Replace its `unk` name and its comment, and state what shows its purpose. `unk`
+  followed by an offset means only that the purpose is unknown. It does not mean that the field is padding or unused
+  ([ASSETS.md](ASSETS.md#how-the-records-are-written)).
+- **Any source edit** can move variables: a change to a header, or a declaration added to a function body before or
+  between a unit's statics. Run `python3 tools/bss_order.py fix`, then build. The original build and a build with files
+  in `src/mods/` stop if the order has changed. Any other modified build reports it after the `FAILED` line, and the ROM
+  is still written. The non-matching configuration does not check the order ([Building a modified
+  game](BUILDING.md#building-a-modified-game)). Run `fix` in these two cases as well, because a few functions need the
+  original order ([What depends on the order](#what-depends-on-the-order)).
 - **A merge conflict on a `BSS_ORDER_PAD` line.** Take either side and run `fix`: the values follow from the tree.
 - **A unit split off with more than one `.bss` variable, compiled `-g`.** Put `BSS_ORDER_PAD(0)` just before its own
   header's `#include` (and a second after its includes if it has `.bss` statics), and run `fix`, which says when a unit
@@ -171,7 +213,7 @@ the statics' declarations must agree. The second slot shifts the statics as a gr
 - **Modified builds.** The pads emit no code or data. A build that grows a variable moves the `.bss` after it and every
   reference follows through the link; a test build with a `.bss` array doubled was checked statically and in an
   emulator, over the paths it played (the project's own test, not part of this repository). With `NO_BSS_ORDER_PADS` the
-  source compiles and links, and the units with `.bss` statics take another `.bss` order.
+  source compiles and links, and twelve of the game's files take another `.bss` order.
 
 ## The checks
 
@@ -181,7 +223,7 @@ the statics' declarations must agree. The second slot shifts the statics as a gr
 | `tools/bss_order.py check` | a unit whose `.bss` would leave the original layout; a `.bss` variable with no recorded original address; `.bss` declared out of storage order; a stale, misplaced or missing `BSS_ORDER_PAD` | by hand |
 | `tools/bss_order.py built` | a built object whose named `.bss` variables are not at their original offsets, or a missing object (function statics have no symbol in an object: `check` and the ROM cover them) | by hand, after a build |
 | `tools/check_main_data.py` | a name (a symbol, or a link name in `undefined_syms.jp.txt`) that resolves into one of main's binary pieces but the names it lists with their reasons (the microcode's and the SDK's own; the interface pieces' stored images): a game variable no C defines; a listed name or piece that no longer applies; assembly data in main other than the SDK's | by hand, after a build (`python3 tools/check_main_data.py`) |
-| the build's checksum | any byte of the ROM; when it fails, the build runs `tools/bss_order.py check`, whose `FAIL` lines name a unit whose `.bss` left the original layout. A build with files of your own ([NEW_FILES.md](NEW_FILES.md)) has no checksum to meet, and that check has to pass in its place | every build |
+| the build's checksum | any byte of the ROM; when it fails, the build runs `tools/bss_order.py check`, whose `FAIL` lines name a unit whose `.bss` left the original layout. A build with files of your own ([NEW_FILES.md](NEW_FILES.md)) has no checksum to meet, and that check has to pass in its place | every build except in the non-matching configuration |
 
 ## Limits
 

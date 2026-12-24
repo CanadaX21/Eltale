@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """first_diff.py [-c COUNT]: where the ROM that was built begins to differ from the original, by name (docs/BUILDING.md,
-"When it does not match"). Run it from the repository's root after `ninja`. It compares build/eltail.jp.z64 with
+"When an unmodified build does not match"). Run it from the repository's root after `ninja`. It compares build/eltail.jp.z64 with
 baserom.jp.z64 and names the first difference and the first COUNT places (5) where an instruction differs, by the symbols
 of the build's link map. When much differs, it says before which symbol things began to move, by the map of the last
 matching build (expected/build/eltail.jp.map)."""

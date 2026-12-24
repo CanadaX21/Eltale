@@ -64,12 +64,13 @@ The other way round, a select the rule would write but the string leaves out is 
 is drawn from the row already selected: the Controller Pak manager's damaged-pak prompt goes on in a row after three
 spaces ([SAVE.md](SAVE.md)).
 
-**The source text** (the dialogue bank's `assets/text/*.dialogue.txt`, the NPC files' name pools): a character of the
-glyph table is its glyph; U+3000 or a space is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2; `{pal N}`, `{font N}`,
-`{spacing N}`, `{speed N}`, `{menu}`, `{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is the cell in row
-R, column C, written so where the table gives the cell no character, or not one alone. The build encodes the text back
-into the original bytes (`tools/text_build.py`). Changing a string and keeping the change: [ASSETS.md](ASSETS.md). A new
-string goes at the end of its part under any name that is a C identifier, and the build gives it its offset
+**The source text** (the dialogue bank's `assets/text/*.dialogue.txt`, the NPC files' name pools): each string begins
+with a line `@NAME`, followed by its text. In the text, a character of the glyph table is its glyph; U+3000 or a space
+is 0x7F; `\n`, `\f` and `\e` are 0xE0, 0xF0 and 0xF2; `{pal N}`, `{font N}`, `{spacing N}`, `{speed N}`, `{menu}`,
+`{row N}`, `{run}` and `{code XX}` are the other codes; `{R,C}` is the cell in row R, column C, written so where the
+table gives the cell no character, or not one alone. The build encodes the text back into the original bytes
+(`tools/text_build.py`). Changing a string and keeping the change: [ASSETS.md](ASSETS.md). A new string goes at the end
+of its part under any name that is a C identifier, and the build gives it its offset
 ([ADDING_CONTENT.md](ADDING_CONTENT.md)). The limits the build checks are the code's: a string's `MESSAGE_TEXT_SIZE`, a
 name's `SPEAKER_NAME_SIZE`, and the u16 offsets the records hold.
 
@@ -143,8 +144,16 @@ where the build takes it: the generated records for the monsters' and spells' na
 
 **Changing a HUD string.** The build writes the HUD names as bytes, not as source text: u8 arrays in the generated
 records (`assets/actors/monsters/shared/set_*/monster_data.records.inc.c`, `assets/battle/spells/`). The bosses' names
-are bytes in `src/actors/boss_anims.c`, each with the name it reads. `HudEncoding().encode('...')` gives the bytes for a
-new text, and [ASSETS.md](ASSETS.md) shows how a changed record file is kept.
+are bytes in `src/actors/boss_anims.c`, each with the name that it encodes. To get the bytes of a new text, run this
+from the root of the repository:
+
+```
+$ PYTHONPATH=tools python3 -c "from text_codec import HudEncoding; print(HudEncoding().encode('ノウサギ').hex(' '))"
+19 02 0a 06 80 ff
+```
+
+The last byte, 0xFF, ends the string. [ASSETS.md](ASSETS.md#changing-a-file-and-keeping-the-change) shows how to keep a
+changed record file.
 
 ## The names, in the game's Japanese
 

@@ -3,9 +3,10 @@
 [Documentation](README.md) · Gameplay
 
 A battle is a ring on the field. Brian and up to six enemies, or one boss, take turns inside a circle, and on each turn
-one side moves within a smaller ring of its own and acts. This page has the rules as the matched C states them: what
-state a battle keeps, how it starts, how turns pass, what each side can do, how hits, damage, statuses and growth are
-calculated, how it ends, what differs for a boss, which data it reads, and where to change it.
+one side moves within a smaller ring of its own and acts. This page documents the rules implemented by the matched C
+code. It covers the state of a battle, its start and end, the order of turns, the actions available to each side, the
+calculation of hits, damage, status effects and growth, the differences in boss battles, the data involved, and where to
+make changes.
 
 **Where to find the rest.** [SPELLS.md](SPELLS.md) has the spells, and [MONSTERS.md](MONSTERS.md) the monsters and
 bosses with their moves. [PLAYER.md](PLAYER.md) has Brian's animations, [MAPS.md](MAPS.md) the maps' encounter data,

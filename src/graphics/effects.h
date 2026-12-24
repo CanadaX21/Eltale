@@ -26,7 +26,7 @@ typedef struct {
     u16 age;                /* 0x04: frames so far */
     u16 colour;             /* 0x06: into gParticleColours */
     u16 flags;              /* 0x08: EFFECT_ (battle/battle_types.h) */
-    u16 unkA;
+    u16 unkA;               /* no code reads or writes it; alignment alone would leave this gap */
     f32 x;
     f32 y;
     f32 z;
@@ -65,8 +65,8 @@ typedef struct {
     f32 startZ;
 } StaffHitSlot;
 typedef struct {
-    u16 timer;
-    u16 unk2;
+    u16 timer;               /* frames left, 0 = free */
+    u16 unk2;                /* no code reads or writes it, and alignment does not explain it: purpose unknown */
 } GlowSlot;
 /* 0x194-byte effect slots right after gGlowSlots[4] (StartGroundRing starts one) */
 typedef struct {

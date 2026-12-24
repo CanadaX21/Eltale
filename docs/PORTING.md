@@ -2,8 +2,8 @@
 
 [Documentation](README.md) · Porting
 
-This page says what this source offers anyone who runs the game outside the N64:
-- the two routes, recompiling the machine code and compiling the source for another host, as far as each has been
+This page collects the information needed to run the game on a platform other than the N64:
+- the two routes, recompiling the machine code and compiling the source for another host, and how far each has been
   tested;
 - what a recompiler's runtime or a native port must supply;
 - the findings a port must handle, sorted by kind: defects of the original game, assumptions about the platform, forms

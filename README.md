@@ -1,18 +1,23 @@
 # Eltale Monsters
 
-**A matching decompilation of Eltale Monsters for the Nintendo 64.** Using your own Japanese ROM, you can rebuild the
-game byte for byte, edit its code and data, and trace how a change affects other systems.
+*Eltale Monsters* (エルテイルモンスターズ) is the 1999 Japanese release of *Quest 64* for the Nintendo 64.
 
-[Build the game](#building-the-rom) · [Explore the source](src/README.md) · [Edit game
-data](docs/ASSETS.md#changing-a-file-and-keeping-the-change) · [Browse the documentation](#the-documentation)
+This repository contains a [matching decompilation](docs/METHODOLOGY.md#what-counts-as-a-match) of the game, along with
+extensive [documentation](docs/README.md) of its mechanics, game data, assets and underlying systems.
 
-*Eltale Monsters* (エルテイルモンスターズ) is the 1999 Japanese release of *Quest 64*. Brian, a young spirit tamer, collects
-spirits of four elements to learn spells. Battles take place where Brian encounters an enemy. On each turn he can walk a
-short distance, then attack with his staff, cast a spell or use an item. Unless he is fighting a boss, he can also
-escape by walking out of the battle circle.
+You can explore the [source](src/README.md) and documentation directly on GitHub to understand how the game works, how
+its systems interact and what happens when you change them. With your own copy of the original Japanese ROM, you can
+rebuild the game byte for byte or modify its code and assets.
 
-The two releases share much of the same world. The [version comparison](docs/WORLD.md#what-differs-from-quest-64)
-describes changes to room connections, item locations and encounters. This project documents the original Japanese game.
+| What you want to do | What you need | Where to start |
+|---|---|---|
+| Learn how the game works, read its source code, or look up a place, monster or spell | A web browser | [The documentation](docs/README.md) and [the source by system](src/README.md) |
+| View models and maps, or replace textures and colours | A web browser and your own Japanese ROM | [Eltale Asset Explorer](https://github.com/CanadaX21/Eltale-Asset-Explorer), a separate application |
+| Modify the game's code, data or models | Linux or WSL 2, and your own Japanese ROM | [Building the ROM](#building-the-rom), then [changing a file](docs/ASSETS.md#changing-a-file-and-keeping-the-change) |
+
+The repository contains source code, documentation and tools. It contains no ROM and none of the game's extracted asset
+files. It is not a playable download, an English translation or a PC port. To build the game, you need x86-64 Linux, or
+WSL 2 on Windows, and your own legally obtained copy of the original Japanese ROM.
 
 <a id="where-to-start"></a>
 
@@ -23,9 +28,11 @@ describes changes to room connections, item locations and encounters. This proje
 | Find the code of a system: audio, battles, the inventory, saves | [The source, by system](src/README.md) |
 | Follow the game from startup to the ending | [Source architecture](docs/ARCHITECTURE.md) and [game flow](docs/GAME_FLOW.md) |
 | Find a character, item or room | [World and progression](docs/WORLD.md) and the [room and character index](docs/WORLD_INDEX.md) |
+| Compare the game's world with that of *Quest 64* | [What differs from Quest 64](docs/WORLD.md#what-differs-from-quest-64) |
 | Understand who acts first in battle | [How a battle starts](docs/BATTLE.md#starting-a-battle) and [turn order](docs/BATTLE.md#turns) |
 | Make a monster stronger or change an attack | [Editing monsters](docs/MONSTERS.md#changing-a-monster) and [editing spells](docs/SPELLS.md#changing-a-spell) |
 | Change a room, dialogue, texture or song | [Maps](docs/MAPS.md#changing-a-map), [NPCs](docs/NPCS.md#changing-an-npc), [asset editing](docs/ASSETS.md#changing-a-file-and-keeping-the-change) and [audio](docs/AUDIO.md#changing-the-audio) |
+| Change the colours or the shape of a model | [Modifying models](docs/MODELS.md) |
 | Add an NPC who gives Brian a new item | [Adding content to the game](docs/ADDING_CONTENT.md) |
 | Add a C file and display a new image on the HUD | [Adding new files](docs/NEW_FILES.md) |
 | Find the files of a monster, a person, a map or a spell, and what else uses them | [The index](docs/CATALOGUE.md#the-index): `.venv/bin/python3 tools/asset_index.py find NAME` |
@@ -120,7 +127,14 @@ python3 tools/verify.py # checks the figures above from your build
 ```
 
 The ROM header spells the name `Eltail`, which is why that spelling appears in filenames such as `build/eltail.jp.z64`.
-The [build guide](docs/BUILDING.md) explains each step, how to verify the output and what to check if the build fails.
+
+After you change the game's code or data, `ninja` normally ends with an error that contains the line
+`build/eltail.jp.z64: FAILED`. This is expected: the ROM has been built and contains your change, but it is no longer
+identical to the original. [Building a modified game](docs/BUILDING.md#building-a-modified-game) explains the remaining
+step, and how to recognize a build that really failed.
+
+The [build guide](docs/BUILDING.md) explains each step and how to verify the output. To move an existing copy to a newer
+version, follow [Updating](docs/BUILDING.md#updating).
 
 <a id="documentation"></a>
 
@@ -130,8 +144,9 @@ The [documentation index](docs/README.md) describes each page. For a specific qu
 below.
 
 - **Project overview** — [Source by system](src/README.md), [architecture](docs/ARCHITECTURE.md), [game
-  flow](docs/GAME_FLOW.md), [building](docs/BUILDING.md), [repository layout](docs/REPOSITORY.md)
-- **World and combat data** — [World](docs/WORLD.md), [room and character index](docs/WORLD_INDEX.md), [monsters and
+  flow](docs/GAME_FLOW.md), [building and updating](docs/BUILDING.md), [repository layout](docs/REPOSITORY.md)
+- **World and combat data** — [World](docs/WORLD.md) and [what differs from *Quest
+  64*](docs/WORLD.md#what-differs-from-quest-64), [room and character index](docs/WORLD_INDEX.md), [monsters and
   bosses](docs/MONSTERS.md), [spells](docs/SPELLS.md)
 - **Gameplay** — [Battles](docs/BATTLE.md), [movement and collision](docs/MOVEMENT.md), [Brian's model and
   animations](docs/PLAYER.md), [maps](docs/MAPS.md), [NPCs](docs/NPCS.md)
@@ -140,8 +155,8 @@ below.
   credits](docs/PRESENTATION.md)
 - **Storage and memory** — [Saves and Controller Pak](docs/SAVE.md), [memory layout](docs/MEMORY.md), [ROM
   map](docs/ROM_MAP.md)
-- **Data and tools** — [Editing assets](docs/ASSETS.md), [adding content](docs/ADDING_CONTENT.md), [adding
-  files](docs/NEW_FILES.md), [asset catalogue and index](docs/CATALOGUE.md)
+- **Data and tools** — [Editing assets](docs/ASSETS.md), [modifying models](docs/MODELS.md), [adding
+  content](docs/ADDING_CONTENT.md), [adding files](docs/NEW_FILES.md), [asset catalogue and index](docs/CATALOGUE.md)
 - **Porting** — [Porting considerations](docs/PORTING.md), [platform dependencies](docs/PLATFORM.md)
 - **Verification** — [Methodology](docs/METHODOLOGY.md), [declarations and variable order](docs/DECLARATIONS.md),
   [observing the original game](docs/OBSERVING.md)
@@ -151,7 +166,16 @@ yourself. The [changelog](CHANGELOG.md) lists the changes in each published snap
 
 ## Related projects
 
-- [Eltale Texture Tool](https://github.com/CanadaX21/Eltale-Texture-Tool) uses this project's asset catalogue.
+These projects are separate from this repository.
+
+- [Eltale Asset Explorer](https://github.com/CanadaX21/Eltale-Asset-Explorer) is a browser application for exploring and
+  modifying the game's assets. It requires only your own ROM. It displays every model with its animations and every
+  room, and exports images, animations, models and rooms as PNG, GIF, glTF and OBJ files. You can also replace textures,
+  change the colours in which the game draws them, and build a modified ROM. The textures that it exports have the same
+  formats and folders as this project's `assets/`, so you can copy an edited texture into a build from this source.
+- [Eltale Monsters: English Translation](https://github.com/CanadaX21/Eltale-English) is a patch that translates the
+  game into English and modernizes its controls, camera and menus. It is applied to the original ROM and is not built
+  from this source. This repository reconstructs and documents only the original Japanese game.
 
 ## Corrections
 

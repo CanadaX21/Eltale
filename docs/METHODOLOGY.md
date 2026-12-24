@@ -2,8 +2,9 @@
 
 [Documentation](README.md) · Verification
 
-This page says how the reconstruction was made, what counts as a match, what the figures cover, what the repository
-itself holds of the game, how the statements in these pages are known, and what a byte match does not prove.
+This page describes how the reconstruction was made, the criteria for a matching function, the scope of the published
+figures, the game material contained in the repository, and the evidence behind the documentation. It also explains what
+a byte match does not prove.
 
 **On this page:** [How it was made](#how-it-was-made) · [What counts as a match](#what-counts-as-a-match) · [Documented
 exceptions](#documented-exceptions) · [Declarations](#declarations) · [Where the source and names come
@@ -15,12 +16,14 @@ cover](#what-the-figures-cover) · [What the repository holds of the game](#what
 ## How it was made
 
 **This is an AI-assisted reconstruction.** Claude, Anthropic's AI model, did the matching, and wrote the names, the
-comments, the pages and the tools, apart from the earlier work that [CREDITS.md](../CREDITS.md) lists. The direction,
-the rules for the source, the decision on what counts as a match, the review and the tests in the game are a person's.
-For a reader that means:
-- **The bytes need no trust.** The original compiler turns the C into the original ROM, and your own build shows it.
-- **The names and explanations are a reading of that code.** Each can be checked against it, and some will be wrong.
-  ["How the statements in these pages are known"](#how-the-statements-in-these-pages-are-known) tells the kinds apart.
+comments, the pages and the tools, apart from the earlier work that [CREDITS.md](../CREDITS.md) lists. A person directed
+the work, set the rules for the source, decided what counts as a match, reviewed the results and tested them in the
+game. For a reader, this has two consequences:
+- **You can verify the code yourself.** The original compiler turns the C into the original ROM, and your own build
+  demonstrates it.
+- **Names and explanations are interpretations of that code.** Each can be checked against it, and some will be wrong.
+  [How the statements in these pages are known](#how-the-statements-in-these-pages-are-known) distinguishes the kinds of
+  evidence.
 
 **The matching.** It began from EM, Mallos31's decompilation of this game, with its split of the ROM and its first
 matches. From there it went function by function through decomp.wtf, a matching service that runs on one's own computer:
@@ -28,16 +31,17 @@ it compiles a draft with the original compiler, compares the machine code with t
 A draft came from a decompiler (m2c), or, where this game shares a function with Quest 64, from that game's
 decompilations.
 
-**Independent readings.** No tool can say whether a name or a sentence is right. So parts of the source and the pages
-were read again by what the changelog calls an independent reader: a fresh session of the model, which was given the
-source or the pages but not the conclusions, and asked to work them out for itself or to refute them. What it found was
-checked against the code and the data, and corrected. That finds mistakes, but it is not the judgement of a person who
-knows the game. Corrections from such people are welcome.
+**Independent readings.** No tool can determine whether a name or an explanation is correct. Parts of the source and the
+documentation were therefore reviewed by what the changelog calls an independent reader: a new session of the model that
+received the source or the pages without the earlier conclusions, and was asked to derive them again or to refute them.
+Its findings were checked against the code and the data before anything was corrected. This process finds mistakes, but
+it does not replace the judgement of a person who knows the game. Corrections from such people are welcome.
 
-**The pages tried out.** One such reader got the repository alone and twelve tasks: eight changes to the game and four
-parts of a port. For each it wrote down what to change, where, and what follows from it. Two of the changes were built
-from its notes as they stood and played in an emulator: a boss in another room ([MONSTERS.md](MONSTERS.md)) and an
-inventory of 200 items ([SAVE.md](SAVE.md)). The pages were corrected where they had misled it or said too little.
+**Testing the documentation.** One such reader received only the repository and twelve tasks: eight changes to the game
+and four parts of a port. For each task it wrote down what to change, where, and with what consequences. Two of the
+changes were built directly from its notes and played in an emulator: a boss in another room
+([MONSTERS.md](MONSTERS.md)) and an inventory of 200 items ([SAVE.md](SAVE.md)). The pages were corrected where they had
+been misleading or incomplete.
 
 ## What counts as a match
 
@@ -68,11 +72,12 @@ read them all:
 
 | Marker in `src/` | What it marks |
 |---|---|
-| `MATCHING_HACK_IDO` | seven unused locals (`pad`) that fill a stack slot the original's frame has (`StaffCreditsLoop`, `PollModelInstance`, `ScanControllerPak`, `UpdateStatusVisuals`, `TitleScreen_DrawMenu`, `Intro_DrawScene`, `Epilogue_DrawScene`). They are compiled only when the macro is defined, as it is by default in `include/common.h`. Building with `-DNO_MATCHING_HACKS` leaves them out, and the ROM then differs, as expected. |
+| `MATCHING_HACK_IDO` | seven unused locals (`pad`) that fill a stack slot the original's frame has (`StaffCreditsLoop`, `PollModelInstance`, `ScanControllerPak`, `UpdateStatusVisuals`, `TitleScreen_DrawMenu`, `Intro_DrawScene`, `Epilogue_DrawScene`). They are compiled only when the macro is defined, as it is by default in `include/common.h`. To leave them out, add `-DNO_MATCHING_HACKS` to the `DEFINES` line in `configure.py`, which has no option for it, and run `./configure`. The ROM then differs, as expected. |
 | `RULE-EXCEPTION` | mostly one local that holds two values in turn where the original's frame shows a single variable (rule R30). Also: calls through unprototyped declarations, or with no declaration in scope, that pass other arguments than the definition takes or compile differently under its prototype (R25); casts for signedness (R19); and a quirk of the original kept as shipped (R36). Each marker says why. |
 | `always passes`, `always true here`, `leaves this branch empty`, `fieldMode`, `nothing reads`, `never read`, `guess:` | statements whose form the compiled code requires: tests that always pass, a test the original repeats, an empty `else`, a constant held in a named local, a clamp whose result is not read (as the Quest 64 version of the function has it), and an initial value the compiled code needs. |
 
-The numbers are those of the rules this source follows. Four of them are bent somewhere:
+The numbers refer to the project's own list of source rules, which is not part of the repository. These four have
+exceptions:
 - **R19:** a cast stands only where the meaning needs one;
 - **R25:** every function is called through a prototype with its real types;
 - **R30:** a local variable holds one thing, under one name;
@@ -95,8 +100,13 @@ declaration gets, counted modulo 256, so moving a shared declaration into a head
 - `tools/bss_order.py`, which computes the slots from IDO's own front end, as zeldaret/oot's tools do;
 - `tools/check_decls.py`, which keeps every declaration where it belongs.
 
-[DECLARATIONS.md](DECLARATIONS.md) describes the mechanism and what a contributor runs after an edit. A modified build
-is free of the constraint: only the original's byte-identical build depends on the order.
+[DECLARATIONS.md](DECLARATIONS.md) describes the mechanism and what to run after an edit. The original build must
+reproduce this order to match the ROM. A build with files in `src/mods/` stops if one of the original's files has left
+it: such a build has no SHA-1 to compare, and uses this check instead. In any other modified build, a changed order is
+reported after the expected `FAILED` line, and the ROM is still written. The non-matching configuration does not check
+the order. Most of the game's code works in any order, but a few functions write past the end of one variable and rely
+on the one that originally follows it ([What depends on the order](DECLARATIONS.md#what-depends-on-the-order)).
+`python3 tools/bss_order.py fix` restores the order in all of these cases.
 
 ## Where the source and names come from
 
@@ -109,9 +119,9 @@ from other people's work.
 
 ## How the data was found
 
-The game's data has no directory. What each byte is was worked out from the code: start at the tables that the code
-reads, read each record in the type the code reads it in, follow every pointer in it, and go on until nothing new is
-reached. These pages call this **the ROM walk**.
+The ROM contains no directory of the game's data. The purpose of each byte was determined from the code: begin with the
+tables that the code reads, interpret each record with the type that the code uses, follow every pointer in it, and
+repeat until nothing new is found. These pages call this process **the ROM walk**.
 
 It was done with a research tool that is not part of this repository. Its results are: the typed sources that
 `./configure` writes, the segments of `eltail.jp.yaml`, and the names in `symbol_addrs.txt`. What the walk did not
@@ -124,8 +134,8 @@ says what moved and what changed ([CATALOGUE.md](CATALOGUE.md)).
 ## How the statements in these pages are known
 
 - **Read from the code.** Nearly every statement, where nothing else is said. The code is the original's, so each such
-  statement can be checked against it, line by line. It is still somebody's reading, and a reading can be wrong; the
-  byte match does not test it.
+  statement can be checked against it, line by line. It is still an interpretation, which can be wrong, and the byte
+  match does not test it.
 - **Counted.** A number taken over all of the game's records of a kind by a script, usually one of those in `tools/`.
 - **Measured, or seen running.** Observed in the original ROM in an emulator (ares, unless the page names another).
   Where memory was written first to bring a situation about, the page says so: "forced". An emulator is not the console,
@@ -182,8 +192,8 @@ The intro and the epilogue each compile a copy of the 2D scene engine of their o
 
 ## What the repository holds of the game
 
-There is no ROM image here, and none of the game's pictures, models, maps, music or sounds. The build takes them from
-your own copy. What the repository itself holds is this:
+The repository contains no ROM image and none of the game's image, model, map, music or sound files. The build extracts
+them from your own copy. The repository does contain the following game-related material:
 - the reconstructed C source;
 - the boot entry's 20 instructions (`asm/entry.s`), the only assembly source file. It is kept by hand because a modified
   build needs its `.bss` clear to take its size from the linker. All other assembly, the overlays' functions still in

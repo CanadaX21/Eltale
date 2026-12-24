@@ -3,7 +3,75 @@
 What changed in this repository, newest first. Every state listed builds the byte-identical Japanese ROM (SHA-1
 `4161b5c100ec82b0241b20ca8f81366e23564ccb`) from the C, with all 530 tracked compiled C functions byte-matched.
 
-## Snapshot 28, 2026-12-19: The game's content by what it belongs to, and an index of it
+Published versions: 1.0.1 is Snapshot 29, and 1.0 is Snapshot 28. The first version 1.0, which was published on 18
+December 2026 and replaced the next day, is Snapshot 25.
+
+## Snapshot 29, 2026-12-24: version 1.0.1, a guide to modifying models, clearer instructions, and corrections
+
+The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed. In
+the C source, only comments changed, so if Git reports a conflict in a C file when you update, keep your code.
+`./configure` writes the same files as in version 1.0, and edits that you saved with that version still apply.
+[Updating](docs/BUILDING.md#updating) has the steps.
+
+**New and rewritten guides**
+
+- **[Modifying models](docs/MODELS.md)** is new. It explains how a model's parts, display lists and vertices work
+  together, how to change a model's colours, and how to change its shape. Two examples edit the Were Hare: one recolours
+  its body, the other lengthens its ears and adds a triangle. The guide also explains which values control a monster's
+  size, collision radius and attack range, and why a new mesh does not change them.
+- **[Building a modified game](docs/BUILDING.md#building-a-modified-game)** explains why a modified build ends with
+  `FAILED`, how to update the boot checksum, and how to recognize a build that really failed.
+- **[Updating](docs/BUILDING.md#updating)** is new. It has separate steps for a copy without changes, for one with your
+  own changes, including edits to extracted files that Git does not track, and for one from before Snapshot 28.
+- **The example in [Adding content](docs/ADDING_CONTENT.md) is complete.** It now gives every edit and every text. You
+  draw the icon yourself. Previously some of the values were missing, and the instructions for sharing the change
+  omitted `tools/n64crc.py`.
+- **The README, the introductory pages and the guides for editing and adding content** have been rewritten where their
+  wording was unclear or too compressed. The README now begins with what you can do and what you need for it.
+- **The explanations of doors refer to each other.** [MOVEMENT.md](docs/MOVEMENT.md#doors) describes how the game finds
+  a door and how Brian moves through it, and [GAME_FLOW.md](docs/GAME_FLOW.md#through-a-door) describes how the game
+  changes rooms.
+- **Sixteen section headings have clearer names,** such as [What each field of a monster's record
+  affects](docs/MONSTERS.md#what-each-field-of-a-monsters-record-affects). Links to the old headings still work.
+
+**Source and tools**
+
+- **Comments for 31 functions** that had none, among them functions for Brian, spells, effects, the camera, the HUD and
+  matrices.
+- **Unidentified fields are described individually.** The comments on the `unk` fields in the headers now state which
+  values the game stores in them and whether alignment could account for them. A field that no comment covers is only an
+  alignment gap.
+- **The asset index assigns scrolling textures to their maps.** The code selects these textures through a table, so two
+  of them previously belonged to no map. `uses` now lists the maps that scroll them.
+- **`read_past_by` includes display lists that nothing is known to draw.** They are marked `raw`. The catalogue's
+  `schema` is still 3, and existing fields are unchanged.
+- **[CATALOGUE.md](docs/CATALOGUE.md#the-index) explains the difference between `used_by` and `belongs_to`.**
+
+**Corrections**
+
+- **Modified builds can depend on the original order of the variables.** The pages said that only the original build
+  does. A few functions write past the end of one variable into the next, and
+  [DECLARATIONS.md](docs/DECLARATIONS.md#what-depends-on-the-order) lists the known cases. Run
+  `python3 tools/bss_order.py fix` when a build names a file whose variables have moved. A build with files in
+  `src/mods/` stops until you do.
+- **The `unk` fields are not always 0.** [ASSETS.md](docs/ASSETS.md#how-the-records-are-written) stated that they are 0
+  in every record except in five spells. Doors, entrances and map headers set some of them as well.
+- **`MapDoor.unk1C` probably contains a model number.** On 67 of the 89 doors that set it, it equals the number of the
+  door's model. No code reads it.
+- **A change saved with version 1.0 names the record it belongs to.**
+  [ASSETS.md](docs/ASSETS.md#after-an-update-of-this-repository) said that it does not. That is true only of changes
+  saved with Snapshot 27 or earlier, which includes the first version 1.0. The page now also says that `save --all`
+  skips songs and binary files without a message, and that `./configure` can refuse an edit that you save only after an
+  update.
+- **Spells of a larger monster.** [MONSTERS.md](docs/MONSTERS.md#a-larger-or-a-smaller-enemy) said that the reach of a
+  spell does not depend on the size of its caster. That is approximately true of spells that start at the caster's
+  middle or feet, but not of those that start in front of it or behind it. The page now describes these cases, including
+  two spells that never touch Brian if their monster is enlarged by half.
+- **The sparks of a staff's hit** fade over their last 7 frames, not 8 ([EFFECTS.md](docs/EFFECTS.md)).
+- **NPC animations.** [NPCS.md](docs/NPCS.md) gives the complete count of those that the game never selects: 182 of 466.
+- **Four paths** to folders and files that had moved are updated.
+
+## Snapshot 28, 2026-12-19: version 1.0, the game's content by what it belongs to, and an index of it
 
 The ROM still builds byte-identical, and the figures are unchanged. No function's code and no record's data changed.
 
@@ -31,12 +99,13 @@ The ROM still builds byte-identical, and the figures are unchanged. No function'
   the 273 files hold the records of two, and 25 of the 212 models of monsters, bosses and people have theirs in more
   than one file.
 
-**If you have changes of your own** in `asset_patches/`: update, and run `./configure`. It puts them back in the files'
-new places. If it stops over edits in `assets/` that you had not kept, run
-`python3 tools/asset_patches.py migrate --write`, then `./configure` again. [After an
-update](docs/ASSETS.md#after-an-update-of-this-repository) has the details, and what to do with a change that cannot be
-placed. C files of yours that include a file of `assets/` need its new path, which `tools/asset_former_paths.tsv` gives
-by the old one.
+**If you have changes of your own,** save your edits to files in `assets/` before you update. [A copy with your own
+changes from before Snapshot 28](docs/BUILDING.md#a-copy-with-your-own-changes-from-before-snapshot-28) has the steps.
+Most edits to text files that you save only afterwards, with `python3 tools/asset_patches.py migrate --write`, are
+refused, and you would have to make them again. `./configure` puts the changes in `asset_patches/` back in the files'
+new places. [After an update](docs/ASSETS.md#after-an-update-of-this-repository) has the details, and what to do with a
+change that cannot be placed. C files of yours that include a file of `assets/` need its new path, which
+`tools/asset_former_paths.tsv` gives by the old one.
 
 ## Snapshot 27, 2026-12-19: Everything of a system in one folder
 
@@ -332,9 +401,8 @@ emulator. What had misled it, or was missing, is put right:
   was played: a save of the original game loads, and the original game loads the new one.
 - **A room as a plan:** `python3 tools/world.py plan 30.5` (new) draws a room from above, with its walls, its floor, its
   doors, its people and chests and its fight spots, and lists them with their places.
-- **A new door, a moved wall**
-  ([docs/MAPS.md](docs/MAPS.md#what-a-change-to-a-room-moves-and-what-has-to-move-with-it)): where a door's trigger lies
-  to its leaf, and what has to change in the mesh that is drawn, with the box by which the game leaves it out.
+- **A new door, a moved wall** ([docs/MAPS.md](docs/MAPS.md#what-a-change-to-a-room-affects)): where a door's trigger
+  lies to its leaf, and what has to change in the mesh that is drawn, with the box by which the game leaves it out.
 - **How many records each of a map's lists has** ([docs/MAPS.md](docs/MAPS.md#the-map-file)), by a field or by a rule,
   held against all 36 maps; and what a 64-bit machine needs to load them
   ([docs/PORTING.md](docs/PORTING.md#what-no-compiler-shows)).

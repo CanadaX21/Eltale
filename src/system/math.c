@@ -18,6 +18,8 @@ u32 getRandomNumber(u32 range) {
     }
     return 0;
 }
+/* The arctangent by a continued fraction of 12 terms. An argument beyond +-1 goes through its reciprocal, for
+ * which 12 terms are enough. */
 f32 calc_arctan_in_radians(f32 x) {
     f32 frac = 0.0f;
     s32 kk;
@@ -55,6 +57,9 @@ void Normalize2D(f32* x, f32* z) {
     *x *= inv;
     *z *= inv;
 }
+/* The angle whose tangent is y / x, in the quadrant of (x, y), from -pi to pi. The game's yaws are measured from +z
+ * toward +x, so it calls Atan2(dx, dz). Atan2(0, 0) is pi / 2, not 0: a caller whose distance can be 0 has to test for
+ * it. */
 f32 Atan2(f32 y, f32 x)
 {
     f32 angle;
@@ -178,6 +183,8 @@ void BuildRotationMtx(Mtx* mtx, f32 xrot, f32 yrot, f32 zrot) {
     BuildRotationMatrix(&gScratchMtxF, xrot, yrot, zrot);
     guMtxF2L(gScratchMtxF.mf, mtx);
 }
+/* A model matrix, not a view matrix: it puts a model at (x, y, z) and turns its +z axis toward the other point,
+ * without roll. Effects that face the camera use it. */
 void BuildLookAtMatrix(MtxF *mtx, f32 x, f32 y, f32 z, f32 atX, f32 atY, f32 atZ)
 {
 
@@ -341,6 +348,8 @@ void ScaleMatrix(MtxF* m, f32 x, f32 y, f32 z) {
     m->mf[2][1] *= z;
     m->mf[2][2] *= z;
 }
+/* out = b, then a: with the row vectors that the N64 uses, a point is transformed by b first. The fourth column of
+ * both is taken to be 0, 0, 0, 1. `out` may be a or b, which are read before it is written. */
 void MatrixMultiply(MtxF *a, MtxF *b, MtxF *out)
 {
     f32 a01;

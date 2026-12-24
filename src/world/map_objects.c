@@ -110,6 +110,8 @@ void SpawnMapObjects(void) {
     }
 }
 
+/* Draws the room's objects with their shadows, and also opens them: while MAPOBJ_OPENING is set, the low bits of
+ * stateFlags count down once a frame, and at 0 the object takes animation 3, the opened state. */
 void DrawMapObjects(Mtx* mtxList) {
     s32 i;
     MapObject* obj;

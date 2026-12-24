@@ -4,9 +4,10 @@
 
 The characters beside Brian (townspeople, shopkeepers, Shannon, the ending's figures) are models in three kinds of file:
 the seven area files (`npc_blob_0` to `npc_blob_6`), Shannon's block (`shannon_actor`) and the objects that people hold
-(`npc_held_objects`). This page describes what the files hold, how the game reaches them, what places a person and what
-happens when Brian talks to one, how the parts of any figure are put together, how this source builds the files, and
-what in them is known not to be typed.
+(`npc_held_objects`). This page describes the contents of these files, how the game loads them, how NPCs are placed, and
+what happens when Brian talks to one. It also explains how the parts of any character model are assembled, how the build
+represents the files, and which parts of them remain untyped. To change the shape of a model, see
+[MODELS.md](MODELS.md).
 
 **Where to find the rest.** The records that place the people belong to the maps ([MAPS.md](MAPS.md)); their type is
 `NpcRecord` in `src/actors/actor_types.h`. [WORLD_INDEX.md](WORLD_INDEX.md) lists every character by name.
@@ -149,8 +150,10 @@ They play:
   turn, and `UpdateNPCs` never reaches the talk animation: 3 records, each with `talkAnim` 0.
 
 The ending only draws its NPCs: animation 0. So an animation table is typed over the entries the code plays (the largest
-played index + 1, an inferred length: no field states it), and the entries after it are raw data (177 of the 466 the
-models' tables hold by the structural test).
+played index + 1, an inferred length: no field states it), and the entries after it are raw data: 177 of the 466 entries
+that the models' tables contain, as far as their structure shows. Five more entries lie within the typed part and are
+never selected either: animation 2 of Sandra, Amanda, Davy, Rocks and Annabell. In total, the game's code never selects
+182 of the 466.
 
 **Shared records.** Models in one file share records freely: variants of one figure share keyframe arrays, part tables,
 display lists and textures. A shared record is written once, named after the first model that reaches it, and its note
@@ -303,7 +306,7 @@ again and puts kept changes back):
 
 - what they say: the text under its label (`@DLG_NPC_0C98`) in `assets/text/npc.dialogue.txt` ([TEXT.md](TEXT.md));
 - where they stand, and which text is theirs: their record in the map's file
-  ([below](#what-each-field-of-a-persons-record-moves));
+  ([below](#what-each-field-of-a-persons-record-affects));
 - an animation: the keyframe arrays and part tables (`*.anim.inc.c`); a count the code reads as an array's length is
   written `ARRAY_COUNT(...)`, so adding or removing keys keeps it right;
 - colours: the `gsDPSetPrimColor` commands in the display lists (`*.gfx.inc.c`);
@@ -325,7 +328,9 @@ longer; and a colour changed. Without the changes the original ROM still builds 
 A grown file moves everything after it in the ROM, and the ROM grows by the net change (the fill at its end is not
 trimmed: the test's ROM is 0x30 bytes over 16 MiB).
 
-### What each field of a person's record moves
+<a id="what-each-field-of-a-persons-record-moves"></a>
+
+### What each field of a person's record affects
 
 | Field | What it decides | What follows from it, and what to mind |
 |---|---|---|

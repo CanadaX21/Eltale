@@ -277,6 +277,8 @@ void StartPaletteFade(s32 steps, u16* target, u16* palette) {
         *copy++ = *palette++;
     }
 }
+/* Writes the palette of a fade with `left` steps to go: each channel in proportion between the source and the target.
+ * The alpha bit of every mixed colour is 0; the last step (`left` 0) copies the target with its own alpha bits. */
 void StepPaletteFade(s32 left) {
     u16* target = gPaletteFadeTarget;
     u16* original = gPaletteFadeSource;

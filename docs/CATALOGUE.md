@@ -2,9 +2,11 @@
 
 [Documentation](README.md) · Data and tools
 
-The build can write a catalogue of the game's images, palettes and records, `build/eltail.jp.catalogue.json`. It is for
-anything that has to find, convert or replace the game's art or read its records without its own copy of the
-definitions: an image editor, a port's asset extraction, a modder's script. It covers:
+The build can generate a catalogue of the game's images, palettes and records, `build/eltail.jp.catalogue.json`. Tools
+can use it to locate, convert or replace the game's art, or to read its records, without maintaining their own copy of
+the definitions. Examples are an image editor, the asset extraction of a port, or a script for a mod. [Eltale Asset
+Explorer](https://github.com/CanadaX21/Eltale-Asset-Explorer) uses it to display the game's models, textures and rooms.
+It covers:
 - every image and palette piece the project's definitions type;
 - the images and palettes the project's own references find inside other pieces.
 
@@ -27,14 +29,13 @@ And it holds an index of the game's content ([below](#the-index)):
 - the game's things (its monsters, bosses, people, maps, spells, items, songs and sounds, and Brian), each with its
   names, its files, its records and its relations to the others.
 
-To look something up, ask the index by name; nothing has to be read by hand:
+To look something up, search the index by name:
 
     .venv/bin/python3 tools/asset_index.py find were hare
     .venv/bin/python3 tools/asset_index.py uses assets/actors/people/shared/held_objects/tex_01.i4.png
 
-The catalogue is generated from the project's own definitions and from the build, and nobody edits it. It holds no bytes
-of the game: offsets, sizes, formats, names and SHA-1 hashes only. A tool that uses it reads the bytes themselves from
-its user's own ROM.
+The catalogue is generated from the project's definitions and the build, and is not edited by hand. It contains offsets,
+sizes, formats, names and SHA-1 hashes, but no game data. A tool that uses it reads the data from the user's own ROM.
 
 It also checks the definitions against the game's own loads, which the byte-identical build cannot do: a texture typed
 in the wrong format still builds the original ROM, because the bytes are the same.
@@ -413,9 +414,10 @@ that load would draw something else. For example, two people's lists read past t
 them as well. The index names them (`read_past_by`, below).
 
 **What it reports of a changed game** is for you to look at, not a fault of the catalogue: it is written all the same,
-the index works, and the command's exit status is 1. Look at the place that the message names. If what it shows there is
-what you want, nothing needs doing. If it is a new use of an image that its definition does not describe, `accept`
-(above) records it.
+the index works, and the command's exit status is 1. This includes any edit to the bytes that one of the original's own
+loads reads past the end of a picture. Look at the place that the message names. If what it shows there is what you
+want, nothing needs doing. If it is a new use of an image that its definition does not describe, `accept` (above)
+records it.
 
 **A table entry drawn at a size** (a parallel table's or a record's) is checked as a list's load is: a format other than
 its asset's type is `drawn-as`, a window past its end `reads-past-end`, and a width other than its picture's `row-width`
@@ -574,12 +576,17 @@ One object for each extracted file:
 - `id`, `path`, `kind`, `block` (the segment of the configuration it is in);
 - `original` and `build`: its first byte and size in the original ROM and in this build's;
 - `records`: the names in the C of what it holds;
-- `uses`, `used_by`: the files it leads to and those that lead to it, by identity;
+- `uses`, `used_by`: the files it refers to and the files that refer to it, by identity. These follow every reference in
+  the data, including references from raw records that belong to animations the game never plays;
 - `code`: the game's C that names something in it;
 - `loaded_by`: the code that names its whole block to load it, as a sky's or an icon's is;
-- `belongs_to`: the things it is part of;
+- `belongs_to`: the entities it is part of. These follow only what an entity's own played records use, so a file can
+  have a `used_by` from an entity's animation file without belonging to that entity. A scrolling texture belongs to the
+  maps whose models scroll it, although the code selects it through a table (`sTextures` in `DrawMapTranslucent`) and no
+  map's display list names it;
 - `read_past_by`: the few loads of the original that read past the end of the picture before it and into this file: the
-  list's file, its `symbol`, how many `bytes` of this file, and the picture that it means to load (`past_the_end_of`);
+  list's file, its `symbol`, how many `bytes` of this file, and the picture that it means to load (`past_the_end_of`).
+  `raw` is true for a list that nothing is known to draw;
 - `kept_as`: how `tools/asset_patches.py` keeps a change to it: `patch` (its changed lines), `whole`, or null for a
   binary piece or a song, which it does not keep.
 

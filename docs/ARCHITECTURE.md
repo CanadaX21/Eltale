@@ -1,17 +1,14 @@
-# Architecture: a map of the source
+# Source architecture
 
 [Documentation](README.md) · Project overview
 
-This page is a map of the source for a developer who has not worked on it before. It covers:
-- where to find what;
-- how the game runs;
-- what each source file holds;
-- where each system lives when it spans several files;
-- the words the source uses.
+This page introduces the source to a developer who has not worked on it before. It lists where to find each kind of
+information, outlines how the game runs, describes every source file and the systems that span several of them, and
+defines the terms that the source uses.
 
-**Where to find the rest.** [The documentation's home page](README.md) lists every page, with a line on what each holds.
-The one to read next is [GAME_FLOW.md](GAME_FLOW.md), which follows the game from power-on to the staff credits. Then
-take the page of the system you are working on: the tables below name it beside the system's code and its data.
+**Where to find the rest.** The [documentation index](README.md) describes every page. Continue with
+[GAME_FLOW.md](GAME_FLOW.md), which follows the game from power-on to the staff credits, and then read the page of the
+system you are working on. The tables below list that page next to the system's code and data.
 
 **On this page:** [Where to find what](#where-to-find-what) · [How the game runs](#how-the-game-runs) · [The source
 files](#the-source-files) · [Where a system lives](#where-a-system-lives) · [Words the source
@@ -84,16 +81,16 @@ of the module that uses them (`src/system/main.h`, `src/audio/audio.h`) and list
 
 ## The source files
 
-`src/` has a folder for each system with everything that belongs to it: the C files, each with its header beside it, the
-system's types (`*_types.h`), the names of the game's numbers (`*_ids.h`) and the declarations of the extracted data
-(`*_data.h`). A folder inside one of them, such as `interface/title/`, is a program of its own, which the game loads
-only when it needs it. [`src/README.md`](../src/README.md) is this table in short, with the places where common changes
-begin. `include/` holds what belongs to no one system ([`include/README.md`](../include/README.md)).
+Each folder in `src/` contains everything that belongs to one system: the C files and their headers, the system's types
+(`*_types.h`), the named constants for the game's numeric IDs (`*_ids.h`) and the declarations of the extracted data
+(`*_data.h`). A folder inside one of them, such as `interface/title/`, is an overlay that the game loads only when
+needed. [`src/README.md`](../src/README.md) summarizes this table and lists starting points for common changes. Headers
+that do not belong to a single system are in `include/` ([`include/README.md`](../include/README.md)).
 
-The ROM does not record the original file names. The files follow the original's compilation units as far as the ROM
-shows them ([below](#how-the-rom-shows-where-a-file-ended)); their names and folders are this project's, but for the
-scheduler's and libultra's, which carry their known SDK names. One file holds whatever its original held. So some
-systems span several files, and two files hold two subjects, as their names say: `npc_enemy.c` (the people, then the
+The ROM does not record the original file names. The division into files follows the original's compilation units as far
+as the ROM reveals them ([below](#how-the-rom-shows-where-a-file-ended)). File names and folders were chosen by this
+project, except for the scheduler's and libultra's, which use their known SDK names. Because the original boundaries are
+preserved, some systems span several files, and two files cover two subjects each: `npc_enemy.c` (the people, then the
 enemies) and `hud_items.c` (the HUD, then the inventory and the use of items). Other Quest 64 and Eltale decompilations
 name a file by its ROM offset, so the table gives it. Where each kind of declaration belongs:
 [DECLARATIONS.md](DECLARATIONS.md).
@@ -152,10 +149,11 @@ library code is assembly too; the platform report ([PLATFORM.md](PLATFORM.md)) s
 ### How the ROM shows where a file ended
 
 The compiler pads each file's code and each kind of its data to 16 bytes. Zero words after a function's return therefore
-mark the end of a file. Where the last function happens to end on a 16-byte boundary there are none, and a boundary
-there is possible, not shown. Such places are common: about fifty of the 490 places between two functions of one file
-would pass as a boundary in the code and in all of the data. So the code is cut only where the padding shows it. Six of
-the possible boundaries lie between two subjects, or near a shown one:
+mark the end of a file. If a file's last function happens to end on a 16-byte boundary, there is no padding, and the ROM
+cannot show whether a file ended there. This is common: of the 490 places between two functions of one file, about fifty
+are compatible with a file boundary in both the code and all of the data. This project divides the code only where
+padding shows a boundary. Six of the unproven places are of interest because they separate two subjects or are close to
+a proven boundary:
 
 | ROM offset | What a boundary there would separate | Where that is now |
 |---|---|---|
@@ -254,8 +252,10 @@ them. So they were probably files of their own in the original too. The bytes ar
   file of its system (`src/world/map_ids.h`, `src/interface/item_ids.h`, `src/battle/spell_ids.h`,
   `src/actors/enemy_ids.h`): `MAP_DONDORAN`, `ITEM_FRESH_BREAD`, `SPELL_FIRE_BALL_1`, `MONSTER0_WERE_HARE`,
   `BOSS_SOLVARING`. Where each name comes from: [WORLD.md](WORLD.md#names).
-- **typed sources, raw, inferred length.** Asset files built from C types (the maps, NPC files, monster sets, boss
-  files, the spell bank, Brian); bytes no evidence types are labelled raw; a table whose length no code states says
+- **typed source.** An extracted file written as C records of a known type: the maps, NPC files, monster sets, boss
+  files, the spell bank and Brian's files.
+- **raw.** Data whose type no evidence establishes. It is written as words or bytes and labelled as raw.
+- **inferred length.** The length of a table that no field or constant states. The comment over such a table starts with
   "inferred length" ([MAPS.md](MAPS.md), [NPCS.md](NPCS.md)).
 
 ## Names kept from the Quest 64 decompilations

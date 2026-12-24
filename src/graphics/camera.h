@@ -60,7 +60,8 @@ void UpdateCameraBob(Coordinates2D* obj);
    variables). ---- */
 typedef struct {                        /* laid out like MonsterBattleData's first 0x6C bytes */
     Vec3f pos;
-    char unkC[0x18];
+    char unkC[0x18];                    /* 0x0C-0x23, and unk28: the members of MonsterBattleData that the camera does not use; SnapSpellCamera
+                                           leaves them unset */
     f32 scale;                          /* 0x24 */
     char unk28[0x3C];
     MonsterBaseData* monster;
